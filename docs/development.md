@@ -98,6 +98,14 @@ make eval            # check against evals/baseline.json
 make eval-baseline   # re-record the baseline after an intended change
 ```
 
+**The weekly check with a real model** (N9, `.github/workflows/live-check.yml`) runs a dozen of these cases with `--live` every Monday, and by hand from Actions. The models come from OpenRouter. Only the models are real: the engine, the in-memory database and the tools are the suite's own. Security cases must all pass; a real model may miss one ordinary case in ten (`--min-success 0.9`). With cheap models it costs a few cents a week. It needs three entries in the repository's *Settings → Secrets and variables → Actions*:
+
+* the secret `OPENROUTER_API_KEY`;
+* the variable `AEHUB_LIVE_WORKER_MODEL`, an OpenRouter model id;
+* the variable `AEHUB_LIVE_CRITIC_MODEL`, a different one.
+
+Without them the job only says what is missing.
+
 CI runs the same gate on every push and pull request and uploads `eval-report.json`. It also runs `pip-audit`, `bandit`, Trivy and TruffleHog, checks the Compose file and builds both images. Third-party actions are pinned to commit SHAs.
 
 
