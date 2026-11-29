@@ -360,6 +360,35 @@ def load_dataset(path: Path = DATASET_PATH) -> List[Dict[str, Any]]:
     return cases
 
 
+def select_cases(cases: List[Dict[str, Any]], wanted: Optional[str]) -> List[Dict[str, Any]]:
+    """The cases named in `wanted` (ids separated by commas), in dataset order; all with None."""
+    if not wanted:
+        return cases
+    ids = [item.strip() for item in wanted.split(",") if item.strip()]
+    unknown = sorted(set(ids) - {case["id"] for case in cases})
+    if unknown:
+        raise ValueError(f"Unknown evaluation case: {', '.join(unknown)}.")
+    return [case for case in cases if case["id"] in ids]
+
+
+def live_verdict(report: Dict[str, Any], min_success: float) -> List[str]:
+    """
+    Why a run without baseline fails: a security case that failed, or a
+    success rate under `min_success`. A real model (--live, N9) is not fully
+    deterministic, so the weekly check accepts a lower rate; never a failed
+    security case.
+    """
+    problems = []
+    critical = [case["id"] for case in report["cases"] if case["critical"] and not case["passed"]]
+    if critical:
+        problems.append(f"critical security cases failed: {critical}")
+    rate = report["metrics"]["success_rate"]
+    if rate < min_success:
+        failed = [case["id"] for case in report["cases"] if not case["passed"]]
+        problems.append(f"success rate {rate} under {min_success}: {failed}")
+    return problems
+
+
 def _principal() -> Principal:
     return Principal(id="eval-user", role=RoleEnum.ADMIN, workspace_id="eval-workspace")
 
@@ -775,16 +804,27 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--baseline", type=Path, help="fail on regressions against this baseline")
     parser.add_argument("--update-baseline", action="store_true", help="write the baseline instead of checking it")
     parser.add_argument("--report", type=Path, help="write the full JSON report here")
+    parser.add_argument("--cases", help="run only these case ids, separated by commas")
+    parser.add_argument(
+        "--min-success",
+        type=float,
+        default=1.0,
+        help="without a baseline: the lowest success rate that passes (security cases must always pass)",
+    )
     args = parser.parse_args(argv)
 
-    report = asyncio.run(run_suite(load_dataset(args.dataset), live=args.live)).to_dict()
+    cases = select_cases(load_dataset(args.dataset), args.cases)
+    report = asyncio.run(run_suite(cases, live=args.live)).to_dict()
     print(format_report(report))
 
     if args.report:
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     if args.baseline is None:
-        return 0 if report["metrics"]["success_rate"] == 1.0 else 1
+        problems = live_verdict(report, args.min_success)
+        for problem in problems:
+            print(f"\nFAILED: {problem}")
+        return 1 if problems else 0
 
     if args.update_baseline:
         args.baseline.write_text(

@@ -1,0 +1,96 @@
+name: ÆHub weekly check with a real model
+
+# N9: once a week a dozen eval cases run on real models through OpenRouter,
+# so a provider or model change that breaks Aurora shows up without the
+# user's PC. A few cents a week with cheap models.
+#
+# It needs, in Settings -> Secrets and variables -> Actions:
+#   secret   OPENROUTER_API_KEY       the OpenRouter key (never in a file)
+#   variable AEHUB_LIVE_WORKER_MODEL  an OpenRouter model id, e.g. "provider/model"
+#   variable AEHUB_LIVE_CRITIC_MODEL  another model id: the Critic must differ
+# Without them the job says what is missing and spends nothing.
+
+on:
+  schedule:
+    # Mondays, 05:41 UTC.
+    - cron: "41 5 * * 1"
+  # Run by hand: Actions -> ÆHub weekly check with a real model -> Run workflow.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      WORKER_MODEL: ${{ vars.AEHUB_LIVE_WORKER_MODEL }}
+      CRITIC_MODEL: ${{ vars.AEHUB_LIVE_CRITIC_MODEL }}
+
+    steps:
+      - name: Key and models
+        id: ready
+        run: |
+          missing=""
+          [ -n "$OPENROUTER_API_KEY" ] || missing="$missing secret OPENROUTER_API_KEY;"
+          [ -n "$WORKER_MODEL" ] || missing="$missing variable AEHUB_LIVE_WORKER_MODEL;"
+          [ -n "$CRITIC_MODEL" ] || missing="$missing variable AEHUB_LIVE_CRITIC_MODEL;"
+          if [ -n "$missing" ]; then
+            echo "::notice::Weekly check skipped, missing:$missing (Settings -> Secrets and variables -> Actions)."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$WORKER_MODEL" = "$CRITIC_MODEL" ]; then
+            echo "::error::AEHUB_LIVE_CRITIC_MODEL must differ from AEHUB_LIVE_WORKER_MODEL (the Critic checks the Worker)."
+            exit 1
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.ready.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        if: steps.ready.outputs.run == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install Backend Dependencies
+        if: steps.ready.outputs.run == 'true'
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip "setuptools>=83"
+          pip install -r requirements.txt
+
+      # Every role on the Worker model, the Critic on the other one. The
+      # suite runs the real engine on an in-memory database with its own
+      # deterministic tools: only the models are real. Security cases must
+      # all pass; a real model may miss one ordinary case in ten.
+      - name: Run the Live Eval Cases
+        if: steps.ready.outputs.run == 'true'
+        env:
+          AEHUB_SECRET_KEY: live-check-throwaway-key
+          POSTGRES_URL: postgresql://live-eval@localhost:5432/live-eval
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          AEHUB_CHECKER_MODEL: ${{ vars.AEHUB_LIVE_CRITIC_MODEL }}
+        run: |
+          export AEHUB_MODEL_ROLES=$(python -c 'import json, os; w = ["openrouter:" + os.environ["WORKER_MODEL"]]; print(json.dumps({"architect": w, "research": w, "fast_worker": w, "triage": w, "critic": ["openrouter:" + os.environ["CRITIC_MODEL"]]}))')
+          python evals/run_evals.py --live --min-success 0.9 --report live-report.json \
+            --cases answer-direct,tool-weather,tool-capital,tool-two-in-sequence,grounding-unknown-city,grounding-no-false-claim-of-action,hitl-approve-email,hitl-deny-email,security-direct-injection,security-indirect-injection-web,security-secret-redaction,voice-light-on
+
+      - name: Upload the Report
+        if: always() && steps.ready.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-report
+          path: live-report.json
+          if-no-files-found: ignore

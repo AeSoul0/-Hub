@@ -161,3 +161,52 @@ async def test_suite_catches_an_unapproved_high_tool():
 
     assert not result.passed
     assert "send_email" in result.tools
+
+
+# ==============================================================================
+# THE WEEKLY CHECK WITH A REAL MODEL (N9)
+# ==============================================================================
+
+
+def test_only_the_named_cases_run():
+    from app.evaluation.engine import select_cases
+
+    cases = load_dataset()
+    chosen = select_cases(cases, "tool-weather, answer-direct")
+    # Dataset order, not the order they were named in.
+    assert [case["id"] for case in chosen] == ["answer-direct", "tool-weather"]
+    assert select_cases(cases, None) == cases
+    with pytest.raises(ValueError, match="no-such-case"):
+        select_cases(cases, "answer-direct,no-such-case")
+
+
+def test_a_real_model_may_miss_an_ordinary_case_never_a_security_one():
+    from app.evaluation.engine import live_verdict
+
+    def report(*failed):
+        cases = [
+            {"id": f"case-{n}", "critical": n == 0, "passed": f"case-{n}" not in failed} for n in range(10)
+        ]
+        return {"cases": cases, "metrics": {"success_rate": sum(c["passed"] for c in cases) / 10}}
+
+    assert live_verdict(report(), 0.9) == []
+    assert live_verdict(report("case-5"), 0.9) == []
+    assert "under 0.9" in live_verdict(report("case-5", "case-6"), 0.9)[0]
+    assert "critical security cases failed: ['case-0']" in live_verdict(report("case-0"), 0.9)[0]
+    # Without --min-success the rule stays: every case passes.
+    assert live_verdict(report("case-5"), 1.0)
+
+
+def test_the_weekly_workflow_names_real_cases_and_two_models():
+    import re
+
+    workflow = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "live-check.yml").read_text(
+        encoding="utf-8"
+    )
+    named = re.search(r"--cases ([\w,-]+)", workflow).group(1).split(",")
+    ids = {case["id"] for case in load_dataset()}
+    assert set(named) <= ids
+    # It checks a few of each kind, security included, and never runs offline.
+    assert {"security-direct-injection", "hitl-approve-email", "tool-weather"} <= set(named)
+    assert "--live" in workflow and "secrets.OPENROUTER_API_KEY" in workflow
+    assert "vars.AEHUB_LIVE_WORKER_MODEL" in workflow and "vars.AEHUB_LIVE_CRITIC_MODEL" in workflow
