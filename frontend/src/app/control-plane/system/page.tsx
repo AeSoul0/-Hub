@@ -12,6 +12,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 
+import CommandTimings from "@/components/control-plane/CommandTimings";
 import styles from "@/components/control-plane/control.module.css";
 import { API_BASE_URL, fetchApi, getJson, postJson } from "@/lib/api/client";
 import {
@@ -128,6 +129,7 @@ const TEXT = catalog({
         reading: "Reading the state…",
         sections: {
             state: "STATE",
+            timings: "RESPONSE TIMES",
             memory: "MEMORY",
             updates: "UPDATES",
             recorder: "FLIGHT RECORDER",
@@ -225,6 +227,7 @@ const TEXT = catalog({
         reading: "Leggo lo stato…",
         sections: {
             state: "STATO",
+            timings: "TEMPI DELLE RISPOSTE",
             memory: "MEMORIA",
             updates: "AGGIORNAMENTI",
             recorder: "FLIGHT RECORDER",
@@ -815,6 +818,9 @@ export default function SystemPage() {
                 <div className={styles.stack}>
                     <Section id="state-title" title={t.sections.state}>
                         <StatusCards view={view} />
+                    </Section>
+                    <Section id="timings-title" title={t.sections.timings}>
+                        <CommandTimings />
                     </Section>
                     <Section id="memory-title" title={t.sections.memory}>
                         <Memory view={view} />

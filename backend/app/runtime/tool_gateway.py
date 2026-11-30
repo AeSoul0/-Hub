@@ -27,6 +27,7 @@ from app.agent_engine.budget import BudgetManager
 from app.agent_engine.errors import ApprovalRequiredError
 from app.agent_engine.guardrails import ToolGuardrail, redact_secrets
 from app.agent_engine.models import ToolProposal, ToolSpec
+from app.agent_engine.timings import tool_time
 from app.agent_engine.state.idempotency import IdempotencyManager
 from app.core.security import (
     BudgetState,
@@ -464,6 +465,8 @@ class ToolGateway:
             duration_ms = int(
                 (time.monotonic() - start_time) * 1000
             )
+            # The command's clock (Z1).
+            tool_time(duration_ms / 1000)
 
             audit_id = ToolGateway._log_audit(
                 invocation=invocation,
@@ -485,6 +488,8 @@ class ToolGateway:
             duration_ms = int(
                 (time.monotonic() - start_time) * 1000
             )
+            # The command's clock (Z1).
+            tool_time(duration_ms / 1000)
 
             ToolGateway._log_audit(
                 invocation=invocation,
@@ -500,6 +505,8 @@ class ToolGateway:
             duration_ms = int(
                 (time.monotonic() - start_time) * 1000
             )
+            # The command's clock (Z1).
+            tool_time(duration_ms / 1000)
 
             error_message = redact_secrets(str(exc))[0]
 

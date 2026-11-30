@@ -49,6 +49,7 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
   - **SICUREZZA** shows the audit hash chain, the log (Control Plane changes included) filtered by decision and tool, and which entries returned untrusted content.
 - **SISTEMA** (ADR-030), for the owner only:
   - the state of the database and the event bus, the app's version and uptime;
+  - the response times by kind of request (instant, simple, with tools, agentic): median and 95th percentile of the first sign and of the whole command, against each kind's promise (ADR-048);
   - the RAM of ÆHub's processes (backend with voice, PostgreSQL, the browser's Chromium, the desktop window) and the local models in memory (voice and the memory's embedder);
   - whether a newer desktop version is published;
   - the startup parameters, read only, with no password shown;

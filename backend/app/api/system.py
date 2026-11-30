@@ -60,6 +60,19 @@ async def system_status(principal: Principal = Depends(resolve_principal)) -> Di
     }
 
 
+@router.get("/timings")
+async def command_timings(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+    """
+    How long the last commands took, by class (instant, simple, with tools,
+    agentic): medians and 95th percentiles against each class's promise (Z1,
+    ADR-048). Kept in memory since the backend started.
+    """
+    from app.agent_engine.timings import stats
+
+    _require_admin(principal)
+    return stats()
+
+
 @router.post("/updates/check")
 async def check_updates(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)

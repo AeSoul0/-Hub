@@ -73,6 +73,7 @@ from app.agent_engine.models import (
 )
 from app.agent_engine.routing import Role
 from app.agent_engine.state.manager import AgentStateManager
+from app.agent_engine.timings import timing_phase
 from app.agent_engine.tool_selection import select_tools
 from app.core.security import (
     Principal,
@@ -1156,18 +1157,20 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         skipped = _simple_answer(loop.worker_context)
 
         try:
-            checker_decision = (
-                CheckerDecision(status=CheckerDecisionEnum.ACCEPT, issues=[], retry_instruction=None)
-                if skipped
-                else await run_interruptible(
-                    checker.evaluate(
-                        task=loop.task,
-                        result=loop.worker_result,
-                        trace=trace,
-                    ),
-                    cancellation_token,
+            # The Critic's model requests count as its own phase (Z1).
+            with timing_phase("critic"):
+                checker_decision = (
+                    CheckerDecision(status=CheckerDecisionEnum.ACCEPT, issues=[], retry_instruction=None)
+                    if skipped
+                    else await run_interruptible(
+                        checker.evaluate(
+                            task=loop.task,
+                            result=loop.worker_result,
+                            trace=trace,
+                        ),
+                        cancellation_token,
+                    )
                 )
-            )
 
         except RunInterrupted as exc:
             return _Ended(self._stop_run(

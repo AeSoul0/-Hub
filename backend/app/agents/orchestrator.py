@@ -35,6 +35,7 @@ from fastapi import (
     UploadFile,
 )
 
+from app.agent_engine.timings import CommandTiming, current_timing, timing_command
 from app.core.event_bus import event_bus
 from app.runtime.aurora import get_aurora_app
 from app.voice.engines import VoiceUnavailable
@@ -378,6 +379,26 @@ async def _publish_outcome(args: tuple, kwargs: dict, event_type: str, data: dic
         logger.warning("The %s event of a live command was not published.", event_type)
 
 
+def _clock_out(timing: CommandTiming, work: "asyncio.Future[dict[str, Any]]") -> None:
+    """Stop the command's clock with how it ended."""
+    if work.cancelled():
+        outcome = "cancelled"
+    elif work.exception() is not None:
+        outcome = "failed"
+    else:
+        reply = work.result() or {}
+        if reply.get("stopped"):
+            outcome = "stopped"
+        elif reply.get("awaiting_approval"):
+            outcome = "approval"
+        else:
+            outcome = "ok"
+    try:
+        timing.finish(outcome)
+    except Exception:  # noqa: BLE001 - the clock never costs a command
+        logger.warning("The time of a command was not recorded.", exc_info=True)
+
+
 async def _publish_reply(args: tuple, kwargs: dict, reply: dict[str, Any]) -> None:
     """The answer of a live command on the workspace channel, without the audio: the Nucleo speaks it."""
     reply["speak"] = "sentences"
@@ -434,7 +455,10 @@ async def generate_ai_response(
     token = _live.set(live)
     command_token = _command.set(command_id_of(command_id) if live else "")
     try:
-        work = asyncio.ensure_future(_generate_ai_response(*args, delivery=delivery, **kwargs))
+        # The command's clock (Z1): the run keeps it, also in the background.
+        with timing_command() as timing:
+            work = asyncio.ensure_future(_generate_ai_response(*args, delivery=delivery, **kwargs))
+        work.add_done_callback(lambda done: _clock_out(timing, done))
         try:
             done, _ = await asyncio.wait({work}, timeout=_answer_timeout() if live else None)
         except asyncio.CancelledError:
@@ -538,11 +562,17 @@ async def _generate_ai_response(
     # V1 (ADR-035): a simple command ("apri Spotify", "accendi la luce della
     # cucina") runs at once, without the engine. Anything else returns None.
     if isinstance(user_intent, str):
+        timing = current_timing()
         decided = await _decision_reply(intent_str, principal, session_id)
         if decided is not None:
+            # It resumes work already started: out of the medians (Z1).
+            if timing is not None:
+                timing.counted = False
             return decided
         instant = await _instant_reply(intent_str, principal, session_id, input_channel)
         if instant is not None:
+            if timing is not None:
+                timing.request_class = "instant"
             return instant
 
     await event_bus.publish(

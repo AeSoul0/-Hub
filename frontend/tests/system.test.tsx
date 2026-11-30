@@ -21,6 +21,9 @@ import {
 } from "@/lib/api/system";
 import { VOICE_SETTINGS } from "@/lib/nucleo/voice";
 
+import type { ClassTimings, TimingsView } from "@/components/control-plane/CommandTimings";
+import { seconds } from "@/components/control-plane/CommandTimings";
+
 import { stubFetch } from "./helpers";
 
 import { chooseLanguage } from "@/lib/i18n";
@@ -71,11 +74,42 @@ function evals(extra: Partial<EvalState> = {}): EvalState {
     };
 }
 
+function timingsRow(extra: Partial<ClassTimings> = {}): ClassTimings {
+    return {
+        count: 0,
+        failed: 0,
+        total_median: null,
+        total_p95: null,
+        visible_median: null,
+        visible_p95: null,
+        word_median: null,
+        phases_median: { model: null, critic: null, tools: null },
+        target: { visible: 2, total: null },
+        within: null,
+        ...extra,
+    };
+}
+
+function timings(classes: Partial<TimingsView["classes"]> = {}): TimingsView {
+    return {
+        classes: {
+            instant: timingsRow({ target: { visible: 0.3, total: 0.3 } }),
+            simple: timingsRow({ target: { visible: 1.5, total: 5 } }),
+            tools: timingsRow(),
+            agentic: timingsRow({ target: { visible: 5, total: null } }),
+            ...classes,
+        },
+        commands: Object.values(classes).reduce((sum, row) => sum + (row?.count ?? 0), 0),
+        kept: 500,
+    };
+}
+
 function routes(extra: Record<string, () => { status: number; body: unknown }> = {}) {
     return stubFetch({
         "GET /api/system": () => ({ status: 200, body: view() }),
         "GET /api/system/evals": () => ({ status: 200, body: evals() }),
         "GET /api/system/logs": () => ({ status: 200, body: { logs: [] } }),
+        "GET /api/system/timings": () => ({ status: 200, body: timings() }),
         ...extra,
     });
 }
@@ -308,6 +342,63 @@ describe("the SISTEMA page", () => {
 
         expect(await screen.findByText(/si cambia dove è\s+impostata, poi si riavvia/)).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Cambia la chiave" })).not.toBeInTheDocument();
+    });
+
+    it("shows the response times of each kind of request against its promise (Z1)", async () => {
+        routes({
+            "GET /api/system/timings": () => ({
+                status: 200,
+                body: timings({
+                    instant: timingsRow({
+                        count: 4,
+                        total_median: 0.1,
+                        total_p95: 0.2,
+                        visible_median: 0.1,
+                        visible_p95: 0.2,
+                        target: { visible: 0.3, total: 0.3 },
+                        within: true,
+                    }),
+                    agentic: timingsRow({
+                        count: 2,
+                        failed: 1,
+                        total_median: 80,
+                        total_p95: 95,
+                        visible_median: 3.2,
+                        visible_p95: 6.4,
+                        phases_median: { model: 50, critic: 6, tools: 20 },
+                        target: { visible: 5, total: null },
+                        within: false,
+                    }),
+                }),
+            }),
+        });
+        render(<SystemPage />);
+
+        const table = await screen.findByRole("table", {
+            name: "Tempi delle risposte per tipo di richiesta",
+        });
+        const instant = within(table).getByRole("row", { name: /Istantanea/ });
+        // The first sign and the whole command: the same for an instant command.
+        expect(within(instant).getAllByText("0.1 s / 0.2 s")).toHaveLength(2);
+        expect(within(instant).getByText("rispettata")).toBeInTheDocument();
+        const agentic = within(table).getByRole("row", { name: /Agentica/ });
+        expect(within(agentic).getByText("1 min 20 s / 1 min 35 s")).toBeInTheDocument();
+        expect(within(agentic).getByText("50 s · 6.0 s · 20 s")).toBeInTheDocument();
+        expect(within(agentic).getByText("superata")).toBeInTheDocument();
+        expect(within(agentic).getByText(/1 falliti/)).toBeInTheDocument();
+        // No data yet: said, not a red badge.
+        expect(
+            within(within(table).getByRole("row", { name: /Risposta semplice/ })).getByText(
+                "nessun dato"
+            )
+        ).toBeInTheDocument();
+    });
+
+    it("writes seconds as people read them", () => {
+        expect(seconds(null, "—")).toBe("—");
+        expect(seconds(0.25, "—")).toBe("0.3 s");
+        expect(seconds(42.4, "—")).toBe("42 s");
+        expect(seconds(120, "—")).toBe("2 min");
     });
 
     it("lists the recent warnings and errors", async () => {

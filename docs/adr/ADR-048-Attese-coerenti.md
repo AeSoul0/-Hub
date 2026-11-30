@@ -1,7 +1,7 @@
 # ADR-048: Attese coerenti con la complessità della richiesta (Z1)
 
 ## Status
-**Accepted** (2026-11-30; Roadmap 3, punto Z1). Questo ADR copre la prima parte di Z1; le classi di richiesta, i loro tempi promessi e la misura dei tempi per fase lo estenderanno.
+**Accepted** (2026-11-30; Roadmap 3, punto Z1). Copre la risposta che non annulla più la run e la misura dei tempi per fase; la classe mostrata nel Nucleo all'arrivo del comando lo estenderà (Z1-B).
 
 ## Context
 - Il Nucleo manda un comando con `POST /api/orchestrator/ask` (o `/listen` per la voce), con `delivery=live`, e riceve il resto via SSE.
@@ -20,7 +20,42 @@
    - le bozze, il piano e gli eventi della run continuano a comparire;
    - per un comando vocale, ciò che è stato sentito compare subito e non viene ripetuto alla fine.
 
+### I tempi per fase (Z1-A)
+5. **Ogni comando del Nucleo ha un cronometro** (`app/agent_engine/timings.py`, `CommandTiming` in un `ContextVar`).
+   - Lo apre l'orchestratore e lo chiude quando il comando finisce, anche se finisce dopo la sua richiesta.
+   - I punti da cui passa ogni comando aggiungono il loro tempo:
+     - **l'adapter del modello:** il tempo di ogni richiesta, che finisce in «model», oppure in «critic» se arriva dentro `timing_phase("critic")`, aperto intorno alla verifica del Critic;
+     - **il Tool Gateway:** il tempo di ogni strumento, in «tools»;
+     - **gli eventi della run e la bozza:** il primo segno visibile (uno strumento in uso, un'approvazione, il piano, un subagente) e la prima parola della risposta.
+6. **La classe del comando viene da ciò che ha fatto:**
+
+   | Classe | Quando |
+   | --- | --- |
+   | `instant` | un comando istantaneo, senza modello |
+   | `simple` | nessuno strumento |
+   | `tools` | uno strumento diverso da quelli del piano |
+   | `agentic` | un piano (`plan.updated`) |
+
+   La risposta a un'approvazione detta in una parola resta fuori dalle mediane, perché riprende un lavoro già iniziato.
+7. **Ogni classe ha una promessa** (`TARGETS`, proposta della Roadmap 3, da confermare con l'utente):
+
+   | Classe | Primo segno visibile | Comando intero |
+   | --- | --- | --- |
+   | `instant` | entro 0,3 s | entro 0,3 s |
+   | `simple` | entro 1,5 s | entro 5 s |
+   | `tools` | entro 2 s | dipende dal compito |
+   | `agentic` | entro 5 s | dipende dal compito |
+
+8. **Dove si vedono i tempi:**
+   - gli ultimi 500 comandi restano in memoria;
+   - `GET /api/system/timings` (solo amministratore) dà mediana e 95° percentile per classe: del comando intero, del primo segno e della prima parola, e del tempo di modello, Critic e strumenti;
+   - in Control Plane → SISTEMA, la sezione «Tempi delle risposte» li confronta con la promessa: «rispettata», «superata», oppure «nessun dato»;
+   - Prometheus ha `aehub_command_seconds`, `aehub_command_first_visible_seconds` e `aehub_command_phase_seconds`.
+   - Contano solo i comandi finiti bene. Quelli falliti o fermati sono contati a parte.
+
 ## Consequences
 - I compiti lunghi arrivano in fondo. La loro durata massima è quella della run (`AEHUB_RUN_TIMEOUT_SECONDS`), che si cambia in IMPOSTAZIONI, e FERMA TUTTO li ferma come prima.
 - `AEHUB_ANSWER_TIMEOUT_SECONDS` ora dice solo per quanto la richiesta aspetta prima di lasciare la risposta all'evento. Il valore resta 45 secondi.
 - Una run seguita in background resta legata al processo del backend: un riavvio la interrompe come prima. La ripresa dopo un riavvio è Z4.
+- **I tempi si perdono a ogni riavvio del backend**: sono in memoria. Bastano per la stima e per vedere l'andamento; Prometheus li conserva se lo si usa.
+- **Il cronometro non rallenta i comandi:** sono somme in memoria e qualche contatore Prometheus.
