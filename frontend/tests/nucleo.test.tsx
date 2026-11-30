@@ -307,6 +307,10 @@ describe("Nucleo", () => {
 
         const allow = await screen.findByRole("button", { name: "Consenti" });
         expect(screen.getByText("ATTENDE LA TUA APPROVAZIONE")).toBeInTheDocument();
+        // A screen reader hears the request at once.
+        expect(screen.getByTestId("approval-announcement")).toHaveTextContent(
+            "Approvazione richiesta: home_unlock, rischio HIGH."
+        );
         expect(screen.getByText("door: ingresso")).toBeInTheDocument();
 
         pending = [];
@@ -314,6 +318,7 @@ describe("Nucleo", () => {
         await waitFor(() =>
             expect(screen.queryByRole("button", { name: "Consenti" })).not.toBeInTheDocument()
         );
+        expect(screen.getByTestId("approval-announcement")).toBeEmptyDOMElement();
 
         const decision = fetch.mock.calls.find(([, init]) => init?.method === "POST");
         expect(JSON.parse(String(decision?.[1]?.body))).toEqual({ decision: "allow" });
@@ -342,6 +347,8 @@ describe("Nucleo", () => {
 
         expect(await screen.findByText("Luce accesa.")).toBeInTheDocument();
         expect(screen.getByText("Accendi la luce")).toBeInTheDocument();
+        // The complete answer, once, for a screen reader; never the command itself.
+        expect(screen.getByTestId("answer-announcement")).toHaveTextContent("ÆHub: Luce accesa.");
 
         const ask = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/orchestrator/ask"));
         expect((ask?.[1]?.body as FormData).get("text")).toBe("Accendi la luce");
@@ -617,6 +624,8 @@ describe("Nucleo", () => {
         expect(
             await screen.findByRole("button", { name: "MOTORE FERMO · RIPRENDI" })
         ).toBeInTheDocument();
-        expect(screen.getByText(/Motore fermato/)).toBeInTheDocument();
+        // In the conversation, and once more for a screen reader.
+        expect(screen.getAllByText(/Motore fermato/)).toHaveLength(2);
+        expect(screen.getByTestId("answer-announcement")).toHaveTextContent(/Motore fermato/);
     });
 });
