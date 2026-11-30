@@ -176,8 +176,6 @@ export const TEXT = catalog({
     },
 });
 
-export type NucleoText = (typeof TEXT)["en"];
-
 /** Who says a line in the conversation, what, by which channel, with which note. */
 export type Say = (
     who: ChatLine["who"],
