@@ -151,13 +151,13 @@ def adapter_with(model: FunctionModel) -> PydanticAIAdapter:
 
 async def test_the_model_adapter_times_each_request_and_the_critic_apart(published):
     async def slow_words(messages: Any, info: AgentInfo) -> AsyncIterator[str]:
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.1)
         yield "Fatto."
 
     async def slow_answer(messages: Any, info: AgentInfo) -> Any:
         from pydantic_ai.messages import ModelResponse, TextPart
 
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.1)
         return ModelResponse(parts=[TextPart('{"status": "ACCEPT"}')])
 
     adapter = adapter_with(FunctionModel(slow_answer, stream_function=slow_words))
@@ -168,6 +168,7 @@ async def test_the_model_adapter_times_each_request_and_the_critic_apart(publish
         with timing_phase("critic"):
             await adapter.generate({"prompt": "check"})
 
+    # Half the pause: the clock of Windows moves in steps of about 15 ms.
     assert timing.phases["model"] >= 0.05
     assert timing.phases["critic"] >= 0.05
     # The draft put the first words on screen.
