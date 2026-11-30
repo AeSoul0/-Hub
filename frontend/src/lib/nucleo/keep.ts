@@ -43,10 +43,13 @@ export interface NucleoSnapshot {
 
 export interface LiveCommand {
     /**
-     * Its request no longer brings the answer: a proxy cut it (502/504), or
-     * the page that sent it was left. The end comes as an event instead.
+     * Its request no longer brings the answer: a proxy cut it (502/504), it
+     * took longer than the request waits (Z1), or the page that sent it was
+     * left. The end comes as an event instead.
      */
     adrift: boolean;
+    /** What was heard is already on screen: the end does not repeat it. */
+    heardShown?: boolean;
 }
 
 let snapshot: NucleoSnapshot | null = null;

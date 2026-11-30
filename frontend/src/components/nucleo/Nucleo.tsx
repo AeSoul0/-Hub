@@ -80,6 +80,8 @@ interface Reply {
     speak?: "sentences";
     // The run was stopped (by you, the global stop, a limit or the budget): a system line.
     stopped?: string;
+    // Still running when the request stopped waiting (Z1): the answer follows as answer.final.
+    working?: boolean;
 }
 
 interface Budget {
@@ -93,6 +95,7 @@ const TEXT = catalog({
         allowed: "allowed",
         commandFailed: "The command did not start:",
         stillWorking: "The connection was cut, but ÆHub is still working: the answer will appear here.",
+        longTask: "This takes longer: ÆHub goes on working and the answer will appear here.",
         reminder: "⏰ Reminder:",
         instant: "instant",
         draft: "draft · being checked",
@@ -152,6 +155,7 @@ const TEXT = catalog({
         allowed: "consentita",
         commandFailed: "Il comando non è partito:",
         stillWorking: "La connessione si è interrotta, ma ÆHub sta ancora lavorando: la risposta arriverà qui.",
+        longTask: "Ci vuole più tempo: ÆHub continua a lavorare e la risposta arriverà qui.",
         reminder: "⏰ Promemoria:",
         instant: "istantaneo",
         draft: "bozza · in verifica",
@@ -467,9 +471,10 @@ export default function Nucleo() {
             const commandId = String(event.data.command_id ?? "");
             if (event.type === "answer.final" || event.type === "answer.failed") {
                 // Only for a command whose request no longer brings the answer.
-                if (liveCommands.get(commandId)?.adrift && finish(commandId)) {
+                const command = liveCommands.get(commandId);
+                if (command?.adrift && finish(commandId)) {
                     if (event.type === "answer.final") {
-                        if (typeof event.data.heard === "string" && event.data.heard) {
+                        if (typeof event.data.heard === "string" && event.data.heard && !command.heardShown) {
                             say("me", event.data.heard, "voice");
                         }
                         void handleReply(event.data.reply as Reply);
@@ -586,15 +591,20 @@ export default function Nucleo() {
     };
 
     /** A gateway cut the request (GitHub's port forwarding, after about a minute): wait for the events. */
+    /** The command goes on without its request: its answer.final (or answer.failed) ends it. */
+    const adrift = (id: string, line: string) => {
+        const command = liveCommands.get(id);
+        if (command) {
+            command.adrift = true;
+            say("system", line);
+        }
+    };
+
     const cutByProxy = (id: string, response: Response) => {
         if (response.status !== 502 && response.status !== 504) {
             return false;
         }
-        const command = liveCommands.get(id);
-        if (command) {
-            command.adrift = true;
-            say("system", t.stillWorking);
-        }
+        adrift(id, t.stillWorking);
         return true;
     };
 
@@ -651,7 +661,12 @@ export default function Nucleo() {
             if (!response.ok) {
                 throw new Error(await detailOf(response));
             }
-            await deliver(id, await response.json());
+            const reply: Reply = await response.json();
+            if (reply.working) {
+                adrift(id, t.longTask);
+                return;
+            }
+            await deliver(id, reply);
         } catch (error) {
             failed(id, `${t.commandFailed} ${errorOf(error)}`);
         }
@@ -704,6 +719,15 @@ export default function Nucleo() {
             const reply: Reply = await response.json();
             if (!reply.heard) {
                 failed(id, t.nothingHeard);
+                return;
+            }
+            if (reply.working) {
+                say("me", reply.heard, "voice");
+                const command = liveCommands.get(id);
+                if (command) {
+                    command.heardShown = true;
+                }
+                adrift(id, t.longTask);
                 return;
             }
             await deliver(id, reply, reply.heard);

@@ -270,6 +270,57 @@ describe("the draft in the Nucleo", () => {
         expect(screen.queryByText(/CANCELLED/)).not.toBeInTheDocument();
     });
 
+    it("keeps a long command going when its request stops waiting (Z1)", async () => {
+        installEventSource();
+        const ids: string[] = [];
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+                const url = new URL(String(input));
+                const json = (body: unknown, code = 200) =>
+                    new Response(JSON.stringify(body), { status: code });
+                if (url.pathname === "/api/orchestrator/ask") {
+                    ids.push(String((init?.body as FormData).get("command_id")));
+                    return json({
+                        transcription: "",
+                        audio_base64: "",
+                        audio_mime: "",
+                        working: true,
+                    });
+                }
+                if (url.pathname === "/api/runs/live") {
+                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
+                }
+                if (url.pathname === "/api/runs/stats") {
+                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
+                }
+                return json([]);
+            })
+        );
+
+        render(<Nucleo />);
+        const stream = FakeEventSource.instances[0];
+        act(() => stream.open());
+
+        const command = screen.getByRole("textbox", { name: "Comando" });
+        fireEvent.change(command, { target: { value: "trova le fatture e scrivi un report" } });
+        fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
+        expect(
+            await screen.findByText(
+                "Ci vuole più tempo: ÆHub continua a lavorare e la risposta arriverà qui."
+            )
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Il comando non è partito/)).not.toBeInTheDocument();
+
+        act(() =>
+            stream.emit("answer.final", {
+                command_id: ids[0],
+                reply: { transcription: "Il report è pronto: 12 fatture." },
+            })
+        );
+        expect(await screen.findByText("Il report è pronto: 12 fatture.")).toBeInTheDocument();
+    });
+
     it("shows a reminder when it is due", async () => {
         installEventSource();
         vi.stubGlobal(

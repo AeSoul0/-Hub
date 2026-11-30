@@ -44,5 +44,5 @@
 ## Consequences
 - La copertura dell'interfaccia (`docs/frontend-coverage.md`) passa dall'84% all'87%.
 - Il figlio ha il tempo massimo che il ResourceManager dà al suo compito.
-- Il Nucleo aspetta un comando al massimo 45 secondi (`/api/orchestrator/ask`), quindi una delega lunga avviata da lì può essere interrotta. È un limite che c'era già; va rivisto con la pagina Sistema (F9).
+- Il Nucleo aspetta un comando al massimo 45 secondi (`/api/orchestrator/ask`), quindi una delega lunga avviata da lì può essere interrotta. È un limite che c'era già; va rivisto con la pagina Sistema (F9). **Superato da ADR-048 (Z1):** dopo 45 secondi la richiesta lascia la risposta all'evento `answer.final` e la run continua fino al suo limite.
 - Gli eval non usano la delega: il loro catalogo di tool non la contiene.
