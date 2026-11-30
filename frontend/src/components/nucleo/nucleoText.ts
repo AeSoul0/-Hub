@@ -19,6 +19,9 @@ export interface Reply {
     stopped?: string;
     // Still running when the request stopped waiting (Z1): the answer follows as answer.final.
     working?: boolean;
+    // The run that answered, and whether its history says more than this reply (Z2b).
+    run_id?: string;
+    full_in_run?: boolean;
 }
 
 /** A command as announced by answer.class (Z1-B). */
@@ -45,6 +48,7 @@ export const TEXT = catalog({
         reminder: "⏰ Reminder:",
         instant: "instant",
         draft: "draft · being checked",
+        fullInRun: "Full answer, step by step, in the run's history",
         working: {
             simple: "Answering",
             long: "Working on it: this may take several steps",
@@ -112,6 +116,7 @@ export const TEXT = catalog({
         reminder: "⏰ Promemoria:",
         instant: "istantaneo",
         draft: "bozza · in verifica",
+        fullInRun: "Risposta completa, passo per passo, nello storico della run",
         working: {
             simple: "Sto rispondendo",
             long: "Ci lavoro: potrebbe richiedere più passi",
@@ -178,7 +183,8 @@ export type Say = (
     who: ChatLine["who"],
     line: string,
     channel?: ChatLine["channel"],
-    note?: string
+    note?: string,
+    runId?: string
 ) => void;
 
 export const errorOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

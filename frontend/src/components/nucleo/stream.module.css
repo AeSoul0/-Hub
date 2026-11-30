@@ -38,6 +38,19 @@
     color: var(--dim);
     text-transform: uppercase;
 }
+/* Z2b: the full answer of a run, with every step, is in its history. */
+.fullAnswer {
+    display: inline-block;
+    margin-top: 4px;
+    font-family: var(--font-code);
+    font-size: 10.5px;
+    color: var(--dim);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+}
+.fullAnswer:hover {
+    color: var(--ink);
+}
 .msg p {
     margin: 0;
     font-size: 14px;

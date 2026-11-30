@@ -626,6 +626,7 @@ async def _generate_ai_response(
         "role": role,
     }
 
+    from app.agent_engine.spoken import collecting_spoken, spoken_answer
     from app.agent_engine.streaming import DraftStream, streaming_answer
 
     draft = (
@@ -637,7 +638,7 @@ async def _generate_ai_response(
     try:
         app_instance = await get_aurora_app()
 
-        with streaming_answer(draft):
+        with streaming_answer(draft), collecting_spoken() as slot:
             final_state = await app_instance.ainvoke(
                 initial_state,
                 config={
@@ -702,8 +703,17 @@ async def _generate_ai_response(
         logger.exception("Aurora runtime execution error")
         raise
 
+    # Z2b: the conversation shows and the voice says the spoken version; the
+    # full answer, with every step, is in the run's history.
+    if slot.spoken is not None:
+        spoken, more = slot.spoken, slot.more
+    else:
+        from app.core.interface import interface_language
+
+        _, spoken, more = spoken_answer(ai_response_text, interface_language())
+
     clean_response = clean_text_for_speech(
-        ai_response_text
+        spoken
     )
 
     # Best effort: without the speech engine the written reply still arrives.
@@ -711,11 +721,17 @@ async def _generate_ai_response(
         clean_response
     )
 
-    return {
+    reply: dict[str, Any] = {
         "transcription": clean_response,
         "audio_base64": base64_audio,
         "audio_mime": audio_mime,
     }
+    run_id = slot.run_id or final_state.get("run_id")
+    if run_id:
+        reply["run_id"] = run_id
+        # The run's history says more than the conversation.
+        reply["full_in_run"] = more
+    return reply
 
 
 # ==============================================================================

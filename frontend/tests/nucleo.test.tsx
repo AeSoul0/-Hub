@@ -400,6 +400,7 @@ describe("Nucleo", () => {
                             status: "completed",
                             channel: "voice",
                             created_at: null,
+                            full_in_run: true,
                         },
                         {
                             run_id: "r2",
@@ -431,7 +432,12 @@ describe("Nucleo", () => {
             }),
             "POST /api/orchestrator/ask": () => ({
                 status: 200,
-                body: { transcription: "Fatto.", audio_base64: "" },
+                body: {
+                    transcription: "Fatto.",
+                    audio_base64: "",
+                    run_id: "r3",
+                    full_in_run: true,
+                },
             }),
         });
 
@@ -442,11 +448,21 @@ describe("Nucleo", () => {
         // Its turns are back in the conversation, and the next command goes on in it.
         expect(await screen.findByText("Ecco il piano.")).toBeInTheDocument();
         expect(screen.getByText("Comando fermato.")).toBeInTheDocument();
+        // Z2b: the conversation has what was said; the run's history has it all.
+        const fullAnswers = () =>
+            screen
+                .queryAllByRole("link", { name: /Risposta completa/ })
+                .map((link) => link.getAttribute("href"));
+        expect(fullAnswers()).toEqual(["/control-plane/runs/view?id=r1"]);
         fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
             target: { value: "E il ritorno?" },
         });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
         expect(await screen.findByText("Fatto.")).toBeInTheDocument();
+        expect(fullAnswers()).toEqual([
+            "/control-plane/runs/view?id=r1",
+            "/control-plane/runs/view?id=r3",
+        ]);
         const asks = () =>
             fetch.mock.calls.filter(([url]) => String(url).endsWith("/api/orchestrator/ask"));
         expect((asks()[0][1]?.body as FormData).get("conversation")).toBe("trip");

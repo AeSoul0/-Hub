@@ -110,11 +110,15 @@ def _turns(principal: Principal) -> Dict[str, List[Dict[str, Any]]]:
                 channel = "text"
             if not isinstance(task, str) or not task.strip():
                 continue
+            # What the user heard (Z2b); the full answer is in the run's history.
+            spoken = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get("spoken")
+            answer = _answer(row)
             grouped.setdefault(conversation, []).append(
                 {
                     "run_id": row.id,
                     "task": _cut(task, ANSWER_CHARS),
-                    "answer": _answer(row),
+                    "answer": _cut(spoken, ANSWER_CHARS) if isinstance(spoken, str) and spoken else answer,
+                    "full_in_run": isinstance(spoken, str) and bool(spoken) and spoken != answer,
                     "status": str(row.status).lower(),
                     "channel": "voice" if channel == "voice" else "text",
                     "created_at": row.created_at.isoformat() if row.created_at else None,

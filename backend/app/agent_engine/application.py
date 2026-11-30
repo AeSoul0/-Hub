@@ -78,12 +78,14 @@ class NativeAgentWorker:
 
     def full_system_prompt(self) -> str:
         """
-        The fixed contract and what Aurora knows about the app she runs in
-        (its language, the voice; ADR-034), read on every turn.
+        The fixed contract, what Aurora knows about the app she runs in
+        (its language, the voice; ADR-034) and how to write the spoken
+        version of an answer (Z2b), read on every turn.
         """
+        from app.agent_engine.spoken import SPOKEN_INSTRUCTION
         from app.core.interface import app_context
 
-        return f"{self.system_prompt}\n\n{app_context()}"
+        return f"{self.system_prompt}\n\n{app_context()}\n\n{SPOKEN_INSTRUCTION}"
 
     async def generate(
         self,

@@ -1236,6 +1236,10 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
                 str(loop.worker_result)
             )
 
+            # Z2b: the full answer is the run's result, the spoken one goes
+            # to the conversation and the voice.
+            guarded_result = self._keep_spoken(loop, run_id, guarded_result)
+
             loop.agent_run.status = AgentRunStatus.COMPLETED
             loop.agent_run.result = guarded_result
             loop.agent_run.error = None
@@ -1375,6 +1379,27 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
     # ==========================================================================
     # START OF A RUN
     # ==========================================================================
+
+    @staticmethod
+    def _keep_spoken(loop: _RunLoop, run_id: str, accepted: str) -> str:
+        """
+        Split the accepted answer (Z2b): the full one is returned for the
+        run's result; the spoken one is kept with the run and, for the
+        command's own run (not a subagent), handed to the orchestrator.
+        """
+        from app.agent_engine.spoken import current_slot, spoken_answer
+        from app.core.interface import interface_language
+
+        full, spoken, more = spoken_answer(accepted, interface_language())
+        loop.worker_context["spoken"] = spoken
+
+        slot = current_slot()
+        if slot is not None and loop.agent_run.parent_run_id is None:
+            slot.run_id = run_id
+            slot.spoken = spoken
+            slot.more = more
+
+        return full
 
     @staticmethod
     def _check_execution_arguments(

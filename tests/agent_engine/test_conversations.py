@@ -43,11 +43,16 @@ def rows(db_session_factory, monkeypatch):
     minute = iter(range(1000))
 
     def add(session_id, task, result=None, *, status="completed", error=None, principal="owner",
-            workspace="workspace-n6", parent=None, channel="text"):
+            workspace="workspace-n6", parent=None, channel="text", spoken=None):
         snapshot = {
             "workspace_id": workspace,
             "parent_run_id": parent,
-            "current_state": {"worker_context": {"task": {"description": task, "input_channel": channel}}},
+            "current_state": {
+                "worker_context": {
+                    "task": {"description": task, "input_channel": channel},
+                    "spoken": spoken,
+                }
+            },
         }
         with db_session_factory() as db:
             db.add(
@@ -109,6 +114,21 @@ def test_conversations_are_listed_searched_and_read(rows):
         with pytest.raises(HTTPException) as error:
             _get(missing)
         assert error.value.status_code == 404
+
+
+def test_a_conversation_shows_what_was_said_and_points_to_the_run(rows):
+    """Z2b: the spoken answer in the conversation; the full one stays in the run."""
+    rows("owner~maths", "Area under x^2 from 0 to 2?", "Integrate step by step: ... = 8/3.",
+         spoken="The area is eight thirds.")
+    rows("owner~maths", "Chi sei?", "Sono Aurora.", spoken="Sono Aurora.")
+    rows("owner~maths", "Before Z2b", "An answer saved without a spoken one.")
+
+    turns = _get("maths")["turns"]
+    assert [(turn["answer"], turn["full_in_run"]) for turn in turns] == [
+        ("The area is eight thirds.", True),
+        ("Sono Aurora.", False),
+        ("An answer saved without a spoken one.", False),
+    ]
 
 
 def test_a_command_goes_on_in_its_conversation(monkeypatch):
