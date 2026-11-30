@@ -20,13 +20,11 @@
 
 ## Decision
 1. **Il formato.**
-   - Quando la risposta finale ha codice, formule, tabelle, elenchi o calcoli, oppure supera le tre frasi, il worker la chiude con `<spoken>…</spoken>`:
-     - da una a tre frasi semplici nella lingua dell'utente, con l'esito;
-     - senza markdown, codice o simboli da compitare;
-     - senza niente che la risposta completa non dica.
+   - Quando la risposta finale ha codice, formule, tabelle o elenchi, oppure supera le tre frasi, il worker la chiude con `<spoken>…</spoken>`: da una a tre frasi semplici, con l'esito, nella lingua dell'utente.
    - Una risposta breve e discorsiva non ha il blocco, e viene detta così com'è.
    - L'istruzione (`SPOKEN_INSTRUCTION` in `app/agent_engine/spoken.py`) fa parte del prompt di sistema del worker a ogni turno.
-2. **Il Critic** riceve il risultato con il blocco. Una nuova regola gli dice che quel blocco è ciò che l'utente sente: deve concordare con il resto, cioè stesso esito, stesse cifre e stessi fatti, e non aggiungere niente. Se non concorda, la risposta è `RETRY` con `SPOKEN_MISMATCH`.
+   - È volutamente corta: la prima versione, più lunga, alzava il costo medio della valutazione del 12,6%, sopra il 10% concesso dal cancello di rilascio. Con questa l'aumento è dell'8%.
+2. **Il Critic** riceve il risultato con il blocco. Una nuova regola gli dice che quel blocco viene letto ad alta voce: se contraddice il resto o aggiunge fatti, la risposta è `RETRY` con `SPOKEN_MISMATCH`.
 3. **Il runtime separa le due versioni** quando la run è accettata (`AgentRuntime._keep_spoken`).
    - Il risultato della run è la risposta completa, senza il blocco. Quella la vede lo storico, e quella va alla memoria episodica.
    - La versione parlata resta nello stato della run (`worker_context.spoken`).

@@ -26,18 +26,14 @@ from typing import Iterator, Optional, Tuple
 
 # Read by the worker on every turn: kept short.
 SPOKEN_INSTRUCTION = (
-    "When your final answer has code, formulas, tables, lists, calculations or more than three "
-    "sentences, end it with the version to say aloud, in the user's language, between <spoken> and "
-    "</spoken>: one to three plain sentences with the outcome (the result, the figure, what was done), "
-    "no markdown, no code, no symbols to spell out, nothing the full answer does not say. A short "
-    "conversational answer needs no <spoken> block: it is spoken as it is."
+    "If your final answer has code, formulas, tables, lists or more than three sentences, end it with "
+    "<spoken>one to three plain sentences with the outcome, in the user's language</spoken>."
 )
 
 # Read by the Critic: the spoken version must not say anything else.
 CRITIC_RULE = (
-    "If the result ends with a <spoken>...</spoken> block, that block is what the user hears: it must "
-    "agree with the rest of the result (same outcome, figures and facts) and add nothing new. If it "
-    "does not, return RETRY with the issue code SPOKEN_MISMATCH."
+    "A final <spoken>...</spoken> block is read aloud: if it disagrees with the rest or adds facts, "
+    "RETRY with code SPOKEN_MISMATCH."
 )
 
 _BLOCK = re.compile(r"<spoken>(.*?)(?:</spoken>|$)", re.DOTALL | re.IGNORECASE)
