@@ -1,0 +1,257 @@
+/**
+ * @file frontend/src/components/nucleo/useCommands.ts
+ * @description The commands of the Nucleo. Text goes to
+ * /api/orchestrator/ask, voice to /api/orchestrator/listen (transcribed
+ * locally, ADR-021), both with delivery=live (N1, ADR-040) and their own id.
+ * More can be sent while others run.
+ *
+ * A command ends with the reply of its request, or with its answer.final
+ * (or answer.failed) event when the request no longer brings it: a proxy
+ * cut it (502/504), it took longer than the request waits (Z1), or the page
+ * was left (the reply then goes to the memory, for when you come back).
+ * While it runs, its draft (answer.delta) and what it looks like
+ * (answer.class, Z1-B) show in the conversation.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { fetchApi } from "@/lib/api/client";
+import { keepLine, liveCommands, newCommandId, rememberConversation } from "@/lib/nucleo/keep";
+import { askNotifyPermissionOnce } from "@/lib/notify";
+import { useText } from "@/lib/i18n";
+
+import { detailOf, errorOf, TEXT, type Announced, type Reply, type Say } from "./nucleoText";
+
+interface Options {
+    say: Say;
+    /** The conversation the command goes on in (N6). */
+    conversation: string;
+    /** The worker role; "" lets triage pick (F8). */
+    role: string;
+    playAudio: (audioBase64: string) => Promise<void>;
+    speakText: (reply: string) => Promise<void>;
+}
+
+const without = <T>(current: Record<string, T>, id: string) => {
+    const next = { ...current };
+    delete next[id];
+    return next;
+};
+
+export function useCommands({ say, conversation, role, playAudio, speakText }: Options) {
+    const t = useText(TEXT);
+    // Commands sent and not answered yet: more can be sent meanwhile.
+    const [inFlight, setInFlight] = useState(() => liveCommands.size);
+    // The answer of each command while the model writes it (N1), by command id.
+    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    // What each command looks like when it arrives, and how long such commands took (Z1-B).
+    const [announced, setAnnounced] = useState<Record<string, Announced>>({});
+    // Whether this page is on screen: a reply that comes after it was left
+    // goes to the memory, for when you come back.
+    const mounted = useRef(false);
+
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+            // Their requests answer to a page that is gone: the ends come as events.
+            for (const command of liveCommands.values()) {
+                command.adrift = true;
+            }
+        };
+    }, []);
+
+    /** A command answered (or failed): false when its end was already shown. */
+    const finish = useCallback((id: string) => {
+        if (!liveCommands.delete(id)) {
+            return false;
+        }
+        setInFlight(liveCommands.size);
+        setDrafts((current) => without(current, id));
+        setAnnounced((current) => without(current, id));
+        return true;
+    }, []);
+
+    const handleReply = useCallback(
+        async (reply: Reply) => {
+            if (reply.stopped) {
+                say("system", reply.stopped);
+                return;
+            }
+            if (reply.transcription) {
+                const note = reply.instant ? `${t.instant} · ${reply.instant.ms} ms` : undefined;
+                say("aehub", reply.transcription, undefined, note);
+            }
+            if (reply.speak === "sentences" && reply.transcription) {
+                await speakText(reply.transcription);
+            } else if (reply.audio_base64) {
+                await playAudio(reply.audio_base64);
+            }
+        },
+        [say, playAudio, speakText, t.instant]
+    );
+
+    /** What a command looks like when it arrives (answer.class). */
+    const announce = useCallback((id: string, item: Announced) => {
+        if (liveCommands.has(id)) {
+            setAnnounced((current) => ({ ...current, [id]: item }));
+        }
+    }, []);
+
+    /** The draft of a command's answer (answer.delta), or none (answer.reset). */
+    const draft = useCallback((id: string, text: string | null) => {
+        if (text === null) {
+            setDrafts((current) => without(current, id));
+        } else if (liveCommands.has(id)) {
+            setDrafts((current) => ({ ...current, [id]: text }));
+        }
+    }, []);
+
+    /** A new command, answered by its request or, when that is cut, by its events. */
+    const startCommand = () => {
+        const id = newCommandId();
+        liveCommands.set(id, { adrift: false });
+        setInFlight(liveCommands.size);
+        return id;
+    };
+
+    /** The command goes on without its request: its answer.final (or answer.failed) ends it. */
+    const adrift = (id: string, line: string) => {
+        const command = liveCommands.get(id);
+        if (command) {
+            command.adrift = true;
+            say("system", line);
+        }
+    };
+
+    /** A gateway cut the request (GitHub's port forwarding, after about a minute): wait for the events. */
+    const cutByProxy = (id: string, response: Response) => {
+        if (response.status !== 502 && response.status !== 504) {
+            return false;
+        }
+        adrift(id, t.stillWorking);
+        return true;
+    };
+
+    /** The reply of a command, here or, when the page was left, in the memory. */
+    const deliver = async (id: string, reply: Reply, heard?: string) => {
+        if (!finish(id)) {
+            return;
+        }
+        if (!mounted.current) {
+            if (heard) {
+                keepLine({ who: "me", text: heard, channel: "voice" });
+            }
+            if (reply.stopped || reply.transcription) {
+                keepLine({
+                    who: reply.stopped ? "system" : "aehub",
+                    text: reply.stopped || reply.transcription || "",
+                });
+            }
+            return;
+        }
+        if (heard) {
+            say("me", heard, "voice");
+        }
+        await handleReply(reply);
+    };
+
+    const failed = (id: string, line: string) => {
+        if (!finish(id)) {
+            return;
+        }
+        if (mounted.current) {
+            say("system", line);
+        } else {
+            keepLine({ who: "system", text: line });
+        }
+    };
+
+    /** The form of a command, on its conversation. */
+    const commandForm = (id: string) => {
+        const form = new FormData();
+        form.append("delivery", "live");
+        form.append("command_id", id);
+        form.append("conversation", conversation);
+        rememberConversation(conversation);
+        return form;
+    };
+
+    /** POST the form; null when a proxy cut the request. */
+    const post = async (id: string, path: string, form: FormData): Promise<Reply | null> => {
+        const response = await fetchApi(path, { method: "POST", body: form });
+        if (cutByProxy(id, response)) {
+            return null;
+        }
+        if (!response.ok) {
+            throw new Error(await detailOf(response));
+        }
+        return response.json();
+    };
+
+    const send = async (command: string) => {
+        // The first command is a click: the moment to ask for notifications (ADR-037).
+        askNotifyPermissionOnce();
+        say("me", command, "text");
+        const id = startCommand();
+        const form = commandForm(id);
+        form.append("text", command);
+        if (role) {
+            form.append("role", role);
+        }
+        try {
+            const reply = await post(id, "/api/orchestrator/ask", form);
+            if (!reply) {
+                return;
+            }
+            if (reply.working) {
+                adrift(id, t.longTask);
+                return;
+            }
+            await deliver(id, reply);
+        } catch (error) {
+            failed(id, `${t.commandFailed} ${errorOf(error)}`);
+        }
+    };
+
+    /** A spoken command: `record` ends the recording and gives its audio. */
+    const sendVoice = async (record: () => Promise<Blob>) => {
+        const id = startCommand();
+        try {
+            const audio = await record();
+            const form = commandForm(id);
+            form.append("file", audio, "voice.webm");
+            const reply = await post(id, "/api/orchestrator/listen", form);
+            if (!reply) {
+                return;
+            }
+            if (!reply.heard) {
+                failed(id, t.nothingHeard);
+                return;
+            }
+            if (reply.working) {
+                say("me", reply.heard, "voice");
+                const command = liveCommands.get(id);
+                if (command) {
+                    command.heardShown = true;
+                }
+                adrift(id, t.longTask);
+                return;
+            }
+            await deliver(id, reply, reply.heard);
+        } catch (error) {
+            failed(id, `${t.voiceFailed} ${errorOf(error)}`);
+        }
+    };
+
+    return {
+        sending: inFlight > 0,
+        drafts,
+        announced,
+        finish,
+        handleReply,
+        announce,
+        draft,
+        send,
+        sendVoice,
+    };
+}

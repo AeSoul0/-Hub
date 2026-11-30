@@ -48,6 +48,14 @@ npm run format:check   # what CI runs: fails on a file not in Prettier's style
 
 Every frontend source and test file is in Prettier's style (`.prettierrc`), and CI checks it (Z2).
 
+No frontend source file (`.ts`, `.tsx`, `.css` under `frontend/src/`) is longer than 400 lines, checked in CI (Z2):
+
+```bash
+python scripts/check_file_sizes.py
+```
+
+The files still longer are listed in the script with their length when the check came in. Each one is split in its own pull request, into components and hooks next to it, as the Nucleo is (`components/nucleo/`). Until then a listed file may shrink but not grow. Once it is within the limit it must leave the list.
+
 Every source file starts with an `@file <path>` / `@description …` header, checked in CI:
 
 ```bash

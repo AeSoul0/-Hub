@@ -1,0 +1,181 @@
+/**
+ * @file frontend/src/components/nucleo/useNucleoStream.ts
+ * @description What the Nucleo hears from the workspace stream: the engine's
+ * events and the state of the runs (to the sphere, the log and the runs
+ * pane), the approvals, a run resumed after one (F3, spoken again when it
+ * was asked by voice), reminders (ADR-037), and the life of a live command:
+ * what it looks like (answer.class), its draft (answer.delta, answer.reset)
+ * and its end when its request no longer brings it (answer.final,
+ * answer.failed). On every (re)connection the approvals, the budget and the
+ * live runs are read again.
+ */
+import { useState, type Dispatch } from "react";
+
+import { useWorkspaceEvents, type ControlEventType } from "@/lib/api/events";
+import { chime } from "@/lib/nucleo/audio";
+import { resumedReply, toEngineEvent, type NucleoAction } from "@/lib/nucleo/engine";
+import { liveCommands } from "@/lib/nucleo/keep";
+import type { RunsAction } from "@/lib/nucleo/runs";
+import { resumedByVoice } from "@/lib/nucleo/voice";
+import { notifyNow } from "@/lib/notify";
+import { useLanguage } from "@/lib/i18n";
+
+import { TEXT, type Announced, type Reply, type Say } from "./nucleoText";
+
+export const NUCLEO_EVENTS: readonly ControlEventType[] = [
+    "engine.event",
+    "run.state",
+    "approval.requested",
+    "approval.decided",
+    "run.resumed",
+    "answer.class",
+    "answer.delta",
+    "answer.reset",
+    "answer.final",
+    "answer.failed",
+    "reminder.due",
+];
+
+interface Handlers {
+    say: Say;
+    dispatch: Dispatch<NucleoAction>;
+    runsDispatch: Dispatch<RunsAction>;
+    /** Time moved: the sphere and the "so far" follow. */
+    setNow: (now: number) => void;
+    finish: (commandId: string) => boolean;
+    handleReply: (reply: Reply) => Promise<void>;
+    announce: (commandId: string, item: Announced) => void;
+    draft: (commandId: string, text: string | null) => void;
+    speakText: (reply: string) => Promise<void>;
+    refreshApprovals: () => Promise<void>;
+    refreshBudget: () => Promise<void>;
+    refreshLive: () => Promise<void>;
+    refreshLiveSoon: () => void;
+}
+
+export function useNucleoStream(handlers: Handlers) {
+    const lang = useLanguage();
+    const t = TEXT[lang];
+    const { say, dispatch, runsDispatch, setNow, finish, handleReply, announce, draft } = handlers;
+    // A flash of the sphere for each engine event, amber for an approval.
+    const [spark, setSpark] = useState({ count: 0, amber: false });
+
+    const connection = useWorkspaceEvents(
+        NUCLEO_EVENTS,
+        (event) => {
+            if (event.type === "reminder.due") {
+                const text = String(event.data.text ?? "");
+                say("system", `${t.reminder} ${text}`);
+                notifyNow("ÆHub", text);
+                void chime();
+                return;
+            }
+            const commandId = String(event.data.command_id ?? "");
+            if (event.type === "answer.final" || event.type === "answer.failed") {
+                // Only for a command whose request no longer brings the answer.
+                const command = liveCommands.get(commandId);
+                if (command?.adrift && finish(commandId)) {
+                    if (event.type === "answer.final") {
+                        if (
+                            typeof event.data.heard === "string" &&
+                            event.data.heard &&
+                            !command.heardShown
+                        ) {
+                            say("me", event.data.heard, "voice");
+                        }
+                        void handleReply(event.data.reply as Reply);
+                    } else {
+                        say("system", `${t.commandFailed} ${String(event.data.detail ?? "")}`);
+                    }
+                }
+                return;
+            }
+            if (event.type === "answer.class") {
+                announce(commandId, {
+                    guess: event.data.guess === "simple" ? "simple" : "long",
+                    estimate: typeof event.data.estimate === "number" ? event.data.estimate : null,
+                    since: Date.now(),
+                });
+                return;
+            }
+            if (event.type === "answer.delta") {
+                draft(commandId, String(event.data.text ?? ""));
+                return;
+            }
+            if (event.type === "answer.reset") {
+                draft(commandId, null);
+                return;
+            }
+
+            const engineEvent = toEngineEvent(event);
+            if (engineEvent) {
+                const at = Date.now();
+                dispatch({ type: "engine", event: engineEvent, now: at, lang });
+                runsDispatch({ type: "event", event: engineEvent, now: at, lang });
+                setNow(at);
+                setSpark((current) => ({
+                    count: current.count + 1,
+                    amber: engineEvent.event_type === "tool.approval_required",
+                }));
+                if (
+                    engineEvent.event_type === "run.completed" ||
+                    engineEvent.event_type === "model.called"
+                ) {
+                    void handlers.refreshBudget();
+                }
+                if (
+                    engineEvent.event_type === "run.started" ||
+                    engineEvent.event_type === "subagent.spawned"
+                ) {
+                    handlers.refreshLiveSoon();
+                }
+                return;
+            }
+
+            if (event.type === "run.state") {
+                const runId = String(event.data.run_id ?? "");
+                const runState = String(event.data.state ?? "");
+                dispatch({ type: "runState", runId, state: runState });
+                runsDispatch({ type: "runState", runId, state: runState, now: Date.now() });
+                handlers.refreshLiveSoon();
+                return;
+            }
+
+            if (event.type === "approval.decided") {
+                const denied = event.data.decision === "deny";
+                dispatch({
+                    type: "note",
+                    line: {
+                        at: new Date().toTimeString().slice(0, 8),
+                        name: "approval.decided",
+                        detail: denied ? t.denied : t.allowed,
+                        kind: denied ? "deny" : "approval",
+                    },
+                });
+            }
+
+            if (event.type === "run.resumed") {
+                // A run asked by voice answers by voice also when it resumes after an
+                // approval (F3). Best effort: the written reply is already in the chat.
+                const reply = resumedReply(event.data);
+                if (reply) {
+                    say("aehub", reply);
+                    if (resumedByVoice(event.data)) {
+                        void handlers.speakText(reply);
+                    }
+                } else if (typeof event.data.error === "string") {
+                    say("system", event.data.error);
+                }
+            }
+
+            void handlers.refreshApprovals();
+        },
+        () => {
+            void handlers.refreshApprovals();
+            void handlers.refreshBudget();
+            void handlers.refreshLive();
+        }
+    );
+
+    return { connection, spark };
+}
