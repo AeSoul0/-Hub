@@ -11,6 +11,8 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import forms from "@/components/control-plane/forms.module.css";
+import lists from "@/components/control-plane/lists.module.css";
 import { TrustBadge } from "@/components/control-plane/RunDetailView";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -99,11 +101,11 @@ function MemoryItem({
     };
 
     return (
-        <li className={styles.memory} data-trusted={memory.trusted}>
+        <li className={lists.memory} data-trusted={memory.trusted}>
             <div className={styles.row}>
                 <Badge>{kindLabel(memory.kind, lang)}</Badge>
                 <TrustBadge trusted={memory.trusted} />
-                <span className={styles.source}>
+                <span className={forms.source}>
                     {[sourceText(memory.source, lang), date(memory.created_at, lang)]
                         .filter(Boolean)
                         .join(" · ")}
@@ -113,7 +115,7 @@ function MemoryItem({
             {editing ? (
                 <div className={styles.stack} style={{ gap: 8 }}>
                     <textarea
-                        className={styles.input}
+                        className={forms.input}
                         value={text}
                         rows={3}
                         maxLength={1200}
@@ -149,7 +151,7 @@ function MemoryItem({
                     </div>
                 </div>
             ) : (
-                <p className={styles.memoryText}>{memory.content}</p>
+                <p className={lists.memoryText}>{memory.content}</p>
             )}
 
             {!editing && (

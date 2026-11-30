@@ -14,7 +14,8 @@ import { meters, offset, usd } from "@/lib/nucleo/runMeters";
 import { type RunsState } from "@/lib/nucleo/runTypes";
 import { canStop, isEnded, ordered, STATUS_LABELS } from "@/lib/nucleo/runs";
 
-import styles from "./nucleo.module.css";
+import styles from "./runs.module.css";
+import stream from "./stream.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
 
 const TEXT = catalog({
@@ -94,8 +95,8 @@ export default function RunsPanel({
 
     if (runs.length === 0) {
         return (
-            <div className={styles.stream}>
-                <p className={styles.empty}>
+            <div className={stream.stream}>
+                <p className={stream.empty}>
                     {t.empty}{" "}
                     <Link className={styles.link} href="/control-plane/runs">
                         {t.history}
@@ -106,7 +107,7 @@ export default function RunsPanel({
     }
 
     return (
-        <ol className={styles.stream} aria-label="Run">
+        <ol className={stream.stream} aria-label="Run">
             {runs.map((run, index) => {
                 const open = toggled[run.id] ?? index === 0;
                 const timelineId = `timeline-${run.id}`;
@@ -206,25 +207,25 @@ export default function RunsPanel({
                         {open && (
                             <ol
                                 id={timelineId}
-                                className={styles.timeline}
+                                className={stream.timeline}
                                 aria-label={t.timeline(short(run.id))}
                             >
                                 {run.steps.length === 0 ? (
-                                    <li className={styles.empty}>
+                                    <li className={stream.empty}>
                                         {isEnded(run) ? t.noEvents : t.waiting}
                                     </li>
                                 ) : (
                                     run.steps.map((step) => (
                                         <li key={step.id} data-k={step.kind}>
                                             <time>{offset(step, run)}</time>
-                                            <span className={styles.evName}>{step.name}</span>
+                                            <span className={stream.evName}>{step.name}</span>
                                             {step.total != null && (
                                                 <span className={styles.total}>
                                                     Σ {usd(step.total)}
                                                 </span>
                                             )}
                                             {step.detail && (
-                                                <span className={styles.evDetail}>
+                                                <span className={stream.evDetail}>
                                                     {step.detail}
                                                 </span>
                                             )}

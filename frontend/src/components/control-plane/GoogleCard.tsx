@@ -13,6 +13,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import forms from "@/components/control-plane/forms.module.css";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
@@ -265,7 +266,7 @@ export default function GoogleCard() {
                     <p className={styles.help}>{t.saveHelp}</p>
                     <div className={styles.row}>
                         <input
-                            className={styles.input}
+                            className={forms.input}
                             readOnly
                             value={toSave}
                             aria-label="GOOGLE_REFRESH_TOKEN"

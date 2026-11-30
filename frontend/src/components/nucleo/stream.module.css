@@ -1,0 +1,270 @@
+/*
+ * @file frontend/src/components/nucleo/stream.module.css
+ * @description The Nucleo's lists: the conversation, the engine's events,
+ * the history and the timeline of a run.
+ */
+
+.stream {
+    list-style: none;
+    margin: 0;
+    padding: 0 4px 0 0;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--faint) transparent;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+}
+.stream > :first-child {
+    margin-top: auto;
+}
+.empty {
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--hint);
+}
+.msg {
+    display: grid;
+    gap: 3px;
+}
+.who {
+    font-family: var(--font-code);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    text-transform: uppercase;
+}
+.msg p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+}
+.me .who {
+    color: var(--hint);
+}
+.me p {
+    color: #b3c1e2;
+}
+.system p {
+    color: var(--danger);
+    font-size: 13px;
+}
+/* The answer while the model writes it (N1): lighter, until the Critic accepts it. */
+.draft p {
+    color: var(--dim);
+}
+.draft .who {
+    color: var(--hint);
+}
+.ev {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    line-height: 1.45;
+}
+.ev time {
+    color: var(--hint);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    padding-top: 1px;
+}
+.evBody {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.evName {
+    color: var(--ink);
+}
+.evName::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 8px;
+    vertical-align: 2px;
+    background: var(--k, var(--dim));
+    border-radius: 1px;
+}
+.evDetail {
+    color: var(--dim);
+    display: block;
+    padding-left: 13px;
+}
+.ev[data-k="model"],
+.ev[data-k="tool"],
+.ev[data-k="subagent"] {
+    --k: var(--ice);
+}
+.ev[data-k="approval"] {
+    --k: var(--amber);
+}
+.ev[data-k="voice"] {
+    --k: var(--ok);
+}
+.ev[data-k="run"] {
+    --k: var(--ink);
+}
+.ev[data-k="deny"] {
+    --k: var(--danger);
+}
+.ev[data-k="critic"] {
+    --k: var(--ok);
+}
+.risk {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 0 6px;
+    margin-left: 6px;
+    border: 1px solid var(--faint);
+    border-radius: 6px;
+    color: var(--dim);
+}
+.riskHigh {
+    border-color: var(--amber);
+    color: var(--amber);
+}
+/* past conversations (N6) */
+.history {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+}
+.historyBar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.historyBar input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(7, 16, 42, 0.55);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: var(--ink);
+}
+.historyBar input::placeholder {
+    color: var(--hint);
+}
+.historyBar input:focus-visible {
+    outline: none;
+    border-color: var(--ice);
+}
+.historyBar button,
+.historyItem {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--dim);
+    cursor: pointer;
+}
+.historyBar button {
+    flex: none;
+    padding: 7px 10px;
+    font-family: var(--font-code);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+}
+.historyBar button:disabled,
+.historyItem:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+.historyBar button:focus-visible,
+.historyItem:focus-visible {
+    outline: 1px solid var(--ice);
+    outline-offset: 2px;
+}
+.historyList {
+    list-style: none;
+    margin: 0;
+    padding: 0 4px 0 0;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--faint) transparent;
+}
+.historyItem {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(7, 16, 42, 0.4);
+}
+.historyItem:hover:not(:disabled) {
+    border-color: var(--dim);
+}
+.historyItem[aria-current="true"] {
+    border-color: var(--ice);
+}
+.historyTitle {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+.historyMatch {
+    font-size: 12px;
+    color: var(--dim);
+    overflow-wrap: anywhere;
+}
+.timeline {
+    list-style: none;
+    margin: 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 6px;
+    font-family: var(--font-code);
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+.timeline li {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    column-gap: 8px;
+}
+.timeline time {
+    color: var(--hint);
+    font-variant-numeric: tabular-nums;
+}
+.timeline .evDetail {
+    grid-column: 2 / -1;
+    padding-left: 13px;
+}
+.timeline li[data-k="model"],
+.timeline li[data-k="tool"],
+.timeline li[data-k="subagent"] {
+    --k: var(--ice);
+}
+.timeline li[data-k="approval"] {
+    --k: var(--amber);
+}
+.timeline li[data-k="run"] {
+    --k: var(--ink);
+}
+.timeline li[data-k="deny"] {
+    --k: var(--danger);
+}
+.timeline li[data-k="critic"] {
+    --k: var(--ok);
+}

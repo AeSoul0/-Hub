@@ -9,6 +9,7 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import lists from "@/components/control-plane/lists.module.css";
 import { TEXT } from "@/components/control-plane/documents/documentsText";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -65,7 +66,7 @@ export default function DocumentSearch() {
                 (hits.length ? (
                     <ul className={styles.plain} style={{ display: "grid", gap: 10 }}>
                         {hits.map((hit) => (
-                            <li key={hit.citation} className={styles.memory}>
+                            <li key={hit.citation} className={lists.memory}>
                                 <span className={styles.row}>
                                     <span className={styles.mono}>{hit.path}</span>
                                     <Badge>{locatorLabel(hit.locator, lang)}</Badge>

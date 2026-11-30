@@ -9,7 +9,8 @@
 
 import React from "react";
 
-import styles from "@/components/control-plane/control.module.css";
+import common from "@/components/control-plane/control.module.css";
+import styles from "@/components/control-plane/forms.module.css";
 import Button from "@/components/ui/Button";
 
 interface Props {
@@ -67,7 +68,7 @@ export default function RowsEditor(props: Props) {
                     </li>
                 ))}
             </ul>
-            <div className={styles.row}>
+            <div className={common.row}>
                 <Button variant="link" onClick={() => onRows([...rows, ""])}>
                     {props.addLabel}
                 </Button>
@@ -79,7 +80,7 @@ export default function RowsEditor(props: Props) {
                     {props.saveLabel}
                 </Button>
                 {!allValid && (
-                    <span className={styles.error} role="alert">
+                    <span className={common.error} role="alert">
                         {props.invalidText}
                     </span>
                 )}

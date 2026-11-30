@@ -18,6 +18,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import lists from "@/components/control-plane/lists.module.css";
 import SkillDetail, { StateBadge } from "@/components/control-plane/skills/SkillDetail";
 import { TEXT } from "@/components/control-plane/skills/skillsText";
 import Badge from "@/components/ui/Badge";
@@ -237,7 +238,7 @@ export default function SkillsPage() {
             {!skills && !error && <Loading />}
 
             {skills && (
-                <div className={styles.skills}>
+                <div className={lists.skills}>
                     <section className={styles.section} aria-label={t.importedSkills}>
                         <h2 className={styles.h2}>
                             {t.importedTitle} <span>{skills.length}</span>
@@ -248,7 +249,7 @@ export default function SkillsPage() {
                                     <li key={skill.id}>
                                         <button
                                             type="button"
-                                            className={styles.skillItem}
+                                            className={lists.skillItem}
                                             aria-current={
                                                 selected?.id === skill.id ? "true" : undefined
                                             }

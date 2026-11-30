@@ -11,7 +11,8 @@ import { usePathname } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
 import AuthGate from "@/components/control-plane/AuthGate";
-import styles from "@/components/control-plane/control.module.css";
+import common from "@/components/control-plane/control.module.css";
+import styles from "@/components/control-plane/shell.module.css";
 import { getJson, postJson } from "@/lib/api/client";
 import type { SettingsView } from "@/lib/api/settings";
 import { catalog, useText } from "@/lib/i18n";
@@ -100,7 +101,7 @@ function SetupReminder({ pathname }: { pathname: string | null }) {
     return (
         <div role="status" className={styles.banner}>
             {t.setupPending}{" "}
-            <Link href="/control-plane/setup" className={styles.link}>
+            <Link href="/control-plane/setup" className={common.link}>
                 {t.setupLink}
             </Link>{" "}
             {t.setupRest}

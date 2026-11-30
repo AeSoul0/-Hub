@@ -1,0 +1,245 @@
+/*
+ * @file frontend/src/components/nucleo/runs.module.css
+ * @description The Nucleo's runs pane and its buttons: a run, its plan, its
+ * meters and the stop button.
+ */
+
+.link {
+    color: var(--dim);
+    text-decoration: none;
+    border-bottom: 1px solid var(--faint);
+}
+.link:hover {
+    color: var(--ink);
+}
+/* the plan of a long task (N7) */
+.plan {
+    display: grid;
+    gap: 6px;
+}
+.planHead {
+    font-family: var(--font-code);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+}
+.plan ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+}
+.plan li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--dim);
+    overflow-wrap: anywhere;
+}
+.planMark {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    border: 1px solid var(--hint);
+    transform: translateY(-1px);
+}
+.plan li[data-status="doing"] {
+    color: var(--ink);
+}
+.plan li[data-status="doing"] .planMark {
+    border-color: var(--ice);
+    background: color-mix(in srgb, var(--ice) 40%, transparent);
+    box-shadow: 0 0 6px var(--ice);
+}
+.plan li[data-status="done"] .planMark {
+    border-color: var(--ok);
+    background: var(--ok);
+}
+.plan li[data-status="failed"] .planMark {
+    border-color: var(--danger);
+    background: var(--danger);
+}
+.plan li[data-status="skipped"] {
+    text-decoration: line-through;
+    color: var(--hint);
+}
+.planNote {
+    color: var(--hint);
+}
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+/* runs of the session */
+.run {
+    display: grid;
+    gap: 9px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(7, 16, 42, 0.55);
+}
+.run[data-sub] {
+    margin-left: 14px;
+}
+.run[data-status="waiting"] {
+    border-color: rgba(242, 181, 76, 0.45);
+}
+.runHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-code);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+}
+.runHead b {
+    color: var(--ink);
+    font-weight: 500;
+}
+.runDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    corner-shape: round;
+    background: var(--ice);
+    box-shadow: 0 0 8px var(--ice);
+}
+.run[data-status="waiting"] .runDot {
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+}
+.run[data-status="cancelling"] .runDot,
+.run[data-status="failed"] .runDot,
+.run[data-status="cancelled"] .runDot {
+    background: var(--danger);
+    box-shadow: none;
+}
+.run[data-status="completed"] .runDot,
+.run[data-status="finished"] .runDot {
+    background: var(--ok);
+    box-shadow: none;
+}
+.runStatus {
+    color: var(--dim);
+    margin-left: auto;
+}
+.runTask {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #b3c1e2;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.meters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 5px;
+    font-family: var(--font-code);
+    font-size: 10.5px;
+    color: var(--dim);
+}
+.meters li {
+    display: grid;
+    grid-template-columns: 92px minmax(30px, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+.bar2 {
+    height: 2px;
+    background: var(--line);
+    position: relative;
+    border-radius: 1px;
+}
+.bar2 i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--ice);
+    border-radius: 1px;
+    transition: width 0.4s ease;
+}
+.meters li[data-level="warn"] .bar2 i {
+    background: var(--amber);
+}
+.meters li[data-level="over"] .bar2 i {
+    background: var(--danger);
+}
+.meters li[data-level="over"] .meterText {
+    color: var(--danger);
+}
+.meterText {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.run .btn {
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 10px;
+}
+.stop {
+    border-color: rgba(255, 125, 110, 0.5);
+    color: var(--danger);
+}
+.stop:hover {
+    border-color: var(--danger);
+    background: rgba(255, 125, 110, 0.08);
+}
+.total {
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+}
+.row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.btn {
+    background: transparent;
+    border: 1px solid var(--faint);
+    border-radius: 12px;
+    padding: 7px 14px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    cursor: pointer;
+}
+.btn:hover {
+    border-color: var(--ink);
+}
+.btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.go {
+    border-color: var(--amber);
+    color: var(--amber);
+}
+.go:hover {
+    background: rgba(242, 181, 76, 0.1);
+}
+.more {
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--dim);
+    margin-left: auto;
+}

@@ -9,7 +9,8 @@
 import Link from "next/link";
 import React from "react";
 
-import styles from "@/components/control-plane/control.module.css";
+import common from "@/components/control-plane/control.module.css";
+import styles from "@/components/control-plane/forms.module.css";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -46,10 +47,10 @@ function ToolRow({
             />
             <div className={styles.toolBody}>
                 <span className={styles.toolName}>{tool.name}</span>
-                <span className={styles.help}>
+                <span className={common.help}>
                     {TOOL_TEXT[lang][tool.name] ?? tool.description}
                 </span>
-                <span className={styles.row}>
+                <span className={common.row}>
                     <Badge tone={risk.tone}>{risk.label}</Badge>
                     {tool.requires_approval && <Badge tone="warn">{t.alwaysAsks}</Badge>}
                     {tool.network && <Badge>{t.network}</Badge>}
@@ -103,11 +104,11 @@ export default function SkillCard({
                     {SOURCE_TEXT[lang][skill.source]} · {skill.name}
                 </span>
             </div>
-            <p className={styles.help}>
+            <p className={common.help}>
                 {SKILL_TEXT[lang][skill.name]?.description ?? skill.description}
             </p>
             {skill.tools.length ? (
-                <ul className={styles.plain}>
+                <ul className={common.plain}>
                     {skill.tools.map((tool) => (
                         <ToolRow
                             key={tool.name}
@@ -119,11 +120,11 @@ export default function SkillCard({
                     ))}
                 </ul>
             ) : (
-                <p className={styles.muted}>
+                <p className={common.muted}>
                     {skill.source === "imported" ? (
                         <>
                             {t.noSkill}{" "}
-                            <Link href="/control-plane/skills" className={styles.link}>
+                            <Link href="/control-plane/skills" className={common.link}>
                                 {t.importThem}
                             </Link>
                             .

@@ -9,6 +9,7 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import runsStyles from "@/components/control-plane/runs.module.css";
 import { TEXT } from "@/components/control-plane/runs/runsText";
 import Card from "@/components/ui/Card";
 import { useText } from "@/lib/i18n";
@@ -30,13 +31,13 @@ export default function RunsBudget({ stats, live }: { stats: RunStats; live: Liv
                 BUDGET <span>{budget.period}</span>
             </h2>
             <Card>
-                <ul className={styles.meters}>
+                <ul className={runsStyles.meters}>
                     <li data-level={spentRatio >= 1 ? "over" : spentRatio >= 0.8 ? "warn" : "ok"}>
                         <span>{t.spent}</span>
-                        <span className={styles.bar} aria-hidden="true">
+                        <span className={runsStyles.bar} aria-hidden="true">
                             <i style={{ width: `${spentRatio * 100}%` }} />
                         </span>
-                        <span className={styles.meterText}>
+                        <span className={runsStyles.meterText}>
                             {budget.month_spent === null ? "-" : usd(budget.month_spent)} /{" "}
                             {usd(budget.monthly_budget)}
                         </span>

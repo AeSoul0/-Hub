@@ -16,7 +16,7 @@ import React, { useEffect, useState } from "react";
 import { getJson } from "@/lib/api/client";
 import { catalog, useLanguage } from "@/lib/i18n";
 
-import styles from "./nucleo.module.css";
+import styles from "./stream.module.css";
 
 export interface ConversationSummary {
     id: string;

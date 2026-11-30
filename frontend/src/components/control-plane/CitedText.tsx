@@ -10,6 +10,7 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import lists from "@/components/control-plane/lists.module.css";
 import { getJson } from "@/lib/api/client";
 import { locatorLabel, splitCitations, type Passage } from "@/lib/api/memory";
 import { catalog, useLanguage } from "@/lib/i18n";
@@ -62,7 +63,7 @@ export default function CitedText({ text, className }: { text: string; className
                     <button
                         key={key}
                         type="button"
-                        className={styles.cite}
+                        className={lists.cite}
                         aria-expanded={open?.key === key}
                         title={`${part.path}, ${locatorLabel(part.locator, lang)}`}
                         onClick={() => void show(key, part.path, part.locator)}

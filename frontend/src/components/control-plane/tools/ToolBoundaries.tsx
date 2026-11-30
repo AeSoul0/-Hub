@@ -10,6 +10,7 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import forms from "@/components/control-plane/forms.module.css";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -46,8 +47,8 @@ export default function ToolBoundaries(props: Props) {
         <Card as="section" aria-label={t.boundaries}>
             <h2 className={styles.h2}>{t.boundaries}</h2>
 
-            <div className={styles.setting}>
-                <span className={styles.settingLabel}>{t.folders}</span>
+            <div className={forms.setting}>
+                <span className={forms.settingLabel}>{t.folders}</span>
                 <p className={styles.help}>
                     {t.foldersHelp} <code className={styles.mono}>AEHUB_ALLOWED_DIRS</code>.
                 </p>
@@ -82,16 +83,16 @@ export default function ToolBoundaries(props: Props) {
                 />
             </div>
 
-            <div className={styles.setting}>
-                <span className={styles.settingLabel}>{t.hosts}</span>
+            <div className={forms.setting}>
+                <span className={forms.settingLabel}>{t.hosts}</span>
                 <p className={styles.help}>
                     {t.hostsHelp} <code className={styles.mono}>AEHUB_ALLOWED_HOSTS</code>.
                 </p>
                 <p className={styles.mono}>{view.boundaries.api_hosts.join(" · ")}</p>
             </div>
 
-            <div className={styles.setting}>
-                <span className={styles.settingLabel}>{t.allowedServers}</span>
+            <div className={forms.setting}>
+                <span className={forms.settingLabel}>{t.allowedServers}</span>
                 <p className={styles.help}>{t.serversHelp}</p>
                 <RowsEditor
                     rows={servers}
@@ -111,8 +112,8 @@ export default function ToolBoundaries(props: Props) {
                 />
             </div>
 
-            <div className={styles.setting}>
-                <span className={styles.settingLabel}>{t.mcpServers}</span>
+            <div className={forms.setting}>
+                <span className={forms.settingLabel}>{t.mcpServers}</span>
                 <p className={styles.help}>
                     {t.tokenHelpStart} <code className={styles.mono}>AEHUB_MCP_TOKENS</code> (
                     <code className={styles.mono}>host=token</code>, {t.tokenHelpMid}{" "}

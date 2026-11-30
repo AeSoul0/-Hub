@@ -6,7 +6,8 @@
  */
 import React, { useState } from "react";
 
-import styles from "@/components/control-plane/control.module.css";
+import base from "@/components/control-plane/control.module.css";
+import styles from "@/components/control-plane/forms.module.css";
 import Button from "@/components/ui/Button";
 import type { SettingChanges, SettingField } from "@/lib/api/settings";
 import { catalog, useLanguage } from "@/lib/i18n";
@@ -131,18 +132,18 @@ export default function SettingsForm({
                                 onChange={(event) => set(field.name, event.target.value)}
                             />
                         )}
-                        <p id={`${id}-help`} className={styles.help}>
+                        <p id={`${id}-help`} className={base.help}>
                             {help}
                         </p>
                         {errors[field.name] && (
-                            <p className={styles.error} role="alert">
+                            <p className={base.error} role="alert">
                                 {errors[field.name]}
                             </p>
                         )}
                     </div>
                 );
             })}
-            <div className={styles.row}>
+            <div className={base.row}>
                 <Button
                     type="submit"
                     disabled={busy || Object.keys(changes).length === 0}

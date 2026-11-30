@@ -16,6 +16,7 @@ import {
 } from "@/components/control-plane/ApprovalCard";
 
 import styles from "./nucleo.module.css";
+import runs from "./runs.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
 
 const TEXT = catalog({
@@ -95,10 +96,10 @@ export default function ApprovalPrompt({
             <div className={styles.approvalWhy}>
                 {remaining > 0 ? t.waiting(remaining) : t.expired}
             </div>
-            <div className={styles.row}>
+            <div className={runs.row}>
                 <button
                     type="button"
-                    className={`${styles.btn} ${styles.go}`}
+                    className={`${runs.btn} ${runs.go}`}
                     disabled={disabled}
                     onClick={() => onDecide(item.id, "allow")}
                 >
@@ -106,14 +107,14 @@ export default function ApprovalPrompt({
                 </button>
                 <button
                     type="button"
-                    className={styles.btn}
+                    className={runs.btn}
                     disabled={disabled}
                     onClick={() => onDecide(item.id, "deny")}
                 >
                     {t.deny}
                 </button>
                 {pending.length > 1 && (
-                    <Link className={styles.more} href="/control-plane/approvals">
+                    <Link className={runs.more} href="/control-plane/approvals">
                         {t.more(pending.length - 1)}
                     </Link>
                 )}
