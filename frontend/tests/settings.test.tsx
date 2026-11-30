@@ -633,11 +633,9 @@ describe("First-run setup", () => {
         render(<SetupPage />);
 
         expect(await screen.findByText("PRIMO AVVIO")).toBeInTheDocument();
-        expect(screen.getAllByRole("button", { name: /^\d\. / }).map((step) => step.textContent)).toEqual([
-            "1. Modello",
-            "2. Cartelle",
-            "3. Voce e controllo",
-        ]);
+        expect(
+            screen.getAllByRole("button", { name: /^\d\. / }).map((step) => step.textContent)
+        ).toEqual(["1. Modello", "2. Cartelle", "3. Voce e controllo"]);
         expect(screen.getAllByText("OpenAI").length).toBeGreaterThan(0);
 
         // 1. The model: the Critic is set, the API accepts it, the wizard moves on.
@@ -647,7 +645,9 @@ describe("First-run setup", () => {
         fireEvent.click(screen.getByRole("button", { name: "Salva e continua" }));
 
         // 2. The folders: a relative path is refused, a full one is saved.
-        const folder = await screen.findByLabelText("Un'altra cartella per gli agenti (facoltativa)");
+        const folder = await screen.findByLabelText(
+            "Un'altra cartella per gli agenti (facoltativa)"
+        );
         const put = fetch.mock.calls.filter(([, init]) => init?.method === "PUT");
         expect(JSON.parse(String(put[0]?.[1]?.body))).toEqual({
             values: { AEHUB_CHECKER_MODEL: "critic-model" },
@@ -666,7 +666,9 @@ describe("First-run setup", () => {
         });
         fireEvent.click(off);
         await waitFor(() => expect(puts()).toHaveLength(3));
-        expect(JSON.parse(String(puts()[2]?.[1]?.body))).toEqual({ values: { AEHUB_VOICE: "off" } });
+        expect(JSON.parse(String(puts()[2]?.[1]?.body))).toEqual({
+            values: { AEHUB_VOICE: "off" },
+        });
 
         const finish = screen.getByRole("button", { name: "Finisci il primo avvio" });
         await waitFor(() => expect(finish).toBeEnabled());

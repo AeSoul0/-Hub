@@ -61,8 +61,10 @@ const TEXT = catalog({
         busOn: "on",
         busMemory: "In memory, inside the backend.",
         busRedis: "Redis: events go through the Redis server.",
-        updatesDesktop: "The app looks for a signed update at every start and installs it only if you say yes.",
-        updatesServer: "Automatic updates belong to the desktop app; here you only see the latest published version.",
+        updatesDesktop:
+            "The app looks for a signed update at every start and installs it only if you say yes.",
+        updatesServer:
+            "Automatic updates belong to the desktop app; here you only see the latest published version.",
         checking: "Checking…",
         checkNow: "Check now",
         checkFailed: "Check failed:",
@@ -74,16 +76,19 @@ const TEXT = catalog({
         process: "Process",
         processes: "Processes",
         total: "ÆHub total",
-        free: (available: string, total: string) => `Free on the computer: ${available} of ${total}.`,
+        free: (available: string, total: string) =>
+            `Free on the computer: ${available} of ${total}.`,
         noVoice: "No local model in memory.",
         inMemory: (models: string) => `In memory: ${models}.`,
         voiceIdle: "How long before they are released is chosen in VOICE.",
-        startupHelp: "Read at start: they change only when ÆHub restarts. Passwords are never shown.",
+        startupHelp:
+            "Read at start: they change only when ÆHub restarts. Passwords are never shown.",
         startupParameters: "Startup parameters",
         parameter: "Parameter",
         value: "Value",
         origin: "Origin",
-        apiHelp: "Pages of the API itself, without login: they answer on the API host, that is on this computer.",
+        apiHelp:
+            "Pages of the API itself, without login: they answer on the API host, that is on this computer.",
         apiPages: "API pages",
         exportFailed: "Export failed:",
         searchRecorder: "Search the flight recorder",
@@ -103,15 +108,18 @@ const TEXT = catalog({
         startEvals: "Run the evals",
         evalsHelp:
             "Offline: simulated models, in-memory database, no cost. They run in a separate process, so real runs go on.",
-        baseline: "The result is compared with the baseline: it is the check that blocks a release.",
+        baseline:
+            "The result is compared with the baseline: it is the check that blocks a release.",
         noBaseline: "Without a baseline (desktop app) there is only the report.",
-        finished: (at: string, passed: number, total: number) => `Finished ${at}, ${passed} of ${total} cases passed.`,
+        finished: (at: string, passed: number, total: number) =>
+            `Finished ${at}, ${passed} of ${total} cases passed.`,
         metrics: "Eval metrics",
         regressions: "Regressions",
         failedCases: "Failed cases",
         critical: "critical",
         keyFromEnv: "Here the key comes from the environment",
-        keyFromEnvRest: ": change it where it is set, then restart. In the desktop app it is changed from here.",
+        keyFromEnvRest:
+            ": change it where it is set, then restart. In the desktop app it is changed from here.",
         keyHelp:
             "The key is for signing in from a browser; the desktop app does not use it. Changing it closes every other session; this one stays open.",
         newKey: "New key, shown only now: copy it somewhere safe.",
@@ -156,7 +164,8 @@ const TEXT = catalog({
         busOn: "attivo",
         busMemory: "In memoria, dentro il backend.",
         busRedis: "Redis: gli eventi passano dal server Redis.",
-        updatesDesktop: "L'app cerca un aggiornamento firmato a ogni avvio e lo installa solo se rispondi di sì.",
+        updatesDesktop:
+            "L'app cerca un aggiornamento firmato a ogni avvio e lo installa solo se rispondi di sì.",
         updatesServer:
             "Gli aggiornamenti automatici sono dell'app desktop; qui si vede solo l'ultima versione pubblicata.",
         checking: "Controllo…",
@@ -170,11 +179,13 @@ const TEXT = catalog({
         process: "Processo",
         processes: "Processi",
         total: "Totale di ÆHub",
-        free: (available: string, total: string) => `Libera sul computer: ${available} su ${total}.`,
+        free: (available: string, total: string) =>
+            `Libera sul computer: ${available} su ${total}.`,
         noVoice: "Nessun modello locale in memoria.",
         inMemory: (models: string) => `In memoria: ${models}.`,
         voiceIdle: "Il tempo dopo cui si liberano si sceglie in VOCE.",
-        startupHelp: "Si leggono all'avvio: cambiano solo riavviando ÆHub. Le password non si vedono mai.",
+        startupHelp:
+            "Si leggono all'avvio: cambiano solo riavviando ÆHub. Le password non si vedono mai.",
         startupParameters: "Parametri di avvio",
         parameter: "Parametro",
         value: "Valore",
@@ -200,7 +211,8 @@ const TEXT = catalog({
         startEvals: "Avvia gli eval",
         evalsHelp:
             "Offline: modelli simulati, database in memoria, nessun costo. Girano in un processo a parte, quindi le run vere continuano.",
-        baseline: "Il risultato si confronta con la baseline: è il controllo che blocca una release.",
+        baseline:
+            "Il risultato si confronta con la baseline: è il controllo che blocca una release.",
         noBaseline: "Senza baseline (app desktop) c'è solo il rapporto.",
         finished: (at: string, passed: number, total: number) =>
             `Finiti ${at}, ${passed} casi su ${total} superati.`,
@@ -209,7 +221,8 @@ const TEXT = catalog({
         failedCases: "Casi non superati",
         critical: "critico",
         keyFromEnv: "Qui la chiave viene dall'ambiente",
-        keyFromEnvRest: ": si cambia dove è impostata, poi si riavvia. Nell'app desktop si cambia da qui.",
+        keyFromEnvRest:
+            ": si cambia dove è impostata, poi si riavvia. Nell'app desktop si cambia da qui.",
         keyHelp:
             "La chiave serve per entrare da un browser; l'app desktop non la usa. Cambiandola, tutte le altre sessioni vengono chiuse; questa resta aperta.",
         newKey: "Nuova chiave, la vedi solo adesso: copiala in un posto sicuro.",
@@ -252,7 +265,15 @@ function Health({ ok, label }: { ok: boolean; label: string }) {
     );
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Section({
+    id,
+    title,
+    children,
+}: {
+    id: string;
+    title: string;
+    children: React.ReactNode;
+}) {
     return (
         <section className={styles.section} aria-labelledby={id}>
             <h2 id={id} className={styles.h2}>
@@ -292,9 +313,13 @@ function StatusCards({ view }: { view: SystemView }) {
                     <dt>{t.type}</dt>
                     <dd className={styles.mono}>{database.dialect}</dd>
                     <dt>{t.response}</dt>
-                    <dd className={styles.mono}>{database.latency_ms != null ? `${database.latency_ms} ms` : "-"}</dd>
+                    <dd className={styles.mono}>
+                        {database.latency_ms != null ? `${database.latency_ms} ms` : "-"}
+                    </dd>
                     <dt>{t.schema}</dt>
-                    <dd className={styles.mono}>{schemaText(database.revision, database.head, lang)}</dd>
+                    <dd className={styles.mono}>
+                        {schemaText(database.revision, database.head, lang)}
+                    </dd>
                 </dl>
                 {database.error && <p className={styles.error}>{database.error}</p>}
             </article>
@@ -320,7 +345,14 @@ function Updates({ view }: { view: SystemView }) {
         try {
             setCheck(await postJson<UpdateCheck>("/api/system/updates/check", {}));
         } catch (err) {
-            setCheck({ current: null, latest: null, newer: null, published_at: null, notes: null, error: message(err) });
+            setCheck({
+                current: null,
+                latest: null,
+                newer: null,
+                published_at: null,
+                notes: null,
+                error: message(err),
+            });
         } finally {
             setBusy(false);
         }
@@ -330,7 +362,12 @@ function Updates({ view }: { view: SystemView }) {
         <div className={styles.card}>
             <p className={styles.muted}>{view.app.desktop ? t.updatesDesktop : t.updatesServer}</p>
             <div className={styles.row}>
-                <button type="button" className={styles.btn} disabled={busy} onClick={() => void run()}>
+                <button
+                    type="button"
+                    className={styles.btn}
+                    disabled={busy}
+                    onClick={() => void run()}
+                >
                     {busy ? t.checking : t.checkNow}
                 </button>
             </div>
@@ -369,15 +406,17 @@ function Memory({ view }: { view: SystemView }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {MEMORY_ORDER.filter((kind) => kind === "backend" || memory.groups[kind]?.processes > 0).map(
-                            (kind) => (
-                                <tr key={kind}>
-                                    <td>{MEMORY_LABELS[lang][kind]}</td>
-                                    <td className={styles.num}>{memory.groups[kind].processes}</td>
-                                    <td className={styles.num}>{bytesText(memory.groups[kind].bytes, lang)}</td>
-                                </tr>
-                            ),
-                        )}
+                        {MEMORY_ORDER.filter(
+                            (kind) => kind === "backend" || memory.groups[kind]?.processes > 0
+                        ).map((kind) => (
+                            <tr key={kind}>
+                                <td>{MEMORY_LABELS[lang][kind]}</td>
+                                <td className={styles.num}>{memory.groups[kind].processes}</td>
+                                <td className={styles.num}>
+                                    {bytesText(memory.groups[kind].bytes, lang)}
+                                </td>
+                            </tr>
+                        ))}
                         <tr>
                             <td>
                                 <b>{t.total}</b>
@@ -391,12 +430,17 @@ function Memory({ view }: { view: SystemView }) {
                 </table>
             </div>
             <p className={styles.muted}>
-                {t.free(bytesText(memory.machine.available_bytes, lang), bytesText(memory.machine.total_bytes, lang))}
+                {t.free(
+                    bytesText(memory.machine.available_bytes, lang),
+                    bytesText(memory.machine.total_bytes, lang)
+                )}
             </p>
             <p className={styles.muted}>
                 {memory.voice.length === 0
                     ? t.noVoice
-                    : t.inMemory(memory.voice.map((voice) => voiceText(voice, lang)).join("; "))}{" "}
+                    : t.inMemory(
+                          memory.voice.map((voice) => voiceText(voice, lang)).join("; ")
+                      )}{" "}
                 {t.voiceIdle}
             </p>
         </div>
@@ -423,9 +467,13 @@ function Startup({ view }: { view: SystemView }) {
                             <tr key={item.name}>
                                 <td>
                                     {PARAMETER_LABELS[lang][item.name] ?? item.name}
-                                    <span className={`${styles.sub} ${styles.mono}`}>{item.name}</span>
+                                    <span className={`${styles.sub} ${styles.mono}`}>
+                                        {item.name}
+                                    </span>
                                 </td>
-                                <td className={styles.mono}>{item.value ?? <span className={styles.faint}>-</span>}</td>
+                                <td className={styles.mono}>
+                                    {item.value ?? <span className={styles.faint}>-</span>}
+                                </td>
                                 <td>{SOURCE_LABELS[lang][item.source]}</td>
                             </tr>
                         ))}
@@ -453,7 +501,8 @@ function ApiPages() {
                         >
                             {page.label}
                         </a>{" "}
-                        <span className={styles.mono}>{page.path}</span> <span className={styles.faint}>· {page.help}</span>
+                        <span className={styles.mono}>{page.path}</span>{" "}
+                        <span className={styles.faint}>· {page.help}</span>
                     </li>
                 ))}
             </ul>
@@ -490,7 +539,8 @@ function Recorder() {
                 throw new Error(`HTTP ${response.status}`);
             }
             const disposition = response.headers.get("Content-Disposition") ?? "";
-            const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "aehub-flight-recorder.jsonl";
+            const name =
+                /filename="([^"]+)"/.exec(disposition)?.[1] ?? "aehub-flight-recorder.jsonl";
             const url = URL.createObjectURL(await response.blob());
             const link = document.createElement("a");
             link.href = url;
@@ -504,28 +554,44 @@ function Recorder() {
 
     return (
         <div className={styles.card}>
-            <form className={styles.filters} onSubmit={(event) => void search(event)} aria-label={t.searchRecorder}>
+            <form
+                className={styles.filters}
+                onSubmit={(event) => void search(event)}
+                aria-label={t.searchRecorder}
+            >
                 <label className={styles.field}>
                     {t.text}
-                    <input value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} />
+                    <input
+                        value={filters.q}
+                        onChange={(event) => setFilters({ ...filters, q: event.target.value })}
+                    />
                 </label>
                 <label className={styles.field}>
                     {t.eventType}
                     <input
                         placeholder="tool, checker.rejected…"
                         value={filters.event_type}
-                        onChange={(event) => setFilters({ ...filters, event_type: event.target.value })}
+                        onChange={(event) =>
+                            setFilters({ ...filters, event_type: event.target.value })
+                        }
                     />
                 </label>
                 <label className={styles.field}>
                     {t.run}
-                    <input value={filters.run_id} onChange={(event) => setFilters({ ...filters, run_id: event.target.value })} />
+                    <input
+                        value={filters.run_id}
+                        onChange={(event) => setFilters({ ...filters, run_id: event.target.value })}
+                    />
                 </label>
                 <div className={styles.row}>
                     <button type="submit" className={styles.btn} disabled={busy}>
                         {t.search}
                     </button>
-                    <button type="button" className={styles.linkBtn} onClick={() => void exportFile()}>
+                    <button
+                        type="button"
+                        className={styles.linkBtn}
+                        onClick={() => void exportFile()}
+                    >
                         {t.export}
                     </button>
                 </div>
@@ -551,7 +617,9 @@ function Recorder() {
                                 <tbody>
                                     {result.events.map((event, index) => (
                                         <tr key={`${event.run_id}-${event.timestamp}-${index}`}>
-                                            <td className={styles.mono}>{eventTime(event.timestamp)}</td>
+                                            <td className={styles.mono}>
+                                                {eventTime(event.timestamp)}
+                                            </td>
                                             <td className={styles.mono}>{event.event_type}</td>
                                             <td>{describe(event, lang).detail}</td>
                                         </tr>
@@ -609,7 +677,11 @@ function Evals() {
         <div className={styles.card}>
             <div className={styles.row}>
                 {badge && (
-                    <span className={styles.badge} data-tone={badge.tone || undefined} data-testid="eval-status">
+                    <span
+                        className={styles.badge}
+                        data-tone={badge.tone || undefined}
+                        data-testid="eval-status"
+                    >
                         {badge.label}
                     </span>
                 )}
@@ -629,7 +701,11 @@ function Evals() {
             {state?.error && <pre className={`${styles.pre} ${styles.error}`}>{state.error}</pre>}
             {state?.finished_at && (
                 <p className={styles.muted}>
-                    {t.finished(localTime(state.finished_at, lang), state.cases.length - failed.length, state.cases.length)}
+                    {t.finished(
+                        localTime(state.finished_at, lang),
+                        state.cases.length - failed.length,
+                        state.cases.length
+                    )}
                 </p>
             )}
             {state && Object.keys(state.metrics).length > 0 && (
@@ -661,7 +737,9 @@ function Evals() {
                                     {t.critical}
                                 </span>
                             )}
-                            {item.failures.length > 0 && <span className={styles.sub}>{item.failures.join(" · ")}</span>}
+                            {item.failures.length > 0 && (
+                                <span className={styles.sub}>{item.failures.join(" · ")}</span>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -681,9 +759,12 @@ function AccessKey({ view }: { view: SystemView }) {
         setError(null);
         try {
             setRotated(
-                await postJson<{ key: string; sessions_closed: number }>("/api/system/access-key/rotate", {
-                    confirm: true,
-                }),
+                await postJson<{ key: string; sessions_closed: number }>(
+                    "/api/system/access-key/rotate",
+                    {
+                        confirm: true,
+                    }
+                )
             );
         } catch (err) {
             setError(message(err));
@@ -694,7 +775,8 @@ function AccessKey({ view }: { view: SystemView }) {
         return (
             <div className={styles.card}>
                 <p className={styles.muted}>
-                    {t.keyFromEnv} (<span className={styles.mono}>AEHUB_SECRET_KEY</span>){t.keyFromEnvRest}
+                    {t.keyFromEnv} (<span className={styles.mono}>AEHUB_SECRET_KEY</span>)
+                    {t.keyFromEnvRest}
                 </p>
             </div>
         );
@@ -714,16 +796,28 @@ function AccessKey({ view }: { view: SystemView }) {
             ) : confirming ? (
                 <div className={styles.row}>
                     <span className={styles.warn}>{t.confirmRotate}</span>
-                    <button type="button" className={`${styles.btn} ${styles.danger}`} onClick={() => void rotate()}>
+                    <button
+                        type="button"
+                        className={`${styles.btn} ${styles.danger}`}
+                        onClick={() => void rotate()}
+                    >
                         {t.confirm}
                     </button>
-                    <button type="button" className={styles.linkBtn} onClick={() => setConfirming(false)}>
+                    <button
+                        type="button"
+                        className={styles.linkBtn}
+                        onClick={() => setConfirming(false)}
+                    >
                         {t.cancel}
                     </button>
                 </div>
             ) : (
                 <div className={styles.row}>
-                    <button type="button" className={styles.btn} onClick={() => setConfirming(true)}>
+                    <button
+                        type="button"
+                        className={styles.btn}
+                        onClick={() => setConfirming(true)}
+                    >
                         {t.rotate}
                     </button>
                 </div>
@@ -766,7 +860,10 @@ function Logs() {
             {logs && logs.length > 0 && (
                 <ul className={styles.lines} aria-label={t.logs}>
                     {logs.map((entry, index) => (
-                        <li key={`${entry.at}-${index}`} className={entry.level === "warning" ? styles.warn : styles.error}>
+                        <li
+                            key={`${entry.at}-${index}`}
+                            className={entry.level === "warning" ? styles.warn : styles.error}
+                        >
                             <span className={styles.mono}>
                                 {localTime(entry.at, lang)} · {entry.logger}
                             </span>{" "}

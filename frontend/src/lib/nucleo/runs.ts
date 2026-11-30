@@ -49,10 +49,14 @@ export function toPlan(value: unknown): PlanStep[] | null {
     }
     const statuses = ["pending", "doing", "done", "failed", "skipped"];
     return value
-        .filter((step): step is Record<string, unknown> => Boolean(step) && typeof step === "object")
+        .filter(
+            (step): step is Record<string, unknown> => Boolean(step) && typeof step === "object"
+        )
         .map((step) => ({
             text: String(step.text ?? ""),
-            status: (statuses.includes(String(step.status)) ? String(step.status) : "pending") as PlanStep["status"],
+            status: (statuses.includes(String(step.status))
+                ? String(step.status)
+                : "pending") as PlanStep["status"],
             note: typeof step.note === "string" ? step.note : "",
         }));
 }
@@ -78,7 +82,8 @@ export interface LiveView {
     runs: LiveRunView[];
 }
 
-export type RunStatus = "running" | "waiting" | "cancelling" | "completed" | "cancelled" | "failed" | "finished";
+export type RunStatus =
+    "running" | "waiting" | "cancelling" | "completed" | "cancelled" | "failed" | "finished";
 
 export interface Step {
     id: number;
@@ -129,7 +134,13 @@ export const EMPTY_USAGE: RunUsage = {
     subagent_cost: 0,
 };
 
-export const initialRuns: RunsState = { runs: [], limits: null, halted: false, haltReason: null, nextId: 1 };
+export const initialRuns: RunsState = {
+    runs: [],
+    limits: null,
+    halted: false,
+    haltReason: null,
+    nextId: 1,
+};
 
 const ENDED: ReadonlySet<RunStatus> = new Set(["completed", "cancelled", "failed", "finished"]);
 // Statuses whose clock is running.
@@ -252,7 +263,12 @@ function trim(runs: TrackedRun[]): TrackedRun[] {
     });
 }
 
-function upsert(runs: TrackedRun[], id: string, change: (run: TrackedRun) => TrackedRun, create: () => TrackedRun) {
+function upsert(
+    runs: TrackedRun[],
+    id: string,
+    change: (run: TrackedRun) => TrackedRun,
+    create: () => TrackedRun
+) {
     const index = runs.findIndex((run) => run.id === id);
     if (index === -1) {
         return trim([...runs, change(create())]);
@@ -264,7 +280,10 @@ function upsert(runs: TrackedRun[], id: string, change: (run: TrackedRun) => Tra
 
 function withStep(run: TrackedRun, step: Step): TrackedRun {
     const steps = [...run.steps, step];
-    return { ...run, steps: steps.length > STEPS_KEPT ? steps.slice(steps.length - STEPS_KEPT) : steps };
+    return {
+        ...run,
+        steps: steps.length > STEPS_KEPT ? steps.slice(steps.length - STEPS_KEPT) : steps,
+    };
 }
 
 export type RunsAction =
@@ -277,12 +296,18 @@ export type RunsAction =
 export function runsReducer(state: RunsState, action: RunsAction): RunsState {
     switch (action.type) {
         case "halt":
-            return { ...state, halted: action.halted, haltReason: action.halted ? (action.reason ?? null) : null };
+            return {
+                ...state,
+                halted: action.halted,
+                haltReason: action.halted ? (action.reason ?? null) : null,
+            };
 
         case "cancelling":
             return {
                 ...state,
-                runs: state.runs.map((run) => (run.id === action.runId && canStop(run) ? { ...run, status: "cancelling" } : run)),
+                runs: state.runs.map((run) =>
+                    run.id === action.runId && canStop(run) ? { ...run, status: "cancelling" } : run
+                ),
             };
 
         case "runState": {
@@ -300,9 +325,15 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                         return { ...run, status: "waiting" };
                     }
                     if (action.state === "done") {
-                        return { ...run, status: run.status === "cancelling" ? "cancelled" : "finished", endedAt: now };
+                        return {
+                            ...run,
+                            status: run.status === "cancelling" ? "cancelled" : "finished",
+                            endedAt: now,
+                        };
                     }
-                    return run.status === "waiting" ? { ...run, status: "running", usageAt: now } : run;
+                    return run.status === "waiting"
+                        ? { ...run, status: "running", usageAt: now }
+                        : run;
                 }),
             };
         }
@@ -325,7 +356,11 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                 }
                 // A run parked on an approval is not live, and an ended one stays ended.
                 if (run.status === "running" || run.status === "cancelling") {
-                    return { ...run, status: run.status === "cancelling" ? "cancelled" : "finished", endedAt: now } satisfies TrackedRun;
+                    return {
+                        ...run,
+                        status: run.status === "cancelling" ? "cancelled" : "finished",
+                        endedAt: now,
+                    } satisfies TrackedRun;
                 }
                 return run;
             });
@@ -343,7 +378,13 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                 }
             }
             runs = trim(runs);
-            return { ...state, runs, limits: view.limits, halted: view.halted, haltReason: view.halt_reason };
+            return {
+                ...state,
+                runs,
+                limits: view.limits,
+                halted: view.halted,
+                haltReason: view.halt_reason,
+            };
         }
 
         case "event": {
@@ -358,7 +399,11 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                 name: line.name,
                 detail: line.detail,
                 kind: line.kind,
-                total: usage?.cost ?? (event.event_type === "run.completed" && event.cost != null ? event.cost : undefined),
+                total:
+                    usage?.cost ??
+                    (event.event_type === "run.completed" && event.cost != null
+                        ? event.cost
+                        : undefined),
             });
 
             let runs = upsert(
@@ -367,26 +412,35 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                 (run) => {
                     const status = statusAfter(event, run.status);
                     const ended = ENDED.has(status) && !ENDED.has(run.status);
-                    const plan = event.event_type === "plan.updated" ? toPlan(event.details?.steps) : null;
+                    const plan =
+                        event.event_type === "plan.updated" ? toPlan(event.details?.steps) : null;
                     return withStep(
                         {
                             ...run,
                             parentId: event.parent_run_id ?? run.parentId,
                             status,
-                            usage: usage ?? (event.event_type === "run.completed" && event.cost != null ? { ...run.usage, cost: event.cost } : run.usage),
+                            usage:
+                                usage ??
+                                (event.event_type === "run.completed" && event.cost != null
+                                    ? { ...run.usage, cost: event.cost }
+                                    : run.usage),
                             usageAt: usage ? now : run.usageAt,
                             endedAt: ended ? at : run.endedAt,
                             plan: plan ?? run.plan ?? [],
                         },
-                        step(),
+                        step()
                     );
                 },
-                () => newRun(event.run_id, at, event.parent_run_id ?? null),
+                () => newRun(event.run_id, at, event.parent_run_id ?? null)
             );
 
             // A subagent's start and end also mark its parent's timeline.
             const parentId = event.parent_run_id;
-            if (parentId && event.event_type.startsWith("subagent.") && runs.some((run) => run.id === parentId)) {
+            if (
+                parentId &&
+                event.event_type.startsWith("subagent.") &&
+                runs.some((run) => run.id === parentId)
+            ) {
                 runs = runs.map((run) => (run.id === parentId ? withStep(run, step()) : run));
             }
 
@@ -417,7 +471,12 @@ export function localTime(timestamp: string | null | undefined, lang: Lang = "en
     const parsed = Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`);
     return Number.isNaN(parsed)
         ? timestamp
-        : new Date(parsed).toLocaleString(localeOf(lang), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        : new Date(parsed).toLocaleString(localeOf(lang), {
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+          });
 }
 
 export const usd = (value: number) => `$${value.toFixed(value >= 1 ? 2 : 4)}`;
@@ -455,7 +514,7 @@ function meter(
     value: number,
     max: number,
     show: (value: number) => string,
-    lang: Lang,
+    lang: Lang
 ): Meter {
     const ratio = max > 0 ? Math.min(1, value / max) : 0;
     const t = METER_TEXT[lang];
@@ -473,7 +532,12 @@ function meter(
  * run that may delegate: a subagent never can, and with the limit at 0
  * nobody can (F8).
  */
-export function meters(run: TrackedRun, limits: RunLimits | null, now: number, lang: Lang = "en"): Meter[] {
+export function meters(
+    run: TrackedRun,
+    limits: RunLimits | null,
+    now: number,
+    lang: Lang = "en"
+): Meter[] {
     const usage = run.usage;
     const items = [
         meter("cost", usage.cost, limits?.max_run_cost ?? 0, usd, lang),
@@ -500,7 +564,7 @@ export interface TreeRow<T> {
  */
 export function treeRows<T extends { run_id: string; parent_run_id?: string | null }>(
     runs: T[],
-    startedAt: (run: T) => string | null | undefined,
+    startedAt: (run: T) => string | null | undefined
 ): TreeRow<T>[] {
     const ids = new Set(runs.map((run) => run.run_id));
     const isChild = (run: T) => Boolean(run.parent_run_id && ids.has(run.parent_run_id));
@@ -527,8 +591,14 @@ export function ordered(runs: TrackedRun[]): TrackedRun[] {
     const ids = new Set(runs.map((run) => run.id));
     const roots = runs.filter((run) => !run.parentId || !ids.has(run.parentId));
     const byStart = (a: TrackedRun, b: TrackedRun) => b.startedAt - a.startedAt;
-    const sorted = [...roots.filter((run) => !isEnded(run)).sort(byStart), ...roots.filter(isEnded).sort(byStart)];
-    return sorted.flatMap((root) => [root, ...runs.filter((run) => run.parentId === root.id).sort(byStart)]);
+    const sorted = [
+        ...roots.filter((run) => !isEnded(run)).sort(byStart),
+        ...roots.filter(isEnded).sort(byStart),
+    ];
+    return sorted.flatMap((root) => [
+        root,
+        ...runs.filter((run) => run.parentId === root.id).sort(byStart),
+    ]);
 }
 
 export const liveCount = (state: RunsState) => state.runs.filter((run) => !isEnded(run)).length;
@@ -547,8 +617,9 @@ export function trackedFromLive(view: LiveRunView, now: number): TrackedRun {
 /** One recorded run rebuilt from its events (GET /api/runs/{id}/events). */
 export function replay(runId: string, events: EngineEvent[], lang: Lang = "en"): TrackedRun | null {
     const state = events.reduce(
-        (current, event) => runsReducer(current, { type: "event", event, now: timeOf(event.timestamp, 0), lang }),
-        initialRuns,
+        (current, event) =>
+            runsReducer(current, { type: "event", event, now: timeOf(event.timestamp, 0), lang }),
+        initialRuns
     );
     return state.runs.find((run) => run.id === runId) ?? null;
 }
@@ -563,7 +634,10 @@ export interface HistoryFilters {
 export const HISTORY_PAGE_SIZE = 50;
 
 /** The query string of GET /api/runs for these filters. */
-export function historyParams(filters: HistoryFilters, offset = 0): Record<string, string | number | boolean> {
+export function historyParams(
+    filters: HistoryFilters,
+    offset = 0
+): Record<string, string | number | boolean> {
     const params: Record<string, string | number | boolean> = {
         days: filters.days,
         limit: HISTORY_PAGE_SIZE,
@@ -653,5 +727,8 @@ const STATUS_FILTER_LABELS = catalog<Record<(typeof STATUS_FILTER_VALUES)[number
 });
 
 export function savedStatusFilters(lang: Lang): { value: string; label: string }[] {
-    return STATUS_FILTER_VALUES.map((value) => ({ value, label: STATUS_FILTER_LABELS[lang][value] }));
+    return STATUS_FILTER_VALUES.map((value) => ({
+        value,
+        label: STATUS_FILTER_LABELS[lang][value],
+    }));
 }

@@ -18,7 +18,9 @@ export default function ControlPlaneIndex() {
     useEffect(() => {
         getJson<SettingsView>("/api/settings")
             .then((view) =>
-                router.replace(view.onboarding.completed ? "/control-plane/approvals" : "/control-plane/setup"),
+                router.replace(
+                    view.onboarding.completed ? "/control-plane/approvals" : "/control-plane/setup"
+                )
             )
             .catch(() => router.replace("/control-plane/approvals"));
     }, [router]);

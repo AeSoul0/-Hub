@@ -39,10 +39,15 @@ export default function CitedText({ text, className }: { text: string; className
         }
         setOpen({ key });
         try {
-            const passage = await getJson<Passage>("/api/documents/passage", { params: { path, locator } });
+            const passage = await getJson<Passage>("/api/documents/passage", {
+                params: { path, locator },
+            });
             setOpen({ key, passage });
         } catch (err) {
-            setOpen({ key, error: errorText(err instanceof Error ? err.message : String(err), lang) });
+            setOpen({
+                key,
+                error: errorText(err instanceof Error ? err.message : String(err), lang),
+            });
         }
     };
 

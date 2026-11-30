@@ -13,7 +13,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 
-import ApprovalCard, { type ApprovalRequest, type Decision } from "@/components/control-plane/ApprovalCard";
+import ApprovalCard, {
+    type ApprovalRequest,
+    type Decision,
+} from "@/components/control-plane/ApprovalCard";
 import LiveBadge from "@/components/control-plane/LiveBadge";
 import styles from "@/components/control-plane/control.module.css";
 import { getJson, postJson } from "@/lib/api/client";
@@ -30,23 +33,27 @@ const TEXT = catalog({
             granted: "System notifications are on: a request reaches you even with ÆHub minimized.",
             default: "Turn on the system notifications to see a request even with ÆHub minimized.",
             denied: "The browser blocks the notifications of ÆHub: allow them in the site settings (the icon left of the address).",
-            unsupported: "This window cannot show system notifications: the tab title counts the requests.",
+            unsupported:
+                "This window cannot show system notifications: the tab title counts the requests.",
         },
         enable: "Turn on notifications",
-        voice: "You can also answer Aurora in a word: \"yes\", \"go ahead\", \"no\", \"cancel\".",
+        voice: 'You can also answer Aurora in a word: "yes", "go ahead", "no", "cancel".',
     },
     it: {
         title: "APPROVAZIONI",
         intro: "Ogni decisione vale per una sola chiamata, con gli argomenti mostrati: non esiste un consenso permanente. Senza risposta, alla scadenza la chiamata viene negata.",
         none: "Nessuna approvazione in attesa.",
         notify: {
-            granted: "Le notifiche del sistema sono attive: una richiesta ti arriva anche con ÆHub ridotto a icona.",
-            default: "Attiva le notifiche del sistema per vedere una richiesta anche con ÆHub ridotto a icona.",
+            granted:
+                "Le notifiche del sistema sono attive: una richiesta ti arriva anche con ÆHub ridotto a icona.",
+            default:
+                "Attiva le notifiche del sistema per vedere una richiesta anche con ÆHub ridotto a icona.",
             denied: "Il browser blocca le notifiche di ÆHub: consentile dalle impostazioni del sito (l'icona a sinistra dell'indirizzo).",
-            unsupported: "Questa finestra non può mostrare notifiche del sistema: il titolo della scheda conta le richieste.",
+            unsupported:
+                "Questa finestra non può mostrare notifiche del sistema: il titolo della scheda conta le richieste.",
         },
         enable: "Attiva le notifiche",
-        voice: "Puoi anche rispondere ad Aurora con una parola: \"sì\", \"vai pure\", \"no\", \"annulla\".",
+        voice: 'Puoi anche rispondere ad Aurora con una parola: "sì", "vai pure", "no", "annulla".',
     },
 });
 

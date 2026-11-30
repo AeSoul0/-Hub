@@ -163,15 +163,24 @@ const API_TEXT = catalog<Record<ApiPath, { label: string; help: string }>>({
         "/docs": { label: "API documentation", help: "every route, to try out (Swagger)" },
         "/redoc": { label: "API reference", help: "the same documentation, to read" },
         "/openapi.json": { label: "OpenAPI schema", help: "to generate a client" },
-        "/metrics": { label: "Prometheus metrics", help: "process and Python, for an external monitor" },
+        "/metrics": {
+            label: "Prometheus metrics",
+            help: "process and Python, for an external monitor",
+        },
         "/health": { label: "Health check", help: "the containers' probe: always answers ok" },
     },
     it: {
         "/docs": { label: "Documentazione dell'API", help: "ogni route, da provare (Swagger)" },
         "/redoc": { label: "Riferimento dell'API", help: "la stessa documentazione, da leggere" },
         "/openapi.json": { label: "Schema OpenAPI", help: "per generare un client" },
-        "/metrics": { label: "Metriche Prometheus", help: "processo e Python, per un monitor esterno" },
-        "/health": { label: "Controllo di salute", help: "la sonda dei container: risponde sempre ok" },
+        "/metrics": {
+            label: "Metriche Prometheus",
+            help: "processo e Python, per un monitor esterno",
+        },
+        "/health": {
+            label: "Controllo di salute",
+            help: "la sonda dei container: risponde sempre ok",
+        },
     },
 });
 
@@ -215,11 +224,26 @@ const EVAL_TONES: Record<EvalState["status"], EvalTone> = {
 };
 
 const EVAL_LABELS = catalog<Record<EvalState["status"], string>>({
-    en: { idle: "never run", running: "running", passed: "passed", failed: "failed", error: "error" },
-    it: { idle: "mai avviati", running: "in corso", passed: "superati", failed: "non superati", error: "errore" },
+    en: {
+        idle: "never run",
+        running: "running",
+        passed: "passed",
+        failed: "failed",
+        error: "error",
+    },
+    it: {
+        idle: "mai avviati",
+        running: "in corso",
+        passed: "superati",
+        failed: "non superati",
+        error: "errore",
+    },
 });
 
-export function evalStatus(status: EvalState["status"], lang: Lang): { label: string; tone: EvalTone } {
+export function evalStatus(
+    status: EvalState["status"],
+    lang: Lang
+): { label: string; tone: EvalTone } {
     return { label: EVAL_LABELS[lang][status], tone: EVAL_TONES[status] };
 }
 
@@ -313,7 +337,9 @@ export function voiceText(voice: LoadedVoice, lang: Lang = "en"): string {
 
 /** "06/11 10:14:09" in local time, from a naive UTC timestamp of the backend. */
 export function eventTime(timestamp: string | undefined): string {
-    const parsed = timestamp ? Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`) : NaN;
+    const parsed = timestamp
+        ? Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`)
+        : NaN;
     if (Number.isNaN(parsed)) {
         return timestamp ?? "";
     }
@@ -323,7 +349,10 @@ export function eventTime(timestamp: string | undefined): string {
 }
 
 /** The query string of a recorder search or export: empty filters left out. */
-export function recorderQuery(filters: RecorderFilters, extra: Record<string, string> = {}): string {
+export function recorderQuery(
+    filters: RecorderFilters,
+    extra: Record<string, string> = {}
+): string {
     const params = new URLSearchParams();
     for (const [name, value] of Object.entries({ ...filters, ...extra })) {
         if (value.trim()) {
@@ -338,7 +367,9 @@ export function recorderQuery(filters: RecorderFilters, extra: Record<string, st
 export function schemaText(revision: string | null, head: string, lang: Lang = "en"): string {
     if (lang === "it") {
         if (!revision) return `non migrato (ultima ${head})`;
-        return revision === head ? `${revision}, aggiornato` : `${revision}, da aggiornare a ${head}`;
+        return revision === head
+            ? `${revision}, aggiornato`
+            : `${revision}, da aggiornare a ${head}`;
     }
     if (!revision) return `not migrated (latest ${head})`;
     return revision === head ? `${revision}, up to date` : `${revision}, to upgrade to ${head}`;

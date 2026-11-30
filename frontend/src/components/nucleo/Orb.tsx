@@ -28,11 +28,56 @@ interface Params {
 
 const MODES: Record<OrbMode, Params> = {
     idle: { spin: 0.14, listen: 0, speak: 0, think: 0, scan: 0, approve: 0, scale: 1, glow: 0.25 },
-    listening: { spin: 0.08, listen: 1, speak: 0, think: 0, scan: 0, approve: 0, scale: 1.04, glow: 0.7 },
-    thinking: { spin: 0.55, listen: 0, speak: 0, think: 1, scan: 0, approve: 0, scale: 0.97, glow: 0.55 },
-    tool: { spin: 0.32, listen: 0, speak: 0, think: 0.45, scan: 1, approve: 0, scale: 1, glow: 0.6 },
-    approval: { spin: 0.04, listen: 0, speak: 0, think: 0, scan: 0, approve: 1, scale: 0.9, glow: 0.35 },
-    speaking: { spin: 0.2, listen: 0, speak: 1, think: 0, scan: 0, approve: 0, scale: 1.02, glow: 0.8 },
+    listening: {
+        spin: 0.08,
+        listen: 1,
+        speak: 0,
+        think: 0,
+        scan: 0,
+        approve: 0,
+        scale: 1.04,
+        glow: 0.7,
+    },
+    thinking: {
+        spin: 0.55,
+        listen: 0,
+        speak: 0,
+        think: 1,
+        scan: 0,
+        approve: 0,
+        scale: 0.97,
+        glow: 0.55,
+    },
+    tool: {
+        spin: 0.32,
+        listen: 0,
+        speak: 0,
+        think: 0.45,
+        scan: 1,
+        approve: 0,
+        scale: 1,
+        glow: 0.6,
+    },
+    approval: {
+        spin: 0.04,
+        listen: 0,
+        speak: 0,
+        think: 0,
+        scan: 0,
+        approve: 1,
+        scale: 0.9,
+        glow: 0.35,
+    },
+    speaking: {
+        spin: 0.2,
+        listen: 0,
+        speak: 1,
+        think: 0,
+        scan: 0,
+        approve: 0,
+        scale: 1.02,
+        glow: 0.8,
+    },
 };
 
 const N = 1300;
@@ -48,7 +93,13 @@ function lattice(count: number, stride: number): Float32Array {
         const r = Math.sqrt(1 - y * y);
         const phi = i * GOLDEN;
         seed = (seed * 16807) % 2147483647;
-        points.set([Math.cos(phi) * r, y, Math.sin(phi) * r, Math.asin(y), seed / 2147483647].slice(0, stride), i * stride);
+        points.set(
+            [Math.cos(phi) * r, y, Math.sin(phi) * r, Math.asin(y), seed / 2147483647].slice(
+                0,
+                stride
+            ),
+            i * stride
+        );
     }
     return points;
 }
@@ -105,8 +156,13 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
 
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const css = getComputedStyle(document.documentElement);
-        const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-        const COLORS = [token("--ink", "#dce6ff"), token("--ice", "#8fb8ff"), token("--amber", "#f2b54c")];
+        const token = (name: string, fallback: string) =>
+            css.getPropertyValue(name).trim() || fallback;
+        const COLORS = [
+            token("--ink", "#dce6ff"),
+            token("--ice", "#8fb8ff"),
+            token("--amber", "#f2b54c"),
+        ];
         const VOID = token("--void", "#030714");
         const ICE = rgb(COLORS[1]);
         const AMBER = rgb(COLORS[2]);
@@ -179,13 +235,20 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
             for (const key of Object.keys(S) as (keyof Params)[]) {
                 S[key] += (target[key] - S[key]) * k;
             }
-            const wantLevel = props.mode === "listening" || props.mode === "speaking" ? props.level() : 0;
+            const wantLevel =
+                props.mode === "listening" || props.mode === "speaking" ? props.level() : 0;
             lvl += (wantLevel - lvl) * (1 - Math.exp(-dt * 16));
             rot += dt * S.spin * speed;
             syncMoons(props.moons);
             if (props.spark.count !== sparkSeen) {
                 sparkSeen = props.spark.count;
-                sparks.push({ a: (Math.random() - 0.5) * 0.9, d: 1.05, v: 1.6 + Math.random(), life: 1, amber: props.spark.amber });
+                sparks.push({
+                    a: (Math.random() - 0.5) * 0.9,
+                    d: 1.05,
+                    v: 1.6 + Math.random(),
+                    life: 1,
+                    amber: props.spark.amber,
+                });
             }
 
             ctx.clearRect(0, 0, width, height);
@@ -197,7 +260,10 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
             // halo
             const halo = S.approve > 0.5 ? AMBER : ICE;
             const g = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 2);
-            g.addColorStop(0, `rgba(${halo[0]},${halo[1]},${halo[2]},${0.05 + 0.08 * S.glow + 0.14 * lvl})`);
+            g.addColorStop(
+                0,
+                `rgba(${halo[0]},${halo[1]},${halo[2]},${0.05 + 0.08 * S.glow + 0.14 * lvl})`
+            );
             g.addColorStop(1, "rgba(0,0,0,0)");
             ctx.fillStyle = g;
             ctx.fillRect(0, 0, width, height);
@@ -285,7 +351,11 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
                 const depth = (z2 / d + 1) / 2;
                 let a = 0.06 + 0.94 * depth * depth;
                 let c = 0;
-                if (S.scan > 0.05 && depth > 0.35 && Math.abs(wrap(Math.atan2(x1, z2) - scanAngle)) < 0.28 * S.scan) {
+                if (
+                    S.scan > 0.05 &&
+                    depth > 0.35 &&
+                    Math.abs(wrap(Math.atan2(x1, z2) - scanAngle)) < 0.28 * S.scan
+                ) {
                     c = 1;
                     a = Math.min(1, a + 0.35);
                 }
@@ -305,7 +375,8 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
                     const cz = Math.cos(tz);
                     const sz = Math.sin(tz);
                     for (let q = 0; q < 46; q += 3) {
-                        const ang = (q / 46) * Math.PI * 2 + t * (0.7 + j * 0.25) * (j % 2 ? -1 : 1);
+                        const ang =
+                            (q / 46) * Math.PI * 2 + t * (0.7 + j * 0.25) * (j % 2 ? -1 : 1);
                         const x = Math.cos(ang) * 1.3;
                         const z = Math.sin(ang) * 1.3;
                         const y2 = -z * sa;
@@ -313,7 +384,14 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
                         const x3 = x * cz - y2 * sz;
                         const y3 = x * sz + y2 * cz;
                         const depth = (z2 / 1.3 + 1) / 2;
-                        put(B, 1, S.think * (0.15 + 0.85 * depth), cx + x3 * R, cy + y3 * R, (0.6 + depth) * dotBase);
+                        put(
+                            B,
+                            1,
+                            S.think * (0.15 + 0.85 * depth),
+                            cx + x3 * R,
+                            cy + y3 * R,
+                            (0.6 + depth) * dotBase
+                        );
                     }
                 }
             }
@@ -365,7 +443,14 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
                     const mz = M[i * 3 + 2];
                     const x1 = mx * c1 + mz * s1;
                     const depth = (-mx * s1 + mz * c1 + 1) / 2;
-                    put(MB, 1, sat.life * (0.15 + 0.85 * depth), sx + x1 * radius, sy + my * radius, (0.5 + 0.8 * depth) * dotBase);
+                    put(
+                        MB,
+                        1,
+                        sat.life * (0.15 + 0.85 * depth),
+                        sx + x1 * radius,
+                        sy + my * radius,
+                        (0.5 + 0.8 * depth) * dotBase
+                    );
                 }
                 flush(MB);
 
@@ -373,7 +458,11 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
                 ctx.fillStyle = COLORS[0];
                 ctx.font = `10px ${MONO}`;
                 ctx.textAlign = "center";
-                ctx.fillText(sat.label, Math.max(90, Math.min(width - 90, sx)), sy + radius * 1.45 + 16);
+                ctx.fillText(
+                    sat.label,
+                    Math.max(90, Math.min(width - 90, sx)),
+                    sy + radius * 1.45 + 16
+                );
                 ctx.textAlign = "left";
                 ctx.globalAlpha = 1;
             }
@@ -414,5 +503,11 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
         };
     }, []);
 
-    return <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />;
+    return (
+        <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="absolute inset-0 block h-full w-full"
+        />
+    );
 }

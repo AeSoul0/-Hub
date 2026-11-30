@@ -16,25 +16,34 @@ const TONES: Record<Severity, string> = { error: "bad", warning: "warn", info: "
 
 const TEXT = textCatalog({
     en: {
-        severity: { error: "stops runs", warning: "to check", info: "note" } as Record<Severity, string>,
+        severity: { error: "stops runs", warning: "to check", info: "note" } as Record<
+            Severity,
+            string
+        >,
         noIssues: "The configuration has no problems.",
         issues: "Configuration problems",
         keys: "Keys",
         set: "set",
         missing: "missing",
-        desktopHelp: "Keys stay in the system keyring and cannot be seen again: write a new one below to replace it.",
-        keyringHelp: "Keys stay in the system keyring, never in the browser or a file. To add or change one:",
+        desktopHelp:
+            "Keys stay in the system keyring and cannot be seen again: write a new one below to replace it.",
+        keyringHelp:
+            "Keys stay in the system keyring, never in the browser or a file. To add or change one:",
         then: ", then",
         chooseModels: "Choose the models first.",
         model: "Model",
         inputPrice: "Input · USD per 1M tokens",
         outputPrice: "Output · USD per 1M tokens",
-        priceOf: (side: string, model: string) => `${side === "input" ? "Input" : "Output"} price of ${model}`,
+        priceOf: (side: string, model: string) =>
+            `${side === "input" ? "Input" : "Output"} price of ${model}`,
         savePrices: "Save the prices",
         useOpenRouter: (count: number) => `Use the OpenRouter prices (${count})`,
     },
     it: {
-        severity: { error: "blocca le run", warning: "da controllare", info: "nota" } as Record<Severity, string>,
+        severity: { error: "blocca le run", warning: "da controllare", info: "nota" } as Record<
+            Severity,
+            string
+        >,
         noIssues: "La configurazione non ha problemi.",
         issues: "Problemi della configurazione",
         keys: "Chiavi",
@@ -70,21 +79,14 @@ export function IssueList({ issues }: { issues: ConfigIssue[] }) {
     );
 
     return (
-        <ul
-            className={`${styles.plain} ${styles.stack}`}
-            style={{ gap: 8 }}
-            aria-label={t.issues}
-        >
+        <ul className={`${styles.plain} ${styles.stack}`} style={{ gap: 8 }} aria-label={t.issues}>
             {ordered.map((issue) => (
                 <li
                     key={issue.code}
                     className={styles.issue}
                     data-tone={TONES[issue.severity] || undefined}
                 >
-                    <span
-                        className={styles.badge}
-                        data-tone={TONES[issue.severity] || undefined}
-                    >
+                    <span className={styles.badge} data-tone={TONES[issue.severity] || undefined}>
                         {t.severity[issue.severity]}
                     </span>
                     <span>{issueText(issue, lang)}</span>
@@ -131,9 +133,9 @@ export function SecretList({
                 <p className={styles.help}>{t.desktopHelp}</p>
             ) : (
                 <p className={styles.help}>
-                    {t.keyringHelp} <code className={styles.mono}>python scripts/aehub.py setup</code>
-                    {t.then}{" "}
-                    <code className={styles.mono}>python scripts/aehub.py up</code>.
+                    {t.keyringHelp}{" "}
+                    <code className={styles.mono}>python scripts/aehub.py setup</code>
+                    {t.then} <code className={styles.mono}>python scripts/aehub.py up</code>.
                 </p>
             )}
         </div>

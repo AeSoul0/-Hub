@@ -62,7 +62,10 @@ function RunView() {
         }
         const path = `/api/runs/${encodeURIComponent(runId)}`;
         try {
-            const [detail, events] = await Promise.all([getJson<RunDetail>(path), getJson<Timeline>(`${path}/events`)]);
+            const [detail, events] = await Promise.all([
+                getJson<RunDetail>(path),
+                getJson<Timeline>(`${path}/events`),
+            ]);
             setRun(detail);
             setTimeline(events);
             setMissing(false);
@@ -79,7 +82,7 @@ function RunView() {
     const live = useLiveRefresh(
         refresh,
         ["run.state", "run.resumed", "approval.decided", "approval.requested", "engine.event"],
-        (event) => event.data.run_id === runId || event.data.parent_run_id === runId,
+        (event) => event.data.run_id === runId || event.data.parent_run_id === runId
     );
 
     useEffect(() => {
@@ -102,9 +105,7 @@ function RunView() {
                 {t.all}
             </Link>
             <div className={styles.head}>
-                <h1 className={`${styles.title} ${styles.runTitle}`}>
-                    {runId || "RUN"}
-                </h1>
+                <h1 className={`${styles.title} ${styles.runTitle}`}>{runId || "RUN"}</h1>
                 <LiveBadge state={live} />
             </div>
 

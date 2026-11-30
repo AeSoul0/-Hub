@@ -186,6 +186,12 @@ jobs:
         run: |
           npm run lint
 
+      # Every source and test file in Prettier's style (.prettierrc), Z2.
+      - name: Frontend Format (Prettier, Z2)
+        working-directory: frontend
+        run: |
+          npm run format:check
+
       # Component and hook tests (Vitest + Testing Library, jsdom).
       - name: Frontend Unit Tests (Vitest)
         working-directory: frontend

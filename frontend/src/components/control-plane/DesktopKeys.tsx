@@ -18,7 +18,12 @@ import { catalog, useLanguage } from "@/lib/i18n";
 import { SECRET_TEXT } from "@/lib/nucleo/models";
 
 const TEXT = catalog({
-    en: { saved: "Saved in the system keyring.", form: "Add keys", replace: "replace", save: "Save the keys" },
+    en: {
+        saved: "Saved in the system keyring.",
+        form: "Add keys",
+        replace: "replace",
+        save: "Save the keys",
+    },
     it: {
         saved: "Salvate nel portachiavi del sistema.",
         form: "Aggiungi chiavi",
@@ -44,7 +49,13 @@ export function useDesktopMode(): boolean {
     return desktop;
 }
 
-export default function DesktopKeys({ secrets, onSaved }: { secrets: SecretStatus[]; onSaved: () => void }) {
+export default function DesktopKeys({
+    secrets,
+    onSaved,
+}: {
+    secrets: SecretStatus[];
+    onSaved: () => void;
+}) {
     const lang = useLanguage();
     const t = TEXT[lang];
     const [values, setValues] = useState<Record<string, string>>({});
@@ -56,7 +67,7 @@ export default function DesktopKeys({ secrets, onSaved }: { secrets: SecretStatu
         const changes = Object.fromEntries(
             Object.entries(values)
                 .map(([name, value]) => [name, value.trim()])
-                .filter(([, value]) => value !== ""),
+                .filter(([, value]) => value !== "")
         );
         if (Object.keys(changes).length === 0) {
             return;
@@ -85,7 +96,9 @@ export default function DesktopKeys({ secrets, onSaved }: { secrets: SecretStatu
                         name={secret.name}
                         placeholder={secret.configured ? t.replace : ""}
                         value={values[secret.name] ?? ""}
-                        onChange={(event) => setValues({ ...values, [secret.name]: event.target.value })}
+                        onChange={(event) =>
+                            setValues({ ...values, [secret.name]: event.target.value })
+                        }
                     />
                 </label>
             ))}

@@ -78,7 +78,8 @@ const TEXT = catalog({
         savePassword: "Save the password",
         setWith: "It is set with",
         setWithRest: ", then a restart.",
-        passwordHelp: "It stays in the system keyring and cannot be read again from here. It is needed only if the broker has a user.",
+        passwordHelp:
+            "It stays in the system keyring and cannot be read again from here. It is needed only if the broker has a user.",
     },
     it: {
         device: "Dispositivo",
@@ -105,7 +106,8 @@ const TEXT = catalog({
         devices: (count: number) => (count === 1 ? "1 dispositivo" : `${count} dispositivi`),
         stopped: "I dispositivi sono fermi:",
         devicesTitle: "Dispositivi",
-        noDevices: "Nessun dispositivo. Aggiungine uno qui sotto: gli strumenti della casa compaiono da soli.",
+        noDevices:
+            "Nessun dispositivo. Aggiungine uno qui sotto: gli strumenti della casa compaiono da soli.",
         noBroker: "Senza broker i comandi non partono: impostalo qui sotto.",
         file: "File dei dispositivi, in sola lettura:",
         edit: (name: string) => `Modifica ${name}`,
@@ -121,7 +123,8 @@ const TEXT = catalog({
         savePassword: "Salva la password",
         setWith: "Si imposta con",
         setWithRest: ", poi un riavvio.",
-        passwordHelp: "Resta nel portachiavi del sistema e non si rilegge più da qui. Serve solo se il broker ha un utente.",
+        passwordHelp:
+            "Resta nel portachiavi del sistema e non si rilegge più da qui. Serve solo se il broker ha un utente.",
     },
 });
 
@@ -219,7 +222,11 @@ function DeviceForm({
                 </p>
             )}
             <div className={styles.row}>
-                <button type="submit" className={`${styles.btn} ${styles.go}`} disabled={busy || !id || !form.topic.trim()}>
+                <button
+                    type="submit"
+                    className={`${styles.btn} ${styles.go}`}
+                    disabled={busy || !id || !form.topic.trim()}
+                >
                     {editing ? t.saveDevice : t.add}
                 </button>
                 {editing && (
@@ -265,7 +272,8 @@ export default function HomePage() {
     }, [refresh]);
 
     const saved = useMemo(() => {
-        const value = (name: string) => settings?.settings.find((field) => field.name === name)?.value ?? "";
+        const value = (name: string) =>
+            settings?.settings.find((field) => field.name === name)?.value ?? "";
         return { url: value("AEHUB_MQTT_URL"), username: value("AEHUB_MQTT_USERNAME") };
     }, [settings]);
 
@@ -313,7 +321,10 @@ export default function HomePage() {
         setBusy(true);
         setCheck(null);
         try {
-            const result = await postJson<{ ok: boolean; error: string | null }>("/api/home/broker/check", {});
+            const result = await postJson<{ ok: boolean; error: string | null }>(
+                "/api/home/broker/check",
+                {}
+            );
             setCheck({
                 ok: result.ok,
                 text: result.ok ? t.brokerOk : homeError(result.error ?? t.brokerDown, lang),
@@ -334,9 +345,11 @@ export default function HomePage() {
                 current
                     ? {
                           ...current,
-                          devices: current.devices.map((item) => (item.id === device.id ? result.device : item)),
+                          devices: current.devices.map((item) =>
+                              item.id === device.id ? result.device : item
+                          ),
                       }
-                    : current,
+                    : current
             );
         } catch (err) {
             setProblem({ id: device.id, text: message(err, lang) });
@@ -348,10 +361,11 @@ export default function HomePage() {
     const command = (
         device: HomeDevice,
         action: HomeAction,
-        options: { brightness?: number; confirm?: boolean } = {},
+        options: { brightness?: number; confirm?: boolean } = {}
     ) => runOnDevice(device, `/api/home/devices/${device.id}/command`, { action, ...options });
 
-    const read = (device: HomeDevice) => runOnDevice(device, `/api/home/devices/${device.id}/state`, {});
+    const read = (device: HomeDevice) =>
+        runOnDevice(device, `/api/home/devices/${device.id}/state`, {});
 
     const saveList = async (entries: DeviceEntry[]): Promise<boolean> => {
         setBusy(true);
@@ -419,9 +433,7 @@ export default function HomePage() {
                 <span className={styles.badge} data-tone={offline ? "warn" : "ok"}>
                     {offline ? t.brokerMissing : t.brokerSet}
                 </span>
-                <span className={styles.badge}>
-                    {t.devices(home.devices.length)}
-                </span>
+                <span className={styles.badge}>{t.devices(home.devices.length)}</span>
             </div>
 
             {deviceError && (
@@ -461,9 +473,7 @@ export default function HomePage() {
                 ) : (
                     <p className={styles.muted}>{t.noDevices}</p>
                 )}
-                {offline && home.devices.length > 0 && (
-                    <p className={styles.warn}>{t.noBroker}</p>
-                )}
+                {offline && home.devices.length > 0 && <p className={styles.warn}>{t.noBroker}</p>}
                 {home.file && (
                     <p className={styles.help}>
                         {t.file} <code className={styles.mono}>{home.file}</code>
@@ -515,7 +525,11 @@ export default function HomePage() {
                     {fieldError("AEHUB_MQTT_URL")}
                     {fieldError("AEHUB_MQTT_USERNAME")}
                     <div className={styles.row}>
-                        <button type="submit" className={`${styles.btn} ${styles.go}`} disabled={busy || !dirty}>
+                        <button
+                            type="submit"
+                            className={`${styles.btn} ${styles.go}`}
+                            disabled={busy || !dirty}
+                        >
                             {t.save}
                         </button>
                         <button
@@ -540,7 +554,10 @@ export default function HomePage() {
                 </form>
 
                 <div className={styles.row}>
-                    <span className={styles.badge} data-tone={home.broker.password_set ? "ok" : undefined}>
+                    <span
+                        className={styles.badge}
+                        data-tone={home.broker.password_set ? "ok" : undefined}
+                    >
                         {home.broker.password_set ? t.passwordSet : t.noPassword}
                     </span>
                     {home.desktop ? (
@@ -565,7 +582,8 @@ export default function HomePage() {
                         </>
                     ) : (
                         <span className={styles.muted}>
-                            {t.setWith} <code className={styles.mono}>python scripts/aehub.py setup</code>
+                            {t.setWith}{" "}
+                            <code className={styles.mono}>python scripts/aehub.py setup</code>
                             {t.setWithRest}
                         </span>
                     )}

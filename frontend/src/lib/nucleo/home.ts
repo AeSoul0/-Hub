@@ -19,7 +19,10 @@ export const FORMAT_LABEL: Record<DeviceFormat, string> = {
 
 const TEXT = catalog({
     en: {
-        states: { on: "on", off: "off", locked: "locked", unlocked: "unlocked" } as Record<DeviceState, string>,
+        states: { on: "on", off: "off", locked: "locked", unlocked: "unlocked" } as Record<
+            DeviceState,
+            string
+        >,
         unknown: "state unknown",
         level: (brightness: number) => ` at ${brightness}%`,
         noCommand: "No command since ÆHub started.",
@@ -27,18 +30,22 @@ const TEXT = catalog({
         unclear: (time: string) => `The device answered at ${time}, but the answer is not clear.`,
         byAgent: "by the agent",
         byHere: "from here",
-        lastCommand: (time: string, who: string) => `Last command at ${time}, ${who}: the device did not confirm it.`,
+        lastCommand: (time: string, who: string) =>
+            `Last command at ${time}, ${who}: the device did not confirm it.`,
     },
     it: {
-        states: { on: "accesa", off: "spenta", locked: "chiusa a chiave", unlocked: "aperta" } as Record<
-            DeviceState,
-            string
-        >,
+        states: {
+            on: "accesa",
+            off: "spenta",
+            locked: "chiusa a chiave",
+            unlocked: "aperta",
+        } as Record<DeviceState, string>,
         unknown: "stato sconosciuto",
         level: (brightness: number) => ` al ${brightness}%`,
         noCommand: "Nessun comando da quando ÆHub è partito.",
         told: (time: string) => `Detto dal dispositivo alle ${time}.`,
-        unclear: (time: string) => `Il dispositivo ha risposto alle ${time}, ma la risposta non si capisce.`,
+        unclear: (time: string) =>
+            `Il dispositivo ha risposto alle ${time}, ma la risposta non si capisce.`,
         byAgent: "dall'agente",
         byHere: "da qui",
         lastCommand: (time: string, who: string) =>
@@ -58,7 +65,8 @@ export function stateLabel(known: KnownState, lang: Lang = "en"): string {
     if (!known.state) {
         return t.unknown;
     }
-    const level = known.brightness !== undefined && known.state === "on" ? t.level(known.brightness) : "";
+    const level =
+        known.brightness !== undefined && known.state === "on" ? t.level(known.brightness) : "";
     return `${t.states[known.state]}${level}`;
 }
 
@@ -81,11 +89,17 @@ export function stateSource(known: KnownState, lang: Lang = "en"): string {
 const ERRORS: [RegExp, string][] = [
     [/^The device did not answer/, "Il dispositivo non ha risposto."],
     [/^No MQTT broker/, "Manca l'indirizzo del broker MQTT."],
-    [/must look like mqtt/, "L'indirizzo del broker deve essere come mqtt://host:1883 o mqtts://host:8883."],
+    [
+        /must look like mqtt/,
+        "L'indirizzo del broker deve essere come mqtt://host:1883 o mqtts://host:8883.",
+    ],
     [/^Broker unreachable/, "Il broker non si raggiunge: controlla indirizzo e porta."],
     [/^The broker refused/, "Il broker ha rifiutato il collegamento: controlla utente e password."],
     [/^The broker did not answer/, "Il broker non ha risposto in tempo."],
-    [/has no known shape/, "Il topic non ha una forma nota: ÆHub non sa come chiedere lo stato a questo dispositivo."],
+    [
+        /has no known shape/,
+        "Il topic non ha una forma nota: ÆHub non sa come chiedere lo stato a questo dispositivo.",
+    ],
     [/^Already in the device file/, "Questo id è già nel file dei dispositivi."],
     [/^Unauthorized/, "Lo strumento è spento o non è permesso: controlla STRUMENTI."],
     [/needs your confirmation/, "Questa azione va confermata."],

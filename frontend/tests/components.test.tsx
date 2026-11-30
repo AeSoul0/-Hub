@@ -51,7 +51,13 @@ function run(overrides: Partial<RunDetail> = {}): RunDetail {
         result: "Done.",
         error: null,
         errors: [],
-        usage: { cost: 0.0123, model_calls: 2, tool_calls: 1, total_tokens: 900, active_seconds: 3.2 },
+        usage: {
+            cost: 0.0123,
+            model_calls: 2,
+            tool_calls: 1,
+            total_tokens: 900,
+            active_seconds: 3.2,
+        },
         untrusted_context: true,
         exposed_tools: ["browse_and_extract", "search_documents"],
         pending_tool_call: null,
@@ -82,7 +88,7 @@ describe("ApprovalCard", () => {
         expect(screen.getByText("scade tra 300 s")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "run run-1" })).toHaveAttribute(
             "href",
-            "/control-plane/runs/view?id=run-1",
+            "/control-plane/runs/view?id=run-1"
         );
 
         fireEvent.click(screen.getByRole("button", { name: "Nega" }));
@@ -90,7 +96,14 @@ describe("ApprovalCard", () => {
     });
 
     it("warns when the arguments cannot be shown", () => {
-        render(<ApprovalCard item={approval({ arguments: null })} now={NOW} busy={false} onDecide={vi.fn()} />);
+        render(
+            <ApprovalCard
+                item={approval({ arguments: null })}
+                now={NOW}
+                busy={false}
+                onDecide={vi.fn()}
+            />
+        );
 
         expect(screen.getByText(/Argomenti non disponibili/)).toBeInTheDocument();
     });
@@ -102,7 +115,7 @@ describe("ApprovalCard", () => {
                 now={NOW}
                 busy={false}
                 onDecide={vi.fn()}
-            />,
+            />
         );
 
         expect(screen.getByText("scaduta")).toBeInTheDocument();
@@ -115,7 +128,9 @@ describe("LoginForm and AuthGate", () => {
     beforeEach(() => chooseLanguage("en"));
 
     it("reports a wrong key", async () => {
-        stubFetch({ "POST /api/auth/login": () => ({ status: 401, body: { detail: "Unauthorized" } }) });
+        stubFetch({
+            "POST /api/auth/login": () => ({ status: 401, body: { detail: "Unauthorized" } }),
+        });
         const onSignedIn = vi.fn();
         render(<LoginForm onSignedIn={onSignedIn} />);
 
@@ -127,7 +142,9 @@ describe("LoginForm and AuthGate", () => {
     });
 
     it("signs in with the key and never keeps a token", async () => {
-        const fetch = stubFetch({ "POST /api/auth/login": () => ({ status: 200, body: { status: "ok" } }) });
+        const fetch = stubFetch({
+            "POST /api/auth/login": () => ({ status: 200, body: { status: "ok" } }),
+        });
         const onSignedIn = vi.fn();
         render(<LoginForm onSignedIn={onSignedIn} />);
 
@@ -145,7 +162,9 @@ describe("LoginForm and AuthGate", () => {
         let signedIn = false;
         stubFetch({
             "GET /api/auth/verify": () =>
-                signedIn ? { status: 200, body: { status: "ok" } } : { status: 401, body: { detail: "Unauthorized" } },
+                signedIn
+                    ? { status: 200, body: { status: "ok" } }
+                    : { status: 401, body: { detail: "Unauthorized" } },
             "POST /api/auth/login": () => {
                 signedIn = true;
                 return { status: 200, body: { status: "ok" } };
@@ -155,10 +174,12 @@ describe("LoginForm and AuthGate", () => {
         render(
             <AuthGate>
                 <p>Control Plane content</p>
-            </AuthGate>,
+            </AuthGate>
         );
 
-        fireEvent.change(await screen.findByLabelText("Access key"), { target: { value: "secret" } });
+        fireEvent.change(await screen.findByLabelText("Access key"), {
+            target: { value: "secret" },
+        });
         expect(screen.queryByText("Control Plane content")).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -169,13 +190,14 @@ describe("LoginForm and AuthGate", () => {
     it("says the backend is unreachable in the chosen language, and retries", async () => {
         let up = false;
         stubFetch({
-            "GET /api/auth/verify": () => (up ? { status: 200, body: { status: "ok" } } : { status: 503, body: {} }),
+            "GET /api/auth/verify": () =>
+                up ? { status: 200, body: { status: "ok" } } : { status: 503, body: {} },
         });
 
         const { unmount } = render(
             <AuthGate>
                 <p>Control Plane content</p>
-            </AuthGate>,
+            </AuthGate>
         );
         expect(await screen.findByRole("alert")).toHaveTextContent("The backend is not reachable.");
         unmount();
@@ -184,7 +206,7 @@ describe("LoginForm and AuthGate", () => {
         render(
             <AuthGate>
                 <p>Control Plane content</p>
-            </AuthGate>,
+            </AuthGate>
         );
         expect(await screen.findByRole("alert")).toHaveTextContent("Il backend non risponde.");
 
@@ -209,10 +231,23 @@ describe("RunDetailView", () => {
     it("shows the totals against the limits and the timeline slot", () => {
         render(
             <RunDetailView
-                run={run({ usage: { cost: 1.9, failed_tool_calls: 2, files_modified: ["a.txt"], active_seconds: 61 } })}
-                limits={{ max_run_cost: 2, max_run_seconds: 900, max_failed_tool_calls: 10, max_files_modified: 0, monthly_budget: 30 }}
+                run={run({
+                    usage: {
+                        cost: 1.9,
+                        failed_tool_calls: 2,
+                        files_modified: ["a.txt"],
+                        active_seconds: 61,
+                    },
+                })}
+                limits={{
+                    max_run_cost: 2,
+                    max_run_seconds: 900,
+                    max_failed_tool_calls: 10,
+                    max_files_modified: 0,
+                    monthly_budget: 30,
+                }}
                 timeline={<p>la timeline</p>}
-            />,
+            />
         );
 
         const limits = screen.getByRole("list", { name: "Limiti della run" });
@@ -236,10 +271,12 @@ describe("RunDetailView", () => {
                         arguments: { to: "boss@example.org" },
                         approval_id: "a1",
                     },
-                    queued_tool_calls: [{ tool_call_id: "c3", tool_name: "write_file", arguments: {} }],
+                    queued_tool_calls: [
+                        { tool_call_id: "c3", tool_name: "write_file", arguments: {} },
+                    ],
                 })}
                 onCancel={onCancel}
-            />,
+            />
         );
 
         expect(screen.getByText("Attende approvazione".toUpperCase())).toBeInTheDocument();

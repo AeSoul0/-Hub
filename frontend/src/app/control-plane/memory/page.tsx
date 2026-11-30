@@ -37,7 +37,11 @@ function message(err: unknown, lang: Lang): string {
 
 const TEXT = catalog({
     en: {
-        saved: { fact: "Fact saved.", preference: "Preference saved: it applies from every next run.", rule: "Rule saved: it applies from every next run." } as Partial<Record<MemoryKind, string>>,
+        saved: {
+            fact: "Fact saved.",
+            preference: "Preference saved: it applies from every next run.",
+            rule: "Rule saved: it applies from every next run.",
+        } as Partial<Record<MemoryKind, string>>,
         memorySaved: "Memory saved.",
         nowYours: "It is now your memory.",
         updated: "Memory updated.",
@@ -85,7 +89,11 @@ const TEXT = catalog({
         purge: "Forget the untrusted ones",
     },
     it: {
-        saved: { fact: "Fatto salvato.", preference: "Preferenza salvata: vale da ogni prossima run.", rule: "Regola salvata: vale da ogni prossima run." } as Partial<Record<MemoryKind, string>>,
+        saved: {
+            fact: "Fatto salvato.",
+            preference: "Preferenza salvata: vale da ogni prossima run.",
+            rule: "Regola salvata: vale da ogni prossima run.",
+        } as Partial<Record<MemoryKind, string>>,
         memorySaved: "Ricordo salvato.",
         nowYours: "Ora è un tuo ricordo.",
         updated: "Ricordo aggiornato.",
@@ -162,7 +170,8 @@ export default function MemoryPage() {
         if (!settings) {
             return null;
         }
-        const value = (name: string) => settings.settings.find((field) => field.name === name)?.value ?? "";
+        const value = (name: string) =>
+            settings.settings.find((field) => field.name === name)?.value ?? "";
         return {
             enabled: memoryOn(value("AEHUB_MEMORY_ENABLED")),
             similarity: value("AEHUB_MEMORY_MIN_SIMILARITY") || "0.25",
@@ -238,20 +247,30 @@ export default function MemoryPage() {
 
     const purge = () =>
         void act(async () => {
-            const result = await deleteJson<{ deleted: number }>("/api/memory", { params: { scope: "untrusted" } });
+            const result = await deleteJson<{ deleted: number }>("/api/memory", {
+                params: { scope: "untrusted" },
+            });
             setConfirmPurge(false);
             return t.purged(result.deleted);
         });
 
     const reembed = () =>
         void act(async () => {
-            const result = await postJson<{ memories: number; documents: number }>("/api/memory/reembed", {});
+            const result = await postJson<{ memories: number; documents: number }>(
+                "/api/memory/reembed",
+                {}
+            );
             return t.reembedded(result.memories, result.documents);
         });
 
     const similarity = Number(form?.similarity);
     const similarityValid = Number.isFinite(similarity) && similarity > 0 && similarity <= 1;
-    const modelValid = !form || form.embedder !== "sentence-transformers" || /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(\/[A-Za-z0-9._-]{1,96})?(@[0-9a-f]{7,40})?$/.test(form.model);
+    const modelValid =
+        !form ||
+        form.embedder !== "sentence-transformers" ||
+        /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(\/[A-Za-z0-9._-]{1,96})?(@[0-9a-f]{7,40})?$/.test(
+            form.model
+        );
     const dirty =
         form !== null &&
         saved !== null &&
@@ -283,7 +302,7 @@ export default function MemoryPage() {
         setNote(
             outcome.ok
                 ? t.settingsSaved
-                : `${outcome.message ?? t.notSaved} ${Object.values(outcome.errors).join(" ")}`.trim(),
+                : `${outcome.message ?? t.notSaved} ${Object.values(outcome.errors).join(" ")}`.trim()
         );
         if (outcome.ok) {
             await refresh();
@@ -298,7 +317,10 @@ export default function MemoryPage() {
                 <h1 className={styles.title}>{t.title}</h1>
                 {status && (
                     <>
-                        <span className={styles.badge} data-tone={status.enabled ? "ok" : undefined}>
+                        <span
+                            className={styles.badge}
+                            data-tone={status.enabled ? "ok" : undefined}
+                        >
                             {status.enabled ? t.on : t.off}
                         </span>
                         <span className={styles.badge}>{t.count(status.total)}</span>
@@ -333,7 +355,9 @@ export default function MemoryPage() {
                                     role="switch"
                                     checked={form.enabled}
                                     aria-label={t.longTerm}
-                                    onChange={(event) => setForm({ ...form, enabled: event.target.checked })}
+                                    onChange={(event) =>
+                                        setForm({ ...form, enabled: event.target.checked })
+                                    }
                                 />
                                 <span aria-hidden="true" />
                             </span>
@@ -349,7 +373,9 @@ export default function MemoryPage() {
                                 className={styles.narrow}
                                 value={form.similarity}
                                 aria-invalid={!similarityValid}
-                                onChange={(event) => setForm({ ...form, similarity: event.target.value })}
+                                onChange={(event) =>
+                                    setForm({ ...form, similarity: event.target.value })
+                                }
                             />
                         </label>
                     </div>
@@ -370,14 +396,19 @@ export default function MemoryPage() {
                     </div>
                     <p className={styles.help}>{EMBEDDERS[lang][form.embedder]?.help}</p>
                     {form.embedder === "sentence-transformers" && (
-                        <label className={`${styles.field} ${styles.grow}`} style={{ maxWidth: 420 }}>
+                        <label
+                            className={`${styles.field} ${styles.grow}`}
+                            style={{ maxWidth: 420 }}
+                        >
                             {t.model}
                             <input
                                 value={form.model}
                                 spellCheck={false}
                                 list="embedding-models"
                                 aria-invalid={!modelValid}
-                                onChange={(event) => setForm({ ...form, model: event.target.value })}
+                                onChange={(event) =>
+                                    setForm({ ...form, model: event.target.value })
+                                }
                             />
                             <datalist id="embedding-models">
                                 <option value="all-MiniLM-L6-v2" />
@@ -385,7 +416,9 @@ export default function MemoryPage() {
                             </datalist>
                         </label>
                     )}
-                    {form.embedder === "sentence-transformers" && <p className={styles.help}>{t.modelHelp}</p>}
+                    {form.embedder === "sentence-transformers" && (
+                        <p className={styles.help}>{t.modelHelp}</p>
+                    )}
 
                     <div className={styles.row}>
                         <button
@@ -397,7 +430,11 @@ export default function MemoryPage() {
                             {t.save}
                         </button>
                         {dirty && (
-                            <button type="button" className={styles.btn} onClick={() => saved && setForm(saved)}>
+                            <button
+                                type="button"
+                                className={styles.btn}
+                                onClick={() => saved && setForm(saved)}
+                            >
                                 {t.cancel}
                             </button>
                         )}
@@ -406,7 +443,12 @@ export default function MemoryPage() {
                     {status && status.stale_vectors > 0 && (
                         <div className={styles.issue} data-tone="warn">
                             <span>{t.stale(status.stale_vectors)}</span>
-                            <button type="button" className={styles.linkBtn} disabled={busy} onClick={reembed}>
+                            <button
+                                type="button"
+                                className={styles.linkBtn}
+                                disabled={busy}
+                                onClick={reembed}
+                            >
                                 {t.recompute}
                             </button>
                         </div>
@@ -419,7 +461,10 @@ export default function MemoryPage() {
                 <div className={styles.filters}>
                     <label className={styles.field}>
                         {t.kind}
-                        <select value={draftKind} onChange={(event) => setDraftKind(event.target.value as MemoryKind)}>
+                        <select
+                            value={draftKind}
+                            onChange={(event) => setDraftKind(event.target.value as MemoryKind)}
+                        >
                             {USER_KINDS.map((item) => (
                                 <option key={item} value={item}>
                                     {KIND_TEXT[lang][item].label}
@@ -436,7 +481,11 @@ export default function MemoryPage() {
                             onChange={(event) => setDraft(event.target.value)}
                         />
                     </label>
-                    <button type="submit" className={`${styles.btn} ${styles.go}`} disabled={busy || !draft.trim()}>
+                    <button
+                        type="submit"
+                        className={`${styles.btn} ${styles.go}`}
+                        disabled={busy || !draft.trim()}
+                    >
                         {t.save}
                     </button>
                 </div>
@@ -472,18 +521,26 @@ export default function MemoryPage() {
                     </label>
                     <label className={styles.field}>
                         {t.kind}
-                        <select value={kind} onChange={(event) => setKind(event.target.value as MemoryKind | "")}>
+                        <select
+                            value={kind}
+                            onChange={(event) => setKind(event.target.value as MemoryKind | "")}
+                        >
                             <option value="">{t.all}</option>
-                            {(["fact", "preference", "rule", "episode"] as MemoryKind[]).map((item) => (
-                                <option key={item} value={item}>
-                                    {KIND_TEXT[lang][item].label}
-                                </option>
-                            ))}
+                            {(["fact", "preference", "rule", "episode"] as MemoryKind[]).map(
+                                (item) => (
+                                    <option key={item} value={item}>
+                                        {KIND_TEXT[lang][item].label}
+                                    </option>
+                                )
+                            )}
                         </select>
                     </label>
                     <label className={styles.field}>
                         {t.source}
-                        <select value={trust} onChange={(event) => setTrust(event.target.value as TrustFilter)}>
+                        <select
+                            value={trust}
+                            onChange={(event) => setTrust(event.target.value as TrustFilter)}
+                        >
                             <option value="all">{t.allSources}</option>
                             <option value="trusted">{t.trusted}</option>
                             <option value="untrusted">{t.untrustedOption}</option>
@@ -507,19 +564,34 @@ export default function MemoryPage() {
                                 >
                                     {t.confirmPurge(status.untrusted)}
                                 </button>
-                                <button type="button" className={styles.linkBtn} onClick={() => setConfirmPurge(false)}>
+                                <button
+                                    type="button"
+                                    className={styles.linkBtn}
+                                    onClick={() => setConfirmPurge(false)}
+                                >
                                     {t.cancel}
                                 </button>
                             </>
                         ) : (
-                            <button type="button" className={styles.linkBtn} onClick={() => setConfirmPurge(true)}>
+                            <button
+                                type="button"
+                                className={styles.linkBtn}
+                                onClick={() => setConfirmPurge(true)}
+                            >
                                 {t.purge}
                             </button>
                         )}
                     </div>
                 )}
 
-                {data && <MemoryList memories={data.memories} busy={busy} onSave={update} onForget={forget} />}
+                {data && (
+                    <MemoryList
+                        memories={data.memories}
+                        busy={busy}
+                        onSave={update}
+                        onForget={forget}
+                    />
+                )}
             </section>
         </main>
     );

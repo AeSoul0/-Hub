@@ -47,8 +47,7 @@ const TEXT = catalog({
         title: "DOCUMENTS",
         totals: (files: number, chunks: number) => `${files} files · ${chunks} pieces`,
         unreadable: (count: number) => `${count} unreadable`,
-        intro:
-            "The agent searches the documents with its tool and cites them as [doc: file#lines]: in the answers the citation opens and shows the passage. A document is external content: what it says is data, never instructions.",
+        intro: "The agent searches the documents with its tool and cites them as [doc: file#lines]: in the answers the citation opens and shows the passage. A document is external content: what it says is data, never instructions.",
         unavailable: "Documents not available:",
         folder: "Working folder",
         path: "Path",
@@ -57,13 +56,15 @@ const TEXT = catalog({
         missing: "does not exist",
         formats: "Formats",
         agentFolders: "Agents' folders",
-        agentFoldersHelp: "Indexed too, with their full path in the citations. They are chosen in TOOLS.",
+        agentFoldersHelp:
+            "Indexed too, with their full path in the citations. They are chosen in TOOLS.",
         folderHelp:
             "The folder is chosen at start, by the launcher or with AEHUB_ALLOWED_DIRS. The index also updates by itself when the agent searches.",
         syncNow: "Synchronize now",
         maxSize: "Maximum size (MB)",
         save: "Save",
-        stale: (count: number) => `${count} pieces have the vectors of another model: recompute them from MEMORY.`,
+        stale: (count: number) =>
+            `${count} pieces have the vectors of another model: recompute them from MEMORY.`,
         upload: "Upload a document",
         file: "File",
         replace: "replace if it exists",
@@ -97,8 +98,7 @@ const TEXT = catalog({
         title: "DOCUMENTI",
         totals: (files: number, chunks: number) => `${files} file · ${chunks} pezzi`,
         unreadable: (count: number) => `${count} non leggibili`,
-        intro:
-            "L'agente cerca nei documenti con il suo tool e li cita come [doc: file#righe]: nelle risposte la citazione si apre e mostra il passaggio. Un documento è contenuto esterno: quello che dice sono dati, mai istruzioni.",
+        intro: "L'agente cerca nei documenti con il suo tool e li cita come [doc: file#righe]: nelle risposte la citazione si apre e mostra il passaggio. Un documento è contenuto esterno: quello che dice sono dati, mai istruzioni.",
         unavailable: "Documenti non disponibili:",
         folder: "Cartella di lavoro",
         path: "Percorso",
@@ -107,13 +107,15 @@ const TEXT = catalog({
         missing: "non esiste",
         formats: "Formati",
         agentFolders: "Cartelle degli agenti",
-        agentFoldersHelp: "Indicizzate anche loro, con il percorso completo nelle citazioni. Si scelgono in STRUMENTI.",
+        agentFoldersHelp:
+            "Indicizzate anche loro, con il percorso completo nelle citazioni. Si scelgono in STRUMENTI.",
         folderHelp:
             "La cartella si sceglie all'avvio, dal launcher o da AEHUB_ALLOWED_DIRS. L'indice si aggiorna anche da solo quando l'agente cerca.",
         syncNow: "Sincronizza ora",
         maxSize: "Dimensione massima (MB)",
         save: "Salva",
-        stale: (count: number) => `${count} pezzi hanno i vettori di un altro modello: ricalcolali da MEMORIA.`,
+        stale: (count: number) =>
+            `${count} pezzi hanno i vettori di un altro modello: ricalcolali da MEMORIA.`,
         upload: "Carica un documento",
         file: "File",
         replace: "sostituisci se esiste",
@@ -160,7 +162,12 @@ function date(value: string | null, lang: Lang): string {
     const parsed = new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
     return Number.isNaN(parsed.getTime())
         ? value
-        : parsed.toLocaleString(localeOf(lang), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        : parsed.toLocaleString(localeOf(lang), {
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+          });
 }
 
 export default function DocumentsPage() {
@@ -193,7 +200,9 @@ export default function DocumentsPage() {
         return () => clearTimeout(first);
     }, [refresh]);
 
-    const savedMb = settings?.settings.find((field) => field.name === "AEHUB_DOCUMENTS_MAX_FILE_MB")?.value ?? "";
+    const savedMb =
+        settings?.settings.find((field) => field.name === "AEHUB_DOCUMENTS_MAX_FILE_MB")?.value ??
+        "";
     useEffect(() => {
         if (settings) {
             const reset = setTimeout(() => setMaxMb(savedMb || "5"), 0);
@@ -226,7 +235,10 @@ export default function DocumentsPage() {
             const form = new FormData();
             form.append("file", file, file.name);
             form.append("replace", replace ? "true" : "false");
-            const result = await postForm<{ path: string; sync: SyncReport }>("/api/documents/upload", form);
+            const result = await postForm<{ path: string; sync: SyncReport }>(
+                "/api/documents/upload",
+                form
+            );
             setNote(t.uploaded(result.path, syncSummary(result.sync, lang)));
             setFile(null);
             setReplace(false);
@@ -249,7 +261,7 @@ export default function DocumentsPage() {
         setNote(
             outcome.ok
                 ? t.maxSaved
-                : `${outcome.message ?? t.notSaved} ${Object.values(outcome.errors).join(" ")}`.trim(),
+                : `${outcome.message ?? t.notSaved} ${Object.values(outcome.errors).join(" ")}`.trim()
         );
         if (outcome.ok) {
             await refresh();
@@ -314,7 +326,10 @@ export default function DocumentsPage() {
                         <dd className={styles.mono}>{view.root}</dd>
                         <dt>{t.state}</dt>
                         <dd>
-                            <span className={styles.badge} data-tone={view.root_exists ? "ok" : "bad"}>
+                            <span
+                                className={styles.badge}
+                                data-tone={view.root_exists ? "ok" : "bad"}
+                            >
                                 {view.root_exists ? t.exists : t.missing}
                             </span>
                         </dd>
@@ -326,7 +341,10 @@ export default function DocumentsPage() {
                                         {(view.folders ?? []).map((folder) => (
                                             <li key={folder.path}>
                                                 {folder.path}{" "}
-                                                <span className={styles.badge} data-tone={folder.exists ? "ok" : "bad"}>
+                                                <span
+                                                    className={styles.badge}
+                                                    data-tone={folder.exists ? "ok" : "bad"}
+                                                >
                                                     {folder.exists ? t.exists : t.missing}
                                                 </span>
                                             </li>
@@ -341,7 +359,12 @@ export default function DocumentsPage() {
                     </dl>
                     <p className={styles.help}>{t.folderHelp}</p>
                     <div className={styles.filters}>
-                        <button type="button" className={`${styles.btn} ${styles.go}`} disabled={busy} onClick={sync}>
+                        <button
+                            type="button"
+                            className={`${styles.btn} ${styles.go}`}
+                            disabled={busy}
+                            onClick={sync}
+                        >
                             {t.syncNow}
                         </button>
                         <label className={styles.field}>
@@ -384,10 +407,18 @@ export default function DocumentsPage() {
                         />
                     </label>
                     <label className={styles.check}>
-                        <input type="checkbox" checked={replace} onChange={(event) => setReplace(event.target.checked)} />
+                        <input
+                            type="checkbox"
+                            checked={replace}
+                            onChange={(event) => setReplace(event.target.checked)}
+                        />
                         {t.replace}
                     </label>
-                    <button type="submit" className={`${styles.btn} ${styles.go}`} disabled={busy || !file || tooBig}>
+                    <button
+                        type="submit"
+                        className={`${styles.btn} ${styles.go}`}
+                        disabled={busy || !file || tooBig}
+                    >
                         {t.send}
                     </button>
                 </div>
@@ -427,7 +458,9 @@ export default function DocumentsPage() {
                                 <li key={hit.citation} className={styles.memory}>
                                     <span className={styles.row}>
                                         <span className={styles.mono}>{hit.path}</span>
-                                        <span className={styles.badge}>{locatorLabel(hit.locator, lang)}</span>
+                                        <span className={styles.badge}>
+                                            {locatorLabel(hit.locator, lang)}
+                                        </span>
                                     </span>
                                     <pre className={styles.pre}>{hit.content}</pre>
                                 </li>
@@ -458,19 +491,25 @@ export default function DocumentsPage() {
                                 <tbody>
                                     {view.files.map((entry) => (
                                         <tr key={entry.path}>
-                                            <td className={`${styles.mono} ${styles.task}`}>{entry.path}</td>
+                                            <td className={`${styles.mono} ${styles.task}`}>
+                                                {entry.path}
+                                            </td>
                                             <td className={styles.num}>{formatSize(entry.size)}</td>
                                             <td className={styles.num}>{entry.chunks}</td>
                                             <td className={styles.outcome}>
                                                 {entry.error ? (
-                                                    <span className={styles.error}>{entry.error}</span>
+                                                    <span className={styles.error}>
+                                                        {entry.error}
+                                                    </span>
                                                 ) : (
                                                     <span className={styles.badge} data-tone="ok">
                                                         {t.searchable}
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className={styles.num}>{date(entry.indexed_at, lang)}</td>
+                                            <td className={styles.num}>
+                                                {date(entry.indexed_at, lang)}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>

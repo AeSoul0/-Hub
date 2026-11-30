@@ -31,7 +31,14 @@ import {
     type SettingChanges,
     type SettingField,
 } from "@/lib/api/settings";
-import { LANGS, catalog, chooseLanguage, chooseVoiceWarning, useLanguage, type Lang } from "@/lib/i18n";
+import {
+    LANGS,
+    catalog,
+    chooseLanguage,
+    chooseVoiceWarning,
+    useLanguage,
+    type Lang,
+} from "@/lib/i18n";
 
 const TEXT = catalog({
     en: {
@@ -60,7 +67,7 @@ const TEXT = catalog({
         engine: "Engine",
         apps: "Apps",
         appsHelp:
-            "The apps you can open by saying their name (\"open Spotify\"), at once and without the model. Only these, and only when ÆHub runs on this computer, not in Docker.",
+            'The apps you can open by saying their name ("open Spotify"), at once and without the model. Only these, and only when ÆHub runs on this computer, not in Docker.',
         workspace: "Working folder",
         exists: "exists",
         missing: "missing",
@@ -93,7 +100,7 @@ const TEXT = catalog({
         engine: "Motore",
         apps: "App",
         appsHelp:
-            "Le app che apri dicendone il nome (\"apri Spotify\"), subito e senza il modello. Solo queste, e solo quando ÆHub gira su questo computer, non in Docker.",
+            'Le app che apri dicendone il nome ("apri Spotify"), subito e senza il modello. Solo queste, e solo quando ÆHub gira su questo computer, non in Docker.',
         workspace: "Cartella di lavoro",
         exists: "esiste",
         missing: "mancante",
@@ -102,7 +109,12 @@ const TEXT = catalog({
     },
 });
 
-const DEFAULT_MODELS = ["OPENAI_MODEL", "AEHUB_CHECKER_MODEL", "AEHUB_FORCE_ROLE", "AEHUB_LOCAL_BASE_URL"];
+const DEFAULT_MODELS = [
+    "OPENAI_MODEL",
+    "AEHUB_CHECKER_MODEL",
+    "AEHUB_FORCE_ROLE",
+    "AEHUB_LOCAL_BASE_URL",
+];
 // Written by the role editor, the price table and the app list; editable as JSON under "advanced".
 const JSON_FIELDS = ["AEHUB_MODEL_ROLES", "AEHUB_MODEL_PRICES", "AEHUB_APPS"];
 
@@ -121,9 +133,9 @@ export default function SettingsPage() {
             Object.fromEntries(
                 (catalog.openrouter ?? [])
                     .filter((model) => model.price)
-                    .map((model) => [model.id, model.price as { input: number; output: number }]),
+                    .map((model) => [model.id, model.price as { input: number; output: number }])
             ),
-        [catalog.openrouter],
+        [catalog.openrouter]
     );
 
     const apply = async (changes: SettingChanges, done?: string) => {
@@ -137,7 +149,7 @@ export default function SettingsPage() {
         setNotice(
             outcome.ok
                 ? { ok: true, text: done ?? TEXT[lang].saved }
-                : { ok: false, text: outcome.message ?? TEXT[lang].notSaved },
+                : { ok: false, text: outcome.message ?? TEXT[lang].notSaved }
         );
     };
 
@@ -149,7 +161,10 @@ export default function SettingsPage() {
 
     const switchNotice = (enabled: boolean) => {
         chooseVoiceWarning(enabled);
-        void apply({ AEHUB_VOICE_LANGUAGE_WARNING: enabled ? "on" : "off" }, enabled ? t.noticeOn : t.noticeOff);
+        void apply(
+            { AEHUB_VOICE_LANGUAGE_WARNING: enabled ? "on" : "off" },
+            enabled ? t.noticeOn : t.noticeOff
+        );
     };
 
     if (!view) {
@@ -160,8 +175,11 @@ export default function SettingsPage() {
         );
     }
 
-    const version = view.settings.map((field) => `${field.name}=${field.value}:${field.source}`).join("|");
-    const pricesJson = view.settings.find((field) => field.name === "AEHUB_MODEL_PRICES")?.value ?? "";
+    const version = view.settings
+        .map((field) => `${field.name}=${field.value}:${field.source}`)
+        .join("|");
+    const pricesJson =
+        view.settings.find((field) => field.name === "AEHUB_MODEL_PRICES")?.value ?? "";
     const pick = (names: string[]) =>
         names
             .map((name) => view.settings.find((field) => field.name === name))
@@ -235,12 +253,24 @@ export default function SettingsPage() {
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.roles}</h2>
-                <RoleEditor key={version} view={view} busy={busy} onSave={(changes) => void apply(changes)} error={errors.routing} />
+                <RoleEditor
+                    key={version}
+                    view={view}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                    error={errors.routing}
+                />
             </section>
 
             <section className={`${styles.card} ${styles.section}`}>
                 <h2 className={styles.h2}>{t.defaults}</h2>
-                <SettingsForm key={version} fields={pick(DEFAULT_MODELS)} errors={errors} busy={busy} onSave={(changes) => void apply(changes)} />
+                <SettingsForm
+                    key={version}
+                    fields={pick(DEFAULT_MODELS)}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
             </section>
 
             <section className={`${styles.card} ${styles.section}`}>
@@ -252,20 +282,42 @@ export default function SettingsPage() {
                     pricesJson={pricesJson}
                     busy={busy}
                     catalog={catalogPrices}
-                    onSave={(rows: PriceRows) => void apply({ AEHUB_MODEL_PRICES: mergePrices(pricesJson, rows) })}
+                    onSave={(rows: PriceRows) =>
+                        void apply({ AEHUB_MODEL_PRICES: mergePrices(pricesJson, rows) })
+                    }
                 />
-                {errors.AEHUB_MODEL_PRICES && <p className={styles.error}>{errors.AEHUB_MODEL_PRICES}</p>}
-                <SettingsForm key={`p-${version}`} fields={group("prices")} errors={errors} busy={busy} onSave={(changes) => void apply(changes)} />
+                {errors.AEHUB_MODEL_PRICES && (
+                    <p className={styles.error}>{errors.AEHUB_MODEL_PRICES}</p>
+                )}
+                <SettingsForm
+                    key={`p-${version}`}
+                    fields={group("prices")}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
             </section>
 
             <section className={`${styles.card} ${styles.section}`}>
                 <h2 className={styles.h2}>{t.limits}</h2>
-                <SettingsForm key={version} fields={group("limits")} errors={errors} busy={busy} onSave={(changes) => void apply(changes)} />
+                <SettingsForm
+                    key={version}
+                    fields={group("limits")}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
             </section>
 
             <section className={`${styles.card} ${styles.section}`}>
                 <h2 className={styles.h2}>{t.engine}</h2>
-                <SettingsForm key={version} fields={group("engine")} errors={errors} busy={busy} onSave={(changes) => void apply(changes)} />
+                <SettingsForm
+                    key={version}
+                    fields={group("engine")}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
             </section>
 
             <section className={`${styles.card} ${styles.section}`} aria-label={t.apps}>
@@ -296,7 +348,13 @@ export default function SettingsPage() {
 
             <details className={`${styles.card} ${styles.details}`}>
                 <summary>{t.advanced}</summary>
-                <SettingsForm key={`j-${version}`} fields={pick(JSON_FIELDS)} errors={errors} busy={busy} onSave={(changes) => void apply(changes)} />
+                <SettingsForm
+                    key={`j-${version}`}
+                    fields={pick(JSON_FIELDS)}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
             </details>
         </main>
     );

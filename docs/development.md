@@ -42,8 +42,11 @@ Frontend:
 ```bash
 cd frontend
 npm run lint
-npm run format
+npm run format         # Prettier on src/ and tests/
+npm run format:check   # what CI runs: fails on a file not in Prettier's style
 ```
+
+Every frontend source and test file is in Prettier's style (`.prettierrc`), and CI checks it (Z2).
 
 Every source file starts with an `@file <path>` / `@description …` header, checked in CI:
 

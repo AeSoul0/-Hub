@@ -30,7 +30,8 @@ export interface EngineEvent {
     details?: Record<string, unknown>;
 }
 
-export type LogKind = "run" | "model" | "tool" | "approval" | "voice" | "subagent" | "critic" | "deny" | "other";
+export type LogKind =
+    "run" | "model" | "tool" | "approval" | "voice" | "subagent" | "critic" | "deny" | "other";
 
 // The worker roles by name (F8): a role chosen for a command or a subagent.
 const ROLE_NAMES: Record<string, string> = {
@@ -40,7 +41,8 @@ const ROLE_NAMES: Record<string, string> = {
     triage: "Triage",
 };
 
-export const roleName = (role: string | null | undefined) => (role ? (ROLE_NAMES[role] ?? role) : "");
+export const roleName = (role: string | null | undefined) =>
+    role ? (ROLE_NAMES[role] ?? role) : "";
 
 export interface LogLine {
     id: number;
@@ -98,7 +100,9 @@ const short = (id: string | null | undefined) => (id ? id.replace(/^run_/, "").s
 
 // Backend timestamps are naive UTC.
 export function clock(timestamp?: string): string {
-    const parsed = timestamp ? Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`) : NaN;
+    const parsed = timestamp
+        ? Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`)
+        : NaN;
     const date = Number.isNaN(parsed) ? new Date() : new Date(parsed);
     return date.toTimeString().slice(0, 8);
 }
@@ -161,12 +165,15 @@ export function describe(event: EngineEvent, lang: Lang = "en"): Omit<LogLine, "
     const name = event.event_type;
     const status = typeof event.details?.status === "string" ? event.details.status : "";
     const reason = typeof event.details?.reason === "string" ? event.details.reason : "";
-    const instruction = typeof event.details?.retry_instruction === "string" ? event.details.retry_instruction : "";
+    const instruction =
+        typeof event.details?.retry_instruction === "string" ? event.details.retry_instruction : "";
     let detail: string;
 
     switch (name) {
         case "run.started":
-            detail = [`run ${short(event.run_id)}`, event.role ? t.role(roleName(event.role)) : ""].filter(Boolean).join(" · ");
+            detail = [`run ${short(event.run_id)}`, event.role ? t.role(roleName(event.role)) : ""]
+                .filter(Boolean)
+                .join(" · ");
             break;
         case "checker.accepted":
             detail = [attemptText(event, lang), t.accepted].filter(Boolean).join(" · ");
@@ -175,7 +182,9 @@ export function describe(event: EngineEvent, lang: Lang = "en"): Omit<LogLine, "
             detail = t.skipped;
             break;
         case "checker.rejected":
-            detail = [attemptText(event, lang), t.rejected, instruction].filter(Boolean).join(" · ");
+            detail = [attemptText(event, lang), t.rejected, instruction]
+                .filter(Boolean)
+                .join(" · ");
             break;
         case "checker.failed":
             detail = [attemptText(event, lang), t.failed, reason].filter(Boolean).join(" · ");
@@ -198,20 +207,29 @@ export function describe(event: EngineEvent, lang: Lang = "en"): Omit<LogLine, "
             detail = event.tool ?? "";
             break;
         case "tool.completed":
-            detail = [event.tool, event.details?.succeeded === false ? t.toolFailed : "ok"].filter(Boolean).join(" · ");
+            detail = [event.tool, event.details?.succeeded === false ? t.toolFailed : "ok"]
+                .filter(Boolean)
+                .join(" · ");
             break;
         case "subagent.spawned":
             detail = `${roleName(event.role) || t.subagent} · ${short(event.run_id)}`;
             break;
         case "subagent.completed":
-            detail = [roleName(event.role) || t.subagent, status.toLowerCase()].filter(Boolean).join(" · ");
+            detail = [roleName(event.role) || t.subagent, status.toLowerCase()]
+                .filter(Boolean)
+                .join(" · ");
             break;
         case "budget.warning":
             detail = t.budget;
             break;
         case "plan.updated": {
-            const steps = Array.isArray(event.details?.steps) ? (event.details.steps as { status?: string }[]) : [];
-            detail = t.plan(steps.filter((step) => step.status === "done" || step.status === "skipped").length, steps.length);
+            const steps = Array.isArray(event.details?.steps)
+                ? (event.details.steps as { status?: string }[])
+                : [];
+            detail = t.plan(
+                steps.filter((step) => step.status === "done" || step.status === "skipped").length,
+                steps.length
+            );
             break;
         }
         default:
@@ -224,7 +242,8 @@ export function describe(event: EngineEvent, lang: Lang = "en"): Omit<LogLine, "
         detail,
         risk: event.risk ? event.risk.toUpperCase() : undefined,
         kind:
-            (name === "tool.completed" && event.details?.succeeded === false) || name === "checker.failed"
+            (name === "tool.completed" && event.details?.succeeded === false) ||
+            name === "checker.failed"
                 ? "deny"
                 : kindOf(name),
     };
@@ -292,9 +311,18 @@ export function nucleoReducer(state: NucleoState, action: NucleoAction): NucleoS
                 case "subagent.spawned":
                     return next.moons.some((moon) => moon.id === event.run_id)
                         ? next
-                        : { ...next, moons: [...next.moons, { id: event.run_id, label: event.role ?? "subagent" }] };
+                        : {
+                              ...next,
+                              moons: [
+                                  ...next.moons,
+                                  { id: event.run_id, label: event.role ?? "subagent" },
+                              ],
+                          };
                 case "subagent.completed":
-                    return { ...next, moons: next.moons.filter((moon) => moon.id !== event.run_id) };
+                    return {
+                        ...next,
+                        moons: next.moons.filter((moon) => moon.id !== event.run_id),
+                    };
                 default:
                     return next;
             }
@@ -353,7 +381,8 @@ const MODE_TEXT = catalog({
         subagents: (count: number) => `${count} sub-agenti al lavoro`,
         commands: (count: number) => `${count} comandi al lavoro`,
         working: "il motore lavora",
-        waiting: (count: number) => (count === 1 ? "1 azione in attesa" : `${count} azioni in attesa`),
+        waiting: (count: number) =>
+            count === 1 ? "1 azione in attesa" : `${count} azioni in attesa`,
         speaking: "voce locale",
     },
 });
@@ -376,10 +405,17 @@ export function commandMoons(commands: { id: string; task: string | null }[]): M
     });
 }
 
-export function modeDetail(mode: OrbMode, state: NucleoState, lang: Lang = "en", commands = 0): string {
+export function modeDetail(
+    mode: OrbMode,
+    state: NucleoState,
+    lang: Lang = "en",
+    commands = 0
+): string {
     const t = MODE_TEXT[lang];
     if (mode === "thinking" && commands > 1) {
-        return state.moons.length ? `${t.commands(commands)} · ${t.subagents(state.moons.length)}` : t.commands(commands);
+        return state.moons.length
+            ? `${t.commands(commands)} · ${t.subagents(state.moons.length)}`
+            : t.commands(commands);
     }
     switch (mode) {
         case "idle":
@@ -387,7 +423,9 @@ export function modeDetail(mode: OrbMode, state: NucleoState, lang: Lang = "en",
         case "listening":
             return t.listening;
         case "thinking":
-            return state.moons.length ? t.subagents(state.moons.length) : state.modelName || t.working;
+            return state.moons.length
+                ? t.subagents(state.moons.length)
+                : state.modelName || t.working;
         case "tool":
             return state.toolName;
         case "approval":

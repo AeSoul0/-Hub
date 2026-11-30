@@ -43,7 +43,8 @@ const TEXT = catalog({
             "Read the text before turning it on. Once on, the agent reads it when a task resembles it; its instructions count as external content: they grant no permission and, after reading them, every high-risk action asks for your approval.",
         skillText: "Text of the skill",
         imported: (name: string) => `${name} imported, off: read it below.`,
-        updated: (name: string) => `${name} updated: the text changed, read it again before turning it on.`,
+        updated: (name: string) =>
+            `${name} updated: the text changed, read it again before turning it on.`,
         same: (name: string) => `${name}: same text as before, nothing changed.`,
         turnedOn: (name: string) => `${name} on: it applies from the next run.`,
         turnedOff: (name: string) => `${name} off.`,
@@ -86,7 +87,8 @@ const TEXT = catalog({
             "Leggi il testo prima di accenderla. Accesa, l'agente la legge quando un compito le somiglia; le sue istruzioni contano come contenuto esterno: non danno permessi e, dopo averle lette, ogni azione a rischio alto chiede la tua approvazione.",
         skillText: "Testo della skill",
         imported: (name: string) => `${name} importata, spenta: leggila qui sotto.`,
-        updated: (name: string) => `${name} aggiornata: il testo è cambiato, rileggilo prima di accenderla.`,
+        updated: (name: string) =>
+            `${name} aggiornata: il testo è cambiato, rileggilo prima di accenderla.`,
         same: (name: string) => `${name}: stesso testo di prima, niente è cambiato.`,
         turnedOn: (name: string) => `${name} accesa: vale dalla prossima run.`,
         turnedOff: (name: string) => `${name} spenta.`,
@@ -162,7 +164,12 @@ function SkillDetail({
                 <StateBadge skill={skill} />
                 <div className={styles.headEnd}>
                     {skill.enabled ? (
-                        <button type="button" className={styles.btn} disabled={busy} onClick={() => onToggle(false)}>
+                        <button
+                            type="button"
+                            className={styles.btn}
+                            disabled={busy}
+                            onClick={() => onToggle(false)}
+                        >
                             {t.turnOff}
                         </button>
                     ) : (
@@ -185,7 +192,11 @@ function SkillDetail({
                             >
                                 {t.confirmDelete}
                             </button>
-                            <button type="button" className={styles.btn} onClick={() => setConfirming(false)}>
+                            <button
+                                type="button"
+                                className={styles.btn}
+                                onClick={() => setConfirming(false)}
+                            >
                                 {t.cancel}
                             </button>
                         </>
@@ -214,7 +225,12 @@ function SkillDetail({
             </dl>
 
             {skill.warnings.length > 0 ? (
-                <div className={styles.stack} style={{ gap: 6 }} role="list" aria-label={t.toCheckList}>
+                <div
+                    className={styles.stack}
+                    style={{ gap: 6 }}
+                    role="list"
+                    aria-label={t.toCheckList}
+                >
                     {skill.warnings.map((code) => (
                         <div key={code} role="listitem" className={styles.issue} data-tone="warn">
                             <span className={styles.warn}>{t.toCheck}</span>
@@ -226,9 +242,7 @@ function SkillDetail({
                 <p className={styles.muted}>{t.clean}</p>
             )}
 
-            {!skill.enabled && (
-                <p className={styles.warn}>{t.readFirst}</p>
-            )}
+            {!skill.enabled && <p className={styles.warn}>{t.readFirst}</p>}
 
             <pre className={styles.pre} aria-label={t.skillText}>
                 {skill.content}
@@ -267,7 +281,9 @@ export default function SkillsPage() {
 
     const open = async (id: string) => {
         try {
-            setSelected(await getJson<ImportedSkillDetail>(`/api/skills/${encodeURIComponent(id)}`));
+            setSelected(
+                await getJson<ImportedSkillDetail>(`/api/skills/${encodeURIComponent(id)}`)
+            );
             setNote(null);
         } catch (err) {
             setNote(message(err));
@@ -283,7 +299,10 @@ export default function SkillsPage() {
             const body =
                 mode === "url"
                     ? { url: url.trim() }
-                    : { content: file ? await readText(file) : "", filename: file?.name ?? "SKILL.md" };
+                    : {
+                          content: file ? await readText(file) : "",
+                          filename: file?.name ?? "SKILL.md",
+                      };
             const imported = await postJson<ImportedSkillDetail>("/api/skills/import", body);
             setSelected(imported);
             setUrl("");
@@ -293,7 +312,7 @@ export default function SkillsPage() {
                     ? t.imported(imported.name)
                     : imported.changed
                       ? t.updated(imported.name)
-                      : t.same(imported.name),
+                      : t.same(imported.name)
             );
             await refresh();
         } catch (err) {
@@ -309,7 +328,10 @@ export default function SkillsPage() {
         }
         setBusy(true);
         try {
-            const updated = await putJson<ImportedSkill>(`/api/skills/${encodeURIComponent(selected.id)}`, { enabled });
+            const updated = await putJson<ImportedSkill>(
+                `/api/skills/${encodeURIComponent(selected.id)}`,
+                { enabled }
+            );
             setSelected({ ...selected, ...updated });
             setNote(enabled ? t.turnedOn(updated.name) : t.turnedOff(updated.name));
             await refresh();
@@ -361,11 +383,21 @@ export default function SkillsPage() {
                 <p className={styles.help}>{t.importHelp}</p>
                 <div className={styles.row} role="radiogroup" aria-label={t.from}>
                     <label className={styles.check}>
-                        <input type="radio" name="mode" checked={mode === "url"} onChange={() => setMode("url")} />
+                        <input
+                            type="radio"
+                            name="mode"
+                            checked={mode === "url"}
+                            onChange={() => setMode("url")}
+                        />
                         {t.fromLink}
                     </label>
                     <label className={styles.check}>
-                        <input type="radio" name="mode" checked={mode === "file"} onChange={() => setMode("file")} />
+                        <input
+                            type="radio"
+                            name="mode"
+                            checked={mode === "file"}
+                            onChange={() => setMode("file")}
+                        />
                         {t.fromFile}
                     </label>
                 </div>
@@ -390,7 +422,11 @@ export default function SkillsPage() {
                             />
                         </label>
                     )}
-                    <button type="submit" className={`${styles.btn} ${styles.go}`} disabled={busy || !ready}>
+                    <button
+                        type="submit"
+                        className={`${styles.btn} ${styles.go}`}
+                        disabled={busy || !ready}
+                    >
                         {busy ? t.importing : t.import}
                     </button>
                 </div>
@@ -401,9 +437,11 @@ export default function SkillsPage() {
                 )}
             </form>
 
-            {error && <p className={styles.error}>
+            {error && (
+                <p className={styles.error}>
                     {t.unavailable} {error}
-                </p>}
+                </p>
+            )}
 
             {skills && (
                 <div className={styles.skills}>
@@ -418,7 +456,9 @@ export default function SkillsPage() {
                                         <button
                                             type="button"
                                             className={styles.skillItem}
-                                            aria-current={selected?.id === skill.id ? "true" : undefined}
+                                            aria-current={
+                                                selected?.id === skill.id ? "true" : undefined
+                                            }
                                             onClick={() => open(skill.id)}
                                         >
                                             <span className={styles.row}>

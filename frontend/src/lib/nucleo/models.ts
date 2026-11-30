@@ -35,18 +35,30 @@ export const ROLE_INFO = catalog<Record<RoleName, { title: string; job: string }
             title: "Critic · supervisor",
             job: "Checks the result of every run and has it redone when it is not right. Uses a model different from every other role.",
         },
-        fast_worker: { title: "Fast Worker", job: "Repetitive work: tests, documents, conversions, extraction." },
+        fast_worker: {
+            title: "Fast Worker",
+            job: "Repetitive work: tests, documents, conversions, extraction.",
+        },
         triage: { title: "Triage", job: "Short, simple requests: the cheapest models go here." },
     },
     it: {
-        architect: { title: "Architect", job: "Compiti lunghi: codice, progettazione, refactoring, debug." },
+        architect: {
+            title: "Architect",
+            job: "Compiti lunghi: codice, progettazione, refactoring, debug.",
+        },
         research: { title: "Research", job: "Ricerche, analisi e confronti." },
         critic: {
             title: "Critic · supervisore",
             job: "Controlla il risultato di ogni run e lo fa rifare se non va. Usa un modello diverso da tutti gli altri ruoli.",
         },
-        fast_worker: { title: "Fast Worker", job: "Lavori ripetitivi: test, documenti, conversioni, estrazioni." },
-        triage: { title: "Triage", job: "Richieste brevi e semplici: qui vanno i modelli più economici." },
+        fast_worker: {
+            title: "Fast Worker",
+            job: "Lavori ripetitivi: test, documenti, conversioni, estrazioni.",
+        },
+        triage: {
+            title: "Triage",
+            job: "Richieste brevi e semplici: qui vanno i modelli più economici.",
+        },
     },
 });
 
@@ -94,7 +106,10 @@ type SettingText = Record<string, { label: string; help: string }>;
 /** Label and help of each setting; the backend's text is the fallback. */
 export const SETTING_TEXT = catalog<SettingText>({
     en: {
-        OPENAI_MODEL: { label: "Default model", help: "OpenAI model of the roles without a chain of their own." },
+        OPENAI_MODEL: {
+            label: "Default model",
+            help: "OpenAI model of the roles without a chain of their own.",
+        },
         AEHUB_CHECKER_MODEL: {
             label: "Default Critic",
             help: "Model that checks the result when the Critic has no chain of its own. It must differ from the others.",
@@ -338,34 +353,57 @@ export const SECRET_TEXT = catalog<Record<string, { label: string; use: string }
         OPENAI_API_KEY: { label: "OpenAI", use: "models of the openai provider" },
         OPENROUTER_API_KEY: { label: "OpenRouter", use: "models of the openrouter provider" },
         GROQ_API_KEY: { label: "Groq", use: "models of the groq provider (optional)" },
-        ANTHROPIC_API_KEY: { label: "Anthropic", use: "models of the anthropic provider (optional)" },
+        ANTHROPIC_API_KEY: {
+            label: "Anthropic",
+            use: "models of the anthropic provider (optional)",
+        },
         GEMINI_API_KEY: { label: "Google Gemini", use: "models of the google provider (optional)" },
-        AEHUB_LOCAL_API_KEY: { label: "Local server", use: "local provider, if the server asks for one (optional)" },
+        AEHUB_LOCAL_API_KEY: {
+            label: "Local server",
+            use: "local provider, if the server asks for one (optional)",
+        },
         AEHUB_MQTT_PASSWORD: { label: "MQTT broker", use: "home devices (optional)" },
         ELEVENLABS_API_KEY: { label: "ElevenLabs", use: "cloud voice (optional)" },
-        AEHUB_MCP_TOKENS: { label: "MCP tokens", use: "MCP servers with a login, as host=token,host=token (optional)" },
+        AEHUB_MCP_TOKENS: {
+            label: "MCP tokens",
+            use: "MCP servers with a login, as host=token,host=token (optional)",
+        },
     },
     it: {
         OPENAI_API_KEY: { label: "OpenAI", use: "modelli del provider openai" },
         OPENROUTER_API_KEY: { label: "OpenRouter", use: "modelli del provider openrouter" },
         GROQ_API_KEY: { label: "Groq", use: "modelli del provider groq (facoltativa)" },
-        ANTHROPIC_API_KEY: { label: "Anthropic", use: "modelli del provider anthropic (facoltativa)" },
-        GEMINI_API_KEY: { label: "Google Gemini", use: "modelli del provider google (facoltativa)" },
-        AEHUB_LOCAL_API_KEY: { label: "Server locale", use: "provider local, se il server la chiede (facoltativa)" },
+        ANTHROPIC_API_KEY: {
+            label: "Anthropic",
+            use: "modelli del provider anthropic (facoltativa)",
+        },
+        GEMINI_API_KEY: {
+            label: "Google Gemini",
+            use: "modelli del provider google (facoltativa)",
+        },
+        AEHUB_LOCAL_API_KEY: {
+            label: "Server locale",
+            use: "provider local, se il server la chiede (facoltativa)",
+        },
         AEHUB_MQTT_PASSWORD: { label: "Broker MQTT", use: "dispositivi di casa (facoltativa)" },
         ELEVENLABS_API_KEY: { label: "ElevenLabs", use: "voce nel cloud (facoltativa)" },
-        AEHUB_MCP_TOKENS: { label: "Token MCP", use: "server MCP con login, come host=token,host=token (facoltativa)" },
+        AEHUB_MCP_TOKENS: {
+            label: "Token MCP",
+            use: "server MCP con login, come host=token,host=token (facoltativa)",
+        },
     },
 });
 
 type IssueParams = Record<string, string>;
 
-const SETUP = "Aggiungila con python scripts/aehub.py setup, poi riavvia con python scripts/aehub.py up.";
+const SETUP =
+    "Aggiungila con python scripts/aehub.py setup, poi riavvia con python scripts/aehub.py up.";
 
 /** Each configuration issue in Italian, from its code and values; unknown codes keep the backend text. */
 const ISSUE_TEXT: Partial<Record<string, (p: IssueParams) => string>> = {
     routing_invalid: (p) => `I modelli per ruolo non sono validi: ${p.error}`,
-    provider_key_missing: (p) => `Il provider ${p.provider} serve a ${p.roles}, ma manca la chiave ${p.key}. ${SETUP}`,
+    provider_key_missing: (p) =>
+        `Il provider ${p.provider} serve a ${p.roles}, ma manca la chiave ${p.key}. ${SETUP}`,
     price_missing: (p) =>
         `Manca il prezzo di ${p.models}: il costo si stima con quello di un modello non in elenco (${p.price} USD per 1M token), quindi spesa e budget sono approssimati.`,
     run_cost_above_budget: (p) =>
@@ -390,7 +428,10 @@ const ISSUE_TEXT: Partial<Record<string, (p: IssueParams) => string>> = {
 };
 
 /** A configuration issue in the interface language; English is the backend's own text. */
-export function issueText(issue: { code: string; message: string; params?: IssueParams }, lang: Lang = "it"): string {
+export function issueText(
+    issue: { code: string; message: string; params?: IssueParams },
+    lang: Lang = "it"
+): string {
     if (lang === "en") {
         return issue.message;
     }

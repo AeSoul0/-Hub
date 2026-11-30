@@ -10,7 +10,16 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 
 import { runHref } from "@/lib/routes";
-import { canStop, isEnded, meters, offset, ordered, STATUS_LABELS, usd, type RunsState } from "@/lib/nucleo/runs";
+import {
+    canStop,
+    isEnded,
+    meters,
+    offset,
+    ordered,
+    STATUS_LABELS,
+    usd,
+    type RunsState,
+} from "@/lib/nucleo/runs";
 
 import styles from "./nucleo.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
@@ -28,7 +37,13 @@ const TEXT = catalog({
         waiting: "Waiting for the first event…",
         plan: (id: string) => `Plan of run ${id}`,
         planDone: (done: number, total: number) => `PLAN · ${done}/${total}`,
-        stepStatus: { pending: "to do", doing: "in progress", done: "done", failed: "failed", skipped: "skipped" },
+        stepStatus: {
+            pending: "to do",
+            doing: "in progress",
+            done: "done",
+            failed: "failed",
+            skipped: "skipped",
+        },
     },
     it: {
         empty: "Le run partono dai tuoi comandi: qui vedi costo, tempo e limiti mentre lavorano.",
@@ -42,7 +57,13 @@ const TEXT = catalog({
         waiting: "In attesa del primo evento…",
         plan: (id: string) => `Piano della run ${id}`,
         planDone: (done: number, total: number) => `PIANO · ${done}/${total}`,
-        stepStatus: { pending: "da fare", doing: "in corso", done: "fatto", failed: "fallito", skipped: "saltato" },
+        stepStatus: {
+            pending: "da fare",
+            doing: "in corso",
+            done: "fatto",
+            failed: "fallito",
+            skipped: "saltato",
+        },
     },
 });
 
@@ -72,7 +93,9 @@ export default function RunsPanel({
     const lang = useLanguage();
     const t = TEXT[lang];
     const runs = ordered(state.runs);
-    const now = useClock(runs.some((run) => run.status === "running" || run.status === "cancelling"));
+    const now = useClock(
+        runs.some((run) => run.status === "running" || run.status === "cancelling")
+    );
     // The newest run opens its timeline; the others on request.
     const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
@@ -95,13 +118,20 @@ export default function RunsPanel({
                 const open = toggled[run.id] ?? index === 0;
                 const timelineId = `timeline-${run.id}`;
                 return (
-                    <li key={run.id} className={`${styles.run} rise`} data-status={run.status} data-sub={run.parentId ? "" : undefined}>
+                    <li
+                        key={run.id}
+                        className={`${styles.run} rise`}
+                        data-status={run.status}
+                        data-sub={run.parentId ? "" : undefined}
+                    >
                         <div className={styles.runHead}>
                             <span className={styles.runDot} aria-hidden="true" />
                             <b>
                                 {run.parentId ? t.subagent : "RUN"} {short(run.id)}
                             </b>
-                            <span className={styles.runStatus}>{STATUS_LABELS[lang][run.status]}</span>
+                            <span className={styles.runStatus}>
+                                {STATUS_LABELS[lang][run.status]}
+                            </span>
                         </div>
                         {run.task && <p className={styles.runTask}>{run.task}</p>}
 
@@ -109,8 +139,11 @@ export default function RunsPanel({
                             <div className={styles.plan}>
                                 <span className={styles.planHead}>
                                     {t.planDone(
-                                        (run.plan ?? []).filter((step) => step.status === "done" || step.status === "skipped").length,
-                                        (run.plan ?? []).length,
+                                        (run.plan ?? []).filter(
+                                            (step) =>
+                                                step.status === "done" || step.status === "skipped"
+                                        ).length,
+                                        (run.plan ?? []).length
                                     )}
                                 </span>
                                 <ol aria-label={t.plan(short(run.id))}>
@@ -119,8 +152,16 @@ export default function RunsPanel({
                                             <span className={styles.planMark} aria-hidden="true" />
                                             <span>
                                                 {step.text}
-                                                <span className={styles.srOnly}> · {t.stepStatus[step.status]}</span>
-                                                {step.note && <span className={styles.planNote}> — {step.note}</span>}
+                                                <span className={styles.srOnly}>
+                                                    {" "}
+                                                    · {t.stepStatus[step.status]}
+                                                </span>
+                                                {step.note && (
+                                                    <span className={styles.planNote}>
+                                                        {" "}
+                                                        — {step.note}
+                                                    </span>
+                                                )}
                                             </span>
                                         </li>
                                     ))}
@@ -142,7 +183,11 @@ export default function RunsPanel({
 
                         <div className={styles.row}>
                             {canStop(run) && (
-                                <button type="button" className={`${styles.btn} ${styles.stop}`} onClick={() => onStop(run.id)}>
+                                <button
+                                    type="button"
+                                    className={`${styles.btn} ${styles.stop}`}
+                                    onClick={() => onStop(run.id)}
+                                >
                                     {t.stop}
                                 </button>
                             )}
@@ -151,26 +196,45 @@ export default function RunsPanel({
                                 className={styles.btn}
                                 aria-expanded={open}
                                 aria-controls={timelineId}
-                                onClick={() => setToggled((current) => ({ ...current, [run.id]: !open }))}
+                                onClick={() =>
+                                    setToggled((current) => ({ ...current, [run.id]: !open }))
+                                }
                             >
                                 Timeline {run.steps.length || ""}
                             </button>
-                            <Link className={`${styles.link} ${styles.more}`} href={runHref(run.id)}>
+                            <Link
+                                className={`${styles.link} ${styles.more}`}
+                                href={runHref(run.id)}
+                            >
                                 {t.details}
                             </Link>
                         </div>
 
                         {open && (
-                            <ol id={timelineId} className={styles.timeline} aria-label={t.timeline(short(run.id))}>
+                            <ol
+                                id={timelineId}
+                                className={styles.timeline}
+                                aria-label={t.timeline(short(run.id))}
+                            >
                                 {run.steps.length === 0 ? (
-                                    <li className={styles.empty}>{isEnded(run) ? t.noEvents : t.waiting}</li>
+                                    <li className={styles.empty}>
+                                        {isEnded(run) ? t.noEvents : t.waiting}
+                                    </li>
                                 ) : (
                                     run.steps.map((step) => (
                                         <li key={step.id} data-k={step.kind}>
                                             <time>{offset(step, run)}</time>
                                             <span className={styles.evName}>{step.name}</span>
-                                            {step.total != null && <span className={styles.total}>Σ {usd(step.total)}</span>}
-                                            {step.detail && <span className={styles.evDetail}>{step.detail}</span>}
+                                            {step.total != null && (
+                                                <span className={styles.total}>
+                                                    Σ {usd(step.total)}
+                                                </span>
+                                            )}
+                                            {step.detail && (
+                                                <span className={styles.evDetail}>
+                                                    {step.detail}
+                                                </span>
+                                            )}
                                         </li>
                                     ))
                                 )}

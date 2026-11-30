@@ -132,7 +132,11 @@ export default function ControlPlaneLayout({ children }: { children: React.React
                             <Link
                                 key={path}
                                 href={`/control-plane/${path}`}
-                                aria-current={pathname?.startsWith(`/control-plane/${path}`) ? "page" : undefined}
+                                aria-current={
+                                    pathname?.startsWith(`/control-plane/${path}`)
+                                        ? "page"
+                                        : undefined
+                                }
                             >
                                 {t.sections[path]}
                             </Link>

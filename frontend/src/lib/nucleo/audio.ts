@@ -50,7 +50,7 @@ const END_POLL_MS = 100;
 /** Open the microphone and start recording. Rejects when it is refused. */
 export async function startRecording(
     unavailable = "The microphone is not available in this browser.",
-    options: RecordingOptions = {},
+    options: RecordingOptions = {}
 ): Promise<Recording> {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
         throw new Error(unavailable);
@@ -161,7 +161,7 @@ function decodeBase64(data: string): ArrayBuffer {
  */
 export async function playReply(
     audioBase64: string,
-    onLevel: (level: () => number) => void,
+    onLevel: (level: () => number) => void
 ): Promise<void> {
     const context = new AudioContext();
     try {

@@ -19,8 +19,18 @@ beforeEach(() => chooseLanguage("it"));
 
 const SECRETS: SecretStatus[] = [
     { name: "OPENAI_API_KEY", label: "OpenAI API key", used_for: "openai", configured: true },
-    { name: "OPENROUTER_API_KEY", label: "OpenRouter API key", used_for: "openrouter", configured: false },
-    { name: "AEHUB_LOCAL_API_KEY", label: "Local server key", used_for: "local", configured: false },
+    {
+        name: "OPENROUTER_API_KEY",
+        label: "OpenRouter API key",
+        used_for: "openrouter",
+        configured: false,
+    },
+    {
+        name: "AEHUB_LOCAL_API_KEY",
+        label: "Local server key",
+        used_for: "local",
+        configured: false,
+    },
 ];
 
 afterEach(() => {
@@ -30,7 +40,10 @@ afterEach(() => {
 describe("DesktopKeys", () => {
     it("sends only the keys typed, then forgets them", async () => {
         const fetch = stubFetch({
-            "PUT /api/desktop/secrets": () => ({ status: 200, body: { saved: ["OPENROUTER_API_KEY"] } }),
+            "PUT /api/desktop/secrets": () => ({
+                status: 200,
+                body: { saved: ["OPENROUTER_API_KEY"] },
+            }),
         });
         const onSaved = vi.fn();
         render(<DesktopKeys secrets={SECRETS} onSaved={onSaved} />);
@@ -51,7 +64,10 @@ describe("DesktopKeys", () => {
 
     it("shows the backend's refusal", async () => {
         stubFetch({
-            "PUT /api/desktop/secrets": () => ({ status: 404, body: { detail: "Keys are set with the launcher" } }),
+            "PUT /api/desktop/secrets": () => ({
+                status: 404,
+                body: { detail: "Keys are set with the launcher" },
+            }),
         });
         const onSaved = vi.fn();
         render(<DesktopKeys secrets={SECRETS} onSaved={onSaved} />);

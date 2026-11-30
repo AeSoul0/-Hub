@@ -15,7 +15,9 @@ beforeEach(() => chooseLanguage("it"));
 
 describe("API client", () => {
     it("sends the session cookie", async () => {
-        const fetch = stubFetch({ "GET /api/runs/live": () => ({ status: 200, body: { runs: [] } }) });
+        const fetch = stubFetch({
+            "GET /api/runs/live": () => ({ status: 200, body: { runs: [] } }),
+        });
 
         await expect(getJson("/api/runs/live")).resolves.toEqual({ runs: [] });
         expect(fetch.mock.calls[0][1]?.credentials).toBe("include");
@@ -23,7 +25,10 @@ describe("API client", () => {
 
     it("raises ApiError with the status and the backend detail", async () => {
         stubFetch({
-            "DELETE /api/memory/m1": () => ({ status: 404, body: { detail: "No memory with this id in your scope." } }),
+            "DELETE /api/memory/m1": () => ({
+                status: 404,
+                body: { detail: "No memory with this id in your scope." },
+            }),
         });
 
         const error = (await deleteJson("/api/memory/m1").catch((err: unknown) => err)) as ApiError;

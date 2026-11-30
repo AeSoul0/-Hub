@@ -39,7 +39,8 @@ export default function StarField() {
 
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const css = getComputedStyle(document.documentElement);
-        const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+        const token = (name: string, fallback: string) =>
+            css.getPropertyValue(name).trim() || fallback;
 
         let width = 0;
         let height = 0;
@@ -88,7 +89,7 @@ export default function StarField() {
                         0,
                         x * nebula.width,
                         y * nebula.height,
-                        r * Math.max(nebula.width, nebula.height),
+                        r * Math.max(nebula.width, nebula.height)
                     );
                     g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${a})`);
                     g.addColorStop(1, "rgba(0,0,0,0)");
@@ -120,7 +121,9 @@ export default function StarField() {
             const drift = reduce ? 0 : t;
             for (const star of stars) {
                 const x = (((star.x * width - drift * DRIFT[star.layer]) % width) + width) % width;
-                ctx.globalAlpha = reduce ? star.a : star.a * (0.65 + 0.35 * Math.sin(t * star.twinkle + star.phase));
+                ctx.globalAlpha = reduce
+                    ? star.a
+                    : star.a * (0.65 + 0.35 * Math.sin(t * star.twinkle + star.phase));
                 ctx.fillStyle = star.warm ? "#ffe2b8" : STAR_COLORS[star.layer];
                 ctx.beginPath();
                 ctx.arc(x, star.y * height, star.r, 0, Math.PI * 2);

@@ -9,7 +9,11 @@
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 
-import { type ApprovalRequest, type Decision, secondsLeft } from "@/components/control-plane/ApprovalCard";
+import {
+    type ApprovalRequest,
+    type Decision,
+    secondsLeft,
+} from "@/components/control-plane/ApprovalCard";
 
 import styles from "./nucleo.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
@@ -19,7 +23,8 @@ const TEXT = catalog({
         approvalFor: (tool: string) => `Approval for ${tool}`,
         title: "APPROVAL REQUESTED",
         noArguments: "Arguments not available: open the run before allowing.",
-        waiting: (seconds: number) => `The engine is waiting for your decision · expires in ${seconds}s`,
+        waiting: (seconds: number) =>
+            `The engine is waiting for your decision · expires in ${seconds}s`,
         expired: "Expired",
         allow: "Allow",
         deny: "Deny",
@@ -40,7 +45,9 @@ const TEXT = catalog({
 /** `key: value` per line; nested values stay JSON. Short enough to read at a glance. */
 export function formatArguments(args: Record<string, unknown>): string {
     return Object.entries(args)
-        .map(([key, value]) => `${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
+        .map(
+            ([key, value]) => `${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`
+        )
         .join("\n");
 }
 
@@ -71,7 +78,11 @@ export default function ApprovalPrompt({
     const disabled = busy || remaining === 0;
 
     return (
-        <div className={`${styles.approval} rise`} role="dialog" aria-label={t.approvalFor(item.tool)}>
+        <div
+            className={`${styles.approval} rise`}
+            role="dialog"
+            aria-label={t.approvalFor(item.tool)}
+        >
             <div className={styles.approvalTitle}>
                 {t.title} · {item.risk.toUpperCase()}
             </div>
@@ -93,7 +104,12 @@ export default function ApprovalPrompt({
                 >
                     {t.allow}
                 </button>
-                <button type="button" className={styles.btn} disabled={disabled} onClick={() => onDecide(item.id, "deny")}>
+                <button
+                    type="button"
+                    className={styles.btn}
+                    disabled={disabled}
+                    onClick={() => onDecide(item.id, "deny")}
+                >
                     {t.deny}
                 </button>
                 {pending.length > 1 && (
