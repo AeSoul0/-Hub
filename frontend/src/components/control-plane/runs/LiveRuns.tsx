@@ -13,7 +13,9 @@ import styles from "@/components/control-plane/control.module.css";
 import RunMeters from "@/components/control-plane/RunMeters";
 import { TEXT } from "@/components/control-plane/runs/runsText";
 import { useLanguage, useText } from "@/lib/i18n";
-import { meters, trackedFromLive, treeRows, type LiveView } from "@/lib/nucleo/runs";
+import { meters, treeRows } from "@/lib/nucleo/runMeters";
+import { type LiveView } from "@/lib/nucleo/runTypes";
+import { trackedFromLive } from "@/lib/nucleo/runs";
 import { runHref } from "@/lib/routes";
 
 interface Props {

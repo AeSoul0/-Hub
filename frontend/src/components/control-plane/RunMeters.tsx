@@ -4,7 +4,7 @@
  */
 import React from "react";
 
-import type { Meter } from "@/lib/nucleo/runs";
+import type { Meter } from "@/lib/nucleo/runMeters";
 
 import styles from "./control.module.css";
 

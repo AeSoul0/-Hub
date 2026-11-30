@@ -8,7 +8,9 @@ import React from "react";
 
 import { catalog, useLanguage } from "@/lib/i18n";
 import type { EngineEvent } from "@/lib/nucleo/engine";
-import { offset, replay, usd, type RunLimits } from "@/lib/nucleo/runs";
+import { offset, usd } from "@/lib/nucleo/runMeters";
+import { type RunLimits } from "@/lib/nucleo/runTypes";
+import { replay } from "@/lib/nucleo/runs";
 
 import styles from "./control.module.css";
 

@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ApprovalCard, { type ApprovalRequest } from "@/components/control-plane/ApprovalCard";
 import AuthGate, { LoginForm } from "@/components/control-plane/AuthGate";
-import RunDetailView, { type RunDetail } from "@/components/control-plane/RunDetailView";
+import RunDetailView from "@/components/control-plane/RunDetailView";
+import type { RunDetail } from "@/components/control-plane/runDetailTypes";
 
 import { stubFetch } from "./helpers";
 

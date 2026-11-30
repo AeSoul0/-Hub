@@ -3,7 +3,7 @@
  * @description What the RUN page reads: the saved runs, a page of them
  * (GET /api/runs/history) and the spending statistics (GET /api/runs/stats).
  */
-import type { RunUsage } from "@/lib/nucleo/runs";
+import type { RunUsage } from "@/lib/nucleo/runTypes";
 
 export interface HistoryRun {
     run_id: string;

@@ -7,7 +7,7 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SystemPage from "@/app/control-plane/system/page";
-import { describe as describeEvent } from "@/lib/nucleo/engine";
+import { describe as describeEvent } from "@/lib/nucleo/engineLog";
 import {
     bytesText,
     eventTime,

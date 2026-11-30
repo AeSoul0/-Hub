@@ -20,7 +20,7 @@
  */
 
 import type { NucleoState } from "./engine";
-import type { RunsState } from "./runs";
+import type { RunsState } from "./runTypes";
 
 export interface ChatLine {
     id: number;

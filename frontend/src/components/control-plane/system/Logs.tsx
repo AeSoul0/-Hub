@@ -11,7 +11,7 @@ import styles from "@/components/control-plane/control.module.css";
 import { getJson } from "@/lib/api/client";
 import { type LogEntry } from "@/lib/api/system";
 import { useLanguage } from "@/lib/i18n";
-import { localTime } from "@/lib/nucleo/runs";
+import { localTime } from "@/lib/nucleo/runMeters";
 
 import { TEXT, message } from "./systemText";
 

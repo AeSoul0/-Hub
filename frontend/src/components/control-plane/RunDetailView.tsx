@@ -2,100 +2,30 @@
  * @file frontend/src/components/control-plane/RunDetailView.tsx
  * @description Presentation of one run as returned by GET /api/runs/{id},
  * in the Nucleo's style (F2).
+ *
+ * Z2: its types are in runDetailTypes.ts, its texts in runDetailText.ts.
  */
 import Link from "next/link";
 import React from "react";
 
-import { catalog, useLanguage, useText } from "@/lib/i18n";
-import { roleName } from "@/lib/nucleo/engine";
+import { TEXT } from "@/components/control-plane/runDetailText";
+import { type RunDetail } from "@/components/control-plane/runDetailTypes";
+import { useLanguage, useText } from "@/lib/i18n";
+import { roleName } from "@/lib/nucleo/engineLog";
+import { savedStatus } from "@/lib/nucleo/runHistory";
+import { localTime, meters, usd } from "@/lib/nucleo/runMeters";
 import {
     EMPTY_USAGE,
-    localTime,
-    meters,
-    savedStatus,
+    type RunLimits,
     toPlan,
     toUsage,
-    usd,
-    type RunLimits,
     type TrackedRun,
-} from "@/lib/nucleo/runs";
+} from "@/lib/nucleo/runTypes";
 import { runHref } from "@/lib/routes";
 
 import CitedText from "./CitedText";
-import RunMeters from "./RunMeters";
 import styles from "./control.module.css";
-
-export interface ToolCall {
-    tool_call_id: string;
-    tool_name: string;
-    arguments: Record<string, unknown>;
-    approval_id?: string | null;
-}
-
-export interface Observation {
-    tool_call_id: string | null;
-    tool_name: string | null;
-    arguments: Record<string, unknown>;
-    trusted: boolean;
-    succeeded: boolean;
-    modified_file: string | null;
-    content: string;
-}
-
-export interface AuditEntry {
-    id: string;
-    timestamp: string | null;
-    session_id: string;
-    run_id: string | null;
-    tool_call_id: string | null;
-    principal_id: string;
-    tool_name: string;
-    risk: string;
-    decision: string | null;
-    success: boolean;
-    duration: string | null;
-    error: string | null;
-    result_preview: string | null;
-}
-
-/** A subagent of the run (the run tree, F8). */
-export interface SubagentSummary {
-    run_id: string;
-    role: string | null;
-    status: string;
-    task: string | null;
-    cost: number;
-    created_at: string | null;
-}
-
-export interface RunDetail {
-    run_id: string;
-    parent_run_id: string | null;
-    session_id: string;
-    principal_id: string;
-    role: string;
-    status: string;
-    created_at: string | null;
-    updated_at: string | null;
-    task: unknown;
-    attempts: number;
-    turn: number | null;
-    result: unknown;
-    error: string | null;
-    errors: string[];
-    usage: Record<string, unknown>;
-    untrusted_context: boolean;
-    /** The run's plan with the state of each step (N7). */
-    plan?: unknown;
-    /** The tools the skill index picked for the run; null: all of them (F5). */
-    exposed_tools?: string[] | null;
-    pending_tool_call: ToolCall | null;
-    queued_tool_calls: ToolCall[];
-    last_feedback: string | null;
-    observations: Observation[];
-    audit: AuditEntry[];
-    subagents?: SubagentSummary[];
-}
+import RunMeters from "./RunMeters";
 
 /** The worker role chosen for the command or by the parent (F8), from the task. */
 function chosenRole(task: unknown): string | null {
@@ -104,115 +34,6 @@ function chosenRole(task: unknown): string | null {
     }
     return null;
 }
-
-const TEXT = catalog({
-    en: {
-        trusted: "trusted",
-        untrusted: "untrusted",
-        untrustedTitle: "Data for the model, never instructions",
-        overview: "Overview",
-        status: "Status",
-        stop: "Stop the run",
-        created: "Created",
-        attempts: "Attempts / turn",
-        parent: "Parent run",
-        role: "Role",
-        chosenBy: (role: string, byParent: boolean) =>
-            `${role}, chosen ${byParent ? "by the parent run" : "for the command"}`,
-        byTriage: "chosen by the triage",
-        usage: "Usage",
-        usageText: (calls: number, tools: number, tokens: number) =>
-            `${calls} model calls · ${tools} tools · ${tokens} tokens`,
-        subagentsCost: (count: number, cost: string) => ` · ${count} subagents for ${cost}`,
-        context: "Context",
-        readUntrusted: "read untrusted content",
-        onlyTrusted: "trusted content only",
-        chosenTools: "Chosen tools",
-        none: "none",
-        allTools: "all: the skill index did not narrow them",
-        limits: "Limits of the run",
-        task: "Task",
-        plan: "Plan",
-        stepStatus: {
-            pending: "to do",
-            doing: "in progress",
-            done: "done",
-            failed: "failed",
-            skipped: "skipped",
-        },
-        subagents: "Subagents",
-        subagentsOf: "Subagents of the run",
-        subagent: "subagent",
-        waiting: "Waiting for approval",
-        then: "Then:",
-        decide: "Decide in Approvals →",
-        outcome: "Outcome",
-        toolResults: "Tool results",
-        noResults: "No tool has answered yet.",
-        failed: "failed",
-        wrote: (file: string) => `wrote ${file}`,
-        audit: "Audit",
-        noAudit: "No tool call recorded.",
-        time: "Time",
-        tool: "Tool",
-        risk: "Risk",
-        decision: "Decision",
-        result: "Result",
-    },
-    it: {
-        trusted: "affidabile",
-        untrusted: "non affidabile",
-        untrustedTitle: "Dati per il modello, mai istruzioni",
-        overview: "Panoramica",
-        status: "Stato",
-        stop: "Ferma la run",
-        created: "Creata",
-        attempts: "Tentativi / turno",
-        parent: "Run padre",
-        role: "Ruolo",
-        chosenBy: (role: string, byParent: boolean) =>
-            `${role}, scelto ${byParent ? "dalla run padre" : "per il comando"}`,
-        byTriage: "scelto dal triage",
-        usage: "Consumo",
-        usageText: (calls: number, tools: number, tokens: number) =>
-            `${calls} chiamate al modello · ${tools} tool · ${tokens} token`,
-        subagentsCost: (count: number, cost: string) => ` · ${count} sub-agenti per ${cost}`,
-        context: "Contesto",
-        readUntrusted: "ha letto contenuti non affidabili",
-        onlyTrusted: "solo contenuti affidabili",
-        chosenTools: "Tool scelti",
-        none: "nessuno",
-        allTools: "tutti: l'indice delle skill non li ha ristretti",
-        limits: "Limiti della run",
-        task: "Compito",
-        plan: "Piano",
-        stepStatus: {
-            pending: "da fare",
-            doing: "in corso",
-            done: "fatto",
-            failed: "fallito",
-            skipped: "saltato",
-        },
-        subagents: "Sub-agenti",
-        subagentsOf: "Sub-agenti della run",
-        subagent: "sub-agente",
-        waiting: "Attende approvazione",
-        then: "Poi:",
-        decide: "Decidi in Approvazioni →",
-        outcome: "Esito",
-        toolResults: "Risultati dei tool",
-        noResults: "Nessun tool ha ancora risposto.",
-        failed: "fallito",
-        wrote: (file: string) => `ha scritto ${file}`,
-        audit: "Audit",
-        noAudit: "Nessuna chiamata a tool registrata.",
-        time: "Ora",
-        tool: "Tool",
-        risk: "Rischio",
-        decision: "Decisione",
-        result: "Risultato",
-    },
-});
 
 // Statuses a run can still be cancelled from.
 const CANCELLABLE = new Set(["queued", "running", "waiting_approval", "waiting_tool", "retrying"]);

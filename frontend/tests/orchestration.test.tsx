@@ -7,16 +7,14 @@ import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import RunsPage from "@/app/control-plane/runs/page";
-import RunDetailView, { type RunDetail } from "@/components/control-plane/RunDetailView";
+import RunDetailView from "@/components/control-plane/RunDetailView";
+import type { RunDetail } from "@/components/control-plane/runDetailTypes";
 import RunTimeline from "@/components/control-plane/RunTimeline";
 import Nucleo from "@/components/nucleo/Nucleo";
-import {
-    attemptText,
-    describe as describeEvent,
-    roleName,
-    type EngineEvent,
-} from "@/lib/nucleo/engine";
-import { EMPTY_USAGE, meters, toUsage, treeRows, type TrackedRun } from "@/lib/nucleo/runs";
+import { type EngineEvent } from "@/lib/nucleo/engine";
+import { attemptText, describe as describeEvent, roleName } from "@/lib/nucleo/engineLog";
+import { meters, treeRows } from "@/lib/nucleo/runMeters";
+import { EMPTY_USAGE, toUsage, type TrackedRun } from "@/lib/nucleo/runTypes";
 
 import { installEventSource, stubFetch } from "./helpers";
 

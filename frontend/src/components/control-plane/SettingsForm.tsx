@@ -9,7 +9,8 @@ import React, { useState } from "react";
 import styles from "@/components/control-plane/control.module.css";
 import type { SettingChanges, SettingField } from "@/lib/api/settings";
 import { catalog, useLanguage } from "@/lib/i18n";
-import { settingText, SOURCE_LABELS } from "@/lib/nucleo/models";
+import { SOURCE_LABELS } from "@/lib/nucleo/models";
+import { settingText } from "@/lib/nucleo/settingText";
 
 const TEXT = catalog({
     en: {

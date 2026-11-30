@@ -8,7 +8,7 @@
 
 import React, { useState } from "react";
 
-import { roleName } from "@/lib/nucleo/engine";
+import { roleName } from "@/lib/nucleo/engineLog";
 import { IMPLEMENTER_ROLES } from "@/lib/nucleo/models";
 import type { WakeStatus } from "@/lib/nucleo/wakeListener";
 import { useText } from "@/lib/i18n";

@@ -17,7 +17,7 @@ import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import LiveBadge from "@/components/control-plane/LiveBadge";
-import type { AuditEntry } from "@/components/control-plane/RunDetailView";
+import type { AuditEntry } from "@/components/control-plane/runDetailTypes";
 import styles from "@/components/control-plane/control.module.css";
 import { getJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";

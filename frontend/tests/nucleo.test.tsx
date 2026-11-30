@@ -10,7 +10,6 @@ import Nucleo from "@/components/nucleo/Nucleo";
 import { clampHeight, MIN_HEIGHT } from "@/components/nucleo/SidePane";
 import {
     commandMoons,
-    describe as describeEvent,
     initialNucleo,
     LOG_LIMIT,
     modeDetail,
@@ -21,6 +20,7 @@ import {
     type EngineEvent,
     type NucleoState,
 } from "@/lib/nucleo/engine";
+import { describe as describeEvent } from "@/lib/nucleo/engineLog";
 
 import { installEventSource, stubFetch } from "./helpers";
 

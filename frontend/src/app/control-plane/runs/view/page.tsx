@@ -17,7 +17,8 @@ import { useSearchParams } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 
 import LiveBadge from "@/components/control-plane/LiveBadge";
-import RunDetailView, { type RunDetail } from "@/components/control-plane/RunDetailView";
+import RunDetailView from "@/components/control-plane/RunDetailView";
+import type { RunDetail } from "@/components/control-plane/runDetailTypes";
 import RunTimeline, { type Timeline } from "@/components/control-plane/RunTimeline";
 import styles from "@/components/control-plane/control.module.css";
 import { ApiError, getJson, postJson } from "@/lib/api/client";

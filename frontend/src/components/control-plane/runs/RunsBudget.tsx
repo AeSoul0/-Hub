@@ -11,7 +11,8 @@ import React from "react";
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/runs/runsText";
 import { useText } from "@/lib/i18n";
-import { duration, usd, type LiveView } from "@/lib/nucleo/runs";
+import { duration, usd } from "@/lib/nucleo/runMeters";
+import { type LiveView } from "@/lib/nucleo/runTypes";
 
 import type { RunStats } from "./types";
 

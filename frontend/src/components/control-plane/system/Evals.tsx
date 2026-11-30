@@ -12,7 +12,7 @@ import styles from "@/components/control-plane/control.module.css";
 import { getJson, postJson } from "@/lib/api/client";
 import { evalStatus, METRIC_LABELS, metricText, type EvalState } from "@/lib/api/system";
 import { useLanguage } from "@/lib/i18n";
-import { localTime } from "@/lib/nucleo/runs";
+import { localTime } from "@/lib/nucleo/runMeters";
 
 import { EVAL_POLL_MS, TEXT, message } from "./systemText";
 
