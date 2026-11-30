@@ -10,6 +10,8 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime
 from pydantic import BaseModel, Field
 
+from app.agent_engine.timings import note_event
+
 # Every dispatched event is also pushed live (F1): the Nucleo shows the
 # engine at work. Delivery is best effort and never slows a run.
 LIVE_EVENT_TYPE = "engine.event"
@@ -112,6 +114,8 @@ class EventDispatcher:
             f.write(json.dumps(event.model_dump()) + "\n")
 
         broadcast(event)
+        # The command's clock (Z1): what the user sees, and the class of the command.
+        note_event(event_type, event.tool)
 
         return event
 

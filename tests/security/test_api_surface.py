@@ -117,6 +117,7 @@ MANAGEMENT = {
     ("POST", "/api/system/evals"),
     ("POST", "/api/system/access-key/rotate"),
     ("GET", "/api/system/logs"),
+    ("GET", "/api/system/timings"),
     ("GET", "/api/events"),
     ("GET", "/health"),
     ("MOUNT", "/metrics"),

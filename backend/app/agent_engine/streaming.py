@@ -22,6 +22,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Iterator, Optional
 
+from app.agent_engine.timings import note_word
+
 logger = logging.getLogger(__name__)
 
 # Seconds between two drafts on the wire: a few words each, smooth to read.
@@ -50,6 +52,9 @@ class DraftStream:
 
         if self.command_id:
             data = {**data, "command_id": self.command_id}
+        if event_type == "answer.delta":
+            # The first words on screen (Z1).
+            note_word()
         try:
             await event_bus.publish(self.session_id, event_type, data, workspace_id=self.workspace_id)
         except Exception as exc:  # noqa: BLE001 - a lost draft costs nothing: the answer still arrives

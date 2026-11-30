@@ -27,12 +27,14 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.model_input import DEFAULT_SYSTEM_PROMPT, build_input, tool_proposals
 from app.agent_engine.pricing import usage_from_response
 from app.agent_engine.streaming import DraftStream, current_draft
+from app.agent_engine.timings import model_time
 from app.core.runtime_config import config_value
 
 logger = logging.getLogger(__name__)
@@ -303,14 +305,19 @@ class PydanticAIAdapter(ModelProvider):
 
         draft = current_draft()
         response = None
-        if draft is not None:
-            try:
-                response = await self._streamed(draft, arguments)
-            except Exception as exc:  # noqa: BLE001 - the draft is optional: the answer comes unstreamed
-                logger.info("Streaming from %s failed, asking without it: %s", self.model_name, exc)
-                await draft.reset()
-        if response is None:
-            response = await model_request(**arguments)
+        # The time of the request goes to the command's clock (Z1, ADR-048).
+        asked = time.monotonic()
+        try:
+            if draft is not None:
+                try:
+                    response = await self._streamed(draft, arguments)
+                except Exception as exc:  # noqa: BLE001 - the draft is optional: the answer comes unstreamed
+                    logger.info("Streaming from %s failed, asking without it: %s", self.model_name, exc)
+                    await draft.reset()
+            if response is None:
+                response = await model_request(**arguments)
+        finally:
+            model_time(time.monotonic() - asked)
 
         text = "".join(part.content for part in response.parts if isinstance(part, TextPart))
         calls = [
