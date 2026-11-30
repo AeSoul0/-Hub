@@ -1,7 +1,7 @@
 # ADR-049: Risposta completa e risposta parlata (Z2b)
 
 ## Status
-**Accepted** (2026-11-30; Roadmap 3, punto Z2b, prima parte). La voce durante il lavoro (inizio, passi del piano, fine) è la seconda parte.
+**Accepted** (2026-11-30; Roadmap 3, punto Z2b). Prima parte: la risposta completa e quella parlata (punti 1-7). Seconda parte: la voce durante il lavoro (punto 8).
 
 ## Context
 - La risposta di una run era una sola: il testo accettato dal Critic.
@@ -41,6 +41,15 @@
    - Riaprendo una conversazione dalla CRONOLOGIA, ogni turno mostra di nuovo la versione parlata e lo stesso link (`GET /api/conversations/{id}`: `answer` è la versione parlata, più `full_in_run`).
    - Le run salvate prima di Z2b mostrano il loro risultato, come prima.
 
+8. **La voce durante il lavoro**, senza modello (`frontend/src/lib/nucleo/progressVoice.ts`), solo con la voce accesa:
+   - **Inizio:** quando arriva un comando che il triage giudica lungo (`answer.class` con `guess: "long"`), il Nucleo dice subito «Ci lavoro.» (in inglese «Working on it.»). Un comando semplice non dice niente, perché la sua risposta arriva presto.
+   - **Stato intermedio:** solo ai passi di un piano (ADR-047). Quando un passo comincia, il Nucleo dice «Passo 2 di 4:» seguito dall'inizio del passo (80 caratteri al massimo).
+     - Ogni passo è detto una volta.
+     - Un piano di un passo solo non viene annunciato.
+     - Il piano di un subagente non viene annunciato.
+   - **Fine:** è la risposta stessa, nella sua versione parlata.
+   - **Precedenza:** una riga di avanzamento non interrompe mai ciò che si sta dicendo; se la voce è occupata, la riga si salta. La risposta invece interrompe la riga di avanzamento.
+
 ## Consequences
 - Nessuna chiamata in più e nessuna attesa in più.
   - Il blocco costa qualche decina di token di uscita, e solo nelle risposte lunghe o tecniche.
@@ -48,6 +57,3 @@
 - Il Critic può rimandare indietro una risposta giusta con una versione parlata sbagliata. È voluto: ciò che si sente deve essere vero quanto ciò che si legge.
 - Un modello che ignora l'istruzione non rompe niente: decide la regola del punto 4.
 - I subagenti possono scrivere il blocco: viene tolto dal loro risultato e non arriva all'utente.
-
-## Not covered here
-- La voce durante il lavoro: l'inizio detto subito dal tipo di richiesta, i passi del piano e la fine. È la seconda parte di Z2b.

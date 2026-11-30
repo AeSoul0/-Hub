@@ -9,16 +9,18 @@
  * answer.failed). On every (re)connection the approvals, the budget and the
  * live runs are read again.
  */
-import { useState, type Dispatch } from "react";
+import { useRef, useState, type Dispatch } from "react";
 
 import { useWorkspaceEvents, type ControlEventType } from "@/lib/api/events";
 import { chime } from "@/lib/nucleo/audio";
 import { resumedReply, toEngineEvent, type NucleoAction } from "@/lib/nucleo/engine";
 import { liveCommands } from "@/lib/nucleo/keep";
+import { startLine, stepToSay } from "@/lib/nucleo/progressVoice";
 import type { RunsAction } from "@/lib/nucleo/runs";
+import { toPlan } from "@/lib/nucleo/runTypes";
 import { resumedByVoice } from "@/lib/nucleo/voice";
 import { notifyNow } from "@/lib/notify";
-import { useLanguage } from "@/lib/i18n";
+import { useInterface, useLanguage } from "@/lib/i18n";
 
 import { TEXT, type Announced, type Reply, type Say } from "./nucleoText";
 
@@ -47,6 +49,8 @@ interface Handlers {
     announce: (commandId: string, item: Announced) => void;
     draft: (commandId: string, text: string | null) => void;
     speakText: (reply: string) => Promise<void>;
+    /** A line of progress (Z2b), said only when nothing else is being said. */
+    announceAloud: (line: string) => Promise<void>;
     refreshApprovals: () => Promise<void>;
     refreshBudget: () => Promise<void>;
     refreshLive: () => Promise<void>;
@@ -55,10 +59,13 @@ interface Handlers {
 
 export function useNucleoStream(handlers: Handlers) {
     const lang = useLanguage();
+    const voiceOn = useInterface()?.voice.enabled ?? false;
     const t = TEXT[lang];
     const { say, dispatch, runsDispatch, setNow, finish, handleReply, announce, draft } = handlers;
     // A flash of the sphere for each engine event, amber for an approval.
     const [spark, setSpark] = useState({ count: 0, amber: false });
+    // The step of each run's plan said last (Z2b), so a step is said once.
+    const saidSteps = useRef(new Map<string, number>());
 
     const connection = useWorkspaceEvents(
         NUCLEO_EVENTS,
@@ -91,11 +98,17 @@ export function useNucleoStream(handlers: Handlers) {
                 return;
             }
             if (event.type === "answer.class") {
+                const guess = event.data.guess === "simple" ? "simple" : "long";
                 announce(commandId, {
-                    guess: event.data.guess === "simple" ? "simple" : "long",
+                    guess,
                     estimate: typeof event.data.estimate === "number" ? event.data.estimate : null,
                     since: Date.now(),
                 });
+                // Z2b: a long command is acknowledged aloud at once.
+                const line = voiceOn && liveCommands.has(commandId) ? startLine(guess, lang) : null;
+                if (line) {
+                    void handlers.announceAloud(line);
+                }
                 return;
             }
             if (event.type === "answer.delta") {
@@ -128,6 +141,19 @@ export function useNucleoStream(handlers: Handlers) {
                     engineEvent.event_type === "subagent.spawned"
                 ) {
                     handlers.refreshLiveSoon();
+                }
+                // Z2b: each step of the plan of a command's own run, aloud.
+                if (
+                    voiceOn &&
+                    engineEvent.event_type === "plan.updated" &&
+                    !engineEvent.parent_run_id
+                ) {
+                    const said = saidSteps.current.get(engineEvent.run_id) ?? -1;
+                    const next = stepToSay(toPlan(engineEvent.details?.steps) ?? [], said, lang);
+                    if (next) {
+                        saidSteps.current.set(engineEvent.run_id, next.index);
+                        void handlers.announceAloud(next.line);
+                    }
                 }
                 return;
             }
