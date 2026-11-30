@@ -31,6 +31,64 @@ class ResumeMixin:
     and the rest of its turn, then resume it once the approval is decided.
     """
 
+    def _close_parked_run(
+        self,
+        run_id: str,
+        session_id: str,
+        workspace_id: str,
+        principal: Principal,
+        reason: str,
+    ) -> bool:
+        """
+        Close as CANCELLED a parked run that is resumed while every run is
+        stopped (STOP EVERYTHING), so it does not wait for ever: neither the
+        parked call nor the calls queued after it execute.
+
+        Returns True when a parked run was closed; a new run, a foreign run or
+        a run that is not parked is left alone.
+        """
+        try:
+            agent_run = AgentStateManager.load_agent_run(
+                run_id,
+                session_id=session_id,
+                workspace_id=workspace_id,
+                principal_id=principal.id,
+            )
+        except PermissionError:
+            return False
+
+        if agent_run is None or agent_run.status not in (
+            AgentRunStatus.WAITING_APPROVAL,
+            AgentRunStatus.WAITING_TOOL,
+        ):
+            return False
+
+        state = agent_run.current_state or {}
+        worker_context = dict(state.get("worker_context") or {})
+        worker_context["pending_tool_call"] = None
+        worker_context["queued_tool_calls"] = []
+        agent_run.status = AgentRunStatus.CANCELLED
+        agent_run.error = reason
+        agent_run.errors.append(reason)
+
+        self._save(
+            agent_run,
+            max(1, agent_run.task_attempts),
+            int(state.get("turn", 0)),
+            worker_context,
+            state.get("last_feedback"),
+        )
+
+        EventDispatcher().dispatch(
+            "run.cancelled",
+            run_id=run_id,
+            session_id=session_id,
+            workspace_id=workspace_id,
+            reason=reason,
+        )
+
+        return True
+
     async def _park(
         self,
         agent_run: AgentRun,

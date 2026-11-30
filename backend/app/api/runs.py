@@ -2,8 +2,10 @@
 @file backend/app/api/runs.py
 @description Run control and spend dashboard API (roadmap M4).
 
-POST /api/runs/{run_id}/cancel   cancel one live run (owner or admin)
-POST /api/runs/stop-all          kill switch: cancel every live run and
+POST /api/runs/{run_id}/cancel   cancel one run, live or waiting for an
+                                 approval (owner or admin)
+POST /api/runs/stop-all          kill switch: cancel every live run, close
+                                 the runs waiting for an approval, and
                                  refuse new ones until resumed (admin)
 POST /api/runs/resume            lift the kill switch (admin)
 GET  /api/runs/live              live runs of the workspace with their totals,
@@ -24,6 +26,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.agent_engine.approval.manager import ApprovalClosedError, ApprovalManager
 from app.agent_engine.control import (
     RunLimits,
     SpendLedger,
@@ -33,6 +36,7 @@ from app.agent_engine.control import (
 )
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.models import AgentRunStatus
+from app.api.approvals import record_decision
 from app.core.security import Principal, RoleEnum, resolve_principal
 
 
@@ -73,15 +77,37 @@ async def cancel_run(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
     """
-    Cancel a live run: the model call or tool in progress is interrupted.
+    Cancel a run: a live one has its model call or tool interrupted; one
+    parked on an approval has the approval denied, and closes as cancelled
+    without running the parked call.
     """
     live = run_registry.get(run_id)
 
     if live is None or live.workspace_id != principal.workspace_id:
-        raise HTTPException(
-            status_code=404,
-            detail="No live run with this id in your workspace.",
-        )
+        parked = [
+            approval
+            for approval in await ApprovalManager.list_pending(principal.workspace_id)
+            if approval.get("run_id") == run_id
+        ]
+
+        if not parked:
+            raise HTTPException(
+                status_code=404,
+                detail="No live or waiting run with this id in your workspace.",
+            )
+
+        if (
+            any(approval.get("requested_by") != principal.id for approval in parked)
+            and principal.role not in _CONTROL_ROLES
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Only the run owner or an administrator can cancel it.",
+            )
+
+        await _deny_all(parked, principal)
+
+        return {"run_id": run_id, "status": "cancelled"}
 
     if live.principal_id != principal.id and principal.role not in _CONTROL_ROLES:
         raise HTTPException(
@@ -104,7 +130,31 @@ async def stop_all_runs(
         reason=f"Stopped by the global kill switch ({principal.id})."
     )
 
-    return {"halted": True, "cancelled_runs": cancelled}
+    # The runs parked on an approval are not live: their approvals are denied
+    # now, and the engine, stopped, closes them as cancelled.
+    parked = await ApprovalManager.list_pending(principal.workspace_id)
+    closed = await _deny_all(parked, principal)
+
+    return {"halted": True, "cancelled_runs": cancelled + closed}
+
+
+async def _deny_all(approvals: List[Dict[str, Any]], principal: Principal) -> int:
+    """
+    Deny these pending approvals and wait for their runs to close. Returns
+    how many runs were closed; one decided meanwhile is skipped.
+    """
+    runs = set()
+
+    for approval in approvals:
+        try:
+            decided = await record_decision(approval["id"], "deny", principal, wait=True)
+        except ApprovalClosedError:
+            continue
+
+        if decided is not None and decided.get("run_id"):
+            runs.add(decided["run_id"])
+
+    return len(runs)
 
 
 @router.post("/resume")

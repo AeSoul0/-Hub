@@ -30,7 +30,9 @@ from app.agent_engine.approval.manager import (
     ApprovalManager,
 )
 from app.agent_engine.runtime import AgentRuntime
+from app.agent_engine.control import run_registry
 from app.api import approvals as approvals_api
+from app.api import runs as runs_api
 from app.core.security import Principal, RoleEnum, resolve_principal
 from app.domain.models.audit import ApprovalRecord
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
@@ -694,3 +696,92 @@ async def test_run_view_and_audit_after_approval(
     assert {entry["run_id"] for entry in audit["entries"]} == {run_id}
 
     assert control_client(STRANGER).get("/api/audit").json()["entries"] == []
+
+
+# ==============================================================================
+# STOPPING A PARKED RUN (Z2)
+# ==============================================================================
+
+
+async def test_stop_everything_closes_a_run_waiting_for_approval(
+    agent_infrastructure,
+    records_skill,
+    db_session_factory,
+    make_engine,
+    owner,
+):
+    """
+    A parked run is not live, so the kill switch used to leave it waiting:
+    now its approval is denied and the stopped engine closes it.
+    """
+    engine = make_engine(after_tool=[], checker=[])
+    parked = await start_parked_run(engine, owner)
+
+    try:
+        with patch.object(approvals_api, "get_agent_engine", return_value=engine):
+            stopped = await runs_api.stop_all_runs(principal=owner)
+    finally:
+        run_registry.resume()
+
+    assert stopped == {"halted": True, "cancelled_runs": 1}
+    row = run_row(db_session_factory, parked["run_id"])
+    assert row.status.lower() == "cancelled"
+    assert worker_context_of(row)["pending_tool_call"] is None
+    assert approval_row(db_session_factory, parked["approval_id"]).decision == "DENY"
+    assert await ApprovalManager.list_pending(WORKSPACE_ID) == []
+    assert records_skill.calls == []
+
+
+async def test_stopping_one_waiting_run_denies_its_approval(
+    agent_infrastructure,
+    records_skill,
+    db_session_factory,
+    make_engine,
+    owner,
+):
+    engine = make_engine(after_tool=[], checker=[])
+    parked = await start_parked_run(engine, owner)
+
+    with patch.object(approvals_api, "get_agent_engine", return_value=engine):
+        stopped = await runs_api.cancel_run(parked["run_id"], principal=owner)
+
+    assert stopped == {"run_id": parked["run_id"], "status": "cancelled"}
+    assert run_row(db_session_factory, parked["run_id"]).status.lower() == "cancelled"
+    assert records_skill.calls == []
+
+    stranger = Principal(id="someone", role=RoleEnum.USER, workspace_id=WORKSPACE_ID)
+    with pytest.raises(HTTPException) as missing:
+        await runs_api.cancel_run(parked["run_id"], principal=stranger)
+    assert missing.value.status_code == 404
+
+
+async def test_a_decision_while_everything_is_stopped_closes_the_run(
+    agent_infrastructure,
+    records_skill,
+    db_session_factory,
+    make_engine,
+    fake_model,
+    owner,
+    decider,
+):
+    """
+    Allowing a parked call while the engine is stopped must neither run it
+    nor leave the run waiting on an approval that is already spent.
+    """
+    engine = make_engine(
+        after_tool=[fake_model.text("Record r1 deleted.")],
+        checker=[fake_model.accept()],
+    )
+    parked = await start_parked_run(engine, owner)
+
+    run_registry.stop_all(reason="Stopped for the test.")
+    try:
+        await decide_and_resume(engine, parked["approval_id"], "allow", decider)
+    finally:
+        run_registry.resume()
+
+    row = run_row(db_session_factory, parked["run_id"])
+    assert row.status.lower() == "cancelled"
+    assert worker_context_of(row)["pending_tool_call"] is None
+    assert records_skill.calls == []
+

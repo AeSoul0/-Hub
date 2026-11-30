@@ -596,3 +596,144 @@ def test_browser_smoke_every_page_fits(tmp_path):
 
     assert problems == [], "\n".join(problems)
 
+
+
+DOCUMENT = b"# Field notes\n\nThe zebra gate code is 4417. It opens the north paddock.\n"
+
+
+@pytest.mark.skipif(
+    os.getenv("AEHUB_BROWSER_SMOKE") != "1" or not (EXPORT / "index.html").is_file(),
+    reason="browser smoke: AEHUB_BROWSER_SMOKE=1, the static export and Playwright's Chromium",
+)
+def test_browser_smoke_daily_use(tmp_path):
+    """
+    A day of use from the pages, end to end (Z2): the three steps of the
+    first start, a memory added, a document uploaded and found, a command
+    allowed from the Nucleo and its answer, the conversation in the history,
+    STOP EVERYTHING on a waiting run and the engine resumed, the two runs on
+    the RUN page. Only the role chains and prices are written through the
+    API, because the setup's default model always uses the "openai" provider.
+    """
+    from playwright.sync_api import expect, sync_playwright
+
+    with running_sidecar(tmp_path, EXPORT) as app, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        context = browser.new_context(viewport={"width": 1280, "height": 900})
+        page = context.new_page()
+        script_errors: List[str] = []
+        page.on("pageerror", lambda error: script_errors.append(str(error)))
+
+        def put_settings(values: Dict[str, str]) -> Dict[str, Any]:
+            return context.request.put(f"{app.origin}/api/settings", data={"values": values}).json()
+
+        def send(command_text: str) -> None:
+            command = page.get_by_role("textbox", name="Command")
+            command.fill(command_text)
+            with page.expect_response("**/api/orchestrator/ask", timeout=120_000) as asked:
+                command.press("Enter")
+            assert asked.value.ok, asked.value.text()
+
+        try:
+            # 1. First start: the launch URL opens the setup, three steps.
+            page.goto(app.launch_url)
+            page.wait_for_url(f"{app.origin}/control-plane/setup**")
+            expect(page.get_by_role("heading", name="FIRST START")).to_be_visible()
+            roles = {r: [f"local:{WORKER}"] for r in ("architect", "research", "fast_worker", "triage")}
+            roles["critic"] = [f"local:{CRITIC}"]
+            put_settings(
+                {
+                    "AEHUB_MODEL_ROLES": json.dumps(roles),
+                    "AEHUB_MODEL_PRICES": json.dumps(
+                        {WORKER: {"input": 1.0, "output": 2.0}, CRITIC: {"input": 0.5, "output": 1.0}}
+                    ),
+                }
+            )
+            page.get_by_role("button", name="Check again").click()
+            page.get_by_role("button", name="Continue", exact=True).click()
+            expect(page.get_by_role("button", name="2. Folders")).to_have_attribute("aria-current", "step")
+            page.get_by_role("button", name="Continue", exact=True).click()
+            finish = page.get_by_role("button", name="Finish the first start")
+            expect(finish).to_be_enabled(timeout=30_000)
+            finish.click()
+            expect(page.get_by_text("FIRST START DONE")).to_be_visible()
+
+            # 2. A rule for every next run, written by the owner.
+            page.goto(f"{app.origin}/control-plane/memory/")
+            add = page.get_by_role("form", name="Add a memory")
+            add.get_by_label("Kind").select_option("rule")
+            add.get_by_label("Text").fill("Answer in one short sentence.")
+            add.get_by_role("button", name="Save").click()
+            expect(page.get_by_text("Rule saved")).to_be_visible()
+            memories = page.get_by_role("region", name="Memories")
+            expect(memories.get_by_role("heading", name="Memories 1")).to_be_visible()
+            expect(memories.get_by_text("Answer in one short sentence.")).to_be_visible()
+
+            # 3. A document uploaded, indexed and found.
+            page.goto(f"{app.origin}/control-plane/documents/")
+            upload = page.get_by_role("form", name="Upload a document")
+            upload.locator("input[type=file]").set_input_files(
+                files=[{"name": "field-notes.md", "mimeType": "text/markdown", "buffer": DOCUMENT}]
+            )
+            upload.get_by_role("button", name="Upload").click()
+            expect(page.get_by_text("field-notes.md uploaded")).to_be_visible(timeout=30_000)
+            search = page.get_by_role("region", name="Search the documents")
+            search.get_by_role("searchbox").fill("zebra gate code")
+            search.get_by_role("button", name="Search").click()
+            expect(search.get_by_text("4417").first).to_be_visible(timeout=30_000)
+
+            # 4. A command from the Nucleo, allowed there, and its answer.
+            page.goto(f"{app.origin}/")
+            expect(page.get_by_text("online", exact=True)).to_be_visible(timeout=30_000)
+            send("Run echo hello in the sandbox shell.")
+            allow = page.get_by_role("button", name="Allow", exact=True)
+            expect(allow).to_be_visible(timeout=60_000)
+            allow.click()
+            expect(allow).to_be_hidden(timeout=60_000)
+            conversation = page.get_by_role("complementary", name="Conversation")
+            expect(conversation.get_by_text("The command ran after your approval.").first).to_be_visible(
+                timeout=120_000
+            )
+
+            # 5. The conversation is in the history.
+            conversation.get_by_role("button", name="HISTORY").click()
+            expect(conversation.get_by_text("Run echo hello in the sandbox shell.").first).to_be_visible(
+                timeout=30_000
+            )
+            conversation.get_by_role("group", name="Conversation view").get_by_role("button").first.click()
+
+            # 6. STOP EVERYTHING on a run waiting for approval, then resume.
+            send("Run echo bye in the sandbox shell.")
+            expect(allow).to_be_visible(timeout=60_000)
+            page.get_by_role("button", name="STOP EVERYTHING", exact=True).click()
+            page.get_by_role("button", name="SURE? STOP EVERYTHING").click()
+            resume = page.get_by_role("button", name="ENGINE STOPPED · RESUME")
+            expect(resume).to_be_visible(timeout=30_000)
+            runs = _wait(
+                lambda: (
+                    listed
+                    if len(listed := context.request.get(f"{app.origin}/api/runs").json()["runs"]) >= 2
+                    and all(run["status"] not in ("running", "waiting_approval") for run in listed)
+                    else None
+                ),
+                60,
+                "both runs to have stopped",
+            )
+            assert sorted(run["status"] for run in runs) == ["cancelled", "completed"], runs
+            resume.click()
+            expect(resume).to_be_hidden(timeout=30_000)
+            expect(page.get_by_text("online", exact=True)).to_be_visible(timeout=30_000)
+
+            # 7. Both runs on the RUN page, with their outcome.
+            page.goto(f"{app.origin}/control-plane/runs/")
+            history = page.get_by_role("table")
+            expect(
+                history.get_by_role("row").filter(has_text="Run echo hello").filter(has_text="completed")
+            ).to_be_visible(timeout=30_000)
+            expect(
+                history.get_by_role("row").filter(has_text="Run echo bye").filter(has_text="stopped")
+            ).to_be_visible()
+        finally:
+            context.close()
+            browser.close()
+
+    assert script_errors == []
