@@ -25,10 +25,8 @@ SUFFIXES = {".ts", ".tsx", ".css"}
 LIMIT = 400
 
 # Still to split (Roadmap 3, Z2): the most lines each may have until then.
-LARGER = {
-    "frontend/src/components/control-plane/control.module.css": 878,
-    "frontend/src/components/nucleo/nucleo.module.css": 1060,
-}
+# Empty since the two CSS modules were split (Z2): every file is within LIMIT.
+LARGER: dict[str, int] = {}
 
 
 def line_count(path: Path) -> int:

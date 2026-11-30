@@ -1,0 +1,179 @@
+/*
+ * @file frontend/src/components/control-plane/forms.module.css
+ * @description The editors of the Control Plane (Z2): a setting and its
+ * source, the roles and their model chains, the rows of a list, a tool of a
+ * skill.
+ */
+
+/* settings forms (F4) */
+.form {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+.setting {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    max-width: 760px;
+}
+.settingHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+.settingLabel {
+    color: var(--ink);
+    font-size: 13.5px;
+}
+.source {
+    font-family: var(--font-code);
+    font-size: 10.5px;
+    color: var(--hint);
+}
+.input {
+    width: 100%;
+    min-width: 0;
+    background: rgba(3, 7, 20, 0.7);
+    border: 1px solid var(--faint);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+}
+.input:focus {
+    border-color: var(--ice);
+}
+.input[aria-invalid="true"] {
+    border-color: var(--danger);
+}
+textarea.input {
+    font-family: var(--font-code);
+    font-size: 12px;
+    line-height: 1.5;
+    resize: vertical;
+}
+/* role editor (F4) */
+.roles {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+.role {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+}
+.role[data-custom="false"] .chain {
+    opacity: 0.7;
+}
+.chain {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    counter-reset: step;
+}
+.chain li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    counter-increment: step;
+}
+/* The provider takes the first line, the model name the second: side by side
+   in a role card the name had about 70 px and was cut ("desk-worke…"). */
+.chain li > select {
+    grid-column: 2 / 4;
+}
+.chain li > input {
+    grid-column: 2;
+}
+.chain li::before {
+    content: counter(step);
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--hint);
+    text-align: right;
+}
+.chain li[data-conflict="true"] .input {
+    border-color: var(--danger);
+}
+.icons {
+    display: flex;
+    gap: 4px;
+}
+.icon {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    padding: 0;
+}
+.icon:hover {
+    color: var(--ink);
+    border-color: var(--dim);
+}
+.icon:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+/* tools and skills (F5) */
+.tool {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+}
+.tool:first-child {
+    border-top: 0;
+    padding-top: 2px;
+}
+.tool[data-enabled="false"] .toolBody {
+    opacity: 0.55;
+}
+.toolBody {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+.toolName {
+    font-family: var(--font-code);
+    font-size: 13px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+.servers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+.servers li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+}
+.servers li[data-invalid="true"] .input {
+    border-color: var(--danger);
+}
+@media (max-width: 640px) {
+    .chain li {
+        grid-template-columns: 18px minmax(0, 1fr) auto;
+    }
+}

@@ -6,7 +6,7 @@ import React from "react";
 
 import type { Meter } from "@/lib/nucleo/runMeters";
 
-import styles from "./control.module.css";
+import styles from "./runs.module.css";
 
 export default function RunMeters({ items, label }: { items: Meter[]; label: string }) {
     return (

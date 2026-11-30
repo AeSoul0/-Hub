@@ -14,7 +14,8 @@ import type { ConnectionState } from "@/lib/api/events";
 import { useText } from "@/lib/i18n";
 
 import { TEXT, type Budget } from "./nucleoText";
-import styles from "./nucleo.module.css";
+import runs from "./runs.module.css";
+import styles from "./top.module.css";
 
 interface Props {
     showChat: boolean;
@@ -105,7 +106,7 @@ const NucleoTop = forwardRef<HTMLElement, Props>(function NucleoTop(props, ref) 
                         </span>
                     </span>
                 )}
-                <Link className={`${styles.chip} ${styles.link}`} href="/control-plane">
+                <Link className={`${styles.chip} ${runs.link}`} href="/control-plane">
                     Control Plane
                 </Link>
             </div>

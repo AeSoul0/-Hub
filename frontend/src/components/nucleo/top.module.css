@@ -1,0 +1,138 @@
+/*
+ * @file frontend/src/components/nucleo/top.module.css
+ * @description The Nucleo's top bar: the mark, the state chips, the meters
+ * and the toggles.
+ */
+
+/* top bar */
+.top {
+    grid-area: top;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-block: 14px;
+    flex-wrap: wrap;
+}
+.mark {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    font-size: 15px;
+    color: var(--ink);
+}
+.mark small {
+    color: var(--dim);
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    margin-left: 10px;
+    font-size: 11px;
+}
+.toggles {
+    display: flex;
+    gap: 6px;
+}
+.toggle {
+    background: transparent;
+    border: 1px solid var(--faint);
+    border-radius: 10px;
+    padding: 3px 10px;
+    font-family: var(--font-code);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--dim);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.toggle::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: 1px solid currentColor;
+    border-radius: 2px;
+}
+.toggle[aria-pressed="true"] {
+    color: var(--ink);
+    border-color: var(--dim);
+}
+.toggle[aria-pressed="true"]::before {
+    background: var(--ice);
+    border-color: var(--ice);
+}
+.toggle:hover {
+    border-color: var(--ink);
+}
+.chips {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--dim);
+    margin-left: auto;
+    align-items: center;
+}
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+.chip b {
+    color: var(--ink);
+    font-weight: 500;
+}
+.dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px var(--ok);
+    corner-shape: round;
+}
+.dot[data-state="offline"] {
+    background: var(--danger);
+    box-shadow: 0 0 8px var(--danger);
+}
+.dot[data-state="connecting"] {
+    background: var(--amber);
+    box-shadow: none;
+}
+.meter {
+    width: 64px;
+    height: 2px;
+    background: var(--line);
+    position: relative;
+}
+.meter i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--ice);
+}
+/* stop controls in the top bar */
+.danger {
+    color: var(--danger);
+    border-color: rgba(255, 125, 110, 0.45);
+}
+.danger::before {
+    border-color: var(--danger);
+    background: var(--danger);
+}
+.danger:hover {
+    border-color: var(--danger);
+    background: rgba(255, 125, 110, 0.08);
+}
+.halted {
+    color: var(--amber);
+    border-color: var(--amber);
+}
+.halted::before {
+    border-color: var(--amber);
+    background: var(--amber);
+}
+@media (max-width: 860px) {
+    .chips {
+        margin-left: 0;
+    }
+}

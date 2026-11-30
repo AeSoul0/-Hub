@@ -16,7 +16,7 @@ import { useText } from "@/lib/i18n";
 
 import { TEXT, type Announced } from "./nucleoText";
 import { useStickToBottom } from "./useStickToBottom";
-import styles from "./nucleo.module.css";
+import styles from "./stream.module.css";
 
 interface Props {
     chat: ChatLine[];

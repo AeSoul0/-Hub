@@ -13,7 +13,7 @@ import { useText } from "@/lib/i18n";
 
 import { TEXT } from "./nucleoText";
 import { useStickToBottom } from "./useStickToBottom";
-import styles from "./nucleo.module.css";
+import styles from "./stream.module.css";
 
 export default function EngineLog({ log }: { log: LogLine[] }) {
     const t = useText(TEXT);

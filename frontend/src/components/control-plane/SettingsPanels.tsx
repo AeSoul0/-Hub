@@ -8,6 +8,7 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import forms from "@/components/control-plane/forms.module.css";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import type { ConfigIssue, RoutedModel, SecretStatus, Severity } from "@/lib/api/settings";
@@ -236,7 +237,7 @@ export function PriceTable({
                                             onChange={(event) =>
                                                 update(entry.model, side, event.target.value)
                                             }
-                                            className={`${styles.input} ${styles.narrow}`}
+                                            className={`${forms.input} ${styles.narrow}`}
                                         />
                                     </td>
                                 ))}

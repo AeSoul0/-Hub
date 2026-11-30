@@ -28,6 +28,7 @@ import { runHref } from "@/lib/routes";
 
 import CitedText from "./CitedText";
 import styles from "./control.module.css";
+import runsStyles from "./runs.module.css";
 import RunMeters from "./RunMeters";
 
 /** The worker role chosen for the command or by the parent (F8), from the task. */
@@ -193,7 +194,7 @@ export default function RunDetailView({
             {subagents.length > 0 && (
                 <Section title={t.subagents} count={subagents.length}>
                     <Card>
-                        <ul className={styles.subagents} aria-label={t.subagentsOf}>
+                        <ul className={runsStyles.subagents} aria-label={t.subagentsOf}>
                             {subagents.map((child) => {
                                 const childStatus = savedStatus(child.status, lang);
                                 return (

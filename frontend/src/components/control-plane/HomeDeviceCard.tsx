@@ -11,6 +11,7 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import lists from "@/components/control-plane/lists.module.css";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -115,9 +116,9 @@ export default function HomeDeviceCard({
     const actions: HomeAction[] = device.type === "light" ? ["on"] : ["lock", "unlock"];
 
     return (
-        <li className={styles.device} aria-label={device.name}>
-            <div className={styles.deviceHead}>
-                <span className={styles.deviceName}>{device.name}</span>
+        <li className={lists.device} aria-label={device.name}>
+            <div className={lists.deviceHead}>
+                <span className={lists.deviceName}>{device.name}</span>
                 <Badge tone={stateTone(known.state)}>{stateLabel(known, lang)}</Badge>
             </div>
 
@@ -125,7 +126,7 @@ export default function HomeDeviceCard({
                 {TYPE_LABEL[lang][device.type]} · {FORMAT_LABEL[device.format]} ·{" "}
                 {device.source === "file" ? t.fromFile : t.addedHere}
             </p>
-            <p className={styles.deviceTopic}>{device.topic}</p>
+            <p className={lists.deviceTopic}>{device.topic}</p>
             <p className={styles.help}>{stateSource(known, lang)}</p>
 
             {device.type === "light" ? (

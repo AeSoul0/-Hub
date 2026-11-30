@@ -15,6 +15,8 @@ import Link from "next/link";
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import forms from "@/components/control-plane/forms.module.css";
+import runsStyles from "@/components/control-plane/runs.module.css";
 import DesktopKeys, { useDesktopMode } from "@/components/control-plane/DesktopKeys";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SettingsForm from "@/components/control-plane/SettingsForm";
@@ -165,7 +167,7 @@ export default function SetupPage() {
                 <p className={styles.muted}>{t.intro}</p>
             </div>
 
-            <ol className={styles.steps} aria-label={t.stepsLabel}>
+            <ol className={runsStyles.steps} aria-label={t.stepsLabel}>
                 {t.steps.map((label, index) => (
                     <li key={label}>
                         <button
@@ -287,7 +289,7 @@ export default function SetupPage() {
                         </label>
                         <input
                             id="setup-folder"
-                            className={styles.input}
+                            className={forms.input}
                             value={folderText}
                             placeholder={"C:\\Users\\me\\Documents"}
                             spellCheck={false}

@@ -56,7 +56,9 @@ python scripts/check_file_sizes.py
 
 The pages build on the shared components of `frontend/src/components/ui/` (Z2): `Card`, `Button` (variants go, danger, ok, link), `Badge` (tones ok, warn, bad, live), `Field`, `Check`, `Toggle` and `Dialog`. Their styles are in the `ui` cascade layer, so a page's own class on the same element always wins over them, whatever the order the CSS loads in. A section that reads from the backend shows the same three states everywhere, from `LoadState.tsx`: `Loading` (announced to screen readers), `Empty`, and `LoadError` with «Riprova» that reads again.
 
-The files still longer are listed in the script with their length when the check came in. Each one is split in its own pull request, into components and hooks next to it, as the Nucleo is (`components/nucleo/`). Until then a listed file may shrink but not grow. Once it is within the limit it must leave the list.
+Every file is now within the limit; the script's list of files allowed to be longer (`LARGER`) is empty and must stay so. A file that grows past 400 lines is split into components, hooks or style modules next to it, as the Nucleo is (`components/nucleo/`).
+
+The styles are CSS modules split by area. The Control Plane has `control.module.css` for what every page shares (page, heading, sections, rows, notes, tables), and `shell`, `runs`, `forms` and `lists` modules for the frame, the runs, the editors and the specific lists. The Nucleo has `nucleo.module.css` for its layout and `top`, `dock`, `stream` and `runs` modules. A class name is hashed per file, so a selector that ties two classes together (`.run .btn`) keeps both classes in the same module.
 
 Every source file starts with an `@file <path>` / `@description …` header, checked in CI:
 

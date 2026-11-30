@@ -15,6 +15,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import lists from "@/components/control-plane/lists.module.css";
 import DeviceForm from "@/components/control-plane/home/DeviceForm";
 import { TEXT } from "@/components/control-plane/home/homeText";
 import HomeDeviceCard from "@/components/control-plane/HomeDeviceCard";
@@ -250,7 +251,7 @@ export default function HomePage() {
             <Card as="section">
                 <h2 className={styles.h2}>{t.devicesTitle}</h2>
                 {home.devices.length ? (
-                    <ul className={styles.devices}>
+                    <ul className={lists.devices}>
                         {home.devices.map((device) => (
                             <React.Fragment key={device.id}>
                                 <HomeDeviceCard

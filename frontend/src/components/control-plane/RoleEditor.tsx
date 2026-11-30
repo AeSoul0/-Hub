@@ -15,6 +15,7 @@
 import React, { useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import forms from "@/components/control-plane/forms.module.css";
 import { TEXT } from "@/components/control-plane/roleEditorText";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -139,7 +140,7 @@ export default function RoleEditor({
                 </datalist>
             ))}
 
-            <div className={styles.roles}>
+            <div className={forms.roles}>
                 {ROLES.map((role) => {
                     const editable = custom[role];
                     const chain = chains[role];
@@ -148,7 +149,7 @@ export default function RoleEditor({
                             key={role}
                             as="section"
                             amber={role === "critic"}
-                            className={styles.role}
+                            className={forms.role}
                             data-custom={editable}
                             aria-label={roleInfo[role].title}
                         >
@@ -161,7 +162,7 @@ export default function RoleEditor({
                                 </Badge>
                             </div>
                             <p className={styles.help}>{roleInfo[role].job}</p>
-                            <ol className={styles.chain}>
+                            <ol className={forms.chain}>
                                 {chain.map((target, index) => (
                                     <li
                                         key={index}
@@ -170,7 +171,7 @@ export default function RoleEditor({
                                         }
                                     >
                                         <select
-                                            className={styles.input}
+                                            className={forms.input}
                                             aria-label={t.providerOf(
                                                 index + 1,
                                                 roleInfo[role].title
@@ -190,7 +191,7 @@ export default function RoleEditor({
                                             ))}
                                         </select>
                                         <input
-                                            className={styles.input}
+                                            className={forms.input}
                                             aria-label={t.modelOf(index + 1, roleInfo[role].title)}
                                             list={`models-${target.provider}`}
                                             value={target.model}
@@ -204,10 +205,10 @@ export default function RoleEditor({
                                             }
                                         />
                                         {editable && (
-                                            <span className={styles.icons}>
+                                            <span className={forms.icons}>
                                                 <button
                                                     type="button"
-                                                    className={styles.icon}
+                                                    className={forms.icon}
                                                     aria-label={t.moveUp(
                                                         target.model || t.theModel
                                                     )}
@@ -218,7 +219,7 @@ export default function RoleEditor({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className={styles.icon}
+                                                    className={forms.icon}
                                                     aria-label={t.moveDown(
                                                         target.model || t.theModel
                                                     )}
@@ -229,7 +230,7 @@ export default function RoleEditor({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className={styles.icon}
+                                                    className={forms.icon}
                                                     aria-label={t.remove(
                                                         target.model || t.theModel
                                                     )}

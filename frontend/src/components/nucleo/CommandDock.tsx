@@ -14,7 +14,7 @@ import type { WakeStatus } from "@/lib/nucleo/wakeListener";
 import { useText } from "@/lib/i18n";
 
 import { TEXT } from "./nucleoText";
-import styles from "./nucleo.module.css";
+import styles from "./dock.module.css";
 
 interface Props {
     listening: boolean;

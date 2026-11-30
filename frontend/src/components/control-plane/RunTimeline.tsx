@@ -13,7 +13,8 @@ import { offset, usd } from "@/lib/nucleo/runMeters";
 import { replay } from "@/lib/nucleo/runs";
 import { type RunLimits } from "@/lib/nucleo/runTypes";
 
-import styles from "./control.module.css";
+import common from "./control.module.css";
+import styles from "./runs.module.css";
 
 export interface Timeline {
     run_id: string;
@@ -41,12 +42,12 @@ export default function RunTimeline({ timeline }: { timeline: Timeline }) {
     const run = replay(timeline.run_id, timeline.events, lang);
 
     if (!run || run.steps.length === 0) {
-        return <p className={styles.muted}>{t.empty}</p>;
+        return <p className={common.muted}>{t.empty}</p>;
     }
 
     return (
         <Card>
-            {timeline.truncated && <p className={styles.muted}>{t.truncated}</p>}
+            {timeline.truncated && <p className={common.muted}>{t.truncated}</p>}
             <ol className={styles.timeline} aria-label={t.timeline}>
                 {run.steps.map((step) => (
                     <li key={step.id} data-k={step.kind}>

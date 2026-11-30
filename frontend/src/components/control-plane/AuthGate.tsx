@@ -16,7 +16,8 @@ import { Field } from "@/components/ui/Field";
 import { ApiError, getJson, postJson } from "@/lib/api/client";
 import { catalog, refreshInterface, useText } from "@/lib/i18n";
 
-import styles from "./control.module.css";
+import common from "./control.module.css";
+import styles from "./shell.module.css";
 
 const TEXT = catalog({
     en: {
@@ -94,7 +95,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
                     />
                 </Field>
                 {error && (
-                    <p role="alert" className={styles.error}>
+                    <p role="alert" className={common.error}>
                         {error}
                     </p>
                 )}
@@ -131,7 +132,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     if (state === "checking") {
         return (
             <main className={styles.gate}>
-                <p className={styles.muted} role="status">
+                <p className={common.muted} role="status">
                     {t.checking}
                 </p>
             </main>
@@ -142,7 +143,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         return (
             <main className={styles.gate}>
                 <div className={`surface rise ${styles.gateCard}`}>
-                    <p role="alert" className={styles.error}>
+                    <p role="alert" className={common.error}>
                         {t.unreachable}
                     </p>
                     <Button onClick={check}>{t.retry}</Button>
