@@ -271,3 +271,19 @@ def test_in_a_container_apps_are_left_to_the_engine(instant, monkeypatch):
 
     assert _ask("apri prova")["transcription"] == "From the engine."
     assert not instant.marker.exists()
+
+
+def test_an_instant_command_keeps_its_promise(instant):
+    """Z1 (ADR-048): an instant command, timed as such, within its 0.3 s, Tool Gateway and audit included."""
+    from app.agent_engine import timings
+
+    timings.reset()
+    for _ in range(3):
+        _ask("accendi la luce della cucina")
+
+    records = timings.recent()
+    assert [record["request_class"] for record in records] == ["instant"] * 3
+    assert all(record["outcome"] == "ok" for record in records)
+    assert timings.stats()["classes"]["instant"]["total_median"] < timings.TARGETS["instant"]["total"]
+    instant.engine.assert_not_awaited()
+    timings.reset()
