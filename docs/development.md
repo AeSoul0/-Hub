@@ -54,7 +54,7 @@ No frontend source file (`.ts`, `.tsx`, `.css` under `frontend/src/`) is longer 
 python scripts/check_file_sizes.py
 ```
 
-The pages build on the shared components of `frontend/src/components/ui/` (Z2): `Card`, `Button` (variants go, danger, ok, link), `Badge` (tones ok, warn, bad, live), `Field`, `Check`, `Toggle` and `Dialog`. Their styles are in the `ui` cascade layer, so a page's own class on the same element always wins over them, whatever the order the CSS loads in.
+The pages build on the shared components of `frontend/src/components/ui/` (Z2): `Card`, `Button` (variants go, danger, ok, link), `Badge` (tones ok, warn, bad, live), `Field`, `Check`, `Toggle` and `Dialog`. Their styles are in the `ui` cascade layer, so a page's own class on the same element always wins over them, whatever the order the CSS loads in. A section that reads from the backend shows the same three states everywhere, from `LoadState.tsx`: `Loading` (announced to screen readers), `Empty`, and `LoadError` with «Riprova» that reads again.
 
 The files still longer are listed in the script with their length when the check came in. Each one is split in its own pull request, into components and hooks next to it, as the Nucleo is (`components/nucleo/`). Until then a listed file may shrink but not grow. Once it is within the limit it must leave the list.
 

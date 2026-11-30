@@ -219,6 +219,26 @@ describe("system helpers", () => {
 });
 
 describe("the SISTEMA page", () => {
+    it("says it is loading, and offers «Riprova» when the read fails", async () => {
+        let fail = true;
+        routes({
+            "GET /api/system": () =>
+                fail
+                    ? { status: 503, body: { detail: "database down" } }
+                    : { status: 200, body: view() },
+        });
+        render(<SystemPage />);
+
+        expect(screen.getByRole("status")).toHaveTextContent("Leggo lo stato");
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent("database down");
+
+        fail = false;
+        fireEvent.click(within(alert).getByRole("button", { name: "Riprova" }));
+        expect(await screen.findByRole("article", { name: "Database" })).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     it("shows the state, the memory and the startup parameters", async () => {
         routes();
         render(<SystemPage />);

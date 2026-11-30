@@ -21,6 +21,7 @@ import RunDetailView from "@/components/control-plane/RunDetailView";
 import type { RunDetail } from "@/components/control-plane/runDetailTypes";
 import RunTimeline, { type Timeline } from "@/components/control-plane/RunTimeline";
 import styles from "@/components/control-plane/control.module.css";
+import { Empty, Loading, LoadError } from "@/components/ui/LoadState";
 import { ApiError, getJson, postJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
@@ -110,9 +111,10 @@ function RunView() {
                 <LiveBadge state={live} />
             </div>
 
-            {error && <p className={styles.error}>{error}</p>}
-            {!runId && <p className={styles.muted}>{t.none}</p>}
-            {missing && <p className={styles.muted}>{t.missing}</p>}
+            {error && <LoadError error={error} onRetry={() => void refresh()} />}
+            {!runId && <Empty>{t.none}</Empty>}
+            {missing && <Empty>{t.missing}</Empty>}
+            {runId && !run && !missing && !error && <Loading />}
             {run && (
                 <RunDetailView
                     run={run}
