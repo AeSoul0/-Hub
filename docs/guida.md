@@ -53,7 +53,7 @@ Tutto il resto va al motore: risponde il modello, e un secondo modello, il Criti
 
 Mentre il modello scrive, la risposta compare come **bozza**. Diventa definitiva quando il Critic l'ha controllata.
 
-**Risposta completa e risposta parlata.** Per un calcolo, del codice, una tabella o un lavoro lungo, nella conversazione resta (e la voce legge) solo l'esito in poche frasi; la risposta completa, con ogni passaggio, è nello storico della run: il link «Risposta completa, passo per passo, nello storico della run» la apre. Per una domanda semplice («chi sei?») le due coincidono.
+**Risposta completa e risposta parlata.** Per un calcolo, del codice, una tabella o un lavoro lungo, nella conversazione resta (e la voce legge) solo l'esito in poche frasi; la risposta completa, con ogni passaggio, è nello storico della run: il link «Risposta completa, passo per passo, nello storico della run» la apre. Per una domanda semplice («chi sei?») le due coincidono. Con la voce accesa, per un compito lungo Aurora dice subito «Ci lavoro.» e poi ogni passo del piano («Passo 2 di 4: …»), senza interrompersi mai a metà di una frase.
 
 ---
 

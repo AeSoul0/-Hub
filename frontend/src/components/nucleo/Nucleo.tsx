@@ -82,7 +82,7 @@ export default function Nucleo() {
 
     const { chat, say, conversation, leftTab, setLeftTab, openConversation, newConversation } =
         useConversation();
-    const { speaking, level, setLevel, playAudio, speakText } = useSpeech();
+    const { speaking, level, setLevel, playAudio, speakText, announce } = useSpeech();
     const controls = useRunControls(say, dispatch);
     const { runs, runsDispatch } = controls;
     const commands = useCommands({ say, conversation, role, playAudio, speakText });
@@ -97,6 +97,7 @@ export default function Nucleo() {
         announce: commands.announce,
         draft: commands.draft,
         speakText,
+        announceAloud: announce,
         refreshApprovals: controls.refreshApprovals,
         refreshBudget: controls.refreshBudget,
         refreshLive: controls.refreshLive,

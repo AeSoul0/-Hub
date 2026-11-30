@@ -5,6 +5,10 @@
  * synthesized while one plays. A newer answer stops the voice of the older
  * one. `level` is the loudness the sphere follows, set by the playback here
  * and by the microphone while it records.
+ *
+ * Z2b: `announce` says a short line of progress ("Ci lavoro.", "Passo 2 di
+ * 4") only when nothing is being said: it never cuts an answer, and the
+ * answer cuts it.
  */
 import { useCallback, useRef, useState } from "react";
 
@@ -19,9 +23,12 @@ export function useSpeech() {
     const level = useRef<() => number>(silence);
     // A newer answer stops the voice of the older one.
     const voiceTurn = useRef(0);
+    // Whether something is being said right now (the state lags a render).
+    const busy = useRef(false);
 
     const playAudio = useCallback(async (audioBase64: string) => {
         setSpeaking(true);
+        busy.current = true;
         try {
             await playReply(audioBase64, (meter) => {
                 level.current = meter;
@@ -30,6 +37,7 @@ export function useSpeech() {
             // The written reply is already there.
         } finally {
             setSpeaking(false);
+            busy.current = false;
         }
     }, []);
 
@@ -42,6 +50,7 @@ export function useSpeech() {
             return;
         }
         setSpeaking(true);
+        busy.current = true;
         try {
             await speakInSentences(
                 pieces,
@@ -59,14 +68,25 @@ export function useSpeech() {
         } finally {
             if (voiceTurn.current === turn) {
                 setSpeaking(false);
+                busy.current = false;
             }
         }
     }, []);
+
+    /** A line of progress, said only when nothing else is being said. */
+    const announce = useCallback(
+        async (line: string) => {
+            if (!busy.current) {
+                await speakText(line);
+            }
+        },
+        [speakText]
+    );
 
     /** The loudness to follow now (the microphone's, or silence). */
     const setLevel = useCallback((meter: () => number) => {
         level.current = meter;
     }, []);
 
-    return { speaking, level, setLevel, playAudio, speakText };
+    return { speaking, level, setLevel, playAudio, speakText, announce };
 }
