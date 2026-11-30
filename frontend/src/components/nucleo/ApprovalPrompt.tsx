@@ -22,6 +22,8 @@ import { catalog, useLanguage } from "@/lib/i18n";
 const TEXT = catalog({
     en: {
         approvalFor: (tool: string) => `Approval for ${tool}`,
+        announce: (tool: string, risk: string) =>
+            `Approval requested: ${tool}, risk ${risk}. Allow or Deny are below the sphere.`,
         title: "APPROVAL REQUESTED",
         noArguments: "Arguments not available: open the run before allowing.",
         waiting: (seconds: number) =>
@@ -33,6 +35,8 @@ const TEXT = catalog({
     },
     it: {
         approvalFor: (tool: string) => `Approvazione per ${tool}`,
+        announce: (tool: string, risk: string) =>
+            `Approvazione richiesta: ${tool}, rischio ${risk}. Consenti o Nega sono sotto la sfera.`,
         title: "APPROVAZIONE RICHIESTA",
         noArguments: "Argomenti non disponibili: apri la run prima di consentire.",
         waiting: (seconds: number) => `Il motore aspetta la tua decisione · scade tra ${seconds}s`,
@@ -70,55 +74,64 @@ export default function ApprovalPrompt({
     }, []);
 
     const item = pending[0];
+    const t = TEXT[lang];
+    // Always in the page, so a screen reader hears a request the moment it comes.
+    const announcement = (
+        <p className="sr-only" aria-live="assertive" data-testid="approval-announcement">
+            {item ? t.announce(item.tool, item.risk.toUpperCase()) : ""}
+        </p>
+    );
     if (!item) {
-        return null;
+        return announcement;
     }
 
     const remaining = secondsLeft(item.expires_at, now);
-    const t = TEXT[lang];
     const disabled = busy || remaining === 0;
 
     return (
-        <div
-            className={`${styles.approval} rise`}
-            role="dialog"
-            aria-label={t.approvalFor(item.tool)}
-        >
-            <div className={styles.approvalTitle}>
-                {t.title} · {item.risk.toUpperCase()}
-            </div>
-            <div className={styles.approvalWhat}>{item.tool}</div>
-            {item.arguments ? (
-                <pre>{formatArguments(item.arguments)}</pre>
-            ) : (
-                <div className={styles.approvalWhy}>{t.noArguments}</div>
-            )}
-            <div className={styles.approvalWhy}>
-                {remaining > 0 ? t.waiting(remaining) : t.expired}
-            </div>
-            <div className={runs.row}>
-                <button
-                    type="button"
-                    className={`${runs.btn} ${runs.go}`}
-                    disabled={disabled}
-                    onClick={() => onDecide(item.id, "allow")}
-                >
-                    {t.allow}
-                </button>
-                <button
-                    type="button"
-                    className={runs.btn}
-                    disabled={disabled}
-                    onClick={() => onDecide(item.id, "deny")}
-                >
-                    {t.deny}
-                </button>
-                {pending.length > 1 && (
-                    <Link className={runs.more} href="/control-plane/approvals">
-                        {t.more(pending.length - 1)}
-                    </Link>
+        <>
+            {announcement}
+            <div
+                className={`${styles.approval} rise`}
+                role="dialog"
+                aria-label={t.approvalFor(item.tool)}
+            >
+                <div className={styles.approvalTitle}>
+                    {t.title} · {item.risk.toUpperCase()}
+                </div>
+                <div className={styles.approvalWhat}>{item.tool}</div>
+                {item.arguments ? (
+                    <pre>{formatArguments(item.arguments)}</pre>
+                ) : (
+                    <div className={styles.approvalWhy}>{t.noArguments}</div>
                 )}
+                <div className={styles.approvalWhy}>
+                    {remaining > 0 ? t.waiting(remaining) : t.expired}
+                </div>
+                <div className={runs.row}>
+                    <button
+                        type="button"
+                        className={`${runs.btn} ${runs.go}`}
+                        disabled={disabled}
+                        onClick={() => onDecide(item.id, "allow")}
+                    >
+                        {t.allow}
+                    </button>
+                    <button
+                        type="button"
+                        className={runs.btn}
+                        disabled={disabled}
+                        onClick={() => onDecide(item.id, "deny")}
+                    >
+                        {t.deny}
+                    </button>
+                    {pending.length > 1 && (
+                        <Link className={runs.more} href="/control-plane/approvals">
+                            {t.more(pending.length - 1)}
+                        </Link>
+                    )}
+                </div>
             </div>
-        </div>
+        </>
     );
 }
