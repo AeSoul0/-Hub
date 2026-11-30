@@ -1,0 +1,171 @@
+/**
+ * @file frontend/src/components/control-plane/voice/voiceText.ts
+ * @description The texts of the VOCE page in English and Italian, shared by
+ * its sections, and the names of the wake words.
+ */
+import { catalog } from "@/lib/i18n";
+
+export const WAKE_LABELS: Record<string, string> = {
+    hey_jarvis: "Hey Jarvis",
+    alexa: "Alexa",
+    hey_mycroft: "Hey Mycroft",
+};
+
+export function message(err: unknown): string {
+    return err instanceof Error ? err.message : String(err);
+}
+
+export const TEXT = catalog({
+    en: {
+        off: "off",
+        missing: (packages: string) => `missing ${packages}`,
+        on: "on",
+        saved: "Saved: it applies from the next sentence.",
+        notSaved: "Not saved.",
+        keySaved: "Key saved in the system keyring.",
+        unavailable: "Settings not available:",
+        loading: "Loading the voice…",
+        title: "VOICE",
+        form: "Voice settings",
+        power: "On/off and memory",
+        voice: "Voice",
+        voiceOn: "on",
+        voiceOff: "off",
+        idle: "Release the models after (minutes)",
+        idleHelp:
+            "Whisper, Piper and the memory's embedding model leave memory after this long without use and load again when needed (1–2 seconds more, only that time). 0 keeps them always loaded.",
+        wake: "Wake word",
+        wakeWord: "Word",
+        wakeOff: "off · press the microphone",
+        wakeOwn: "Aurora · your model",
+        sensitivity: "Sensitivity",
+        sensitivities: { low: "low", medium: "medium", high: "high" } as Record<string, string>,
+        wakeHelp:
+            "With a word chosen, the Nucleo listens for it while it is open: say the word, wait for the tone, then the command; it ends when you stop speaking. The word is recognized in the page (about 3 MB of models, a few % of one core): no audio is recorded or sent anywhere, not even to this computer's backend, before the word. High sensitivity hears the word more easily, and other words by mistake more often.",
+        wakeOwnHelp: (path: string) =>
+            `Aurora needs your own openWakeWord model (.onnx), for example trained with its notebook, at ${path}.`,
+        wakeOwnMissing: "The file is not there yet.",
+        wakeNeedsVoice: "The voice is off: the word is not listened for until it is on.",
+        recognition: "Speech recognition",
+        model: "Model",
+        language: "Language",
+        sttInfo: (download: string, ram: string) =>
+            `Downloads ${download} the first time, RAM ${ram} while transcribing. It runs on this computer: the audio never leaves.`,
+        replyVoice: "Voice of the replies",
+        engine: "Voice engine",
+        piper: "Piper · on this computer",
+        elevenlabs: "ElevenLabs · in the cloud",
+        spacexai: "SpaceXAI · in the cloud",
+        spacexaiWarning: (chars: number) =>
+            `With SpaceXAI the text of the replies goes to xAI's servers to become voice; the microphone stays local. If the cloud does not answer, or the reply is longer than ${chars} characters, Piper speaks.`,
+        spacexaiKey: "SpaceXAI (xAI) API key",
+        spacexaiVoice: "SpaceXAI voice",
+        spacexaiLanguage: "Language it reads in",
+        spacexaiPrice: (perMillion: string, low: string, high: string) =>
+            `Pay per use, no subscription: ${perMillion} $ per million characters. With replies of about 500 characters: about ${low} $ a month at 10 a day, ${high} $ at 100 a day. The model that writes the replies is paid apart.`,
+        piperFallback: "Fallback Piper voice",
+        piperVoice: "Piper voice",
+        speaks: (language: string) =>
+            `This voice speaks ${language}: replies are read in ${language}.`,
+        speaksUnknown: "The language of this voice cannot be read from its name.",
+        cloudWarning: (chars: number) =>
+            `With ElevenLabs the text of the replies goes to its servers to become voice; the microphone stays local. If the cloud does not answer, or the reply is longer than ${chars} characters, Piper speaks.`,
+        keySet: "key set",
+        keyMissing: "key missing",
+        apiKey: "ElevenLabs API key",
+        saveKey: "Save the key",
+        addWith: "Add it with",
+        cloudVoice: "ElevenLabs voice",
+        chooseVoice: "Choose a voice",
+        voiceId: "Voice ID",
+        loadVoices: "Load the voices",
+        save: "Save",
+        cancel: "Cancel",
+        preview: "Preview",
+        sentence: "Sentence",
+        speaking: "Speaking…",
+        listen: "Listen",
+        saveFirst: "Save to hear the new voice.",
+        firstTime: "The first time the voice is downloaded: it can take a few seconds.",
+        downloaded: "Downloaded models",
+        recognitionModel: "recognition",
+        piperModel: "Piper voice",
+        none: "None yet: they are downloaded the first time you use the microphone and the voice.",
+    },
+    it: {
+        off: "spenta",
+        missing: (packages: string) => `mancano ${packages}`,
+        on: "attiva",
+        saved: "Salvato: vale dalla prossima frase.",
+        notSaved: "Non salvato.",
+        keySaved: "Chiave salvata nel portachiavi del sistema.",
+        unavailable: "Impostazioni non disponibili:",
+        loading: "Carico la voce…",
+        title: "VOCE",
+        form: "Impostazioni della voce",
+        power: "Accensione e memoria",
+        voice: "Voce",
+        voiceOn: "accesa",
+        voiceOff: "spenta",
+        idle: "Libera i modelli dopo (minuti)",
+        idleHelp:
+            "Whisper, Piper e il modello della memoria escono dalla RAM dopo questo tempo senza usarli e si ricaricano quando servono (1–2 secondi in più solo quella volta). 0 li tiene sempre caricati.",
+        wake: "Parola di attivazione",
+        wakeWord: "Parola",
+        wakeOff: "spenta · premi il microfono",
+        wakeOwn: "Aurora · il tuo modello",
+        sensitivity: "Sensibilità",
+        sensitivities: { low: "bassa", medium: "media", high: "alta" } as Record<string, string>,
+        wakeHelp:
+            "Con una parola scelta, il Nucleo la ascolta finché è aperto: di' la parola, aspetta il suono, poi il comando; finisce quando smetti di parlare. La parola si riconosce nella pagina (circa 3 MB di modelli, pochi % di un core): nessun audio viene registrato né inviato da nessuna parte, nemmeno al backend di questo computer, prima della parola. Sensibilità alta sente la parola più facilmente, e per sbaglio anche altre parole più spesso.",
+        wakeOwnHelp: (path: string) =>
+            `Aurora richiede un tuo modello openWakeWord (.onnx), per esempio addestrato con il suo notebook, in ${path}.`,
+        wakeOwnMissing: "Il file non c'è ancora.",
+        wakeNeedsVoice: "La voce è spenta: la parola non viene ascoltata finché non la accendi.",
+        recognition: "Riconoscimento vocale",
+        model: "Modello",
+        language: "Lingua",
+        sttInfo: (download: string, ram: string) =>
+            `Download ${download} la prima volta, RAM ${ram} mentre trascrive. Gira su questo computer: l'audio non esce mai.`,
+        replyVoice: "Voce delle risposte",
+        engine: "Motore della voce",
+        piper: "Piper · su questo computer",
+        elevenlabs: "ElevenLabs · nel cloud",
+        spacexai: "SpaceXAI · nel cloud",
+        spacexaiWarning: (chars: number) =>
+            `Con SpaceXAI il testo delle risposte va ai server di xAI per diventare voce; il microfono resta locale. Se il cloud non risponde, o la risposta supera ${chars} caratteri, parla Piper.`,
+        spacexaiKey: "Chiave API SpaceXAI (xAI)",
+        spacexaiVoice: "Voce SpaceXAI",
+        spacexaiLanguage: "Lingua in cui legge",
+        spacexaiPrice: (perMillion: string, low: string, high: string) =>
+            `A consumo, senza abbonamento: ${perMillion} $ per milione di caratteri. Con risposte da circa 500 caratteri: circa ${low} $ al mese con 10 al giorno, ${high} $ con 100 al giorno. Il modello che scrive le risposte si paga a parte.`,
+        piperFallback: "Voce Piper di riserva",
+        piperVoice: "Voce Piper",
+        speaks: (language: string) =>
+            `Questa voce parla ${language}: le risposte vengono lette in ${language}.`,
+        speaksUnknown: "La lingua di questa voce non si legge dal suo nome.",
+        cloudWarning: (chars: number) =>
+            `Con ElevenLabs il testo delle risposte va ai suoi server per diventare voce; il microfono resta locale. Se il cloud non risponde, o la risposta supera ${chars} caratteri, parla Piper.`,
+        keySet: "chiave impostata",
+        keyMissing: "chiave mancante",
+        apiKey: "Chiave API ElevenLabs",
+        saveKey: "Salva la chiave",
+        addWith: "Aggiungila con",
+        cloudVoice: "Voce ElevenLabs",
+        chooseVoice: "Scegli una voce",
+        voiceId: "ID della voce",
+        loadVoices: "Carica le voci",
+        save: "Salva",
+        cancel: "Annulla",
+        preview: "Anteprima",
+        sentence: "Frase",
+        speaking: "Parlo…",
+        listen: "Ascolta",
+        saveFirst: "Salva per ascoltare la voce nuova.",
+        firstTime: "La prima volta la voce viene scaricata: può volerci qualche secondo.",
+        downloaded: "Modelli scaricati",
+        recognitionModel: "riconoscimento",
+        piperModel: "voce Piper",
+        none: "Nessuno ancora: si scaricano al primo uso del microfono e della voce.",
+    },
+});

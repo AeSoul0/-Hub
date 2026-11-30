@@ -1,0 +1,157 @@
+/**
+ * @file frontend/src/components/control-plane/voice/VoiceSettings.tsx
+ * @description The first sections of the VOCE form: the voice on or off and
+ * how long its models stay in memory, the wake word and its sensitivity
+ * (N2, ADR-041), and the speech recognition model and language.
+ */
+"use client";
+
+import React from "react";
+
+import styles from "@/components/control-plane/control.module.css";
+import { useLanguage } from "@/lib/i18n";
+import {
+    LANGUAGES,
+    sttModels,
+    WAKE_SENSITIVITIES,
+    WAKE_WORDS,
+    type VoiceForm,
+    type VoiceStatus,
+} from "@/lib/nucleo/voice";
+
+import { FieldError } from "./VoiceParts";
+import { TEXT, WAKE_LABELS } from "./voiceText";
+
+export interface SectionProps {
+    form: VoiceForm;
+    set: (name: keyof VoiceForm, value: string) => void;
+    errors: Record<string, string>;
+    status: VoiceStatus | null;
+}
+
+export default function VoiceSettings({ form, set, errors, status }: SectionProps) {
+    const lang = useLanguage();
+    const t = TEXT[lang];
+    const models = sttModels(lang);
+    const sttInfo = models[form.AEHUB_STT_MODEL];
+    return (
+        <>
+            <section className={styles.card}>
+                <h2 className={styles.h2}>{t.power}</h2>
+                <div className={styles.filters}>
+                    <label className={styles.field}>
+                        {t.voice}
+                        <select
+                            value={form.AEHUB_VOICE || "local"}
+                            onChange={(event) => set("AEHUB_VOICE", event.target.value)}
+                        >
+                            <option value="local">{t.voiceOn}</option>
+                            <option value="off">{t.voiceOff}</option>
+                        </select>
+                    </label>
+                    <label className={styles.field}>
+                        {t.idle}
+                        <input
+                            type="number"
+                            min={0}
+                            max={1440}
+                            value={form.AEHUB_VOICE_IDLE_MINUTES}
+                            onChange={(event) =>
+                                set("AEHUB_VOICE_IDLE_MINUTES", event.target.value)
+                            }
+                        />
+                    </label>
+                </div>
+                <p className={styles.help}>{t.idleHelp}</p>
+                <FieldError errors={errors} name="AEHUB_VOICE" />
+                <FieldError errors={errors} name="AEHUB_VOICE_IDLE_MINUTES" />
+            </section>
+
+            <section className={styles.card}>
+                <h2 className={styles.h2}>{t.wake}</h2>
+                <div className={styles.filters}>
+                    <label className={styles.field}>
+                        {t.wakeWord}
+                        <select
+                            value={form.AEHUB_WAKE_WORD || "off"}
+                            onChange={(event) => set("AEHUB_WAKE_WORD", event.target.value)}
+                        >
+                            {WAKE_WORDS.map((word) => (
+                                <option key={word} value={word}>
+                                    {word === "off"
+                                        ? t.wakeOff
+                                        : word === "aurora"
+                                          ? t.wakeOwn
+                                          : WAKE_LABELS[word]}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className={styles.field}>
+                        {t.sensitivity}
+                        <select
+                            value={form.AEHUB_WAKE_SENSITIVITY || "medium"}
+                            disabled={(form.AEHUB_WAKE_WORD || "off") === "off"}
+                            onChange={(event) => set("AEHUB_WAKE_SENSITIVITY", event.target.value)}
+                        >
+                            {WAKE_SENSITIVITIES.map((level) => (
+                                <option key={level} value={level}>
+                                    {t.sensitivities[level]}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+                <p className={styles.help}>{t.wakeHelp}</p>
+                {form.AEHUB_WAKE_WORD === "aurora" && status?.wake && (
+                    <p className={status.wake.downloaded.aurora ? styles.help : styles.warn}>
+                        {t.wakeOwnHelp(status.wake.own_model_path)}
+                        {!status.wake.downloaded.aurora && ` ${t.wakeOwnMissing}`}
+                    </p>
+                )}
+                {(form.AEHUB_WAKE_WORD || "off") !== "off" && form.AEHUB_VOICE === "off" && (
+                    <p className={styles.warn}>{t.wakeNeedsVoice}</p>
+                )}
+                <FieldError errors={errors} name="AEHUB_WAKE_WORD" />
+                <FieldError errors={errors} name="AEHUB_WAKE_SENSITIVITY" />
+            </section>
+
+            <section className={styles.card}>
+                <h2 className={styles.h2}>{t.recognition}</h2>
+                <div className={styles.filters}>
+                    <label className={styles.field}>
+                        {t.model}
+                        <select
+                            value={form.AEHUB_STT_MODEL}
+                            onChange={(event) => set("AEHUB_STT_MODEL", event.target.value)}
+                        >
+                            {Object.entries(models).map(([name, info]) => (
+                                <option key={name} value={name}>
+                                    {name} · {info.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className={styles.field}>
+                        {t.language}
+                        <select
+                            value={form.AEHUB_STT_LANGUAGE}
+                            onChange={(event) => set("AEHUB_STT_LANGUAGE", event.target.value)}
+                        >
+                            {Object.entries(LANGUAGES[lang]).map(([code, label]) => (
+                                <option key={code} value={code}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+                {sttInfo && (
+                    <p className={styles.muted}>{t.sttInfo(sttInfo.download, sttInfo.ram)}</p>
+                )}
+                <FieldError errors={errors} name="AEHUB_STT_MODEL" />
+                <FieldError errors={errors} name="AEHUB_STT_LANGUAGE" />
+            </section>
+        </>
+    );
+}

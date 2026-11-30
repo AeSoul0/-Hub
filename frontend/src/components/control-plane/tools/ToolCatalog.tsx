@@ -1,0 +1,115 @@
+/**
+ * @file frontend/src/components/control-plane/tools/ToolCatalog.tsx
+ * @description The skills and their tools on the STRUMENTI page, switched on
+ * and off (AEHUB_DISABLED_TOOLS), with the risk of the MCP tools
+ * (AEHUB_MCP_TOOL_RISK); and the switched-off names no tool has any more,
+ * to remove from the list. Then the sandbox the code runs in.
+ */
+"use client";
+
+import React from "react";
+
+import styles from "@/components/control-plane/control.module.css";
+import type { SettingChanges } from "@/lib/api/settings";
+import {
+    disabledValue,
+    riskValue,
+    type Risk,
+    type ToolInfo,
+    type ToolsView,
+} from "@/lib/api/tools";
+import { useText } from "@/lib/i18n";
+
+import SkillCard from "./SkillCard";
+import { TEXT } from "./toolsText";
+
+interface Props {
+    view: ToolsView;
+    busy: boolean;
+    apply: (changes: SettingChanges, done: string) => void;
+}
+
+export default function ToolCatalog({ view, busy, apply }: Props) {
+    const t = useText(TEXT);
+    const known = new Set(view.skills.flatMap((skill) => skill.tools).map((tool) => tool.name));
+    const stale = view.disabled.filter((name) => !known.has(name));
+
+    const toggle = (tool: ToolInfo, enabled: boolean) =>
+        apply(
+            { AEHUB_DISABLED_TOOLS: disabledValue(view.disabled, tool.name, enabled) },
+            enabled ? t.toolOn(tool.name) : t.toolOff(tool.name)
+        );
+
+    const setRisk = (tool: ToolInfo, risk: Risk) =>
+        apply(
+            { AEHUB_MCP_TOOL_RISK: riskValue(view.mcp.risk, tool.name, risk) },
+            risk === "high" ? t.riskHigh(tool.name) : t.riskLowered(tool.name, risk)
+        );
+
+    return (
+        <section className={styles.section} aria-label={t.catalog}>
+            <h2 className={styles.h2}>
+                {t.catalog} <span>{t.skills(view.skills.length)}</span>
+            </h2>
+            <div className={styles.grid}>
+                {view.skills.map((skill) => (
+                    <SkillCard
+                        key={skill.name}
+                        skill={skill}
+                        busy={busy}
+                        onToggle={toggle}
+                        onRisk={setRisk}
+                    />
+                ))}
+            </div>
+            {stale.length > 0 && (
+                <div className={styles.issue} data-tone="warn">
+                    <span>
+                        {t.stale} <span className={styles.mono}>{stale.join(", ")}</span>
+                    </span>
+                    <button
+                        type="button"
+                        className={styles.linkBtn}
+                        disabled={busy}
+                        onClick={() =>
+                            apply(
+                                {
+                                    AEHUB_DISABLED_TOOLS:
+                                        view.disabled.filter((name) => known.has(name)).join(",") ||
+                                        null,
+                                },
+                                t.cleaned
+                            )
+                        }
+                    >
+                        {t.removeFromList}
+                    </button>
+                </div>
+            )}
+        </section>
+    );
+}
+
+/** The sandbox the code runs in: Docker, its image, memory and network. */
+export function SandboxCard({ view }: { view: ToolsView }) {
+    const t = useText(TEXT);
+    return (
+        <section className={styles.card} aria-label={t.sandbox}>
+            <h2 className={styles.h2}>{t.sandbox}</h2>
+            <dl className={styles.facts}>
+                <dt>Docker</dt>
+                <dd>
+                    <span className={styles.badge} data-tone={view.sandbox.docker ? "ok" : "warn"}>
+                        {view.sandbox.docker ? t.dockerOk : t.dockerMissing}
+                    </span>
+                </dd>
+                <dt>{t.image}</dt>
+                <dd className={styles.mono}>{view.sandbox.image}</dd>
+                <dt>{t.memory}</dt>
+                <dd className={styles.mono}>{view.sandbox.memory_limit}</dd>
+                <dt>{t.net}</dt>
+                <dd>{view.sandbox.network ? t.netOn : t.netOff}</dd>
+            </dl>
+        </section>
+    );
+}
