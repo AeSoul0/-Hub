@@ -451,7 +451,8 @@ async def test_stop_all_cancels_live_runs_and_blocks_new_ones(ops, user, fake_mo
     assert run_registry.halted is False
 
 
-async def test_kill_switch_permissions(user):
+async def test_kill_switch_permissions(user, agent_infrastructure):
+    # A run that is not live is looked for among the pending approvals.
     other = Principal(id="other", role=RoleEnum.USER, workspace_id=WORKSPACE_ID)
     run_registry.register("run-x", SESSION_ID, WORKSPACE_ID, user.id)
 

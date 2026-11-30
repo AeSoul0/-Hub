@@ -222,11 +222,17 @@ async def record_decision(
     approval_id: str,
     decision: str,
     principal: Principal,
+    *,
+    wait: bool = False,
 ) -> Dict[str, Any] | None:
     """
     Record an allow/deny decision of this Principal, publish it and resume
     the parked run. The approval button and a spoken or typed "sì"/"no"
-    (app.instant.approvals) both decide through here.
+    (app.instant.approvals) both decide through here, and so do STOP
+    EVERYTHING and the stop of one parked run (app.api.runs), which deny.
+
+    With `wait` the run is resumed before returning, so its new state is
+    saved when the caller answers; otherwise it resumes in the background.
 
     Returns None when no request with this id exists in the workspace;
     raises ApprovalClosedError when it was already decided or has expired.
@@ -256,7 +262,10 @@ async def record_decision(
         logger.warning("approval.decided for %s not delivered: %s", approval["id"], exc)
 
     if approval["run_id"]:
-        _schedule_resume(approval)
+        if wait:
+            await resume_after_decision(approval)
+        else:
+            _schedule_resume(approval)
 
     return approval
 

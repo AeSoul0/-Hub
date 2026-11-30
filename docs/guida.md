@@ -71,7 +71,7 @@ Quello che gli agenti eliminano non sparisce: va nel **cestino**, in STRUMENTI �
 ## 4. Fermare
 
 - **Una run:** nel pannello RUN, «Ferma la run».
-- **Tutto:** in alto, «FERMA TUTTO» (cliccalo due volte). Le run in corso si fermano e le nuove non partono finché non premi «RIPRENDI».
+- **Tutto:** in alto, «FERMA TUTTO» (cliccalo due volte). Le run in corso si fermano, quelle in attesa di un'approvazione si chiudono senza eseguire niente, e le nuove non partono finché non premi «RIPRENDI».
 
 Una run fermata lo dice nella conversazione («Comando fermato.»).
 

@@ -262,11 +262,23 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         run_id = run_id or str(uuid.uuid4())
 
         if run_registry.halted:
+            reason = run_registry.halt_reason or "Agent runs are stopped."
+
+            # A parked run resumed now (its approval decided, or denied by
+            # STOP EVERYTHING) is closed instead of waiting for ever.
+            if principal is not None:
+                self._close_parked_run(
+                    run_id,
+                    session_id=session_id,
+                    workspace_id=workspace_id,
+                    principal=principal,
+                    reason=reason,
+                )
+
             return {
                 "status": "CANCELLED",
                 "run_id": run_id,
-                "reason": run_registry.halt_reason
-                or "Agent runs are stopped.",
+                "reason": reason,
             }
 
         token = run_registry.register(

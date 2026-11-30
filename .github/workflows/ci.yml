@@ -240,6 +240,8 @@ jobs:
       # M11 leftover, done in M15: a real Chromium on the desktop engine with
       # the static frontend and a scripted model. Launch URL -> typed command
       # -> HIGH call allowed from the Approvals page -> run completed.
+      # Z2: a day of use from the pages (first start, memory, document upload
+      # and search, command and approval, history, STOP EVERYTHING, RUN page).
       # Then the browser skill's SSRF guard (redirects and page requests).
       - name: Browser Smoke (Playwright)
         working-directory: backend
