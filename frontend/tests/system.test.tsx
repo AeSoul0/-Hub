@@ -22,7 +22,7 @@ import {
 import { VOICE_SETTINGS } from "@/lib/nucleo/voice";
 
 import type { ClassTimings, TimingsView } from "@/components/control-plane/CommandTimings";
-import { seconds } from "@/components/control-plane/CommandTimings";
+import { seconds } from "@/lib/duration";
 
 import { stubFetch } from "./helpers";
 

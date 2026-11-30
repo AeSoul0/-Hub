@@ -31,6 +31,7 @@ import React, { useCallback, useEffect, useReducer, useRef, useState } from "rea
 import type { ApprovalRequest, Decision } from "@/components/control-plane/ApprovalCard";
 import CitedText from "@/components/control-plane/CitedText";
 import { fetchApi, getJson, postJson } from "@/lib/api/client";
+import { seconds } from "@/lib/duration";
 import { useWorkspaceEvents } from "@/lib/api/events";
 import { chime, playReply, startRecording, type Recording } from "@/lib/nucleo/audio";
 import {
@@ -84,6 +85,14 @@ interface Reply {
     working?: boolean;
 }
 
+/** A command as announced by answer.class (Z1-B). */
+interface Announced {
+    guess: "simple" | "long";
+    /** The median time of the past commands with the same guess, in seconds; null the first time. */
+    estimate: number | null;
+    since: number;
+}
+
 interface Budget {
     month_spent: number | null;
     monthly_budget: number;
@@ -99,6 +108,12 @@ const TEXT = catalog({
         reminder: "⏰ Reminder:",
         instant: "instant",
         draft: "draft · being checked",
+        working: {
+            simple: "Answering",
+            long: "Working on it: this may take several steps",
+        },
+        usually: "usually about {s}",
+        soFar: "{s} so far",
         micUnavailable: "Microphone not available:",
         micMissing: "The microphone is not available in this browser.",
         nothingHeard: "I heard nothing: try again closer to the microphone.",
@@ -159,6 +174,12 @@ const TEXT = catalog({
         reminder: "⏰ Promemoria:",
         instant: "istantaneo",
         draft: "bozza · in verifica",
+        working: {
+            simple: "Sto rispondendo",
+            long: "Ci lavoro: potrebbe richiedere più passi",
+        },
+        usually: "di solito circa {s}",
+        soFar: "{s} finora",
         micUnavailable: "Microfono non disponibile:",
         micMissing: "Il microfono non è disponibile in questo browser.",
         nothingHeard: "Non ho sentito niente: riprova più vicino al microfono.",
@@ -264,6 +285,8 @@ export default function Nucleo() {
     const [text, setText] = useState("");
     // The answer of each command while the model writes it (N1), by command id.
     const [drafts, setDrafts] = useState<Record<string, string>>({});
+    // What each command looks like when it arrives, and how long such commands took (Z1-B).
+    const [announced, setAnnounced] = useState<Record<string, Announced>>({});
     // Whether this page is on screen: a reply that comes after it was left
     // goes to the memory, for when you come back.
     const mounted = useRef(false);
@@ -324,6 +347,11 @@ export default function Nucleo() {
         }
         setInFlight(liveCommands.size);
         setDrafts((current) => {
+            const next = { ...current };
+            delete next[id];
+            return next;
+        });
+        setAnnounced((current) => {
             const next = { ...current };
             delete next[id];
             return next;
@@ -454,6 +482,7 @@ export default function Nucleo() {
             "approval.requested",
             "approval.decided",
             "run.resumed",
+            "answer.class",
             "answer.delta",
             "answer.reset",
             "answer.final",
@@ -481,6 +510,14 @@ export default function Nucleo() {
                     } else {
                         say("system", `${TEXT[langRef.current].commandFailed} ${String(event.data.detail ?? "")}`);
                     }
+                }
+                return;
+            }
+            if (event.type === "answer.class") {
+                if (liveCommands.has(commandId)) {
+                    const guess = event.data.guess === "simple" ? "simple" : "long";
+                    const estimate = typeof event.data.estimate === "number" ? event.data.estimate : null;
+                    setAnnounced((current) => ({ ...current, [commandId]: { guess, estimate, since: Date.now() } }));
                 }
                 return;
             }
@@ -578,6 +615,16 @@ export default function Nucleo() {
         const timer = setTimeout(() => setNow(Date.now()), state.toolUntil - now + 20);
         return () => clearTimeout(timer);
     }, [state.toolUntil, now]);
+
+    // The "so far" of the commands being worked on moves every second.
+    const announcing = Object.keys(announced).length > 0;
+    useEffect(() => {
+        if (!announcing) {
+            return;
+        }
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, [announcing]);
 
     // Leaving the page closes the microphone.
     useEffect(() => () => recording.current?.cancel(), []);
@@ -1011,6 +1058,21 @@ export default function Nucleo() {
                             </li>
                         ))
                     )}
+                    {Object.entries(announced)
+                        .filter(([id]) => !drafts[id])
+                        .map(([id, item]) => (
+                            <li key={`class-${id}`} className={`${styles.msg} ${styles.draft}`} aria-live="polite" data-testid="command-working">
+                                <span className={styles.who}>ÆHub · {t.working[item.guess]}</span>
+                                <p>
+                                    {[
+                                        item.estimate === null ? null : t.usually.replace("{s}", seconds(item.estimate, "")),
+                                        t.soFar.replace("{s}", seconds(Math.max(0, (now - item.since) / 1000), "")),
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                </p>
+                            </li>
+                        ))}
                     {Object.entries(drafts)
                         .filter(([, text]) => text)
                         .map(([id, text]) => (

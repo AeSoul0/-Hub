@@ -16,6 +16,10 @@ The class of a command comes from what it did:
 - "tools": the model used a tool (other than the plan's);
 - "agentic": the model wrote a plan of steps (ADR-047).
 
+When it arrives, before any model call, a command gets a guess (Z1-B):
+"simple" or "long", from the role the triage picks by its text. The Nucleo
+shows it with the median time of the past commands with the same guess.
+
 Each class has a promise (TARGETS): how soon something shows, and how long
 the whole command may take. The last finished commands are kept in memory
 for the SISTEMA page and the estimate the Nucleo shows (Z1-B), and go to
@@ -271,6 +275,23 @@ def stats() -> Dict[str, Any]:
     return {"classes": classes, "commands": len(records), "kept": RECENT}
 
 
+# What a command looks like when it arrives, before any model call (Z1-B):
+# "simple" for the roles of short requests, "long" for the others.
+GUESSES = ("simple", "long")
+
+
+def command_guess(task: str, role: Optional[str] = None) -> str:
+    """The guess from the role the triage picks by the text alone (no model call)."""
+    from app.agent_engine.routing import triage_role
+    from app.agent_engine.runtime import SIMPLE_ROLES
+
+    try:
+        picked = triage_role(task, role).value
+    except ValueError:
+        return "long"
+    return "simple" if picked in SIMPLE_ROLES else "long"
+
+
 def estimate(guess: str) -> Optional[float]:
     """The median time of the finished commands that arrived with the same guess; None without any."""
     totals = [record["total"] for record in recent() if record["guess"] == guess and record["outcome"] == "ok"]
@@ -280,6 +301,8 @@ def estimate(guess: str) -> Optional[float]:
 __all__ = [
     "CLASSES",
     "CommandTiming",
+    "GUESSES",
+    "command_guess",
     "TARGETS",
     "current_timing",
     "estimate",
