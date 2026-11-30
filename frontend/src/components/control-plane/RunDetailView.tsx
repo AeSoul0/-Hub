@@ -260,7 +260,9 @@ export default function RunDetailView({
                         </ul>
                     )}
                     {run.last_feedback && (
-                        <p className={styles.muted}>Critic: {run.last_feedback}</p>
+                        <p className={styles.muted}>
+                            {t.criticNote} {run.last_feedback}
+                        </p>
                     )}
                 </Section>
             )}
