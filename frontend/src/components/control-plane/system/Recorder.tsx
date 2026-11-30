@@ -17,7 +17,7 @@ import {
     type RecorderResult,
 } from "@/lib/api/system";
 import { useLanguage } from "@/lib/i18n";
-import { describe } from "@/lib/nucleo/engine";
+import { describe } from "@/lib/nucleo/engineLog";
 
 import { TEXT, message } from "./systemText";
 

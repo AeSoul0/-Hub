@@ -8,127 +8,26 @@
  * level, thinking adds orbits, a tool call sweeps a scan meridian, an
  * approval turns it amber inside a dashed ring, and every subagent is a
  * small moon. Every event leaves a spark towards the log.
+ *
+ * Z2: the moods, the lattice and the satellites are in orbScene.ts.
  */
 "use client";
 
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 
-import type { Moon, OrbMode } from "@/lib/nucleo/engine";
-
-interface Params {
-    spin: number;
-    listen: number;
-    speak: number;
-    think: number;
-    scan: number;
-    approve: number;
-    scale: number;
-    glow: number;
-}
-
-const MODES: Record<OrbMode, Params> = {
-    idle: { spin: 0.14, listen: 0, speak: 0, think: 0, scan: 0, approve: 0, scale: 1, glow: 0.25 },
-    listening: {
-        spin: 0.08,
-        listen: 1,
-        speak: 0,
-        think: 0,
-        scan: 0,
-        approve: 0,
-        scale: 1.04,
-        glow: 0.7,
-    },
-    thinking: {
-        spin: 0.55,
-        listen: 0,
-        speak: 0,
-        think: 1,
-        scan: 0,
-        approve: 0,
-        scale: 0.97,
-        glow: 0.55,
-    },
-    tool: {
-        spin: 0.32,
-        listen: 0,
-        speak: 0,
-        think: 0.45,
-        scan: 1,
-        approve: 0,
-        scale: 1,
-        glow: 0.6,
-    },
-    approval: {
-        spin: 0.04,
-        listen: 0,
-        speak: 0,
-        think: 0,
-        scan: 0,
-        approve: 1,
-        scale: 0.9,
-        glow: 0.35,
-    },
-    speaking: {
-        spin: 0.2,
-        listen: 0,
-        speak: 1,
-        think: 0,
-        scan: 0,
-        approve: 0,
-        scale: 1.02,
-        glow: 0.8,
-    },
-};
-
-const N = 1300;
-const MINI = 90;
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-
-// Fibonacci lattice: x, y, z, latitude, seed (seeded, so renders repeat).
-function lattice(count: number, stride: number): Float32Array {
-    const points = new Float32Array(count * stride);
-    let seed = 7;
-    for (let i = 0; i < count; i++) {
-        const y = 1 - (2 * (i + 0.5)) / count;
-        const r = Math.sqrt(1 - y * y);
-        const phi = i * GOLDEN;
-        seed = (seed * 16807) % 2147483647;
-        points.set(
-            [Math.cos(phi) * r, y, Math.sin(phi) * r, Math.asin(y), seed / 2147483647].slice(
-                0,
-                stride
-            ),
-            i * stride
-        );
-    }
-    return points;
-}
-
-function rgb(hex: string): [number, number, number] {
-    const n = parseInt(hex.replace("#", ""), 16);
-    return [n >> 16, (n >> 8) & 255, n & 255];
-}
-
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-
-interface Satellite {
-    id: string;
-    label: string;
-    a0: number;
-    speed: number;
-    tilt: number;
-    life: number;
-    dying: boolean;
-    spin: number;
-}
-
-interface Spark {
-    a: number;
-    d: number;
-    v: number;
-    life: number;
-    amber: boolean;
-}
+import {
+    lattice,
+    MINI,
+    MODES,
+    N,
+    type Params,
+    rgb,
+    type Satellite,
+    type Spark,
+    wrap,
+    syncMoons,
+} from "@/components/nucleo/orbScene";
+import { type Moon, type OrbMode } from "@/lib/nucleo/engine";
 
 export interface OrbProps {
     mode: OrbMode;
@@ -196,33 +95,6 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
         let last = performance.now();
         let frame = 0;
 
-        const syncMoons = (moonList: Moon[]) => {
-            for (const moon of moonList) {
-                const known = sats.find((sat) => sat.id === moon.id && !sat.dying);
-                if (known) {
-                    // A command's moon gets its text once the run is listed.
-                    known.label = moon.label;
-                } else {
-                    const previous = sats[sats.length - 1];
-                    sats.push({
-                        id: moon.id,
-                        label: moon.label,
-                        a0: previous ? previous.a0 + Math.PI : Math.random() * Math.PI * 2,
-                        speed: 0.3 + Math.random() * 0.15,
-                        tilt: (sats.length % 2 ? -1 : 1) * (0.75 + Math.random() * 0.3),
-                        life: 0,
-                        dying: false,
-                        spin: 0,
-                    });
-                }
-            }
-            for (const sat of sats) {
-                if (!moonList.some((moon) => moon.id === sat.id)) {
-                    sat.dying = true;
-                }
-            }
-        };
-
         const draw = (now: number) => {
             const dt = Math.min(0.05, (now - last) / 1000);
             last = now;
@@ -239,7 +111,7 @@ export default function Orb({ mode, moons, level, spark }: OrbProps) {
                 props.mode === "listening" || props.mode === "speaking" ? props.level() : 0;
             lvl += (wantLevel - lvl) * (1 - Math.exp(-dt * 16));
             rot += dt * S.spin * speed;
-            syncMoons(props.moons);
+            syncMoons(sats, props.moons);
             if (props.spark.count !== sparkSeen) {
                 sparkSeen = props.spark.count;
                 sparks.push({

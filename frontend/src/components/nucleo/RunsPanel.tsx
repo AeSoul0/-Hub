@@ -10,16 +10,9 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 
 import { runHref } from "@/lib/routes";
-import {
-    canStop,
-    isEnded,
-    meters,
-    offset,
-    ordered,
-    STATUS_LABELS,
-    usd,
-    type RunsState,
-} from "@/lib/nucleo/runs";
+import { meters, offset, usd } from "@/lib/nucleo/runMeters";
+import { type RunsState } from "@/lib/nucleo/runTypes";
+import { canStop, isEnded, ordered, STATUS_LABELS } from "@/lib/nucleo/runs";
 
 import styles from "./nucleo.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";

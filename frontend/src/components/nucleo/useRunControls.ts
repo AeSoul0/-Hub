@@ -12,7 +12,8 @@ import type { ApprovalRequest, Decision } from "@/components/control-plane/Appro
 import { getJson, postJson } from "@/lib/api/client";
 import type { NucleoAction } from "@/lib/nucleo/engine";
 import { recallNucleo } from "@/lib/nucleo/keep";
-import { initialRuns, runsReducer, type LiveView } from "@/lib/nucleo/runs";
+import { type LiveView } from "@/lib/nucleo/runTypes";
+import { initialRuns, runsReducer } from "@/lib/nucleo/runs";
 import { useText } from "@/lib/i18n";
 
 import { CONFIRM_MS, errorOf, LIVE_REFRESH_MS, TEXT, type Budget, type Say } from "./nucleoText";

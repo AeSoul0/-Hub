@@ -11,7 +11,7 @@ import React from "react";
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/runs/runsText";
 import { useText } from "@/lib/i18n";
-import { usd } from "@/lib/nucleo/runs";
+import { usd } from "@/lib/nucleo/runMeters";
 
 import type { RunStats } from "./types";
 
