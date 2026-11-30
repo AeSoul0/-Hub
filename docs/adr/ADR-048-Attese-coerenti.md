@@ -67,6 +67,14 @@
 
     La riga sparisce quando arriva la bozza o la risposta.
 
+### Il tempo aggiunto da ÆHub, controllato in CI (Z1-C)
+11. **`tests/agent_engine/test_overhead.py`** fa girare il motore vero (loop, Tool Gateway, guardrail, Critic, Context Manager, memoria) sull'ambiente delle eval.
+    - Il modello è quello scritto della suite, che impiega 0,2 s per richiesta come farebbe un provider.
+    - Il tempo aggiunto da ÆHub è il comando intero meno modello e strumenti. Deve stare sotto 0,4 s per richiesta al modello, sia per una risposta semplice sia per una con strumento; in locale misura 40–90 ms per comando.
+    - Un comando veloce mandato mentre ne gira uno lento finisce nel suo tempo, e quello lento continua.
+12. **`test_an_instant_command_keeps_its_promise`** (`test_instant_commands.py`): un comando istantaneo, con Tool Gateway e audit, ha come mediana meno dei 0,3 s promessi.
+13. **Entrambi girano su Linux e su Windows** (`build-and-test`, `backend-windows`).
+
 ## Consequences
 - I compiti lunghi arrivano in fondo. La loro durata massima è quella della run (`AEHUB_RUN_TIMEOUT_SECONDS`), che si cambia in IMPOSTAZIONI, e FERMA TUTTO li ferma come prima.
 - `AEHUB_ANSWER_TIMEOUT_SECONDS` ora dice solo per quanto la richiesta aspetta prima di lasciare la risposta all'evento. Il valore resta 45 secondi.
