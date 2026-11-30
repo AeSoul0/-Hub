@@ -101,7 +101,8 @@ const TEXT = catalog({
             `Pay per use, no subscription: ${perMillion} $ per million characters. With replies of about 500 characters: about ${low} $ a month at 10 a day, ${high} $ at 100 a day. The model that writes the replies is paid apart.`,
         piperFallback: "Fallback Piper voice",
         piperVoice: "Piper voice",
-        speaks: (language: string) => `This voice speaks ${language}: replies are read in ${language}.`,
+        speaks: (language: string) =>
+            `This voice speaks ${language}: replies are read in ${language}.`,
         speaksUnknown: "The language of this voice cannot be read from its name.",
         cloudWarning: (chars: number) =>
             `With ElevenLabs the text of the replies goes to its servers to become voice; the microphone stays local. If the cloud does not answer, or the reply is longer than ${chars} characters, Piper speaks.`,
@@ -176,7 +177,8 @@ const TEXT = catalog({
             `A consumo, senza abbonamento: ${perMillion} $ per milione di caratteri. Con risposte da circa 500 caratteri: circa ${low} $ al mese con 10 al giorno, ${high} $ con 100 al giorno. Il modello che scrive le risposte si paga a parte.`,
         piperFallback: "Voce Piper di riserva",
         piperVoice: "Voce Piper",
-        speaks: (language: string) => `Questa voce parla ${language}: le risposte vengono lette in ${language}.`,
+        speaks: (language: string) =>
+            `Questa voce parla ${language}: le risposte vengono lette in ${language}.`,
         speaksUnknown: "La lingua di questa voce non si legge dal suo nome.",
         cloudWarning: (chars: number) =>
             `Con ElevenLabs il testo delle risposte va ai suoi server per diventare voce; il microfono resta locale. Se il cloud non risponde, o la risposta supera ${chars} caratteri, parla Piper.`,
@@ -284,9 +286,7 @@ export default function VoicePage() {
         const outcome = await save(changes);
         setBusy(false);
         setErrors(outcome.errors);
-        setNote(
-            outcome.ok ? t.saved : (outcome.message ?? t.notSaved)
-        );
+        setNote(outcome.ok ? t.saved : (outcome.message ?? t.notSaved));
         if (outcome.ok) {
             void refreshStatus();
         }
@@ -327,7 +327,7 @@ export default function VoicePage() {
             : form?.AEHUB_TTS_ENGINE === "spacexai"
               ? form.AEHUB_SPACEXAI_LANGUAGE
               : voiceLanguage,
-        lang,
+        lang
     );
 
     const preview = async () => {
@@ -375,8 +375,15 @@ export default function VoicePage() {
     const cloud = eleven || spacex;
     const perMillion = status?.tts.spacexai_usd_per_million_chars ?? 15;
     const money = (value: number) =>
-        value.toLocaleString(lang === "it" ? "it-IT" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const keyField = (name: "ELEVENLABS_API_KEY" | "XAI_API_KEY", label: string, isSet: boolean) => (
+        value.toLocaleString(lang === "it" ? "it-IT" : "en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    const keyField = (
+        name: "ELEVENLABS_API_KEY" | "XAI_API_KEY",
+        label: string,
+        isSet: boolean
+    ) => (
         <div className={styles.row}>
             <span className={styles.badge} data-tone={isSet ? "ok" : "warn"}>
                 {isSet ? t.keySet : t.keyMissing}
@@ -404,7 +411,8 @@ export default function VoicePage() {
             ) : (
                 !isSet && (
                     <span className={styles.muted}>
-                        {t.addWith} <code className={styles.mono}>python scripts/aehub.py setup</code>.
+                        {t.addWith}{" "}
+                        <code className={styles.mono}>python scripts/aehub.py setup</code>.
                     </span>
                 )
             )}
@@ -479,7 +487,11 @@ export default function VoicePage() {
                             >
                                 {WAKE_WORDS.map((word) => (
                                     <option key={word} value={word}>
-                                        {word === "off" ? t.wakeOff : word === "aurora" ? t.wakeOwn : WAKE_LABELS[word]}
+                                        {word === "off"
+                                            ? t.wakeOff
+                                            : word === "aurora"
+                                              ? t.wakeOwn
+                                              : WAKE_LABELS[word]}
                                     </option>
                                 ))}
                             </select>
@@ -489,7 +501,9 @@ export default function VoicePage() {
                             <select
                                 value={form.AEHUB_WAKE_SENSITIVITY || "medium"}
                                 disabled={(form.AEHUB_WAKE_WORD || "off") === "off"}
-                                onChange={(event) => set("AEHUB_WAKE_SENSITIVITY", event.target.value)}
+                                onChange={(event) =>
+                                    set("AEHUB_WAKE_SENSITIVITY", event.target.value)
+                                }
                             >
                                 {WAKE_SENSITIVITIES.map((level) => (
                                     <option key={level} value={level}>
@@ -600,34 +614,48 @@ export default function VoicePage() {
                     </div>
                     {!cloud && (
                         <p className={styles.muted}>
-                            {voiceLanguage ? t.speaks(names[voiceLanguage] ?? voiceLanguage) : t.speaksUnknown}
+                            {voiceLanguage
+                                ? t.speaks(names[voiceLanguage] ?? voiceLanguage)
+                                : t.speaksUnknown}
                         </p>
                     )}
                     {fieldError("AEHUB_TTS_VOICE")}
 
                     {spacex && (
                         <div className={styles.stack}>
-                            <p className={styles.warn}>{t.spacexaiWarning(status?.tts.max_cloud_chars ?? 2500)}</p>
-                            {keyField("XAI_API_KEY", t.spacexaiKey, Boolean(status?.tts.spacexai_key))}
+                            <p className={styles.warn}>
+                                {t.spacexaiWarning(status?.tts.max_cloud_chars ?? 2500)}
+                            </p>
+                            {keyField(
+                                "XAI_API_KEY",
+                                t.spacexaiKey,
+                                Boolean(status?.tts.spacexai_key)
+                            )}
                             <div className={styles.filters}>
                                 <label className={`${styles.field} ${styles.grow}`}>
                                     {t.spacexaiVoice}
                                     <select
                                         value={form.AEHUB_SPACEXAI_VOICE || "eve"}
-                                        onChange={(event) => set("AEHUB_SPACEXAI_VOICE", event.target.value)}
+                                        onChange={(event) =>
+                                            set("AEHUB_SPACEXAI_VOICE", event.target.value)
+                                        }
                                     >
-                                        {Object.entries(SPACEXAI_VOICES[lang]).map(([name, label]) => (
-                                            <option key={name} value={name}>
-                                                {label}
-                                            </option>
-                                        ))}
+                                        {Object.entries(SPACEXAI_VOICES[lang]).map(
+                                            ([name, label]) => (
+                                                <option key={name} value={name}>
+                                                    {label}
+                                                </option>
+                                            )
+                                        )}
                                     </select>
                                 </label>
                                 <label className={styles.field}>
                                     {t.spacexaiLanguage}
                                     <select
                                         value={form.AEHUB_SPACEXAI_LANGUAGE || "it"}
-                                        onChange={(event) => set("AEHUB_SPACEXAI_LANGUAGE", event.target.value)}
+                                        onChange={(event) =>
+                                            set("AEHUB_SPACEXAI_LANGUAGE", event.target.value)
+                                        }
                                     >
                                         {SPACEXAI_LANGUAGES.map((code) => (
                                             <option key={code} value={code}>
@@ -638,13 +666,16 @@ export default function VoicePage() {
                                 </label>
                             </div>
                             <p className={styles.muted}>
-                                {t.speaks(names[form.AEHUB_SPACEXAI_LANGUAGE] ?? form.AEHUB_SPACEXAI_LANGUAGE)}
+                                {t.speaks(
+                                    names[form.AEHUB_SPACEXAI_LANGUAGE] ??
+                                        form.AEHUB_SPACEXAI_LANGUAGE
+                                )}
                             </p>
                             <p className={styles.muted}>
                                 {t.spacexaiPrice(
                                     money(perMillion),
                                     money(spacexaiMonthlyCost(10, 500, perMillion)),
-                                    money(spacexaiMonthlyCost(100, 500, perMillion)),
+                                    money(spacexaiMonthlyCost(100, 500, perMillion))
                                 )}
                             </p>
                             {fieldError("AEHUB_SPACEXAI_VOICE")}
@@ -654,8 +685,14 @@ export default function VoicePage() {
 
                     {eleven && (
                         <div className={styles.stack}>
-                            <p className={styles.warn}>{t.cloudWarning(status?.tts.max_cloud_chars ?? 2500)}</p>
-                            {keyField("ELEVENLABS_API_KEY", t.apiKey, Boolean(status?.tts.elevenlabs_key))}
+                            <p className={styles.warn}>
+                                {t.cloudWarning(status?.tts.max_cloud_chars ?? 2500)}
+                            </p>
+                            {keyField(
+                                "ELEVENLABS_API_KEY",
+                                t.apiKey,
+                                Boolean(status?.tts.elevenlabs_key)
+                            )}
 
                             <div className={styles.filters}>
                                 <label className={`${styles.field} ${styles.grow}`}>
@@ -702,12 +739,16 @@ export default function VoicePage() {
                                             set("AEHUB_ELEVENLABS_MODEL", event.target.value)
                                         }
                                     >
-                                        {Object.entries(ELEVENLABS_MODELS[lang]).map(([name, label]) => (
-                                            <option key={name} value={name}>
-                                                {label}
-                                            </option>
-                                        ))}
-                                        {!(form.AEHUB_ELEVENLABS_MODEL in ELEVENLABS_MODELS[lang]) && (
+                                        {Object.entries(ELEVENLABS_MODELS[lang]).map(
+                                            ([name, label]) => (
+                                                <option key={name} value={name}>
+                                                    {label}
+                                                </option>
+                                            )
+                                        )}
+                                        {!(
+                                            form.AEHUB_ELEVENLABS_MODEL in ELEVENLABS_MODELS[lang]
+                                        ) && (
                                             <option value={form.AEHUB_ELEVENLABS_MODEL}>
                                                 {form.AEHUB_ELEVENLABS_MODEL}
                                             </option>
@@ -767,9 +808,7 @@ export default function VoicePage() {
                         {previewing ? t.speaking : t.listen}
                     </button>
                 </div>
-                <p className={styles.muted}>
-                    {dirty ? t.saveFirst : t.firstTime}
-                </p>
+                <p className={styles.muted}>{dirty ? t.saveFirst : t.firstTime}</p>
                 {previewError && (
                     <p className={styles.error} role="alert">
                         {previewError}

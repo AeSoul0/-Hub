@@ -11,7 +11,13 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
-import { ACTION_TOOL, knownState, type HomeAction, type HomeDevice, type HomeToolStatus } from "@/lib/api/home";
+import {
+    ACTION_TOOL,
+    knownState,
+    type HomeAction,
+    type HomeDevice,
+    type HomeToolStatus,
+} from "@/lib/api/home";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { FORMAT_LABEL, stateLabel, stateSource, stateTone, TYPE_LABEL } from "@/lib/nucleo/home";
 
@@ -24,7 +30,8 @@ const TEXT = catalog({
         turnOffLabel: (name: string) => `Turn off ${name}`,
         turnOff: "Turn off",
         brightness: "Brightness",
-        reallyOpen: (name: string) => `Really open ${name}? This confirmation stays in the log as the approval.`,
+        reallyOpen: (name: string) =>
+            `Really open ${name}? This confirmation stays in the log as the approval.`,
         confirmOpen: "Confirm: open",
         cancel: "Cancel",
         lockLabel: (name: string) => `Lock ${name}`,
@@ -73,7 +80,11 @@ interface HomeDeviceCardProps {
     tools: Record<string, HomeToolStatus>;
     /** No broker configured: nothing can be sent or asked. */
     offline: boolean;
-    onCommand: (device: HomeDevice, action: HomeAction, options?: { brightness?: number; confirm?: boolean }) => void;
+    onCommand: (
+        device: HomeDevice,
+        action: HomeAction,
+        options?: { brightness?: number; confirm?: boolean }
+    ) => void;
     onRead: (device: HomeDevice) => void;
     onEdit: (device: HomeDevice) => void;
     onRemove: (device: HomeDevice) => void;
@@ -124,7 +135,13 @@ export default function HomeDeviceCard({
                             className={styles.btn}
                             disabled={blocked("on")}
                             aria-label={t.turnOnLabel(device.name)}
-                            onClick={() => onCommand(device, "on", level === null ? undefined : { brightness: level })}
+                            onClick={() =>
+                                onCommand(
+                                    device,
+                                    "on",
+                                    level === null ? undefined : { brightness: level }
+                                )
+                            }
                         >
                             {t.turnOn}
                         </button>
@@ -167,7 +184,11 @@ export default function HomeDeviceCard({
                         >
                             {t.confirmOpen}
                         </button>
-                        <button type="button" className={styles.linkBtn} onClick={() => setConfirmingOpen(false)}>
+                        <button
+                            type="button"
+                            className={styles.linkBtn}
+                            onClick={() => setConfirmingOpen(false)}
+                        >
                             {t.cancel}
                         </button>
                     </div>
@@ -218,7 +239,11 @@ export default function HomeDeviceCard({
                             >
                                 {t.confirmRemove}
                             </button>
-                            <button type="button" className={styles.linkBtn} onClick={() => setConfirmingRemove(false)}>
+                            <button
+                                type="button"
+                                className={styles.linkBtn}
+                                onClick={() => setConfirmingRemove(false)}
+                            >
                                 {t.cancel}
                             </button>
                         </>

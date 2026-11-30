@@ -10,7 +10,12 @@ import RunsPage from "@/app/control-plane/runs/page";
 import RunDetailView, { type RunDetail } from "@/components/control-plane/RunDetailView";
 import RunTimeline from "@/components/control-plane/RunTimeline";
 import Nucleo from "@/components/nucleo/Nucleo";
-import { attemptText, describe as describeEvent, roleName, type EngineEvent } from "@/lib/nucleo/engine";
+import {
+    attemptText,
+    describe as describeEvent,
+    roleName,
+    type EngineEvent,
+} from "@/lib/nucleo/engine";
 import { EMPTY_USAGE, meters, toUsage, treeRows, type TrackedRun } from "@/lib/nucleo/runs";
 
 import { installEventSource, stubFetch } from "./helpers";
@@ -64,7 +69,14 @@ function detail(extra: Partial<RunDetail> = {}): RunDetail {
         result: "Done.",
         error: null,
         errors: [],
-        usage: { cost: 0.5, model_calls: 2, tool_calls: 1, total_tokens: 900, subagents: 1, subagent_cost: 0.2 },
+        usage: {
+            cost: 0.5,
+            model_calls: 2,
+            tool_calls: 1,
+            total_tokens: 900,
+            subagents: 1,
+            subagent_cost: 0.2,
+        },
         untrusted_context: true,
         exposed_tools: null,
         pending_tool_call: null,
@@ -96,15 +108,30 @@ describe("the Critic's verdicts", () => {
             detail: "tentativo 1 di 3 · respinto · Answer in one word.",
             kind: "critic",
         });
-        expect(describeEvent(engine("checker.accepted", { attempt: 2, details: { max_attempts: 3 } }), "it").detail).toBe(
-            "tentativo 2 di 3 · accettato",
-        );
-        expect(describeEvent(engine("retry.requested", { attempt: 2, details: { max_attempts: 3 } }), "it").detail).toBe(
-            "tentativo 2 di 3",
-        );
+        expect(
+            describeEvent(
+                engine("checker.accepted", { attempt: 2, details: { max_attempts: 3 } }),
+                "it"
+            ).detail
+        ).toBe("tentativo 2 di 3 · accettato");
+        expect(
+            describeEvent(
+                engine("retry.requested", { attempt: 2, details: { max_attempts: 3 } }),
+                "it"
+            ).detail
+        ).toBe("tentativo 2 di 3");
 
-        const failed = describeEvent(engine("checker.failed", { attempt: 1, details: { max_attempts: 3, reason: "Cannot be fixed." } }), "it");
-        expect(failed).toMatchObject({ detail: "tentativo 1 di 3 · bocciato · Cannot be fixed.", kind: "deny" });
+        const failed = describeEvent(
+            engine("checker.failed", {
+                attempt: 1,
+                details: { max_attempts: 3, reason: "Cannot be fixed." },
+            }),
+            "it"
+        );
+        expect(failed).toMatchObject({
+            detail: "tentativo 1 di 3 · bocciato · Cannot be fixed.",
+            kind: "deny",
+        });
 
         // An older event without the attempt still reads.
         expect(attemptText(engine("checker.accepted"), "it")).toBe("");
@@ -120,11 +147,14 @@ describe("the Critic's verdicts", () => {
                     limits: LIMITS,
                     events: [
                         engine("run.started", { role: "research" }),
-                        engine("checker.rejected", { attempt: 1, details: { max_attempts: 3, retry_instruction: "Be brief." } }),
+                        engine("checker.rejected", {
+                            attempt: 1,
+                            details: { max_attempts: 3, retry_instruction: "Be brief." },
+                        }),
                         engine("checker.accepted", { attempt: 2, details: { max_attempts: 3 } }),
                     ],
                 }}
-            />,
+            />
         );
 
         expect(screen.getByText("run run- · ruolo Research")).toBeInTheDocument();
@@ -143,23 +173,25 @@ describe("the run tree", () => {
             { run_id: "old", parent_run_id: null, created_at: "2026-11-04T08:00:00" },
         ];
 
-        expect(treeRows(runs, (run) => run.created_at).map(({ run, depth }) => `${run.run_id}:${depth}`)).toEqual([
-            "p:0",
-            "c1:1",
-            "c2:1",
-            "orphan:0",
-            "old:0",
-        ]);
+        expect(
+            treeRows(runs, (run) => run.created_at).map(
+                ({ run, depth }) => `${run.run_id}:${depth}`
+            )
+        ).toEqual(["p:0", "c1:1", "c2:1", "orphan:0", "old:0"]);
     });
 
     it("counts the subagents of a run that may delegate", () => {
-        const byKey = (run: TrackedRun, limits = LIMITS) => Object.fromEntries(meters(run, limits, 0, "it").map((item) => [item.key, item]));
+        const byKey = (run: TrackedRun, limits = LIMITS) =>
+            Object.fromEntries(meters(run, limits, 0, "it").map((item) => [item.key, item]));
 
         expect(byKey(tracked()).subagents).toMatchObject({ text: "1 / 3", level: "ok" });
         // A subagent cannot delegate, and with the limit at 0 nobody can.
         expect(byKey(tracked({ parentId: "run-0" })).subagents).toBeUndefined();
         expect(byKey(tracked(), { ...LIMITS, max_subagents: 0 }).subagents).toBeUndefined();
-        expect(toUsage({ subagents: 2, subagent_cost: 0.3 })).toMatchObject({ subagents: 2, subagent_cost: 0.3 });
+        expect(toUsage({ subagents: 2, subagent_cost: 0.3 })).toMatchObject({
+            subagents: 2,
+            subagent_cost: 0.3,
+        });
         expect(roleName("fast_worker")).toBe("Fast Worker");
         expect(roleName(null)).toBe("");
     });
@@ -173,7 +205,7 @@ describe("the run tree", () => {
         const list = screen.getByRole("list", { name: "Sub-agenti della run" });
         expect(within(list).getByRole("link", { name: "run-chil" })).toHaveAttribute(
             "href",
-            "/control-plane/runs/view?id=run-child-1",
+            "/control-plane/runs/view?id=run-child-1"
         );
         expect(within(list).getByText("Research")).toBeInTheDocument();
         expect(within(list).getByText("Summarise the notes.")).toBeInTheDocument();
@@ -181,10 +213,18 @@ describe("the run tree", () => {
 
     it("says who chose the role of a subagent, and when nobody did", () => {
         const { unmount } = render(
-            <RunDetailView run={detail({ parent_run_id: "run-parent", task: { description: "x", role: "research" }, subagents: [] })} />,
+            <RunDetailView
+                run={detail({
+                    parent_run_id: "run-parent",
+                    task: { description: "x", role: "research" },
+                    subagents: [],
+                })}
+            />
         );
         expect(screen.getByText("Research, scelto dalla run padre")).toBeInTheDocument();
-        expect(screen.queryByRole("list", { name: "Sub-agenti della run" })).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole("list", { name: "Sub-agenti della run" })
+        ).not.toBeInTheDocument();
         unmount();
 
         render(<RunDetailView run={detail({ task: { description: "x" }, subagents: [] })} />);
@@ -193,7 +233,12 @@ describe("the run tree", () => {
 
     it("shows the history as a tree", async () => {
         installEventSource();
-        const row = (run_id: string, parent_run_id: string | null, created_at: string, chosen_role: string | null) => ({
+        const row = (
+            run_id: string,
+            parent_run_id: string | null,
+            created_at: string,
+            chosen_role: string | null
+        ) => ({
             run_id,
             parent_run_id,
             session_id: "s",
@@ -207,7 +252,10 @@ describe("the run tree", () => {
             usage: EMPTY_USAGE,
         });
         stubFetch({
-            "GET /api/runs/live": () => ({ status: 200, body: { halted: false, halt_reason: null, limits: LIMITS, runs: [] } }),
+            "GET /api/runs/live": () => ({
+                status: 200,
+                body: { halted: false, halt_reason: null, limits: LIMITS, runs: [] },
+            }),
             "GET /api/runs/stats": () => ({
                 status: 200,
                 body: {
@@ -217,7 +265,12 @@ describe("the run tree", () => {
                     cost_by_model: {},
                     failed_tool_calls: { total: 0, by_tool: {} },
                     cost_estimated: false,
-                    budget: { period: "2026-11", month_spent: 0, monthly_budget: 30, max_run_cost: 2 },
+                    budget: {
+                        period: "2026-11",
+                        month_spent: 0,
+                        monthly_budget: 30,
+                        max_run_cost: 2,
+                    },
                 },
             }),
             "GET /api/runs": () => ({
@@ -239,7 +292,11 @@ describe("the run tree", () => {
 
         await screen.findByRole("link", { name: "run-chil" });
         const links = screen.getAllByRole("link").map((link) => link.textContent);
-        expect(links.filter((text) => text?.startsWith("run-"))).toEqual(["run-pare", "run-chil", "run-othe"]);
+        expect(links.filter((text) => text?.startsWith("run-"))).toEqual([
+            "run-pare",
+            "run-chil",
+            "run-othe",
+        ]);
         expect(screen.getByText("sub-agente · Research")).toBeInTheDocument();
         expect(screen.getByText("ruolo Architect")).toBeInTheDocument();
     });
@@ -250,27 +307,38 @@ describe("the role of one command", () => {
         installEventSource();
         const fetch = stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
-            "GET /api/runs/stats": () => ({ status: 200, body: { budget: { month_spent: 0, monthly_budget: 2 } } }),
-            "GET /api/runs/live": () => ({ status: 200, body: { halted: false, halt_reason: null, limits: LIMITS, runs: [] } }),
-            "POST /api/orchestrator/ask": () => ({ status: 200, body: { transcription: "Fatto.", audio_base64: "" } }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: 0, monthly_budget: 2 } },
+            }),
+            "GET /api/runs/live": () => ({
+                status: 200,
+                body: { halted: false, halt_reason: null, limits: LIMITS, runs: [] },
+            }),
+            "POST /api/orchestrator/ask": () => ({
+                status: 200,
+                body: { transcription: "Fatto.", audio_base64: "" },
+            }),
         });
 
         render(<Nucleo />);
         const select = screen.getByRole("combobox", { name: "Ruolo del comando" });
-        expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
-            "auto",
-            "Architect",
-            "Research",
-            "Fast Worker",
-            "Triage",
-        ]);
+        expect(
+            within(select)
+                .getAllByRole("option")
+                .map((option) => option.textContent)
+        ).toEqual(["auto", "Architect", "Research", "Fast Worker", "Triage"]);
 
-        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), { target: { value: "Prima" } });
+        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
+            target: { value: "Prima" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
         await screen.findByText("Fatto.");
 
         fireEvent.change(select, { target: { value: "research" } });
-        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), { target: { value: "Seconda" } });
+        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
+            target: { value: "Seconda" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
         await screen.findByText("Seconda");
 

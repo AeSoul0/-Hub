@@ -31,7 +31,13 @@ beforeEach(() => chooseLanguage("it"));
 
 const quiet = { listening: false, speaking: false, sending: false };
 
-const LIMITS = { max_run_cost: 2, max_run_seconds: 900, max_failed_tool_calls: 10, max_files_modified: 20, monthly_budget: 30 };
+const LIMITS = {
+    max_run_cost: 2,
+    max_run_seconds: 900,
+    max_failed_tool_calls: 10,
+    max_files_modified: 20,
+    monthly_budget: 30,
+};
 
 function liveRun(usage: Partial<Record<string, number>> = {}) {
     return {
@@ -41,7 +47,16 @@ function liveRun(usage: Partial<Record<string, number>> = {}) {
         task: "Accendi la luce",
         started_at: "2026-10-24T10:00:00",
         cancelling: false,
-        usage: { cost: 0, total_tokens: 0, model_calls: 0, tool_calls: 0, failed_tool_calls: 0, files_modified: 0, active_seconds: 0, ...usage },
+        usage: {
+            cost: 0,
+            total_tokens: 0,
+            model_calls: 0,
+            tool_calls: 0,
+            failed_tool_calls: 0,
+            files_modified: 0,
+            active_seconds: 0,
+            ...usage,
+        },
     };
 }
 
@@ -54,12 +69,20 @@ function engine(event_type: string, extra: Partial<EngineEvent> = {}): EngineEve
 }
 
 function apply(...events: EngineEvent[]): NucleoState {
-    return events.reduce((state, event) => nucleoReducer(state, { type: "engine", event, now: 1000 }), initialNucleo);
+    return events.reduce(
+        (state, event) => nucleoReducer(state, { type: "engine", event, now: 1000 }),
+        initialNucleo
+    );
 }
 
 describe("engine events", () => {
     it("reads only engine events with a type and a run", () => {
-        expect(toEngineEvent({ type: "engine.event", data: { event_type: "run.started", run_id: "r1" } })).toMatchObject({
+        expect(
+            toEngineEvent({
+                type: "engine.event",
+                data: { event_type: "run.started", run_id: "r1" },
+            })
+        ).toMatchObject({
             event_type: "run.started",
         });
         expect(toEngineEvent({ type: "run.state", data: { run_id: "r1" } })).toBeNull();
@@ -67,12 +90,23 @@ describe("engine events", () => {
     });
 
     it("describes a model call and a call waiting for approval", () => {
-        expect(describeEvent(engine("model.called", { model: "claude-sonnet-5-5", tokens: 1800, cost: 0.006, role: "worker" }))).toMatchObject({
+        expect(
+            describeEvent(
+                engine("model.called", {
+                    model: "claude-sonnet-5-5",
+                    tokens: 1800,
+                    cost: 0.006,
+                    role: "worker",
+                })
+            )
+        ).toMatchObject({
             name: "model.called",
             detail: "claude-sonnet-5-5 · 1800 tok · $0.0060 · worker",
             kind: "model",
         });
-        expect(describeEvent(engine("tool.approval_required", { tool: "home_unlock", risk: "high" }))).toMatchObject({
+        expect(
+            describeEvent(engine("tool.approval_required", { tool: "home_unlock", risk: "high" }))
+        ).toMatchObject({
             detail: "home_unlock",
             risk: "HIGH",
             kind: "tool",
@@ -89,13 +123,20 @@ describe("what the sphere does", () => {
         expect(started.activeRuns).toEqual(["run-1234"]);
         expect(orbMode(started, quiet, 1000)).toBe("thinking");
 
-        const done = nucleoReducer(started, { type: "engine", event: engine("run.completed"), now: 1000 });
+        const done = nucleoReducer(started, {
+            type: "engine",
+            event: engine("run.completed"),
+            now: 1000,
+        });
         expect(done.activeRuns).toEqual([]);
         expect(orbMode(done, quiet, 1000)).toBe("idle");
     });
 
     it("scans for a moment on a tool call", () => {
-        const state = apply(engine("run.started"), engine("tool.proposed", { tool: "home_set_light" }));
+        const state = apply(
+            engine("run.started"),
+            engine("tool.proposed", { tool: "home_set_light" })
+        );
         expect(orbMode(state, quiet, 1500)).toBe("tool");
         expect(orbMode(state, quiet, 1000 + 5000)).toBe("thinking");
     });
@@ -105,7 +146,11 @@ describe("what the sphere does", () => {
         expect(spawned.moons).toEqual([{ id: "sub-1", label: "research" }]);
         expect(orbMode(spawned, quiet, 0)).toBe("thinking");
 
-        const back = nucleoReducer(spawned, { type: "engine", event: engine("subagent.completed", { run_id: "sub-1" }), now: 0 });
+        const back = nucleoReducer(spawned, {
+            type: "engine",
+            event: engine("subagent.completed", { run_id: "sub-1" }),
+            now: 0,
+        });
         expect(back.moons).toEqual([]);
     });
 
@@ -126,21 +171,37 @@ describe("what the sphere does", () => {
         const thinking = apply(engine("run.started"));
         expect(modeDetail("thinking", thinking, "it", 2)).toBe("2 comandi al lavoro");
         const withSub = apply(engine("subagent.spawned", { run_id: "sub-1", role: "research" }));
-        expect(modeDetail("thinking", withSub, "it", 3)).toBe("3 comandi al lavoro · 1 sub-agenti al lavoro");
+        expect(modeDetail("thinking", withSub, "it", 3)).toBe(
+            "3 comandi al lavoro · 1 sub-agenti al lavoro"
+        );
     });
 
     it("puts the user first: listening, speaking, then approvals", () => {
-        const waiting = nucleoReducer(apply(engine("run.started")), { type: "approvals", count: 1 });
+        const waiting = nucleoReducer(apply(engine("run.started")), {
+            type: "approvals",
+            count: 1,
+        });
         expect(orbMode(waiting, quiet, 0)).toBe("approval");
         expect(orbMode(waiting, { ...quiet, speaking: true }, 0)).toBe("speaking");
-        expect(orbMode(waiting, { ...quiet, listening: true, speaking: true }, 0)).toBe("listening");
+        expect(orbMode(waiting, { ...quiet, listening: true, speaking: true }, 0)).toBe(
+            "listening"
+        );
     });
 
     it("leaves the thinking state when the run stops on its own", () => {
-        const running = nucleoReducer(initialNucleo, { type: "runState", runId: "r9", state: "planning" });
+        const running = nucleoReducer(initialNucleo, {
+            type: "runState",
+            runId: "r9",
+            state: "planning",
+        });
         expect(running.activeRuns).toEqual(["r9"]);
-        expect(nucleoReducer(running, { type: "runState", runId: "r9", state: "done" }).activeRuns).toEqual([]);
-        expect(nucleoReducer(running, { type: "runState", runId: "r9", state: "awaiting_approval" }).activeRuns).toEqual([]);
+        expect(
+            nucleoReducer(running, { type: "runState", runId: "r9", state: "done" }).activeRuns
+        ).toEqual([]);
+        expect(
+            nucleoReducer(running, { type: "runState", runId: "r9", state: "awaiting_approval" })
+                .activeRuns
+        ).toEqual([]);
     });
 
     it("keeps the log bounded", () => {
@@ -157,8 +218,12 @@ describe("resumed runs", () => {
     it("finds the answer when the event carries one", () => {
         expect(resumedReply({ result: "Porta aperta." })).toBe("Porta aperta.");
         expect(resumedReply({ result: { result: "Fatto." } })).toBe("Fatto.");
-        expect(resumedReply({ result: { messages: [{ content: "Prima" }, { content: "Ultima" }] } })).toBe("Ultima");
-        expect(resumedReply({ result: { messages: [{ content: { status: "DONE" } }] } })).toBeNull();
+        expect(
+            resumedReply({ result: { messages: [{ content: "Prima" }, { content: "Ultima" }] } })
+        ).toBe("Ultima");
+        expect(
+            resumedReply({ result: { messages: [{ content: { status: "DONE" } }] } })
+        ).toBeNull();
         expect(resumedReply({ error: "Resume failed" })).toBeNull();
     });
 });
@@ -187,7 +252,10 @@ describe("Nucleo", () => {
                 body: { budget: { month_spent: 0.21, monthly_budget: 2 } },
             }),
             "GET /api/runs/live": () => ({ status: 200, body: liveView() }),
-            "POST /api/approvals/ap-1": () => ({ status: 200, body: { id: "ap-1", decision: "allow" } }),
+            "POST /api/approvals/ap-1": () => ({
+                status: 200,
+                body: { id: "ap-1", decision: "allow" },
+            }),
         });
 
         render(<Nucleo />);
@@ -198,8 +266,18 @@ describe("Nucleo", () => {
         expect(screen.getByText("IN ATTESA")).toBeInTheDocument();
 
         act(() => {
-            source.emit("engine.event", { event_type: "run.started", run_id: "run-1", timestamp: "2026-10-24T10:00:00" });
-            source.emit("engine.event", { event_type: "model.called", run_id: "run-1", model: "claude-sonnet-5-5", tokens: 900, cost: 0.002 });
+            source.emit("engine.event", {
+                event_type: "run.started",
+                run_id: "run-1",
+                timestamp: "2026-10-24T10:00:00",
+            });
+            source.emit("engine.event", {
+                event_type: "model.called",
+                run_id: "run-1",
+                model: "claude-sonnet-5-5",
+                tokens: 900,
+                cost: 0.002,
+            });
         });
         expect(screen.getByText("run.started")).toBeInTheDocument();
         expect(screen.getByText("STA RAGIONANDO")).toBeInTheDocument();
@@ -219,7 +297,13 @@ describe("Nucleo", () => {
                 expires_at: "2999-01-01T00:00:00",
             },
         ];
-        act(() => source.emit("approval.requested", { approval_id: "ap-1", run_id: "run-1", tool: "home_unlock" }));
+        act(() =>
+            source.emit("approval.requested", {
+                approval_id: "ap-1",
+                run_id: "run-1",
+                tool: "home_unlock",
+            })
+        );
 
         const allow = await screen.findByRole("button", { name: "Consenti" });
         expect(screen.getByText("ATTENDE LA TUA APPROVAZIONE")).toBeInTheDocument();
@@ -227,7 +311,9 @@ describe("Nucleo", () => {
 
         pending = [];
         fireEvent.click(allow);
-        await waitFor(() => expect(screen.queryByRole("button", { name: "Consenti" })).not.toBeInTheDocument());
+        await waitFor(() =>
+            expect(screen.queryByRole("button", { name: "Consenti" })).not.toBeInTheDocument()
+        );
 
         const decision = fetch.mock.calls.find(([, init]) => init?.method === "POST");
         expect(JSON.parse(String(decision?.[1]?.body))).toEqual({ decision: "allow" });
@@ -237,13 +323,21 @@ describe("Nucleo", () => {
         installEventSource();
         const fetch = stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
-            "GET /api/runs/stats": () => ({ status: 200, body: { budget: { month_spent: null, monthly_budget: 2 } } }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: null, monthly_budget: 2 } },
+            }),
             "GET /api/runs/live": () => ({ status: 200, body: liveView() }),
-            "POST /api/orchestrator/ask": () => ({ status: 200, body: { transcription: "Luce accesa.", audio_base64: "" } }),
+            "POST /api/orchestrator/ask": () => ({
+                status: 200,
+                body: { transcription: "Luce accesa.", audio_base64: "" },
+            }),
         });
 
         render(<Nucleo />);
-        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), { target: { value: "Accendi la luce" } });
+        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
+            target: { value: "Accendi la luce" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
 
         expect(await screen.findByText("Luce accesa.")).toBeInTheDocument();
@@ -257,15 +351,32 @@ describe("Nucleo", () => {
         installEventSource();
         const fetch = stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
-            "GET /api/runs/stats": () => ({ status: 200, body: { budget: { month_spent: null, monthly_budget: 2 } } }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: null, monthly_budget: 2 } },
+            }),
             "GET /api/runs/live": () => ({ status: 200, body: liveView() }),
             "GET /api/conversations": () => ({
                 status: 200,
                 body: {
                     total: 2,
                     conversations: [
-                        { id: "trip", title: "Organizza il viaggio", turns: 2, started_at: null, updated_at: null, match: null },
-                        { id: "", title: "Che ore sono?", turns: 1, started_at: null, updated_at: null, match: null },
+                        {
+                            id: "trip",
+                            title: "Organizza il viaggio",
+                            turns: 2,
+                            started_at: null,
+                            updated_at: null,
+                            match: null,
+                        },
+                        {
+                            id: "",
+                            title: "Che ore sono?",
+                            turns: 1,
+                            started_at: null,
+                            updated_at: null,
+                            match: null,
+                        },
                     ],
                 },
             }),
@@ -275,16 +386,46 @@ describe("Nucleo", () => {
                     id: "trip",
                     total: 2,
                     turns: [
-                        { run_id: "r1", task: "Organizza il viaggio", answer: "Ecco il piano.", status: "completed", channel: "voice", created_at: null },
-                        { run_id: "r2", task: "Aggiungi un museo", answer: "Comando fermato.", status: "cancelled", channel: "text", created_at: null },
+                        {
+                            run_id: "r1",
+                            task: "Organizza il viaggio",
+                            answer: "Ecco il piano.",
+                            status: "completed",
+                            channel: "voice",
+                            created_at: null,
+                        },
+                        {
+                            run_id: "r2",
+                            task: "Aggiungi un museo",
+                            answer: "Comando fermato.",
+                            status: "cancelled",
+                            channel: "text",
+                            created_at: null,
+                        },
                     ],
                 },
             }),
             "GET /api/conversations/_": () => ({
                 status: 200,
-                body: { id: "", total: 1, turns: [{ run_id: "r0", task: "Che ore sono?", answer: "Le 9.", status: "completed", channel: "text", created_at: null }] },
+                body: {
+                    id: "",
+                    total: 1,
+                    turns: [
+                        {
+                            run_id: "r0",
+                            task: "Che ore sono?",
+                            answer: "Le 9.",
+                            status: "completed",
+                            channel: "text",
+                            created_at: null,
+                        },
+                    ],
+                },
             }),
-            "POST /api/orchestrator/ask": () => ({ status: 200, body: { transcription: "Fatto.", audio_base64: "" } }),
+            "POST /api/orchestrator/ask": () => ({
+                status: 200,
+                body: { transcription: "Fatto.", audio_base64: "" },
+            }),
         });
 
         render(<Nucleo />);
@@ -294,10 +435,13 @@ describe("Nucleo", () => {
         // Its turns are back in the conversation, and the next command goes on in it.
         expect(await screen.findByText("Ecco il piano.")).toBeInTheDocument();
         expect(screen.getByText("Comando fermato.")).toBeInTheDocument();
-        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), { target: { value: "E il ritorno?" } });
+        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
+            target: { value: "E il ritorno?" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
         expect(await screen.findByText("Fatto.")).toBeInTheDocument();
-        const asks = () => fetch.mock.calls.filter(([url]) => String(url).endsWith("/api/orchestrator/ask"));
+        const asks = () =>
+            fetch.mock.calls.filter(([url]) => String(url).endsWith("/api/orchestrator/ask"));
         expect((asks()[0][1]?.body as FormData).get("conversation")).toBe("trip");
         expect(window.localStorage.getItem("aehub.nucleo.conversation")).toBe("trip");
 
@@ -311,7 +455,9 @@ describe("Nucleo", () => {
         fireEvent.click(screen.getByRole("button", { name: /CRONOLOGIA/ }));
         fireEvent.click(await screen.findByRole("button", { name: "Nuova conversazione" }));
         expect(screen.queryByText("Le 9.")).not.toBeInTheDocument();
-        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), { target: { value: "Ciao" } });
+        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
+            target: { value: "Ciao" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
         await waitFor(() => expect(asks()).toHaveLength(2));
         const fresh = (asks()[1][1]?.body as FormData).get("conversation");
@@ -320,9 +466,15 @@ describe("Nucleo", () => {
 
         // The search goes to the backend, with what was typed.
         fireEvent.click(screen.getByRole("button", { name: /CRONOLOGIA/ }));
-        fireEvent.change(screen.getByRole("searchbox", { name: "Cerca nelle conversazioni" }), { target: { value: "museo" } });
+        fireEvent.change(screen.getByRole("searchbox", { name: "Cerca nelle conversazioni" }), {
+            target: { value: "museo" },
+        });
         await waitFor(() =>
-            expect(fetch.mock.calls.some(([url]) => new URL(String(url)).searchParams.get("q") === "museo")).toBe(true),
+            expect(
+                fetch.mock.calls.some(
+                    ([url]) => new URL(String(url)).searchParams.get("q") === "museo"
+                )
+            ).toBe(true)
         );
     });
 
@@ -330,25 +482,48 @@ describe("Nucleo", () => {
         const Source = installEventSource();
         const fetch = stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
-            "GET /api/runs/stats": () => ({ status: 200, body: { budget: { month_spent: 0, monthly_budget: 2 } } }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: 0, monthly_budget: 2 } },
+            }),
             "GET /api/runs/live": () => ({ status: 200, body: liveView() }),
-            "POST /api/voice/speak": () => ({ status: 200, body: { audio_base64: "", audio_mime: "" } }),
+            "POST /api/voice/speak": () => ({
+                status: 200,
+                body: { audio_base64: "", audio_mime: "" },
+            }),
         });
 
         render(<Nucleo />);
         act(() => Source.instances[0].open());
 
-        act(() => Source.instances[0].emit("run.resumed", { run_id: "run-1", result: "Garage chiuso.", input_channel: "text" }));
+        act(() =>
+            Source.instances[0].emit("run.resumed", {
+                run_id: "run-1",
+                result: "Garage chiuso.",
+                input_channel: "text",
+            })
+        );
         expect(await screen.findByText("Garage chiuso.")).toBeInTheDocument();
 
-        act(() => Source.instances[0].emit("run.resumed", { run_id: "run-2", result: "Garage aperto.", input_channel: "voice" }));
+        act(() =>
+            Source.instances[0].emit("run.resumed", {
+                run_id: "run-2",
+                result: "Garage aperto.",
+                input_channel: "voice",
+            })
+        );
         expect(await screen.findByText("Garage aperto.")).toBeInTheDocument();
 
         await waitFor(() => {
-            const spoken = fetch.mock.calls.filter(([url]) => String(url).endsWith("/api/voice/speak"));
+            const spoken = fetch.mock.calls.filter(([url]) =>
+                String(url).endsWith("/api/voice/speak")
+            );
             expect(spoken).toHaveLength(1);
             // Sentence by sentence (N1), with the length of the whole reply.
-            expect(JSON.parse(String(spoken[0][1]?.body))).toEqual({ text: "Garage aperto.", reply_chars: 14 });
+            expect(JSON.parse(String(spoken[0][1]?.body))).toEqual({
+                text: "Garage aperto.",
+                reply_chars: 14,
+            });
         });
     });
 
@@ -356,7 +531,10 @@ describe("Nucleo", () => {
         installEventSource();
         stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
-            "GET /api/runs/stats": () => ({ status: 200, body: { budget: { month_spent: 0, monthly_budget: 2 } } }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: 0, monthly_budget: 2 } },
+            }),
             "GET /api/runs/live": () => ({ status: 200, body: liveView() }),
         });
 
@@ -377,12 +555,18 @@ describe("Nucleo", () => {
         let halted = false;
         const fetch = stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
-            "GET /api/runs/stats": () => ({ status: 200, body: { budget: { month_spent: 0, monthly_budget: 30 } } }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: 0, monthly_budget: 30 } },
+            }),
             "GET /api/runs/live": () => ({
                 status: 200,
                 body: liveView({ halted, runs: halted ? [] : [liveRun({ cost: 0.5 })] }),
             }),
-            "POST /api/runs/run-1/cancel": () => ({ status: 200, body: { run_id: "run-1", status: "cancelling" } }),
+            "POST /api/runs/run-1/cancel": () => ({
+                status: 200,
+                body: { run_id: "run-1", status: "cancelling" },
+            }),
             "POST /api/runs/stop-all": () => {
                 halted = true;
                 return { status: 200, body: { halted: true, cancelled_runs: 1 } };
@@ -403,21 +587,36 @@ describe("Nucleo", () => {
                 event_type: "model.called",
                 run_id: "run-1",
                 cost: 1.3,
-                details: { usage: { cost: 1.8, failed_tool_calls: 0, files_modified: 0, active_seconds: 4 } },
-            }),
+                details: {
+                    usage: {
+                        cost: 1.8,
+                        failed_tool_calls: 0,
+                        files_modified: 0,
+                        active_seconds: 4,
+                    },
+                },
+            })
         );
         expect(limits).toHaveTextContent("$1.80 / $2.00");
         expect(screen.getByText("Σ $1.80")).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Ferma la run" }));
-        await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/api/runs/run-1/cancel"))).toBe(true));
+        await waitFor(() =>
+            expect(
+                fetch.mock.calls.some(([url]) => String(url).endsWith("/api/runs/run-1/cancel"))
+            ).toBe(true)
+        );
 
         const stopAll = screen.getByRole("button", { name: "FERMA TUTTO" });
         fireEvent.click(stopAll);
-        expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/api/runs/stop-all"))).toBe(false);
+        expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/api/runs/stop-all"))).toBe(
+            false
+        );
         fireEvent.click(screen.getByRole("button", { name: "CONFERMI? FERMA TUTTO" }));
 
-        expect(await screen.findByRole("button", { name: "MOTORE FERMO · RIPRENDI" })).toBeInTheDocument();
+        expect(
+            await screen.findByRole("button", { name: "MOTORE FERMO · RIPRENDI" })
+        ).toBeInTheDocument();
         expect(screen.getByText(/Motore fermato/)).toBeInTheDocument();
     });
 });

@@ -80,7 +80,8 @@ const TEXT = catalog({
         chain: "Catena dell'audit",
         intact: "integra",
         broken: "rotta",
-        verified: (count: number) => `${count} record verificati: nessuno è stato tolto o cambiato.`,
+        verified: (count: number) =>
+            `${count} record verificati: nessuno è stato tolto o cambiato.`,
         brokenAt: (seq: number | null, reason: string | null) =>
             `Rotta al record ${seq}: ${reason}. Qualcuno ha tolto o cambiato una riga.`,
         chainHelp:
@@ -115,7 +116,13 @@ function time(value: string | null, lang: Lang): string {
     const date = new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
     return Number.isNaN(date.getTime())
         ? value
-        : date.toLocaleString(localeOf(lang), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        : date.toLocaleString(localeOf(lang), {
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+          });
 }
 
 export default function SecurityPage() {
@@ -157,17 +164,25 @@ export default function SecurityPage() {
             const update = setTimeout(
                 () =>
                     setSeenTools((current) =>
-                        [...new Set([...current, ...view.entries.map((entry) => entry.tool_name)])].sort(),
+                        [
+                            ...new Set([
+                                ...current,
+                                ...view.entries.map((entry) => entry.tool_name),
+                            ]),
+                        ].sort()
                     ),
-                0,
+                0
             );
             return () => clearTimeout(update);
         }
     }, [view]);
 
     const entries = useMemo(
-        () => (view?.entries ?? []).filter((entry) => !externalOnly || entry.untrusted_output === true),
-        [view, externalOnly],
+        () =>
+            (view?.entries ?? []).filter(
+                (entry) => !externalOnly || entry.untrusted_output === true
+            ),
+        [view, externalOnly]
     );
     const chain = view?.chain;
 
@@ -185,14 +200,19 @@ export default function SecurityPage() {
             )}
 
             {chain && (
-                <section className={`${styles.card} ${chain.valid ? "" : styles.amber}`} aria-label={t.chain}>
+                <section
+                    className={`${styles.card} ${chain.valid ? "" : styles.amber}`}
+                    aria-label={t.chain}
+                >
                     <h2 className={styles.h2}>{t.chain}</h2>
                     <p role="status" className={styles.row}>
                         <span className={styles.badge} data-tone={chain.valid ? "ok" : "bad"}>
                             {chain.valid ? t.intact : t.broken}
                         </span>
                         <span className={chain.valid ? styles.muted : styles.error}>
-                            {chain.valid ? t.verified(chain.checked) : t.brokenAt(chain.broken_at_seq, chain.reason)}
+                            {chain.valid
+                                ? t.verified(chain.checked)
+                                : t.brokenAt(chain.broken_at_seq, chain.reason)}
                         </span>
                     </p>
                     <p className={styles.help}>{t.chainHelp}</p>
@@ -219,7 +239,9 @@ export default function SecurityPage() {
                         {t.decision}
                         <select
                             value={decision}
-                            onChange={(event) => setDecision(event.target.value as (typeof DECISIONS)[number])}
+                            onChange={(event) =>
+                                setDecision(event.target.value as (typeof DECISIONS)[number])
+                            }
                         >
                             {DECISIONS.map((item) => (
                                 <option key={item} value={item}>
@@ -267,20 +289,35 @@ export default function SecurityPage() {
                             <tbody>
                                 {entries.map((entry) => {
                                     const level = entry.risk?.toLowerCase() ?? "";
-                                    const risk = RISK_LABELS[lang][level as keyof (typeof RISK_LABELS)[Lang]];
-                                    const verdict = entry.decision ? DECISION_TEXT[lang][entry.decision] : undefined;
+                                    const risk =
+                                        RISK_LABELS[lang][
+                                            level as keyof (typeof RISK_LABELS)[Lang]
+                                        ];
+                                    const verdict = entry.decision
+                                        ? DECISION_TEXT[lang][entry.decision]
+                                        : undefined;
                                     return (
                                         <tr key={entry.id}>
-                                            <td className={styles.num}>{time(entry.timestamp, lang)}</td>
+                                            <td className={styles.num}>
+                                                {time(entry.timestamp, lang)}
+                                            </td>
                                             <td>
-                                                <span className={styles.mono}>{ACTION_TEXT[lang][entry.tool_name] ?? entry.tool_name}</span>
+                                                <span className={styles.mono}>
+                                                    {ACTION_TEXT[lang][entry.tool_name] ??
+                                                        entry.tool_name}
+                                                </span>
                                                 {entry.untrusted_output && (
-                                                    <span className={styles.sub}>{t.returnsExternal}</span>
+                                                    <span className={styles.sub}>
+                                                        {t.returnsExternal}
+                                                    </span>
                                                 )}
                                             </td>
                                             <td>
                                                 {risk ? (
-                                                    <span className={styles.badge} data-tone={risk.tone}>
+                                                    <span
+                                                        className={styles.badge}
+                                                        data-tone={risk.tone}
+                                                    >
                                                         {t.short[level] ?? level}
                                                     </span>
                                                 ) : (
@@ -288,7 +325,10 @@ export default function SecurityPage() {
                                                 )}
                                             </td>
                                             <td>
-                                                <span className={styles.badge} data-tone={verdict?.tone}>
+                                                <span
+                                                    className={styles.badge}
+                                                    data-tone={verdict?.tone}
+                                                >
                                                     {verdict?.label ?? entry.decision ?? "-"}
                                                 </span>
                                             </td>
@@ -296,18 +336,27 @@ export default function SecurityPage() {
                                                 {entry.success ? (
                                                     <span className={styles.muted}>ok</span>
                                                 ) : entry.decision === "EXECUTING" ? (
-                                                    <span className={styles.muted}>{t.writtenBefore}</span>
+                                                    <span className={styles.muted}>
+                                                        {t.writtenBefore}
+                                                    </span>
                                                 ) : (
-                                                    <span className={styles.error}>{entry.error ?? t.failed}</span>
+                                                    <span className={styles.error}>
+                                                        {entry.error ?? t.failed}
+                                                    </span>
                                                 )}
                                             </td>
                                             <td className={styles.mono}>
                                                 {entry.run_id ? (
-                                                    <Link href={runHref(entry.run_id)} className={styles.link}>
+                                                    <Link
+                                                        href={runHref(entry.run_id)}
+                                                        className={styles.link}
+                                                    >
                                                         {entry.run_id.slice(0, 16)}
                                                     </Link>
                                                 ) : (
-                                                    <span className={styles.faint}>Control Plane</span>
+                                                    <span className={styles.faint}>
+                                                        Control Plane
+                                                    </span>
                                                 )}
                                             </td>
                                         </tr>

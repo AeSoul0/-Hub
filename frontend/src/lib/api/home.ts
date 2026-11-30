@@ -128,7 +128,13 @@ export function knownState(device: HomeDevice): KnownState {
         return { state: reading.state, brightness: reading.brightness, at: reading.at, read: true };
     }
     if (command) {
-        return { state: command.state, brightness: command.brightness, at: command.at, read: false, by: command.by };
+        return {
+            state: command.state,
+            brightness: command.brightness,
+            at: command.at,
+            read: false,
+            by: command.by,
+        };
     }
     return { state: null, at: null, read: false };
 }

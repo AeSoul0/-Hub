@@ -36,25 +36,30 @@ const TEXT = catalog({
         intro: "Three steps, a few minutes. Prices, budget and the models of each role start from their defaults: they are in Settings when you want them.",
         stepsLabel: "Steps of the first start",
         language: "Language",
-        languageHelp: "The language of the pages. It can be changed later in Settings, or by asking Aurora.",
+        languageHelp:
+            "The language of the pages. It can be changed later in Settings, or by asking Aurora.",
         keys: "Model key",
         noModelKey:
             "A key of a model provider is still missing: the agent cannot start until you add one (or use a local server such as Ollama).",
         recheck: "Check again",
         continue: "Continue",
         models: "Models",
-        modelsHelp: "The default model does the work; the Critic, the supervisor, checks the result and must be a different model.",
+        modelsHelp:
+            "The default model does the work; the Critic, the supervisor, checks the result and must be a different model.",
         saveContinue: "Save and continue",
         perRole: "ONE MODEL FOR EACH ROLE (OPTIONAL)",
         workspace: "Working folder",
         exists: "exists",
         missing: "missing",
-        workspaceHelp: "Where the agent reads and writes files, and where screenshots and uploads go.",
+        workspaceHelp:
+            "Where the agent reads and writes files, and where screenshots and uploads go.",
         extraFolder: "Another folder for the agents (optional)",
-        extraFolderHelp: "For example your Documents. More can be added on STRUMENTI; ÆHub's own files and hidden files stay out of reach.",
+        extraFolderHelp:
+            "For example your Documents. More can be added on STRUMENTI; ÆHub's own files and hidden files stay out of reach.",
         folderInvalid: "Write a full path, such as C:\\Users\\me\\Documents or /home/me/Documents.",
         voice: "Voice",
-        voiceHelp: "On: you speak to the Nucleo and it answers aloud, with models that run on this computer. The voice, the language and the wake word are on the VOCE page.",
+        voiceHelp:
+            "On: you speak to the Nucleo and it answers aloud, with models that run on this computer. The voice, the language and the wake word are on the VOCE page.",
         voiceOn: "On",
         voiceOff: "Off",
         voicePage: "Choose the voice",
@@ -74,25 +79,31 @@ const TEXT = catalog({
         intro: "Tre passi, pochi minuti. Prezzi, budget e i modelli di ogni ruolo partono dai valori predefiniti: sono nelle Impostazioni quando li vuoi.",
         stepsLabel: "Passi del primo avvio",
         language: "Lingua",
-        languageHelp: "La lingua delle pagine. Si cambia dopo nelle Impostazioni, o chiedendolo ad Aurora.",
+        languageHelp:
+            "La lingua delle pagine. Si cambia dopo nelle Impostazioni, o chiedendolo ad Aurora.",
         keys: "Chiave del modello",
         noModelKey:
             "Manca ancora una chiave di un provider di modelli: l'agente non può partire finché non ne aggiungi una (o non usi un server locale come Ollama).",
         recheck: "Ricontrolla",
         continue: "Continua",
         models: "Modelli",
-        modelsHelp: "Il modello predefinito fa il lavoro; il Critic, il supervisore, controlla il risultato e deve essere un modello diverso.",
+        modelsHelp:
+            "Il modello predefinito fa il lavoro; il Critic, il supervisore, controlla il risultato e deve essere un modello diverso.",
         saveContinue: "Salva e continua",
         perRole: "UN MODELLO PER OGNI RUOLO (FACOLTATIVO)",
         workspace: "Cartella di lavoro",
         exists: "esiste",
         missing: "mancante",
-        workspaceHelp: "Dove l'agente legge e scrive file, e dove vanno gli screenshot e i caricamenti.",
+        workspaceHelp:
+            "Dove l'agente legge e scrive file, e dove vanno gli screenshot e i caricamenti.",
         extraFolder: "Un'altra cartella per gli agenti (facoltativa)",
-        extraFolderHelp: "Per esempio i tuoi Documenti. Altre si aggiungono su STRUMENTI; i file di ÆHub e i file nascosti restano fuori portata.",
-        folderInvalid: "Scrivi un percorso completo, come C:\\Users\\me\\Documents o /home/me/Documents.",
+        extraFolderHelp:
+            "Per esempio i tuoi Documenti. Altre si aggiungono su STRUMENTI; i file di ÆHub e i file nascosti restano fuori portata.",
+        folderInvalid:
+            "Scrivi un percorso completo, come C:\\Users\\me\\Documents o /home/me/Documents.",
         voice: "Voce",
-        voiceHelp: "Accesa: parli al Nucleo e risponde a voce, con modelli che girano su questo computer. La voce, la lingua e la parola di attivazione sono nella pagina VOCE.",
+        voiceHelp:
+            "Accesa: parli al Nucleo e risponde a voce, con modelli che girano su questo computer. La voce, la lingua e la parola di attivazione sono nella pagina VOCE.",
         voiceOn: "Accesa",
         voiceOff: "Spenta",
         voicePage: "Scegli la voce",
@@ -112,7 +123,9 @@ function withFirstFolder(settings: SettingField[], folder: string): string | nul
     let rest: string[] = [];
     try {
         const folders: unknown = JSON.parse(raw || "[]");
-        rest = Array.isArray(folders) ? folders.filter((item): item is string => typeof item === "string").slice(1) : [];
+        rest = Array.isArray(folders)
+            ? folders.filter((item): item is string => typeof item === "string").slice(1)
+            : [];
     } catch {
         rest = [];
     }
@@ -150,13 +163,17 @@ export default function SetupPage() {
         );
     }
 
-    const version = view.settings.map((field) => `${field.name}=${field.value}:${field.source}`).join("|");
+    const version = view.settings
+        .map((field) => `${field.name}=${field.value}:${field.source}`)
+        .join("|");
     const savedFolder = firstAgentFolder(view.settings);
     const folderText = folder ?? savedFolder;
     const folderValid = !folderText.trim() || absolutePath(folderText);
-    const voiceOn = (view.settings.find((field) => field.name === "AEHUB_VOICE")?.value ?? "local") !== "off";
+    const voiceOn =
+        (view.settings.find((field) => field.name === "AEHUB_VOICE")?.value ?? "local") !== "off";
     const hasModelKey = view.secrets.some(
-        (secret) => ["OPENAI_API_KEY", "OPENROUTER_API_KEY"].includes(secret.name) && secret.configured,
+        (secret) =>
+            ["OPENAI_API_KEY", "OPENROUTER_API_KEY"].includes(secret.name) && secret.configured
     );
 
     const next = () => {
@@ -170,7 +187,7 @@ export default function SetupPage() {
         const outcome = await save(changes);
         setBusy(false);
         setErrors(outcome.errors);
-        setMessage(outcome.ok ? null : outcome.message ?? null);
+        setMessage(outcome.ok ? null : (outcome.message ?? null));
         return outcome.ok;
     };
 
@@ -230,7 +247,11 @@ export default function SetupPage() {
             <ol className={styles.steps} aria-label={t.stepsLabel}>
                 {t.steps.map((label, index) => (
                     <li key={label}>
-                        <button type="button" onClick={() => setStep(index)} aria-current={index === step ? "step" : undefined}>
+                        <button
+                            type="button"
+                            onClick={() => setStep(index)}
+                            aria-current={index === step ? "step" : undefined}
+                        >
                             {index + 1}. {label}
                         </button>
                     </li>
@@ -254,7 +275,11 @@ export default function SetupPage() {
                         <h2 className={styles.h2}>{t.language}</h2>
                         <div className={styles.row} role="radiogroup" aria-label={t.language}>
                             {LANGS.map((option) => (
-                                <label key={option.value} className={styles.check} lang={option.value}>
+                                <label
+                                    key={option.value}
+                                    className={styles.check}
+                                    lang={option.value}
+                                >
                                     <input
                                         type="radio"
                                         name="setup-language"
@@ -271,10 +296,16 @@ export default function SetupPage() {
                     <div className={`${styles.card} ${styles.section}`}>
                         <h2 className={styles.h2}>{t.keys}</h2>
                         <SecretList secrets={view.secrets} desktop={desktop} />
-                        {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
+                        {desktop && (
+                            <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />
+                        )}
                         {!hasModelKey && <p className={styles.warn}>{t.noModelKey}</p>}
                         <div className={styles.row}>
-                            <button type="button" onClick={() => void refresh()} className={styles.btn}>
+                            <button
+                                type="button"
+                                onClick={() => void refresh()}
+                                className={styles.btn}
+                            >
                                 {t.recheck}
                             </button>
                         </div>
@@ -293,10 +324,19 @@ export default function SetupPage() {
                     </div>
                     <details className={`${styles.card} ${styles.details}`}>
                         <summary>{t.perRole}</summary>
-                        <RoleEditor key={version} view={view} busy={busy} onSave={(changes) => void saveOnly(changes)} />
+                        <RoleEditor
+                            key={version}
+                            view={view}
+                            busy={busy}
+                            onSave={(changes) => void saveOnly(changes)}
+                        />
                     </details>
                     <div className={styles.row}>
-                        <button type="button" onClick={next} className={`${styles.btn} ${styles.go}`}>
+                        <button
+                            type="button"
+                            onClick={next}
+                            className={`${styles.btn} ${styles.go}`}
+                        >
                             {t.continue}
                         </button>
                     </div>
@@ -309,7 +349,10 @@ export default function SetupPage() {
                         <h2 className={styles.h2}>{t.workspace}</h2>
                         <p className={styles.muted}>
                             <span className={styles.mono}>{view.workspace.path}</span>{" "}
-                            <span className={styles.badge} data-tone={view.workspace.exists ? "ok" : "bad"}>
+                            <span
+                                className={styles.badge}
+                                data-tone={view.workspace.exists ? "ok" : "bad"}
+                            >
                                 {view.workspace.exists ? t.exists : t.missing}
                             </span>
                         </p>
@@ -326,7 +369,9 @@ export default function SetupPage() {
                                 next();
                                 return;
                             }
-                            void saveAndContinue({ AEHUB_AGENT_FOLDERS: withFirstFolder(view.settings, folderText) });
+                            void saveAndContinue({
+                                AEHUB_AGENT_FOLDERS: withFirstFolder(view.settings, folderText),
+                            });
                         }}
                     >
                         <label className={styles.h2} htmlFor="setup-folder">
@@ -350,10 +395,18 @@ export default function SetupPage() {
                                 {t.folderInvalid}
                             </p>
                         )}
-                        {errors.AEHUB_AGENT_FOLDERS && <p className={styles.error}>{errors.AEHUB_AGENT_FOLDERS}</p>}
+                        {errors.AEHUB_AGENT_FOLDERS && (
+                            <p className={styles.error}>{errors.AEHUB_AGENT_FOLDERS}</p>
+                        )}
                         <div className={styles.row}>
-                            <button type="submit" disabled={busy || !folderValid} className={`${styles.btn} ${styles.go}`}>
-                                {folderText.trim() === savedFolder.trim() ? t.continue : t.saveContinue}
+                            <button
+                                type="submit"
+                                disabled={busy || !folderValid}
+                                className={`${styles.btn} ${styles.go}`}
+                            >
+                                {folderText.trim() === savedFolder.trim()
+                                    ? t.continue
+                                    : t.saveContinue}
                             </button>
                         </div>
                     </form>
@@ -375,7 +428,9 @@ export default function SetupPage() {
                                         name="setup-voice"
                                         checked={voiceOn === option.on}
                                         disabled={busy}
-                                        onChange={() => void saveOnly({ AEHUB_VOICE: option.value })}
+                                        onChange={() =>
+                                            void saveOnly({ AEHUB_VOICE: option.value })
+                                        }
                                     />
                                     {option.label}
                                 </label>

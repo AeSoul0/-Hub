@@ -73,7 +73,9 @@ export default function SidePane({
         }
         const keep = () =>
             setHeight((current) =>
-                current === null ? null : clampHeight(current, ceilingFor(pane.current, ceiling.current)),
+                current === null
+                    ? null
+                    : clampHeight(current, ceilingFor(pane.current, ceiling.current))
             );
         window.addEventListener("resize", keep);
         return () => window.removeEventListener("resize", keep);
@@ -84,7 +86,9 @@ export default function SidePane({
         if (!node || typeof ResizeObserver === "undefined") {
             return;
         }
-        const watch = new ResizeObserver(() => setShown(Math.round(node.getBoundingClientRect().height) || MIN_HEIGHT));
+        const watch = new ResizeObserver(() =>
+            setShown(Math.round(node.getBoundingClientRect().height) || MIN_HEIGHT)
+        );
         watch.observe(node);
         return () => watch.disconnect();
     }, []);
@@ -100,7 +104,8 @@ export default function SidePane({
         setDragging(true);
         document.body.style.userSelect = "none";
 
-        const move = (moveEvent: PointerEvent) => setHeight(clampHeight(box.bottom - moveEvent.clientY, maxHeight()));
+        const move = (moveEvent: PointerEvent) =>
+            setHeight(clampHeight(box.bottom - moveEvent.clientY, maxHeight()));
         const up = () => {
             grip.removeEventListener("pointermove", move);
             setDragging(false);
@@ -117,7 +122,9 @@ export default function SidePane({
         }
         event.preventDefault();
         const current = pane.current?.getBoundingClientRect().height ?? MIN_HEIGHT;
-        setHeight(clampHeight(current + (event.key === "ArrowUp" ? KEY_STEP : -KEY_STEP), maxHeight()));
+        setHeight(
+            clampHeight(current + (event.key === "ArrowUp" ? KEY_STEP : -KEY_STEP), maxHeight())
+        );
     };
 
     const style = height === null ? undefined : ({ "--h": `${height}px` } as React.CSSProperties);

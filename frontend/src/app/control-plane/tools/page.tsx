@@ -45,11 +45,18 @@ function message(err: unknown): string {
 
 type Tone = "ok" | "warn" | "bad";
 
-const MCP_TONES: Record<McpServerStatus["state"], Tone> = { connected: "ok", error: "bad", waiting: "warn" };
+const MCP_TONES: Record<McpServerStatus["state"], Tone> = {
+    connected: "ok",
+    error: "bad",
+    waiting: "warn",
+};
 
 const TEXT = catalog({
     en: {
-        riskChoices: { high: "high: always asks", medium: "medium", low: "low" } as Record<Risk, string>,
+        riskChoices: { high: "high: always asks", medium: "medium", low: "low" } as Record<
+            Risk,
+            string
+        >,
         mcpStates: {
             connected: "connected",
             error: "not answering",
@@ -114,7 +121,8 @@ const TEXT = catalog({
         exists: "exists",
         notYet: "does not exist yet",
         hosts: "API hosts",
-        hostsHelp: "The API answers only to these names, against DNS rebinding. More are added at start with",
+        hostsHelp:
+            "The API answers only to these names, against DNS rebinding. More are added at start with",
         allowedServers: "Allowed MCP servers",
         serversHelp:
             "The MCP client connects only to these addresses (https, or http only to this computer); empty means none. What an MCP server returns always counts as external content, and each of its tools asks for your approval until you lower its risk in the catalog.",
@@ -144,7 +152,10 @@ const TEXT = catalog({
         netOff: "off: the code does not reach the internet",
     },
     it: {
-        riskChoices: { high: "alto: chiede sempre", medium: "medio", low: "basso" } as Record<Risk, string>,
+        riskChoices: { high: "alto: chiede sempre", medium: "medio", low: "basso" } as Record<
+            Risk,
+            string
+        >,
         mcpStates: {
             connected: "collegato",
             error: "non risponde",
@@ -209,7 +220,8 @@ const TEXT = catalog({
         exists: "esiste",
         notYet: "non esiste ancora",
         hosts: "Host dell'API",
-        hostsHelp: "L'API risponde solo a questi nomi, contro il DNS rebinding. Si aggiungono all'avvio con",
+        hostsHelp:
+            "L'API risponde solo a questi nomi, contro il DNS rebinding. Si aggiungono all'avvio con",
         allowedServers: "Server MCP consentiti",
         serversHelp:
             "Il client MCP si collega solo a questi indirizzi (https, o http solo verso questo computer); vuoto vuol dire nessuno. Quello che un server MCP restituisce conta sempre come contenuto esterno, e ogni suo tool chiede la tua approvazione finché non ne abbassi il rischio nel catalogo.",
@@ -273,7 +285,9 @@ function ToolRow({
             </label>
             <div className={styles.toolBody}>
                 <span className={styles.toolName}>{tool.name}</span>
-                <span className={styles.help}>{TOOL_TEXT[lang][tool.name] ?? tool.description}</span>
+                <span className={styles.help}>
+                    {TOOL_TEXT[lang][tool.name] ?? tool.description}
+                </span>
                 <span className={styles.row}>
                     <span className={styles.badge} data-tone={risk.tone}>
                         {risk.label}
@@ -338,7 +352,9 @@ function SkillCard({
                     {SOURCE_TEXT[lang][skill.source]} · {skill.name}
                 </span>
             </div>
-            <p className={styles.help}>{SKILL_TEXT[lang][skill.name]?.description ?? skill.description}</p>
+            <p className={styles.help}>
+                {SKILL_TEXT[lang][skill.name]?.description ?? skill.description}
+            </p>
             {skill.tools.length ? (
                 <ul className={styles.plain}>
                     {skill.tools.map((tool) => (
@@ -440,7 +456,8 @@ export default function ToolsPage() {
     const stale = view.disabled.filter((name) => !known.has(name));
     const topK = Number(selection.topK);
     const selectionDirty =
-        selection.enabled !== view.selection.enabled || selection.topK !== String(view.selection.top_k);
+        selection.enabled !== view.selection.enabled ||
+        selection.topK !== String(view.selection.top_k);
     const topKValid = Number.isInteger(topK) && topK >= 1 && topK <= 50;
     const serversDirty = serversValue(servers) !== serversValue(view.boundaries.mcp_servers);
     const serversValid = servers.every((row) => !row.trim() || validServer(row));
@@ -450,7 +467,7 @@ export default function ToolsPage() {
     const setRisk = (tool: ToolInfo, risk: Risk) =>
         apply(
             { AEHUB_MCP_TOOL_RISK: riskValue(view.mcp.risk, tool.name, risk) },
-            risk === "high" ? t.riskHigh(tool.name) : t.riskLowered(tool.name, risk),
+            risk === "high" ? t.riskHigh(tool.name) : t.riskLowered(tool.name, risk)
         );
 
     const reconnect = async () => {
@@ -470,7 +487,7 @@ export default function ToolsPage() {
     const toggle = (tool: ToolInfo, enabled: boolean) =>
         apply(
             { AEHUB_DISABLED_TOOLS: disabledValue(view.disabled, tool.name, enabled) },
-            enabled ? t.toolOn(tool.name) : t.toolOff(tool.name),
+            enabled ? t.toolOn(tool.name) : t.toolOff(tool.name)
         );
 
     return (
@@ -522,7 +539,9 @@ export default function ToolsPage() {
                             className={styles.narrow}
                             value={selection.topK}
                             aria-invalid={!topKValid}
-                            onChange={(event) => setSelection({ ...selection, topK: event.target.value })}
+                            onChange={(event) =>
+                                setSelection({ ...selection, topK: event.target.value })
+                            }
                         />
                     </label>
                     <button
@@ -535,7 +554,7 @@ export default function ToolsPage() {
                                     AEHUB_TOOL_SELECTION: selection.enabled ? "on" : "off",
                                     AEHUB_TOOL_TOP_K: String(topK),
                                 },
-                                t.indexSaved,
+                                t.indexSaved
                             )
                         }
                     >
@@ -557,7 +576,13 @@ export default function ToolsPage() {
                 </h2>
                 <div className={styles.grid}>
                     {view.skills.map((skill) => (
-                        <SkillCard key={skill.name} skill={skill} busy={busy} onToggle={toggle} onRisk={setRisk} />
+                        <SkillCard
+                            key={skill.name}
+                            skill={skill}
+                            busy={busy}
+                            onToggle={toggle}
+                            onRisk={setRisk}
+                        />
                     ))}
                 </div>
                 {stale.length > 0 && (
@@ -573,9 +598,11 @@ export default function ToolsPage() {
                                 apply(
                                     {
                                         AEHUB_DISABLED_TOOLS:
-                                            view.disabled.filter((name) => known.has(name)).join(",") || null,
+                                            view.disabled
+                                                .filter((name) => known.has(name))
+                                                .join(",") || null,
                                     },
-                                    t.cleaned,
+                                    t.cleaned
                                 )
                             }
                         >
@@ -608,14 +635,23 @@ export default function ToolsPage() {
                     <p className={styles.help}>{t.agentFoldersHelp}</p>
                     <ul className={styles.servers}>
                         {folders.map((row, index) => (
-                            <li key={index} data-invalid={Boolean(row.trim()) && !absolutePath(row)}>
+                            <li
+                                key={index}
+                                data-invalid={Boolean(row.trim()) && !absolutePath(row)}
+                            >
                                 <input
                                     className={styles.input}
                                     value={row}
                                     placeholder={"C:\\Users\\me\\Documents"}
                                     aria-label={t.folderN(index + 1)}
                                     spellCheck={false}
-                                    onChange={(event) => setFolders(folders.map((item, at) => (at === index ? event.target.value : item)))}
+                                    onChange={(event) =>
+                                        setFolders(
+                                            folders.map((item, at) =>
+                                                at === index ? event.target.value : item
+                                            )
+                                        )
+                                    }
                                 />
                                 <span className={styles.icons}>
                                     <button
@@ -634,14 +670,23 @@ export default function ToolsPage() {
                         ))}
                     </ul>
                     <div className={styles.row}>
-                        <button type="button" className={styles.linkBtn} onClick={() => setFolders([...folders, ""])}>
+                        <button
+                            type="button"
+                            className={styles.linkBtn}
+                            onClick={() => setFolders([...folders, ""])}
+                        >
                             {t.addFolder}
                         </button>
                         <button
                             type="button"
                             className={`${styles.btn} ${styles.go}`}
                             disabled={busy || !foldersDirty || !foldersValid}
-                            onClick={() => apply({ AEHUB_AGENT_FOLDERS: foldersValue(folders) }, t.foldersSaved)}
+                            onClick={() =>
+                                apply(
+                                    { AEHUB_AGENT_FOLDERS: foldersValue(folders) },
+                                    t.foldersSaved
+                                )
+                            }
                         >
                             {t.saveFolders}
                         </button>
@@ -674,7 +719,11 @@ export default function ToolsPage() {
                                     aria-label={t.serverN(index + 1)}
                                     spellCheck={false}
                                     onChange={(event) =>
-                                        setServers(servers.map((item, at) => (at === index ? event.target.value : item)))
+                                        setServers(
+                                            servers.map((item, at) =>
+                                                at === index ? event.target.value : item
+                                            )
+                                        )
                                     }
                                 />
                                 <span className={styles.icons}>
@@ -694,14 +743,23 @@ export default function ToolsPage() {
                         ))}
                     </ul>
                     <div className={styles.row}>
-                        <button type="button" className={styles.linkBtn} onClick={() => setServers([...servers, ""])}>
+                        <button
+                            type="button"
+                            className={styles.linkBtn}
+                            onClick={() => setServers([...servers, ""])}
+                        >
                             {t.addServer}
                         </button>
                         <button
                             type="button"
                             className={`${styles.btn} ${styles.go}`}
                             disabled={busy || !serversDirty || !serversValid}
-                            onClick={() => apply({ AEHUB_MCP_ALLOWED_SERVERS: serversValue(servers) }, t.serversSaved)}
+                            onClick={() =>
+                                apply(
+                                    { AEHUB_MCP_ALLOWED_SERVERS: serversValue(servers) },
+                                    t.serversSaved
+                                )
+                            }
                         >
                             {t.saveServers}
                         </button>
@@ -718,7 +776,8 @@ export default function ToolsPage() {
                     <p className={styles.help}>
                         {t.tokenHelpStart} <code className={styles.mono}>AEHUB_MCP_TOKENS</code> (
                         <code className={styles.mono}>host=token</code>, {t.tokenHelpMid}{" "}
-                        <code className={styles.mono}>python scripts/aehub.py setup</code>. {t.tokenHelpEnd}
+                        <code className={styles.mono}>python scripts/aehub.py setup</code>.{" "}
+                        {t.tokenHelpEnd}
                     </p>
                     {view.mcp.servers.length ? (
                         <ul className={styles.lines} aria-label={t.serverStates}>
@@ -727,16 +786,27 @@ export default function ToolsPage() {
                                 return (
                                     <li key={server.url}>
                                         <span>
-                                            <span className={styles.mono}>{server.name}</span> · {server.url}
-                                            {server.error && <span className={styles.help}> · {server.error}</span>}
+                                            <span className={styles.mono}>{server.name}</span> ·{" "}
+                                            {server.url}
+                                            {server.error && (
+                                                <span className={styles.help}>
+                                                    {" "}
+                                                    · {server.error}
+                                                </span>
+                                            )}
                                         </span>
                                         <span className={styles.row}>
-                                            <span className={styles.badge} data-tone={MCP_TONES[server.state] ?? "warn"}>
+                                            <span
+                                                className={styles.badge}
+                                                data-tone={MCP_TONES[server.state] ?? "warn"}
+                                            >
                                                 {server.state === "connected"
                                                     ? t.connectedTools(label, server.tools.length)
                                                     : label}
                                             </span>
-                                            <span className={styles.badge}>{server.token ? t.tokenSet : t.noToken}</span>
+                                            <span className={styles.badge}>
+                                                {server.token ? t.tokenSet : t.noToken}
+                                            </span>
                                         </span>
                                     </li>
                                 );
@@ -767,7 +837,10 @@ export default function ToolsPage() {
                 <dl className={styles.facts}>
                     <dt>Docker</dt>
                     <dd>
-                        <span className={styles.badge} data-tone={view.sandbox.docker ? "ok" : "warn"}>
+                        <span
+                            className={styles.badge}
+                            data-tone={view.sandbox.docker ? "ok" : "warn"}
+                        >
                             {view.sandbox.docker ? t.dockerOk : t.dockerMissing}
                         </span>
                     </dd>

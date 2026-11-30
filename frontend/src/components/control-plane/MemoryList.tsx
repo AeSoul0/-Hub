@@ -23,7 +23,8 @@ const TEXT = catalog({
         save: "Save",
         cancel: "Cancel",
         edit: "Edit",
-        trustTitle: "It becomes your memory: if it is a preference or a rule, it goes into every run.",
+        trustTitle:
+            "It becomes your memory: if it is a preference or a rule, it goes into every run.",
         trust: "I trust it",
         confirmForget: "Confirm: forget",
         forgetLabel: (kind: string, id: string) => `Forget ${kind} ${id}`,
@@ -54,7 +55,13 @@ function date(value: string | null, lang: Lang): string {
     const parsed = new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
     return Number.isNaN(parsed.getTime())
         ? value
-        : parsed.toLocaleString(localeOf(lang), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        : parsed.toLocaleString(localeOf(lang), {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+          });
 }
 
 function MemoryItem({
@@ -94,7 +101,9 @@ function MemoryItem({
                 <span className={styles.badge}>{kindLabel(memory.kind, lang)}</span>
                 <TrustBadge trusted={memory.trusted} />
                 <span className={styles.source}>
-                    {[sourceText(memory.source, lang), date(memory.created_at, lang)].filter(Boolean).join(" · ")}
+                    {[sourceText(memory.source, lang), date(memory.created_at, lang)]
+                        .filter(Boolean)
+                        .join(" · ")}
                 </span>
             </div>
 
@@ -111,7 +120,10 @@ function MemoryItem({
                     <div className={styles.row}>
                         <label className={styles.field}>
                             {t.kind}
-                            <select value={kind} onChange={(event) => setKind(event.target.value as MemoryKind)}>
+                            <select
+                                value={kind}
+                                onChange={(event) => setKind(event.target.value as MemoryKind)}
+                            >
                                 {EDIT_KINDS.map((item) => (
                                     <option key={item} value={item}>
                                         {KIND_TEXT[lang][item].label}
@@ -146,7 +158,12 @@ function MemoryItem({
 
             {!editing && (
                 <div className={styles.row}>
-                    <button type="button" className={styles.linkBtn} disabled={busy} onClick={() => setEditing(true)}>
+                    <button
+                        type="button"
+                        className={styles.linkBtn}
+                        disabled={busy}
+                        onClick={() => setEditing(true)}
+                    >
                         {t.edit}
                     </button>
                     {!memory.trusted && (
@@ -170,7 +187,11 @@ function MemoryItem({
                             >
                                 {t.confirmForget}
                             </button>
-                            <button type="button" className={styles.linkBtn} onClick={() => setConfirming(false)}>
+                            <button
+                                type="button"
+                                className={styles.linkBtn}
+                                onClick={() => setConfirming(false)}
+                            >
                                 {t.cancel}
                             </button>
                         </>
@@ -210,7 +231,13 @@ export default function MemoryList({
     return (
         <ul className={styles.plain} style={{ display: "grid", gap: 10 }}>
             {memories.map((memory) => (
-                <MemoryItem key={`${memory.id}-${memory.content}-${memory.kind}-${memory.trusted}`} memory={memory} busy={busy} onSave={onSave} onForget={onForget} />
+                <MemoryItem
+                    key={`${memory.id}-${memory.content}-${memory.kind}-${memory.trusted}`}
+                    memory={memory}
+                    busy={busy}
+                    onSave={onSave}
+                    onForget={onForget}
+                />
             ))}
         </ul>
     );

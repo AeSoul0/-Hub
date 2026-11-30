@@ -23,9 +23,7 @@ const SAME_ORIGIN = process.env.NEXT_PUBLIC_AEHUB_SAME_ORIGIN === "1";
 export const API_BASE_URL =
     SAME_ORIGIN && typeof window !== "undefined"
         ? window.location.origin
-        : process.env.NEXT_PUBLIC_API_URL ||
-          process.env.API_URL ||
-          "http://127.0.0.1:3002";
+        : process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "http://127.0.0.1:3002";
 
 // ============================================================================
 // REQUEST TYPES
@@ -48,7 +46,7 @@ export interface ApiClientOptions extends RequestInit {
  */
 export async function fetchApi(
     endpoint: string,
-    options: ApiClientOptions = {},
+    options: ApiClientOptions = {}
 ): Promise<Response> {
     const { params, ...fetchOptions } = options;
     const url = new URL(endpoint, API_BASE_URL);
@@ -63,17 +61,13 @@ export async function fetchApi(
     const body = fetchOptions.body;
 
     // Preserve browser-managed multipart boundaries and binary content types.
-    const isFormDataBody =
-        typeof FormData !== "undefined" && body instanceof FormData;
-    const isBlobBody =
-        typeof Blob !== "undefined" && body instanceof Blob;
+    const isFormDataBody = typeof FormData !== "undefined" && body instanceof FormData;
+    const isBlobBody = typeof Blob !== "undefined" && body instanceof Blob;
     const isUrlEncodedBody =
-        typeof URLSearchParams !== "undefined" &&
-        body instanceof URLSearchParams;
+        typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams;
     const isArrayBufferBody =
         typeof ArrayBuffer !== "undefined" &&
-        (body instanceof ArrayBuffer ||
-            ArrayBuffer.isView(body as ArrayBufferView));
+        (body instanceof ArrayBuffer || ArrayBuffer.isView(body as ArrayBufferView));
 
     // JSON content type is inferred only for plain string bodies when the
     // caller has not explicitly selected a transport format.
@@ -153,10 +147,7 @@ async function raiseForStatus(response: Response): Promise<void> {
 /**
  * Executes a GET request and parses the JSON response.
  */
-export async function getJson<T>(
-    endpoint: string,
-    options?: ApiClientOptions,
-): Promise<T> {
+export async function getJson<T>(endpoint: string, options?: ApiClientOptions): Promise<T> {
     const response = await fetchApi(endpoint, {
         ...options,
         method: "GET",
@@ -173,7 +164,7 @@ export async function getJson<T>(
 export async function postJson<T>(
     endpoint: string,
     body: unknown,
-    options?: ApiClientOptions,
+    options?: ApiClientOptions
 ): Promise<T> {
     const headers = new Headers(options?.headers);
     if (!headers.has("Content-Type")) {
@@ -199,7 +190,7 @@ export async function postJson<T>(
 export async function postForm<T>(
     endpoint: string,
     form: FormData,
-    options?: ApiClientOptions,
+    options?: ApiClientOptions
 ): Promise<T> {
     const response = await fetchApi(endpoint, {
         ...options,
@@ -218,7 +209,7 @@ export async function postForm<T>(
 export async function putJson<T>(
     endpoint: string,
     body: unknown,
-    options?: ApiClientOptions,
+    options?: ApiClientOptions
 ): Promise<T> {
     const headers = new Headers(options?.headers);
     if (!headers.has("Content-Type")) {
@@ -240,10 +231,7 @@ export async function putJson<T>(
 /**
  * Executes a DELETE request and parses the JSON response.
  */
-export async function deleteJson<T>(
-    endpoint: string,
-    options?: ApiClientOptions,
-): Promise<T> {
+export async function deleteJson<T>(endpoint: string, options?: ApiClientOptions): Promise<T> {
     const response = await fetchApi(endpoint, {
         ...options,
         method: "DELETE",

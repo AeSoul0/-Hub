@@ -33,14 +33,19 @@ export const SOURCE_TEXT = catalog<Record<SkillSource, string>>({
 
 export const SKILL_TEXT = catalog<Record<string, { title: string; description: string }>>({
     en: {
-        browser_automation: { title: "Browser", description: "Opens a web page and reads its text." },
+        browser_automation: {
+            title: "Browser",
+            description: "Opens a web page and reads its text.",
+        },
         google: {
             title: "Google",
-            description: "Your Google Calendar and Gmail: events and mail are read, an event is created, an email is sent only after your yes.",
+            description:
+                "Your Google Calendar and Gmail: events and mail are read, an event is created, an email is sent only after your yes.",
         },
         plan: {
             title: "Plan",
-            description: "For a long task the agent writes a plan in steps and marks each one; the Nucleo shows it, and a resumed run goes on from the step it reached.",
+            description:
+                "For a long task the agent writes a plan in steps and marks each one; the Nucleo shows it, and a resumed run goes on from the step it reached.",
         },
         documents: {
             title: "Documents",
@@ -48,18 +53,27 @@ export const SKILL_TEXT = catalog<Record<string, { title: string; description: s
         },
         home: {
             title: "Home",
-            description: "Controls the declared devices (lights, locks) over MQTT. Without devices it has no tools.",
+            description:
+                "Controls the declared devices (lights, locks) over MQTT. Without devices it has no tools.",
         },
         interface: {
             title: "Interface",
-            description: "The app itself: Aurora changes its language and the notice about the voice language.",
+            description:
+                "The app itself: Aurora changes its language and the notice about the voice language.",
         },
-        memory: { title: "Memory", description: "Saves facts, procedures and preferences for later sessions." },
+        memory: {
+            title: "Memory",
+            description: "Saves facts, procedures and preferences for later sessions.",
+        },
         sandbox: {
             title: "Sandbox",
-            description: "Runs Python and shell commands in an isolated container, without network.",
+            description:
+                "Runs Python and shell commands in an isolated container, without network.",
         },
-        web_search: { title: "Web search", description: "Searches the web for current information." },
+        web_search: {
+            title: "Web search",
+            description: "Searches the web for current information.",
+        },
         mcp: {
             title: "MCP servers",
             description:
@@ -72,14 +86,19 @@ export const SKILL_TEXT = catalog<Record<string, { title: string; description: s
         },
     },
     it: {
-        browser_automation: { title: "Browser", description: "Apre una pagina web e ne legge il testo." },
+        browser_automation: {
+            title: "Browser",
+            description: "Apre una pagina web e ne legge il testo.",
+        },
         google: {
             title: "Google",
-            description: "Il tuo Google Calendar e Gmail: legge eventi e posta, crea un evento, manda una email solo dopo il tuo sì.",
+            description:
+                "Il tuo Google Calendar e Gmail: legge eventi e posta, crea un evento, manda una email solo dopo il tuo sì.",
         },
         plan: {
             title: "Piano",
-            description: "Per un compito lungo l'agente scrive un piano a passi e segna ognuno; il Nucleo lo mostra, e una run ripresa continua dal passo a cui era.",
+            description:
+                "Per un compito lungo l'agente scrive un piano a passi e segna ognuno; il Nucleo lo mostra, e una run ripresa continua dal passo a cui era.",
         },
         documents: {
             title: "Documenti",
@@ -87,13 +106,18 @@ export const SKILL_TEXT = catalog<Record<string, { title: string; description: s
         },
         home: {
             title: "Casa",
-            description: "Comanda i dispositivi dichiarati (luci, serrature) via MQTT. Senza dispositivi non ha tool.",
+            description:
+                "Comanda i dispositivi dichiarati (luci, serrature) via MQTT. Senza dispositivi non ha tool.",
         },
         interface: {
             title: "Interfaccia",
-            description: "L'app stessa: Aurora ne cambia la lingua e l'avviso sulla lingua della voce.",
+            description:
+                "L'app stessa: Aurora ne cambia la lingua e l'avviso sulla lingua della voce.",
         },
-        memory: { title: "Memoria", description: "Salva fatti, procedure e preferenze da ricordare nelle sessioni dopo." },
+        memory: {
+            title: "Memoria",
+            description: "Salva fatti, procedure e preferenze da ricordare nelle sessioni dopo.",
+        },
         sandbox: {
             title: "Sandbox",
             description: "Esegue Python e comandi shell in un container isolato, senza rete.",
@@ -143,19 +167,27 @@ export const TOOL_TEXT = catalog<Record<string, string>>({
 
 export const WARNING_TEXT = catalog<Record<SkillWarning, string>>({
     en: {
-        download_and_run: "Downloads something from the internet and runs it at once (for example curl … | bash).",
-        encoded_payload: "Contains a long encoded block (base64 or similar): it can hide instructions.",
-        instruction_override: "Tries to make the agent ignore earlier instructions, or talks about the system prompt.",
+        download_and_run:
+            "Downloads something from the internet and runs it at once (for example curl … | bash).",
+        encoded_payload:
+            "Contains a long encoded block (base64 or similar): it can hide instructions.",
+        instruction_override:
+            "Tries to make the agent ignore earlier instructions, or talks about the system prompt.",
         secrets: "Talks about passwords, keys, .env files or SSH keys.",
-        bundled_files: "Mentions files of the skill (scripts/, references/, assets/) that are not imported.",
+        bundled_files:
+            "Mentions files of the skill (scripts/, references/, assets/) that are not imported.",
         external_links: "Contains external links.",
     },
     it: {
-        download_and_run: "Scarica qualcosa da internet e lo esegue subito (per esempio curl … | bash).",
-        encoded_payload: "Contiene un lungo blocco codificato (base64 o simile): può nascondere istruzioni.",
-        instruction_override: "Prova a far ignorare le istruzioni precedenti o parla del prompt di sistema.",
+        download_and_run:
+            "Scarica qualcosa da internet e lo esegue subito (per esempio curl … | bash).",
+        encoded_payload:
+            "Contiene un lungo blocco codificato (base64 o simile): può nascondere istruzioni.",
+        instruction_override:
+            "Prova a far ignorare le istruzioni precedenti o parla del prompt di sistema.",
         secrets: "Parla di password, chiavi, file .env o chiavi SSH.",
-        bundled_files: "Cita file della skill (scripts/, references/, assets/) che non vengono importati.",
+        bundled_files:
+            "Cita file della skill (scripts/, references/, assets/) che non vengono importati.",
         external_links: "Contiene link esterni.",
     },
 });
@@ -212,20 +244,32 @@ export function sourceLabel(source: string): string {
 const IMPORT_ERRORS: [RegExp, string | ((match: RegExpMatchArray) => string)][] = [
     [/^Use an https link/, "Serve un link https."],
     [/^Links with credentials/, "Il link non può contenere credenziali."],
-    [/^Link a SKILL\.md file or a skill folder/, "Su GitHub indica un file SKILL.md o la cartella di una skill."],
+    [
+        /^Link a SKILL\.md file or a skill folder/,
+        "Su GitHub indica un file SKILL.md o la cartella di una skill.",
+    ],
     [/not public/, "Il link punta a un indirizzo non pubblico: non viene scaricato."],
     [/redirects to an address that is not https/, "Il link rimanda a un indirizzo non https."],
     [/too large/, "Il file è troppo grande per una SKILL.md."],
     [/not UTF-8 text/, "Il file non è testo UTF-8."],
     [/^Too many redirects/, "Troppi rimandi."],
     [/^The link answered (\d+)/, (match) => `Il link ha risposto ${match[1]}.`],
-    [/starts with a front matter block/, "Una SKILL.md comincia con un blocco tra due righe ---, con name e description."],
+    [
+        /starts with a front matter block/,
+        "Una SKILL.md comincia con un blocco tra due righe ---, con name e description.",
+    ],
     [/not closed by a --- line/, "Il blocco iniziale non è chiuso da una riga ---."],
     [/has no name/, "Manca il campo name."],
     [/has no description/, "Manca il campo description."],
     [/no instructions after the front matter/, "Dopo il blocco iniziale non ci sono istruzioni."],
-    [/^The description can be at most (\d+)/, (match) => `La descrizione può avere al massimo ${match[1]} caratteri.`],
-    [/^A SKILL\.md can be at most (\d+)/, (match) => `Una SKILL.md può avere al massimo ${match[1]} caratteri.`],
+    [
+        /^The description can be at most (\d+)/,
+        (match) => `La descrizione può avere al massimo ${match[1]} caratteri.`,
+    ],
+    [
+        /^A SKILL\.md can be at most (\d+)/,
+        (match) => `Una SKILL.md può avere al massimo ${match[1]} caratteri.`,
+    ],
     [/^The file is not text/, "Il file non è testo."],
     [/^Send either a link or the text/, "Manda un link oppure un file."],
     [/^Only an admin/, "Solo un amministratore può cambiare le skill."],

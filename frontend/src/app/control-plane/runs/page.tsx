@@ -102,7 +102,8 @@ const TEXT = catalog({
         searchPlaceholder: "text of the task or id of the run",
         status: "Status",
         period: "Period",
-        days: (days: number) => (days === 1 ? "last day" : days === 366 ? "last year" : `last ${days} days`),
+        days: (days: number) =>
+            days === 1 ? "last day" : days === 366 ? "last year" : `last ${days} days`,
         withSubagents: "subagents too",
         noRuns: "No run with these filters.",
         task: "Task",
@@ -145,13 +146,15 @@ const TEXT = catalog({
         failedTools: "tool falliti",
         modifiedFiles: "file modificati",
         noLimit: "senza limite",
-        estimated: "Alcuni costi sono stimati: imposta i prezzi dei modelli in uso nelle Impostazioni.",
+        estimated:
+            "Alcuni costi sono stimati: imposta i prezzi dei modelli in uso nelle Impostazioni.",
         history: "STORICO",
         search: "Cerca",
         searchPlaceholder: "testo del compito o id della run",
         status: "Stato",
         period: "Periodo",
-        days: (days: number) => (days === 1 ? "ultimo giorno" : days === 366 ? "ultimo anno" : `ultimi ${days} giorni`),
+        days: (days: number) =>
+            days === 1 ? "ultimo giorno" : days === 366 ? "ultimo anno" : `ultimi ${days} giorni`,
         withSubagents: "anche i sub-agenti",
         noRuns: "Nessuna run con questi filtri.",
         task: "Compito",
@@ -196,7 +199,12 @@ export default function RunsPage() {
     const [live, setLive] = useState<LiveView | null>(null);
     const [stats, setStats] = useState<RunStats | null>(null);
     const [history, setHistory] = useState<History | null>(null);
-    const [filters, setFilters] = useState<HistoryFilters>({ q: "", status: "", days: 30, subagents: true });
+    const [filters, setFilters] = useState<HistoryFilters>({
+        q: "",
+        status: "",
+        days: 30,
+        subagents: true,
+    });
     const [search, setSearch] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -240,7 +248,13 @@ export default function RunsPage() {
 
     // Typing filters the history once the user pauses.
     useEffect(() => {
-        const timer = setTimeout(() => setFilters((current) => (current.q === search ? current : { ...current, q: search })), SEARCH_DEBOUNCE_MS);
+        const timer = setTimeout(
+            () =>
+                setFilters((current) =>
+                    current.q === search ? current : { ...current, q: search }
+                ),
+            SEARCH_DEBOUNCE_MS
+        );
         return () => clearTimeout(timer);
     }, [search]);
 
@@ -271,7 +285,9 @@ export default function RunsPage() {
             return;
         }
         try {
-            const next = await getJson<History>("/api/runs", { params: historyParams(filters, history.runs.length) });
+            const next = await getJson<History>("/api/runs", {
+                params: historyParams(filters, history.runs.length),
+            });
             setHistory({ ...next, runs: [...history.runs, ...next.runs] });
         } catch (err) {
             fail(err);
@@ -280,7 +296,9 @@ export default function RunsPage() {
 
     const budget = stats?.budget;
     const spentRatio =
-        budget && budget.month_spent !== null && budget.monthly_budget > 0 ? Math.min(1, budget.month_spent / budget.monthly_budget) : 0;
+        budget && budget.month_spent !== null && budget.monthly_budget > 0
+            ? Math.min(1, budget.month_spent / budget.monthly_budget)
+            : 0;
 
     return (
         <div className={styles.page}>
@@ -289,11 +307,21 @@ export default function RunsPage() {
                 <LiveBadge state={liveState} />
                 <div className={styles.headEnd}>
                     {live?.halted ? (
-                        <button type="button" onClick={() => act("/api/runs/resume")} disabled={busy} className={`${styles.btn} ${styles.ok}`}>
+                        <button
+                            type="button"
+                            onClick={() => act("/api/runs/resume")}
+                            disabled={busy}
+                            className={`${styles.btn} ${styles.ok}`}
+                        >
                             {t.resume}
                         </button>
                     ) : (
-                        <button type="button" onClick={() => act("/api/runs/stop-all")} disabled={busy} className={`${styles.btn} ${styles.danger}`}>
+                        <button
+                            type="button"
+                            onClick={() => act("/api/runs/stop-all")}
+                            disabled={busy}
+                            className={`${styles.btn} ${styles.danger}`}
+                        >
                             {t.stopAll}
                         </button>
                     )}
@@ -325,20 +353,35 @@ export default function RunsPage() {
                                     aria-label={`Run ${run.run_id}`}
                                 >
                                     <div className={styles.row}>
-                                        <Link href={runHref(run.run_id)} className={`${styles.link} ${styles.mono}`}>
+                                        <Link
+                                            href={runHref(run.run_id)}
+                                            className={`${styles.link} ${styles.mono}`}
+                                        >
                                             {run.run_id.slice(0, 8)}
                                         </Link>
-                                        {run.parent_run_id && <span className={styles.badge}>{t.subagent}</span>}
-                                        <span className={styles.badge} data-tone={run.cancelling ? "bad" : "live"}>
+                                        {run.parent_run_id && (
+                                            <span className={styles.badge}>{t.subagent}</span>
+                                        )}
+                                        <span
+                                            className={styles.badge}
+                                            data-tone={run.cancelling ? "bad" : "live"}
+                                        >
                                             {run.cancelling ? t.stopping : t.running}
                                         </span>
                                     </div>
                                     {run.task && <p className={styles.muted}>{run.task}</p>}
-                                    <RunMeters items={meters(tracked, live.limits, now, lang)} label={t.limitsOf(run.run_id)} />
+                                    <RunMeters
+                                        items={meters(tracked, live.limits, now, lang)}
+                                        label={t.limitsOf(run.run_id)}
+                                    />
                                     <div className={styles.row}>
                                         <button
                                             type="button"
-                                            onClick={() => act(`/api/runs/${encodeURIComponent(run.run_id)}/cancel`)}
+                                            onClick={() =>
+                                                act(
+                                                    `/api/runs/${encodeURIComponent(run.run_id)}/cancel`
+                                                )
+                                            }
                                             disabled={busy || run.cancelling}
                                             className={`${styles.btn} ${styles.danger}`}
                                         >
@@ -359,13 +402,18 @@ export default function RunsPage() {
                     </h2>
                     <div className={styles.card}>
                         <ul className={styles.meters}>
-                            <li data-level={spentRatio >= 1 ? "over" : spentRatio >= 0.8 ? "warn" : "ok"}>
+                            <li
+                                data-level={
+                                    spentRatio >= 1 ? "over" : spentRatio >= 0.8 ? "warn" : "ok"
+                                }
+                            >
                                 <span>{t.spent}</span>
                                 <span className={styles.bar} aria-hidden="true">
                                     <i style={{ width: `${spentRatio * 100}%` }} />
                                 </span>
                                 <span className={styles.meterText}>
-                                    {budget.month_spent === null ? "-" : usd(budget.month_spent)} / {usd(budget.monthly_budget)}
+                                    {budget.month_spent === null ? "-" : usd(budget.month_spent)} /{" "}
+                                    {usd(budget.monthly_budget)}
                                 </span>
                             </li>
                         </ul>
@@ -375,7 +423,9 @@ export default function RunsPage() {
                                 <>
                                     {" · "}
                                     {t.activeTime}{" "}
-                                    {live.limits.max_run_seconds > 0 ? duration(live.limits.max_run_seconds) : t.noLimit}
+                                    {live.limits.max_run_seconds > 0
+                                        ? duration(live.limits.max_run_seconds)
+                                        : t.noLimit}
                                     {" · "}
                                     {t.failedTools} {live.limits.max_failed_tool_calls || t.noLimit}
                                     {" · "}
@@ -383,9 +433,7 @@ export default function RunsPage() {
                                 </>
                             )}
                         </p>
-                        {stats?.cost_estimated && (
-                            <p className={styles.warn}>{t.estimated}</p>
-                        )}
+                        {stats?.cost_estimated && <p className={styles.warn}>{t.estimated}</p>}
                     </div>
                 </section>
             )}
@@ -394,7 +442,11 @@ export default function RunsPage() {
                 <h2 id="history-title" className={styles.h2}>
                     {t.history} <span>{history ? history.total : ""}</span>
                 </h2>
-                <form className={styles.filters} role="search" onSubmit={(event) => event.preventDefault()}>
+                <form
+                    className={styles.filters}
+                    role="search"
+                    onSubmit={(event) => event.preventDefault()}
+                >
                     <label className={`${styles.field} ${styles.grow}`}>
                         {t.search}
                         <input
@@ -406,7 +458,12 @@ export default function RunsPage() {
                     </label>
                     <label className={styles.field}>
                         {t.status}
-                        <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
+                        <select
+                            value={filters.status}
+                            onChange={(event) =>
+                                setFilters({ ...filters, status: event.target.value })
+                            }
+                        >
                             {savedStatusFilters(lang).map((option) => (
                                 <option key={option.value} value={option.value}>
                                     {option.label}
@@ -416,7 +473,12 @@ export default function RunsPage() {
                     </label>
                     <label className={styles.field}>
                         {t.period}
-                        <select value={filters.days} onChange={(event) => setFilters({ ...filters, days: Number(event.target.value) })}>
+                        <select
+                            value={filters.days}
+                            onChange={(event) =>
+                                setFilters({ ...filters, days: Number(event.target.value) })
+                            }
+                        >
                             {DAYS.map((days) => (
                                 <option key={days} value={days}>
                                     {t.days(days)}
@@ -428,7 +490,9 @@ export default function RunsPage() {
                         <input
                             type="checkbox"
                             checked={filters.subagents}
-                            onChange={(event) => setFilters({ ...filters, subagents: event.target.checked })}
+                            onChange={(event) =>
+                                setFilters({ ...filters, subagents: event.target.checked })
+                            }
                         />
                         {t.withSubagents}
                     </label>
@@ -453,40 +517,61 @@ export default function RunsPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {treeRows(history?.runs ?? [], (run) => run.created_at).map(({ run, depth }) => (
-                                    <tr key={run.run_id} data-depth={depth || undefined}>
-                                        <td className={styles.mono}>
-                                            {depth > 0 && <span aria-hidden="true">↳ </span>}
-                                            <Link href={runHref(run.run_id)} className={styles.link}>
-                                                {run.run_id.slice(0, 8)}
-                                            </Link>
-                                            {run.parent_run_id && (
-                                                <span className={styles.sub}>
-                                                    {[t.subagent, roleName(run.chosen_role)].filter(Boolean).join(" · ")}
-                                                </span>
-                                            )}
-                                            {!run.parent_run_id && run.chosen_role && (
-                                                <span className={styles.sub}>{t.role(roleName(run.chosen_role))}</span>
-                                            )}
-                                        </td>
-                                        <td className={styles.task}>
-                                            {run.task ?? <span className={styles.faint}>-</span>}
-                                            {run.error && <span className={styles.sub}>{run.error}</span>}
-                                        </td>
-                                        <td>
-                                            <Status status={run.status} />
-                                        </td>
-                                        <td className={styles.mono}>{localTime(run.created_at, lang)}</td>
-                                        <td className={styles.num}>{run.usage.model_calls}</td>
-                                        <td className={styles.num}>
-                                            {run.usage.tool_calls}
-                                            {run.usage.failed_tool_calls > 0 && <span className={styles.sub}>{t.failed(run.usage.failed_tool_calls)}</span>}
-                                        </td>
-                                        <td className={styles.num}>{run.usage.total_tokens}</td>
-                                        <td className={styles.num}>{usd(run.usage.cost)}</td>
-                                        <td className={styles.num}>{duration(run.usage.active_seconds)}</td>
-                                    </tr>
-                                ))}
+                                {treeRows(history?.runs ?? [], (run) => run.created_at).map(
+                                    ({ run, depth }) => (
+                                        <tr key={run.run_id} data-depth={depth || undefined}>
+                                            <td className={styles.mono}>
+                                                {depth > 0 && <span aria-hidden="true">↳ </span>}
+                                                <Link
+                                                    href={runHref(run.run_id)}
+                                                    className={styles.link}
+                                                >
+                                                    {run.run_id.slice(0, 8)}
+                                                </Link>
+                                                {run.parent_run_id && (
+                                                    <span className={styles.sub}>
+                                                        {[t.subagent, roleName(run.chosen_role)]
+                                                            .filter(Boolean)
+                                                            .join(" · ")}
+                                                    </span>
+                                                )}
+                                                {!run.parent_run_id && run.chosen_role && (
+                                                    <span className={styles.sub}>
+                                                        {t.role(roleName(run.chosen_role))}
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className={styles.task}>
+                                                {run.task ?? (
+                                                    <span className={styles.faint}>-</span>
+                                                )}
+                                                {run.error && (
+                                                    <span className={styles.sub}>{run.error}</span>
+                                                )}
+                                            </td>
+                                            <td>
+                                                <Status status={run.status} />
+                                            </td>
+                                            <td className={styles.mono}>
+                                                {localTime(run.created_at, lang)}
+                                            </td>
+                                            <td className={styles.num}>{run.usage.model_calls}</td>
+                                            <td className={styles.num}>
+                                                {run.usage.tool_calls}
+                                                {run.usage.failed_tool_calls > 0 && (
+                                                    <span className={styles.sub}>
+                                                        {t.failed(run.usage.failed_tool_calls)}
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className={styles.num}>{run.usage.total_tokens}</td>
+                                            <td className={styles.num}>{usd(run.usage.cost)}</td>
+                                            <td className={styles.num}>
+                                                {duration(run.usage.active_seconds)}
+                                            </td>
+                                        </tr>
+                                    )
+                                )}
                             </tbody>
                         </table>
                     </div>
@@ -494,7 +579,9 @@ export default function RunsPage() {
                 {history && history.runs.length < history.total && (
                     <div className={styles.row}>
                         <button type="button" className={styles.btn} onClick={() => void more()}>
-                            {t.more(Math.min(HISTORY_PAGE_SIZE, history.total - history.runs.length))}
+                            {t.more(
+                                Math.min(HISTORY_PAGE_SIZE, history.total - history.runs.length)
+                            )}
                         </button>
                         <span className={styles.muted}>
                             {t.of(history.runs.length, history.total)}
@@ -538,11 +625,13 @@ export default function RunsPage() {
                                 <p className={styles.muted}>{t.noFailed}</p>
                             ) : (
                                 <ul className={styles.lines}>
-                                    {Object.entries(stats.failed_tool_calls.by_tool).map(([tool, count]) => (
-                                        <li key={tool}>
-                                            {tool} <b>{count}</b>
-                                        </li>
-                                    ))}
+                                    {Object.entries(stats.failed_tool_calls.by_tool).map(
+                                        ([tool, count]) => (
+                                            <li key={tool}>
+                                                {tool} <b>{count}</b>
+                                            </li>
+                                        )
+                                    )}
                                 </ul>
                             )}
                         </div>
@@ -552,16 +641,20 @@ export default function RunsPage() {
                                 <p className={styles.muted}>{t.noInferences}</p>
                             ) : (
                                 <ul className={styles.lines}>
-                                    {Object.entries(stats.inferences_per_day).map(([day, models]) => (
-                                        <li key={day}>
-                                            {day}{" "}
-                                            <b>
-                                                {Object.entries(models)
-                                                    .map(([model, count]) => `${model} ×${count}`)
-                                                    .join(", ")}
-                                            </b>
-                                        </li>
-                                    ))}
+                                    {Object.entries(stats.inferences_per_day).map(
+                                        ([day, models]) => (
+                                            <li key={day}>
+                                                {day}{" "}
+                                                <b>
+                                                    {Object.entries(models)
+                                                        .map(
+                                                            ([model, count]) => `${model} ×${count}`
+                                                        )
+                                                        .join(", ")}
+                                                </b>
+                                            </li>
+                                        )
+                                    )}
                                 </ul>
                             )}
                         </div>

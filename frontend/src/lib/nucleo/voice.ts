@@ -100,13 +100,19 @@ const STT_LABELS = catalog<Record<string, string>>({
  * faster-whisper models, int8 on CPU. Sizes are the download; RAM is a
  * rough figure while transcribing, to choose with eyes open.
  */
-export function sttModels(lang: Lang): Record<string, { label: string; download: string; ram: string }> {
+export function sttModels(
+    lang: Lang
+): Record<string, { label: string; download: string; ram: string }> {
     const sized = (value: string) => (lang === "it" ? value.replace(".", ",") : value);
     return Object.fromEntries(
         Object.entries(STT_SIZES).map(([name, size]) => [
             name,
-            { label: STT_LABELS[lang][name], download: sized(size.download), ram: `≈ ${sized(size.ram)}` },
-        ]),
+            {
+                label: STT_LABELS[lang][name],
+                download: sized(size.download),
+                ram: `≈ ${sized(size.ram)}`,
+            },
+        ])
     );
 }
 
@@ -173,7 +179,11 @@ export const SPACEXAI_VOICES = catalog<Record<string, string>>({
 export const SPACEXAI_LANGUAGES = ["it", "en", "fr"] as const;
 
 /** What a month of replies costs with SpaceXAI, in dollars: replies a day × characters × 30 days. */
-export function spacexaiMonthlyCost(repliesPerDay: number, charsPerReply: number, usdPerMillion = 15): number {
+export function spacexaiMonthlyCost(
+    repliesPerDay: number,
+    charsPerReply: number,
+    usdPerMillion = 15
+): number {
     return (repliesPerDay * charsPerReply * 30 * usdPerMillion) / 1_000_000;
 }
 
@@ -200,7 +210,9 @@ export function previewText(voiceLanguage: string | null, lang: Lang): string {
 /** The current values of the voice settings, as the form starts. */
 export function voiceForm(settings: SettingField[]): VoiceForm {
     const values = Object.fromEntries(settings.map((field) => [field.name, field.value]));
-    return Object.fromEntries(VOICE_SETTINGS.map((name) => [name, values[name] ?? ""])) as VoiceForm;
+    return Object.fromEntries(
+        VOICE_SETTINGS.map((name) => [name, values[name] ?? ""])
+    ) as VoiceForm;
 }
 
 /** Only what changed; an emptied field goes back to the default (null). */
@@ -247,7 +259,12 @@ function cut(sentence: string): string[] {
     while (rest.length > MAX_PIECE) {
         const window = rest.slice(0, MAX_PIECE);
         const at = Math.max(window.lastIndexOf(", "), window.lastIndexOf("; "));
-        const split = at > MIN_PIECE ? at + 1 : window.lastIndexOf(" ") > MIN_PIECE ? window.lastIndexOf(" ") : MAX_PIECE;
+        const split =
+            at > MIN_PIECE
+                ? at + 1
+                : window.lastIndexOf(" ") > MIN_PIECE
+                  ? window.lastIndexOf(" ")
+                  : MAX_PIECE;
         pieces.push(rest.slice(0, split).trim());
         rest = rest.slice(split).trim();
     }
@@ -269,7 +286,11 @@ export function splitSentences(text: string): string[] {
     const pieces: string[] = [];
     for (const sentence of sentences) {
         const last = pieces[pieces.length - 1];
-        if (last !== undefined && last.length < MIN_PIECE && last.length + sentence.length + 1 <= MAX_PIECE) {
+        if (
+            last !== undefined &&
+            last.length < MIN_PIECE &&
+            last.length + sentence.length + 1 <= MAX_PIECE
+        ) {
             pieces[pieces.length - 1] = `${last} ${sentence}`;
         } else {
             pieces.push(sentence);
@@ -292,7 +313,7 @@ export async function speakInSentences(
     pieces: string[],
     synthesize: (piece: string) => Promise<SpokenPiece | null>,
     play: (audioBase64: string) => Promise<void>,
-    stillWanted: () => boolean = () => true,
+    stillWanted: () => boolean = () => true
 ): Promise<number> {
     let spoken = 0;
     let next: Promise<SpokenPiece | null> | null = pieces.length ? synthesize(pieces[0]) : null;
@@ -308,4 +329,3 @@ export async function speakInSentences(
     }
     return spoken;
 }
-

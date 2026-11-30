@@ -51,9 +51,13 @@ export default function RunTimeline({ timeline }: { timeline: Timeline }) {
                         <span className={styles.tick} aria-hidden="true" />
                         <span>
                             <span className={styles.stepName}>{step.name}</span>
-                            {step.detail && <span className={styles.stepDetail}>{step.detail}</span>}
+                            {step.detail && (
+                                <span className={styles.stepDetail}>{step.detail}</span>
+                            )}
                         </span>
-                        <span className={styles.stepTotal}>{step.total != null ? `Σ ${usd(step.total)}` : ""}</span>
+                        <span className={styles.stepTotal}>
+                            {step.total != null ? `Σ ${usd(step.total)}` : ""}
+                        </span>
                     </li>
                 ))}
             </ol>

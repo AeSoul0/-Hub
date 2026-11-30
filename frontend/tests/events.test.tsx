@@ -5,7 +5,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { parseEvent, REFRESH_DEBOUNCE_MS, useLiveRefresh, useWorkspaceEvents } from "@/lib/api/events";
+import {
+    parseEvent,
+    REFRESH_DEBOUNCE_MS,
+    useLiveRefresh,
+    useWorkspaceEvents,
+} from "@/lib/api/events";
 
 import { installEventSource } from "./helpers";
 
@@ -16,7 +21,9 @@ beforeEach(() => chooseLanguage("it"));
 
 describe("parseEvent", () => {
     it("reads bus messages", () => {
-        expect(parseEvent('{"type":"run.state","data":{"run_id":"r1","state":"planning"}}')).toEqual({
+        expect(
+            parseEvent('{"type":"run.state","data":{"run_id":"r1","state":"planning"}}')
+        ).toEqual({
             type: "run.state",
             data: { run_id: "r1", state: "planning" },
         });
@@ -36,7 +43,7 @@ describe("useWorkspaceEvents", () => {
         const onConnect = vi.fn();
 
         const { result, unmount } = renderHook(() =>
-            useWorkspaceEvents(["approval.requested"], onEvent, onConnect),
+            useWorkspaceEvents(["approval.requested"], onEvent, onConnect)
         );
 
         const source = Source.instances[0];
@@ -71,7 +78,7 @@ describe("useLiveRefresh", () => {
         const refresh = vi.fn();
 
         renderHook(() =>
-            useLiveRefresh(refresh, ["run.state"], (event) => event.data.run_id === "mine"),
+            useLiveRefresh(refresh, ["run.state"], (event) => event.data.run_id === "mine")
         );
         const source = Source.instances[0];
 

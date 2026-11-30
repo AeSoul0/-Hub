@@ -51,7 +51,12 @@ function view(extra: Partial<HomeView> = {}): HomeView {
         errors: {},
         file: "C:/config/home.json",
         broker: { url: "mqtt://broker.lan:1883", username: "", password_set: false, error: null },
-        tools: { home_list_devices: tool, home_set_light: tool, home_lock: tool, home_unlock: tool },
+        tools: {
+            home_list_devices: tool,
+            home_set_light: tool,
+            home_lock: tool,
+            home_unlock: tool,
+        },
         desktop: false,
         limits: { max_devices: 200, types: ["light", "lock"], formats: ["zigbee2mqtt", "tasmota"] },
         ...extra,
@@ -88,7 +93,9 @@ function routes(home: HomeView, extra: Parameters<typeof stubFetch>[0] = {}) {
 }
 
 function bodyOf(fetchMock: ReturnType<typeof stubFetch>, path: string): unknown {
-    const call = [...fetchMock.mock.calls].reverse().find(([input]) => new URL(String(input)).pathname === path);
+    const call = [...fetchMock.mock.calls]
+        .reverse()
+        .find(([input]) => new URL(String(input)).pathname === path);
     return call ? JSON.parse(String(call[1]?.body)) : undefined;
 }
 
@@ -128,11 +135,15 @@ describe("the plain logic of the home", () => {
         expect(stateSource(read, "it")).toContain("Detto dal dispositivo");
 
         expect(stateLabel(knownState(LIGHT), "it")).toBe("stato sconosciuto");
-        expect(stateLabel({ state: "on", brightness: 40, at: null, read: false }, "it")).toBe("accesa al 40%");
+        expect(stateLabel({ state: "on", brightness: 40, at: null, read: false }, "it")).toBe(
+            "accesa al 40%"
+        );
     });
 
     it("translates the backend's errors and keeps the others", () => {
-        expect(homeError("The device did not answer.", "it")).toBe("Il dispositivo non ha risposto.");
+        expect(homeError("The device did not answer.", "it")).toBe(
+            "Il dispositivo non ha risposto."
+        );
         expect(homeError("device 'x': declared twice.", "it")).toBe("device 'x': declared twice.");
     });
 });
@@ -154,21 +165,32 @@ describe("CASA", () => {
     });
 
     it("sends a command and shows what came back", async () => {
-        const answered = { ...LIGHT, command: { state: "on", at: "2026-10-30T10:00:00+00:00", by: "control-plane" } };
+        const answered = {
+            ...LIGHT,
+            command: { state: "on", at: "2026-10-30T10:00:00+00:00", by: "control-plane" },
+        };
         const fetchMock = routes(view(), {
-            "POST /api/home/devices/living_light/command": () => ({ status: 200, body: { device: answered } }),
+            "POST /api/home/devices/living_light/command": () => ({
+                status: 200,
+                body: { device: answered },
+            }),
         });
         render(<HomePage />);
 
         fireEvent.click(await screen.findByRole("button", { name: "Accendi Luce del soggiorno" }));
 
         await screen.findByText("accesa");
-        expect(bodyOf(fetchMock, "/api/home/devices/living_light/command")).toEqual({ action: "on" });
+        expect(bodyOf(fetchMock, "/api/home/devices/living_light/command")).toEqual({
+            action: "on",
+        });
     });
 
     it("sends the brightness only when it was chosen", async () => {
         const fetchMock = routes(view(), {
-            "POST /api/home/devices/living_light/command": () => ({ status: 200, body: { device: LIGHT } }),
+            "POST /api/home/devices/living_light/command": () => ({
+                status: 200,
+                body: { device: LIGHT },
+            }),
         });
         render(<HomePage />);
 
@@ -180,13 +202,16 @@ describe("CASA", () => {
             expect(bodyOf(fetchMock, "/api/home/devices/living_light/command")).toEqual({
                 action: "on",
                 brightness: 30,
-            }),
+            })
         );
     });
 
     it("opens a door only after a second click, and says it stays on record", async () => {
         const fetchMock = routes(view(), {
-            "POST /api/home/devices/front_door/command": () => ({ status: 200, body: { device: DOOR } }),
+            "POST /api/home/devices/front_door/command": () => ({
+                status: 200,
+                body: { device: DOOR },
+            }),
         });
         render(<HomePage />);
 
@@ -205,7 +230,7 @@ describe("CASA", () => {
             expect(bodyOf(fetchMock, "/api/home/devices/front_door/command")).toEqual({
                 action: "unlock",
                 confirm: true,
-            }),
+            })
         );
     });
 
@@ -219,11 +244,13 @@ describe("CASA", () => {
                     home_lock: tool,
                     home_unlock: { registered: true, disabled: true },
                 },
-            }),
+            })
         );
         render(<HomePage />);
 
-        const open = (await screen.findByRole("button", { name: "Apri Porta d'ingresso" })) as HTMLButtonElement;
+        const open = (await screen.findByRole("button", {
+            name: "Apri Porta d'ingresso",
+        })) as HTMLButtonElement;
         expect(open.disabled).toBe(true);
         expect(screen.getByText(/Spento in STRUMENTI/)).toBeTruthy();
     });
@@ -231,12 +258,19 @@ describe("CASA", () => {
     it("keeps commands off without a broker", async () => {
         routes(
             view({
-                broker: { url: "", username: "", password_set: false, error: "No MQTT broker: set AEHUB_MQTT_URL." },
-            }),
+                broker: {
+                    url: "",
+                    username: "",
+                    password_set: false,
+                    error: "No MQTT broker: set AEHUB_MQTT_URL.",
+                },
+            })
         );
         render(<HomePage />);
 
-        const on = (await screen.findByRole("button", { name: "Accendi Luce del soggiorno" })) as HTMLButtonElement;
+        const on = (await screen.findByRole("button", {
+            name: "Accendi Luce del soggiorno",
+        })) as HTMLButtonElement;
         expect(on.disabled).toBe(true);
         expect(screen.getByText("broker mancante")).toBeTruthy();
     });
@@ -250,7 +284,9 @@ describe("CASA", () => {
         });
         render(<HomePage />);
 
-        fireEvent.click(await screen.findByRole("button", { name: "Leggi lo stato di Luce del soggiorno" }));
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Leggi lo stato di Luce del soggiorno" })
+        );
 
         expect(await screen.findByText(/Il dispositivo non ha risposto/)).toBeTruthy();
     });
@@ -262,7 +298,9 @@ describe("CASA", () => {
         render(<HomePage />);
 
         const form = await screen.findByRole("form", { name: "Dispositivo" });
-        fireEvent.change(within(form).getByLabelText("Nome"), { target: { value: "Lampada Studio" } });
+        fireEvent.change(within(form).getByLabelText("Nome"), {
+            target: { value: "Lampada Studio" },
+        });
         fireEvent.change(within(form).getByLabelText("Formato"), { target: { value: "tasmota" } });
         fireEvent.change(within(form).getByLabelText("Topic dei comandi"), {
             target: { value: "cmnd/lampada/POWER" },
@@ -287,7 +325,7 @@ describe("CASA", () => {
                         format: "tasmota",
                     },
                 ],
-            }),
+            })
         );
     });
 
@@ -306,13 +344,18 @@ describe("CASA", () => {
 
     it("shows why a list is refused", async () => {
         routes(view(), {
-            "PUT /api/home/devices": () => ({ status: 422, body: { detail: "Already in the device file: a." } }),
+            "PUT /api/home/devices": () => ({
+                status: 422,
+                body: { detail: "Already in the device file: a." },
+            }),
         });
         render(<HomePage />);
 
         const form = await screen.findByRole("form", { name: "Dispositivo" });
         fireEvent.change(within(form).getByLabelText("Nome"), { target: { value: "A" } });
-        fireEvent.change(within(form).getByLabelText("Topic dei comandi"), { target: { value: "x/set" } });
+        fireEvent.change(within(form).getByLabelText("Topic dei comandi"), {
+            target: { value: "x/set" },
+        });
         fireEvent.click(within(form).getByRole("button", { name: "Aggiungi" }));
 
         expect(await screen.findByText("Questo id è già nel file dei dispositivi.")).toBeTruthy();
@@ -329,12 +372,17 @@ describe("CASA", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Conferma: togli" }));
 
-        await waitFor(() => expect(bodyOf(fetchMock, "/api/home/devices")).toEqual({ devices: [] }));
+        await waitFor(() =>
+            expect(bodyOf(fetchMock, "/api/home/devices")).toEqual({ devices: [] })
+        );
     });
 
     it("checks the broker", async () => {
         routes(view(), {
-            "POST /api/home/broker/check": () => ({ status: 200, body: { ok: false, error: "The broker refused the connection." } }),
+            "POST /api/home/broker/check": () => ({
+                status: 200,
+                body: { ok: false, error: "The broker refused the connection." },
+            }),
         });
         render(<HomePage />);
 
@@ -345,7 +393,10 @@ describe("CASA", () => {
 
     it("asks for the password only where it can be saved, and never shows it", async () => {
         const fetchMock = routes(view({ desktop: true }), {
-            "PUT /api/desktop/secrets": () => ({ status: 200, body: { saved: ["AEHUB_MQTT_PASSWORD"] } }),
+            "PUT /api/desktop/secrets": () => ({
+                status: 200,
+                body: { saved: ["AEHUB_MQTT_PASSWORD"] },
+            }),
         });
         render(<HomePage />);
 
@@ -356,7 +407,9 @@ describe("CASA", () => {
         fireEvent.click(screen.getByRole("button", { name: "Salva la password" }));
 
         await screen.findByText("Password salvata nel portachiavi del sistema.");
-        expect(bodyOf(fetchMock, "/api/desktop/secrets")).toEqual({ AEHUB_MQTT_PASSWORD: "segreta" });
+        expect(bodyOf(fetchMock, "/api/desktop/secrets")).toEqual({
+            AEHUB_MQTT_PASSWORD: "segreta",
+        });
         expect(field.value).toBe("");
     });
 

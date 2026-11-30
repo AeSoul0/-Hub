@@ -40,20 +40,55 @@ function voiceField(name: string, value: string, options: string[] = []): Settin
     };
 }
 
-function settingsView(values: Record<string, string> = {}, issues: SettingsView["issues"] = []): SettingsView {
+function settingsView(
+    values: Record<string, string> = {},
+    issues: SettingsView["issues"] = []
+): SettingsView {
     const value = (name: string, fallback: string) => values[name] ?? fallback;
     return {
         settings: [
-            voiceField("AEHUB_STT_MODEL", value("AEHUB_STT_MODEL", "base"), ["tiny", "base", "small"]),
-            voiceField("AEHUB_STT_LANGUAGE", value("AEHUB_STT_LANGUAGE", "it"), ["it", "en", "auto"]),
-            voiceField("AEHUB_TTS_ENGINE", value("AEHUB_TTS_ENGINE", "piper"), ["piper", "elevenlabs", "spacexai"]),
+            voiceField("AEHUB_STT_MODEL", value("AEHUB_STT_MODEL", "base"), [
+                "tiny",
+                "base",
+                "small",
+            ]),
+            voiceField("AEHUB_STT_LANGUAGE", value("AEHUB_STT_LANGUAGE", "it"), [
+                "it",
+                "en",
+                "auto",
+            ]),
+            voiceField("AEHUB_TTS_ENGINE", value("AEHUB_TTS_ENGINE", "piper"), [
+                "piper",
+                "elevenlabs",
+                "spacexai",
+            ]),
             voiceField("AEHUB_TTS_VOICE", value("AEHUB_TTS_VOICE", "it_IT-paola-medium")),
             voiceField("AEHUB_ELEVENLABS_VOICE", value("AEHUB_ELEVENLABS_VOICE", "")),
-            voiceField("AEHUB_ELEVENLABS_MODEL", value("AEHUB_ELEVENLABS_MODEL", "eleven_flash_v2_5")),
-            voiceField("AEHUB_SPACEXAI_VOICE", value("AEHUB_SPACEXAI_VOICE", "eve"), ["eve", "altair"]),
-            voiceField("AEHUB_SPACEXAI_LANGUAGE", value("AEHUB_SPACEXAI_LANGUAGE", "it"), ["it", "en", "fr"]),
-            voiceField("AEHUB_WAKE_WORD", value("AEHUB_WAKE_WORD", "off"), ["off", "hey_jarvis", "alexa", "hey_mycroft", "aurora"]),
-            voiceField("AEHUB_WAKE_SENSITIVITY", value("AEHUB_WAKE_SENSITIVITY", "medium"), ["low", "medium", "high"]),
+            voiceField(
+                "AEHUB_ELEVENLABS_MODEL",
+                value("AEHUB_ELEVENLABS_MODEL", "eleven_flash_v2_5")
+            ),
+            voiceField("AEHUB_SPACEXAI_VOICE", value("AEHUB_SPACEXAI_VOICE", "eve"), [
+                "eve",
+                "altair",
+            ]),
+            voiceField("AEHUB_SPACEXAI_LANGUAGE", value("AEHUB_SPACEXAI_LANGUAGE", "it"), [
+                "it",
+                "en",
+                "fr",
+            ]),
+            voiceField("AEHUB_WAKE_WORD", value("AEHUB_WAKE_WORD", "off"), [
+                "off",
+                "hey_jarvis",
+                "alexa",
+                "hey_mycroft",
+                "aurora",
+            ]),
+            voiceField("AEHUB_WAKE_SENSITIVITY", value("AEHUB_WAKE_SENSITIVITY", "medium"), [
+                "low",
+                "medium",
+                "high",
+            ]),
         ],
         secrets: [],
         issues,
@@ -102,7 +137,9 @@ describe("voice helpers", () => {
         expect(saved.AEHUB_STT_MODEL).toBe("base");
 
         expect(voiceChanges(saved, { ...saved })).toEqual({});
-        expect(voiceChanges(saved, { ...saved, AEHUB_STT_MODEL: "small", AEHUB_TTS_VOICE: " " })).toEqual({
+        expect(
+            voiceChanges(saved, { ...saved, AEHUB_STT_MODEL: "small", AEHUB_TTS_VOICE: " " })
+        ).toEqual({
             AEHUB_STT_MODEL: "small",
             AEHUB_TTS_VOICE: null,
         });
@@ -155,7 +192,9 @@ describe("VoicePage", () => {
         expect(await screen.findByText("Salvato: vale dalla prossima frase.")).toBeInTheDocument();
 
         const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
-        expect(JSON.parse(String(put?.[1]?.body))).toEqual({ values: { AEHUB_STT_MODEL: "small" } });
+        expect(JSON.parse(String(put?.[1]?.body))).toEqual({
+            values: { AEHUB_STT_MODEL: "small" },
+        });
     });
 
     it("chooses an ElevenLabs voice and shows why the preview fails", async () => {
@@ -170,7 +209,10 @@ describe("VoicePage", () => {
         const fetch = stubFetch({
             "GET /api/settings": () => ({ status: 200, body: current }),
             "PUT /api/settings": () => {
-                current = settingsView({ AEHUB_TTS_ENGINE: "elevenlabs", AEHUB_ELEVENLABS_VOICE: VOICE_ID });
+                current = settingsView({
+                    AEHUB_TTS_ENGINE: "elevenlabs",
+                    AEHUB_ELEVENLABS_VOICE: VOICE_ID,
+                });
                 return { status: 200, body: current };
             },
             "GET /api/voice": () => ({ status: 200, body: status({ elevenlabs_key: true }) }),
@@ -179,7 +221,10 @@ describe("VoicePage", () => {
                 status: 200,
                 body: { voices: [{ id: VOICE_ID, name: "Bianca", labels: "female, italian" }] },
             }),
-            "POST /api/voice/speak": () => ({ status: 503, body: { detail: "ElevenLabs answered 401: Invalid API key" } }),
+            "POST /api/voice/speak": () => ({
+                status: 503,
+                body: { detail: "ElevenLabs answered 401: Invalid API key" },
+            }),
         });
 
         render(<VoicePage />);
@@ -193,7 +238,9 @@ describe("VoicePage", () => {
         fireEvent.click(screen.getByRole("button", { name: "Carica le voci" }));
         const voices = await screen.findByRole("combobox", { name: "Voce ElevenLabs" });
         fireEvent.change(voices, { target: { value: VOICE_ID } });
-        expect(within(voices).getByRole("option", { name: "Bianca · female, italian" })).toBeInTheDocument();
+        expect(
+            within(voices).getByRole("option", { name: "Bianca · female, italian" })
+        ).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Salva" }));
         await screen.findByText("Salvato: vale dalla prossima frase.");
@@ -208,7 +255,10 @@ describe("VoicePage", () => {
         expect(await screen.findByRole("alert")).toHaveTextContent("401: Invalid API key");
 
         const speak = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/voice/speak"));
-        expect(JSON.parse(String(speak?.[1]?.body))).toEqual({ text: "Ciao, sono ÆHub. Questa è la mia voce.", preview: true });
+        expect(JSON.parse(String(speak?.[1]?.body))).toEqual({
+            text: "Ciao, sono ÆHub. Questa è la mia voce.",
+            preview: true,
+        });
     });
 
     it("chooses SpaceXAI with its voice, an explicit language and the key", async () => {
@@ -229,7 +279,10 @@ describe("VoicePage", () => {
             }),
             "GET /api/desktop": () => ({ status: 200, body: { desktop: true } }),
             "PUT /api/desktop/secrets": () => ({ status: 200, body: { saved: ["XAI_API_KEY"] } }),
-            "POST /api/voice/speak": () => ({ status: 200, body: { audio_base64: "", audio_mime: "" } }),
+            "POST /api/voice/speak": () => ({
+                status: 200,
+                body: { audio_base64: "", audio_mime: "" },
+            }),
         });
 
         render(<VoicePage />);
@@ -238,35 +291,64 @@ describe("VoicePage", () => {
         expect(screen.getByText(/va ai server di xAI/)).toBeInTheDocument();
         expect(screen.getByText("chiave mancante")).toBeInTheDocument();
         expect(screen.getByText(/15,00 \$ per milione di caratteri/)).toBeInTheDocument();
-        expect(screen.getByText(/circa 2,25 \$ al mese con 10 al giorno, 22,50 \$ con 100 al giorno/)).toBeInTheDocument();
+        expect(
+            screen.getByText(/circa 2,25 \$ al mese con 10 al giorno, 22,50 \$ con 100 al giorno/)
+        ).toBeInTheDocument();
 
         const voice = screen.getByRole("combobox", { name: "Voce SpaceXAI" });
-        expect(within(voice).getAllByRole("option").map((option) => option.getAttribute("value"))).toEqual(["eve", "altair"]);
+        expect(
+            within(voice)
+                .getAllByRole("option")
+                .map((option) => option.getAttribute("value"))
+        ).toEqual(["eve", "altair"]);
         fireEvent.change(voice, { target: { value: "altair" } });
         const language = screen.getByRole("combobox", { name: "Lingua in cui legge" });
-        expect(within(language).getAllByRole("option").map((option) => option.getAttribute("value"))).toEqual(["it", "en", "fr"]);
+        expect(
+            within(language)
+                .getAllByRole("option")
+                .map((option) => option.getAttribute("value"))
+        ).toEqual(["it", "en", "fr"]);
         fireEvent.change(language, { target: { value: "fr" } });
-        expect(screen.getByText("Questa voce parla francese: le risposte vengono lette in francese.")).toBeInTheDocument();
+        expect(
+            screen.getByText("Questa voce parla francese: le risposte vengono lette in francese.")
+        ).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText("Chiave API SpaceXAI (xAI)"), { target: { value: "xai-test-key" } });
+        fireEvent.change(screen.getByLabelText("Chiave API SpaceXAI (xAI)"), {
+            target: { value: "xai-test-key" },
+        });
         fireEvent.click(screen.getByRole("button", { name: "Salva la chiave" }));
         await screen.findByText("Chiave salvata nel portachiavi del sistema.");
-        const secret = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/desktop/secrets"));
+        const secret = fetch.mock.calls.find(([url]) =>
+            String(url).endsWith("/api/desktop/secrets")
+        );
         expect(JSON.parse(String(secret?.[1]?.body))).toEqual({ XAI_API_KEY: "xai-test-key" });
 
         fireEvent.click(screen.getByRole("button", { name: "Salva" }));
         await screen.findByText("Salvato: vale dalla prossima frase.");
-        const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT" && String(init?.body).includes("values"));
+        const put = fetch.mock.calls.find(
+            ([, init]) => init?.method === "PUT" && String(init?.body).includes("values")
+        );
         expect(JSON.parse(String(put?.[1]?.body))).toEqual({
-            values: { AEHUB_TTS_ENGINE: "spacexai", AEHUB_SPACEXAI_VOICE: "altair", AEHUB_SPACEXAI_LANGUAGE: "fr" },
+            values: {
+                AEHUB_TTS_ENGINE: "spacexai",
+                AEHUB_SPACEXAI_VOICE: "altair",
+                AEHUB_SPACEXAI_LANGUAGE: "fr",
+            },
         });
 
         const listen = screen.getByRole("button", { name: "Ascolta" });
         await waitFor(() => expect(listen).toBeEnabled());
         fireEvent.click(listen);
-        await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/api/voice/speak"))).toBe(true));
+        await waitFor(() =>
+            expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/api/voice/speak"))).toBe(
+                true
+            )
+        );
         const speak = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/voice/speak"));
-        expect(JSON.parse(String(speak?.[1]?.body))).toEqual({ text: "Bonjour, je suis ÆHub. Voici ma voix.", preview: true });
+        expect(JSON.parse(String(speak?.[1]?.body))).toEqual({
+            text: "Bonjour, je suis ÆHub. Voici ma voix.",
+            preview: true,
+        });
     });
 
     it("chooses a wake word and its sensitivity; aurora says where its model goes", async () => {
@@ -274,7 +356,10 @@ describe("VoicePage", () => {
         const fetch = stubFetch({
             "GET /api/settings": () => ({ status: 200, body: current }),
             "PUT /api/settings": () => {
-                current = settingsView({ AEHUB_WAKE_WORD: "aurora", AEHUB_WAKE_SENSITIVITY: "high" });
+                current = settingsView({
+                    AEHUB_WAKE_WORD: "aurora",
+                    AEHUB_WAKE_SENSITIVITY: "high",
+                });
                 return { status: 200, body: current };
             },
             "GET /api/voice": () => ({
@@ -296,7 +381,11 @@ describe("VoicePage", () => {
         render(<VoicePage />);
 
         const word = await screen.findByRole("combobox", { name: "Parola" });
-        expect(within(word).getAllByRole("option").map((option) => option.textContent)).toEqual([
+        expect(
+            within(word)
+                .getAllByRole("option")
+                .map((option) => option.textContent)
+        ).toEqual([
             "spenta · premi il microfono",
             "Hey Jarvis",
             "Alexa",
@@ -310,7 +399,9 @@ describe("VoicePage", () => {
 
         fireEvent.change(word, { target: { value: "aurora" } });
         expect(
-            screen.getByText(/Aurora richiede un tuo modello openWakeWord .* in \/home\/me\/.cache\/aehub\/voice\/wake\/aurora.onnx\. Il file non c'è ancora\./)
+            screen.getByText(
+                /Aurora richiede un tuo modello openWakeWord .* in \/home\/me\/.cache\/aehub\/voice\/wake\/aurora.onnx\. Il file non c'è ancora\./
+            )
         ).toBeInTheDocument();
         fireEvent.change(sensitivity, { target: { value: "high" } });
 

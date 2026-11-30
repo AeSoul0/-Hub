@@ -33,11 +33,29 @@ beforeEach(() => chooseLanguage("it"));
 
 function view(extra: Partial<SystemView> = {}): SystemView {
     return {
-        app: { version: "1.0.0", desktop: true, python: "3.12.4", pid: 42, started_at: "2026-11-06T09:00:00", uptime_seconds: 3700 },
-        database: { ok: true, dialect: "postgresql", latency_ms: 1.4, revision: "0001", head: "0001", error: null },
+        app: {
+            version: "1.0.0",
+            desktop: true,
+            python: "3.12.4",
+            pid: 42,
+            started_at: "2026-11-06T09:00:00",
+            uptime_seconds: 3700,
+        },
+        database: {
+            ok: true,
+            dialect: "postgresql",
+            latency_ms: 1.4,
+            revision: "0001",
+            head: "0001",
+            error: null,
+        },
         event_bus: { kind: "memory", ok: true, error: null },
         startup: [
-            { name: "POSTGRES_URL", value: "postgresql://aehub:***@127.0.0.1:5432/aehub", source: "environment" },
+            {
+                name: "POSTGRES_URL",
+                value: "postgresql://aehub:***@127.0.0.1:5432/aehub",
+                source: "environment",
+            },
             { name: "AEHUB_HOST", value: "127.0.0.1", source: "default" },
             { name: "AEHUB_PG_BIN", value: null, source: "unset" },
         ],
@@ -135,37 +153,63 @@ describe("system helpers", () => {
     });
 
     it("name the local models in memory", () => {
-        expect(voiceText({ kind: "stt", config: ["base", "it"], idle_seconds: 180 }, "it")).toBe("Whisper base, ferma da 3 min");
-        expect(voiceText({ kind: "tts", config: ["piper", "it_IT-paola-medium"], idle_seconds: 5 }, "it")).toBe(
-            "Piper it_IT-paola-medium, ferma da 5 s",
+        expect(voiceText({ kind: "stt", config: ["base", "it"], idle_seconds: 180 }, "it")).toBe(
+            "Whisper base, ferma da 3 min"
         );
-        expect(voiceText({ kind: "tts", config: ["elevenlabs", "v1", "m", "it_IT-paola-medium"], idle_seconds: 5 }, "it")).toBe(
-            "Piper it_IT-paola-medium (riserva di ElevenLabs), ferma da 5 s",
-        );
-        expect(voiceText({ kind: "tts", config: ["spacexai", "eve", "it", "it_IT-paola-medium"], idle_seconds: 5 }, "it")).toBe(
-            "Piper it_IT-paola-medium (riserva di SpaceXAI), ferma da 5 s",
-        );
-        expect(voiceText({ kind: "embedder", config: ["all-MiniLM-L6-v2"], idle_seconds: 60 }, "en")).toBe(
-            "all-MiniLM-L6-v2 (memory), idle for 1 min",
-        );
+        expect(
+            voiceText(
+                { kind: "tts", config: ["piper", "it_IT-paola-medium"], idle_seconds: 5 },
+                "it"
+            )
+        ).toBe("Piper it_IT-paola-medium, ferma da 5 s");
+        expect(
+            voiceText(
+                {
+                    kind: "tts",
+                    config: ["elevenlabs", "v1", "m", "it_IT-paola-medium"],
+                    idle_seconds: 5,
+                },
+                "it"
+            )
+        ).toBe("Piper it_IT-paola-medium (riserva di ElevenLabs), ferma da 5 s");
+        expect(
+            voiceText(
+                {
+                    kind: "tts",
+                    config: ["spacexai", "eve", "it", "it_IT-paola-medium"],
+                    idle_seconds: 5,
+                },
+                "it"
+            )
+        ).toBe("Piper it_IT-paola-medium (riserva di SpaceXAI), ferma da 5 s");
+        expect(
+            voiceText({ kind: "embedder", config: ["all-MiniLM-L6-v2"], idle_seconds: 60 }, "en")
+        ).toBe("all-MiniLM-L6-v2 (memory), idle for 1 min");
     });
 
     it("show an event's day and time in local time", () => {
         const local = new Date(Date.parse("2026-11-06T23:30:05Z"));
         const pad = (value: number) => String(value).padStart(2, "0");
         expect(eventTime("2026-11-06T23:30:05")).toBe(
-            `${pad(local.getDate())}/${pad(local.getMonth() + 1)} ${local.toTimeString().slice(0, 8)}`,
+            `${pad(local.getDate())}/${pad(local.getMonth() + 1)} ${local.toTimeString().slice(0, 8)}`
         );
         expect(eventTime(undefined)).toBe("");
     });
 
     it("tell runs apart by what follows run_", () => {
-        expect(describeEvent({ event_type: "run.started", run_id: "run_ab12cd34" }).detail).toBe("run ab12");
-        expect(describeEvent({ event_type: "subagent.spawned", run_id: "run_9c1d", role: "research" }).detail).toBe("Research · 9c1d");
+        expect(describeEvent({ event_type: "run.started", run_id: "run_ab12cd34" }).detail).toBe(
+            "run ab12"
+        );
+        expect(
+            describeEvent({ event_type: "subagent.spawned", run_id: "run_9c1d", role: "research" })
+                .detail
+        ).toBe("Research · 9c1d");
     });
 
     it("leave empty filters out of the recorder query", () => {
-        expect(recorderQuery({ q: " luce ", event_type: "", run_id: "run-1" })).toBe("?q=luce&run_id=run-1");
+        expect(recorderQuery({ q: " luce ", event_type: "", run_id: "run-1" })).toBe(
+            "?q=luce&run_id=run-1"
+        );
         expect(recorderQuery({ q: "", event_type: "", run_id: "" })).toBe("");
     });
 
@@ -183,7 +227,9 @@ describe("the SISTEMA page", () => {
         expect(within(database).getByText("raggiungibile")).toBeInTheDocument();
         expect(within(database).getByText("1.4 ms")).toBeInTheDocument();
         expect(within(database).getByText("0001, aggiornato")).toBeInTheDocument();
-        expect(within(screen.getByRole("article", { name: "Applicazione" })).getByText("app desktop")).toBeInTheDocument();
+        expect(
+            within(screen.getByRole("article", { name: "Applicazione" })).getByText("app desktop")
+        ).toBeInTheDocument();
         expect(screen.getByText("In memoria, dentro il backend.")).toBeInTheDocument();
 
         const memory = screen.getByRole("table", { name: "Memoria dei processi" });
@@ -196,7 +242,9 @@ describe("the SISTEMA page", () => {
 
         const startup = screen.getByRole("table", { name: "Parametri di avvio" });
         expect(within(startup).getByText("Database")).toBeInTheDocument();
-        expect(within(startup).getByText("postgresql://aehub:***@127.0.0.1:5432/aehub")).toBeInTheDocument();
+        expect(
+            within(startup).getByText("postgresql://aehub:***@127.0.0.1:5432/aehub")
+        ).toBeInTheDocument();
         expect(within(startup).getByText("predefinito")).toBeInTheDocument();
         expect(within(startup).getByText("non impostato")).toBeInTheDocument();
     });
@@ -209,7 +257,12 @@ describe("the SISTEMA page", () => {
         const docs = within(pages).getByRole("link", { name: "Documentazione dell'API" });
         expect(new URL(docs.getAttribute("href") ?? "").pathname).toBe("/docs");
         expect(docs).toHaveAttribute("target", "_blank");
-        for (const name of ["Riferimento dell'API", "Schema OpenAPI", "Metriche Prometheus", "Controllo di salute"]) {
+        for (const name of [
+            "Riferimento dell'API",
+            "Schema OpenAPI",
+            "Metriche Prometheus",
+            "Controllo di salute",
+        ]) {
             expect(within(pages).getByRole("link", { name })).toBeInTheDocument();
         }
     });
@@ -218,7 +271,16 @@ describe("the SISTEMA page", () => {
         routes({
             "GET /api/system": () => ({
                 status: 200,
-                body: view({ database: { ok: false, dialect: "postgresql", latency_ms: null, revision: null, head: "0001", error: "OperationalError: refused" } }),
+                body: view({
+                    database: {
+                        ok: false,
+                        dialect: "postgresql",
+                        latency_ms: null,
+                        revision: null,
+                        head: "0001",
+                        error: "OperationalError: refused",
+                    },
+                }),
             }),
         });
         render(<SystemPage />);
@@ -232,7 +294,14 @@ describe("the SISTEMA page", () => {
         routes({
             "POST /api/system/updates/check": () => ({
                 status: 200,
-                body: { current: "1.0.0", latest: "1.1.0", newer: true, published_at: null, notes: "Correzioni.", error: null },
+                body: {
+                    current: "1.0.0",
+                    latest: "1.1.0",
+                    newer: true,
+                    published_at: null,
+                    notes: "Correzioni.",
+                    error: null,
+                },
             }),
         });
         render(<SystemPage />);
@@ -240,7 +309,7 @@ describe("the SISTEMA page", () => {
         fireEvent.click(await screen.findByRole("button", { name: "Controlla adesso" }));
 
         expect(await screen.findByTestId("update-result")).toHaveTextContent(
-            "È disponibile ÆHub 1.1.0 (questa è la 1.0.0): riavvia l'app per installarla.",
+            "È disponibile ÆHub 1.1.0 (questa è la 1.0.0): riavvia l'app per installarla."
         );
         expect(screen.getByText("Correzioni.")).toBeInTheDocument();
     });
@@ -254,8 +323,19 @@ describe("the SISTEMA page", () => {
                     truncated: true,
                     file_bytes: 2048,
                     events: [
-                        { event_type: "checker.rejected", run_id: "run-1", timestamp: "2026-11-06T10:00:02", attempt: 1, details: { max_attempts: 3 } },
-                        { event_type: "tool.completed", run_id: "run-1", timestamp: "2026-11-06T10:00:01", tool: "web_search" },
+                        {
+                            event_type: "checker.rejected",
+                            run_id: "run-1",
+                            timestamp: "2026-11-06T10:00:02",
+                            attempt: 1,
+                            details: { max_attempts: 3 },
+                        },
+                        {
+                            event_type: "tool.completed",
+                            run_id: "run-1",
+                            timestamp: "2026-11-06T10:00:01",
+                            tool: "web_search",
+                        },
                     ],
                 },
             }),
@@ -264,7 +344,10 @@ describe("the SISTEMA page", () => {
         const created = vi.fn(() => "blob:export");
         // jsdom cannot follow a download link.
         vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-        vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
+        vi.stubGlobal(
+            "URL",
+            Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() })
+        );
         render(<SystemPage />);
 
         const form = await screen.findByRole("form", { name: "Cerca nel flight recorder" });
@@ -274,14 +357,20 @@ describe("the SISTEMA page", () => {
         const table = await screen.findByRole("table", { name: "Eventi trovati" });
         expect(within(table).getByText("tentativo 1 di 3 · respinto")).toBeInTheDocument();
         expect(within(table).getByText("web_search · ok")).toBeInTheDocument();
-        expect(screen.getByText(/3 eventi trovati, qui i 2 più recenti · file di 2 KB/)).toBeInTheDocument();
+        expect(
+            screen.getByText(/3 eventi trovati, qui i 2 più recenti · file di 2 KB/)
+        ).toBeInTheDocument();
 
-        const search = fetch.mock.calls.map(([url]) => new URL(String(url))).find((url) => url.pathname === "/api/system/events");
+        const search = fetch.mock.calls
+            .map(([url]) => new URL(String(url)))
+            .find((url) => url.pathname === "/api/system/events");
         expect(search?.searchParams.get("event_type")).toBe("tool");
 
         fireEvent.click(within(form).getByRole("button", { name: "Esporta in JSONL" }));
         await waitFor(() => expect(created).toHaveBeenCalled());
-        const exported = fetch.mock.calls.map(([url]) => new URL(String(url))).find((url) => url.pathname === "/api/system/events/export");
+        const exported = fetch.mock.calls
+            .map(([url]) => new URL(String(url)))
+            .find((url) => url.pathname === "/api/system/events/export");
         expect(exported?.searchParams.get("event_type")).toBe("tool");
     });
 
@@ -296,8 +385,24 @@ describe("the SISTEMA page", () => {
                     finished_at: "2026-11-06T10:05:00",
                     metrics: { success_rate: 0.5, mean_cost: 0 },
                     cases: [
-                        { id: "tools_ok", category: "tools", passed: true, critical: false, status: "COMPLETED", cost: 0, failures: [] },
-                        { id: "leak_blocked", category: "security", passed: false, critical: true, status: "FAILED", cost: 0, failures: ["secret in the answer"] },
+                        {
+                            id: "tools_ok",
+                            category: "tools",
+                            passed: true,
+                            critical: false,
+                            status: "COMPLETED",
+                            cost: 0,
+                            failures: [],
+                        },
+                        {
+                            id: "leak_blocked",
+                            category: "security",
+                            passed: false,
+                            critical: true,
+                            status: "FAILED",
+                            cost: 0,
+                            failures: ["secret in the answer"],
+                        },
                     ],
                     problems: ["critical security cases failed: ['leak_blocked']"],
                 });
@@ -309,12 +414,21 @@ describe("the SISTEMA page", () => {
         expect(await screen.findByTestId("eval-status")).toHaveTextContent("mai avviati");
         fireEvent.click(screen.getByRole("button", { name: "Avvia gli eval" }));
 
-        await waitFor(() => expect(screen.getByTestId("eval-status")).toHaveTextContent("non superati"));
-        expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith("/api/system/evals") && init?.method === "POST")).toBe(true);
+        await waitFor(() =>
+            expect(screen.getByTestId("eval-status")).toHaveTextContent("non superati")
+        );
+        expect(
+            fetch.mock.calls.some(
+                ([url, init]) =>
+                    String(url).endsWith("/api/system/evals") && init?.method === "POST"
+            )
+        ).toBe(true);
         expect(screen.getByText("1 casi su 2 superati.", { exact: false })).toBeInTheDocument();
         const metrics = screen.getByLabelText("Metriche degli eval");
         expect(within(metrics).getByText("50%")).toBeInTheDocument();
-        expect(within(screen.getByRole("list", { name: "Regressioni" })).getByText(/leak_blocked/)).toBeInTheDocument();
+        expect(
+            within(screen.getByRole("list", { name: "Regressioni" })).getByText(/leak_blocked/)
+        ).toBeInTheDocument();
         const failed = screen.getByRole("list", { name: "Casi non superati" });
         expect(within(failed).getByText("critico")).toBeInTheDocument();
         expect(within(failed).getByText("secret in the answer")).toBeInTheDocument();
@@ -322,12 +436,17 @@ describe("the SISTEMA page", () => {
 
     it("rotates the access key after a confirmation and shows it once", async () => {
         const fetch = routes({
-            "POST /api/system/access-key/rotate": () => ({ status: 200, body: { key: "new-key-123", sessions_closed: 2 } }),
+            "POST /api/system/access-key/rotate": () => ({
+                status: 200,
+                body: { key: "new-key-123", sessions_closed: 2 },
+            }),
         });
         render(<SystemPage />);
 
         fireEvent.click(await screen.findByRole("button", { name: "Cambia la chiave" }));
-        expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/access-key/rotate"))).toBe(false);
+        expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/access-key/rotate"))).toBe(
+            false
+        );
         fireEvent.click(screen.getByRole("button", { name: "Conferma: cambia la chiave" }));
 
         expect(await screen.findByTestId("new-key")).toHaveTextContent("new-key-123");
@@ -337,10 +456,17 @@ describe("the SISTEMA page", () => {
     });
 
     it("says where the key lives when it cannot be rotated here", async () => {
-        routes({ "GET /api/system": () => ({ status: 200, body: view({ access_key: { can_rotate: false } }) }) });
+        routes({
+            "GET /api/system": () => ({
+                status: 200,
+                body: view({ access_key: { can_rotate: false } }),
+            }),
+        });
         render(<SystemPage />);
 
-        expect(await screen.findByText(/si cambia dove è\s+impostata, poi si riavvia/)).toBeInTheDocument();
+        expect(
+            await screen.findByText(/si cambia dove è\s+impostata, poi si riavvia/)
+        ).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Cambia la chiave" })).not.toBeInTheDocument();
     });
 
@@ -407,8 +533,18 @@ describe("the SISTEMA page", () => {
                 status: 200,
                 body: {
                     logs: [
-                        { at: "2026-11-06T10:00:00", level: "error", logger: "app.voice", message: "Piper failed" },
-                        { at: "2026-11-06T09:00:00", level: "warning", logger: "app.home", message: "Broker slow" },
+                        {
+                            at: "2026-11-06T10:00:00",
+                            level: "error",
+                            logger: "app.voice",
+                            message: "Piper failed",
+                        },
+                        {
+                            at: "2026-11-06T09:00:00",
+                            level: "warning",
+                            logger: "app.home",
+                            message: "Broker slow",
+                        },
                     ],
                 },
             }),
@@ -416,7 +552,11 @@ describe("the SISTEMA page", () => {
         render(<SystemPage />);
 
         const list = await screen.findByRole("list", { name: "Avvisi ed errori" });
-        expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        expect(
+            within(list)
+                .getAllByRole("listitem")
+                .map((item) => item.textContent)
+        ).toEqual([
             expect.stringContaining("Piper failed"),
             expect.stringContaining("Broker slow"),
         ]);

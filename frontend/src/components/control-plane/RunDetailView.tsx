@@ -8,7 +8,17 @@ import React from "react";
 
 import { catalog, useLanguage, useText } from "@/lib/i18n";
 import { roleName } from "@/lib/nucleo/engine";
-import { EMPTY_USAGE, localTime, meters, savedStatus, toPlan, toUsage, usd, type RunLimits, type TrackedRun } from "@/lib/nucleo/runs";
+import {
+    EMPTY_USAGE,
+    localTime,
+    meters,
+    savedStatus,
+    toPlan,
+    toUsage,
+    usd,
+    type RunLimits,
+    type TrackedRun,
+} from "@/lib/nucleo/runs";
 import { runHref } from "@/lib/routes";
 
 import CitedText from "./CitedText";
@@ -123,7 +133,13 @@ const TEXT = catalog({
         limits: "Limits of the run",
         task: "Task",
         plan: "Plan",
-        stepStatus: { pending: "to do", doing: "in progress", done: "done", failed: "failed", skipped: "skipped" },
+        stepStatus: {
+            pending: "to do",
+            doing: "in progress",
+            done: "done",
+            failed: "failed",
+            skipped: "skipped",
+        },
         subagents: "Subagents",
         subagentsOf: "Subagents of the run",
         subagent: "subagent",
@@ -170,7 +186,13 @@ const TEXT = catalog({
         limits: "Limiti della run",
         task: "Compito",
         plan: "Piano",
-        stepStatus: { pending: "da fare", doing: "in corso", done: "fatto", failed: "fallito", skipped: "saltato" },
+        stepStatus: {
+            pending: "da fare",
+            doing: "in corso",
+            done: "fatto",
+            failed: "fallito",
+            skipped: "saltato",
+        },
         subagents: "Sub-agenti",
         subagentsOf: "Sub-agenti della run",
         subagent: "sub-agente",
@@ -221,7 +243,15 @@ export function TrustBadge({ trusted }: { trusted: boolean }) {
     );
 }
 
-function Section({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+function Section({
+    title,
+    count,
+    children,
+}: {
+    title: string;
+    count?: number;
+    children: React.ReactNode;
+}) {
     return (
         <section className={styles.section}>
             <h2 className={styles.h2}>
@@ -274,7 +304,11 @@ export default function RunDetailView({
                                 {status.label}
                             </span>
                             {onCancel && CANCELLABLE.has(run.status) && (
-                                <button type="button" onClick={onCancel} className={`${styles.btn} ${styles.danger}`}>
+                                <button
+                                    type="button"
+                                    onClick={onCancel}
+                                    className={`${styles.btn} ${styles.danger}`}
+                                >
                                     {t.stop}
                                 </button>
                             )}
@@ -289,24 +323,34 @@ export default function RunDetailView({
                             <>
                                 <dt>{t.parent}</dt>
                                 <dd>
-                                    <Link href={runHref(run.parent_run_id)} className={`${styles.link} ${styles.mono}`}>
+                                    <Link
+                                        href={runHref(run.parent_run_id)}
+                                        className={`${styles.link} ${styles.mono}`}
+                                    >
                                         {run.parent_run_id}
                                     </Link>
                                 </dd>
                             </>
                         )}
                         <dt>{t.role}</dt>
-                        <dd>{role ? t.chosenBy(roleName(role), Boolean(run.parent_run_id)) : t.byTriage}</dd>
+                        <dd>
+                            {role
+                                ? t.chosenBy(roleName(role), Boolean(run.parent_run_id))
+                                : t.byTriage}
+                        </dd>
                         <dt>{t.usage}</dt>
                         <dd className={styles.mono}>
                             {t.usageText(usage.model_calls, usage.tool_calls, usage.total_tokens)}
-                            {usage.subagents > 0 && t.subagentsCost(usage.subagents, usd(usage.subagent_cost))}
+                            {usage.subagents > 0 &&
+                                t.subagentsCost(usage.subagents, usd(usage.subagent_cost))}
                         </dd>
                         <dt>{t.context}</dt>
                         <dd>{run.untrusted_context ? t.readUntrusted : t.onlyTrusted}</dd>
                         <dt>{t.chosenTools}</dt>
                         <dd className={run.exposed_tools ? styles.mono : undefined}>
-                            {run.exposed_tools ? run.exposed_tools.join(", ") || t.none : t.allTools}
+                            {run.exposed_tools
+                                ? run.exposed_tools.join(", ") || t.none
+                                : t.allTools}
                         </dd>
                     </dl>
                     <RunMeters items={meters(tracked, limits, 0, lang)} label={t.limits} />
@@ -338,15 +382,25 @@ export default function RunDetailView({
                                 const childStatus = savedStatus(child.status, lang);
                                 return (
                                     <li key={child.run_id}>
-                                        <Link href={runHref(child.run_id)} className={`${styles.link} ${styles.mono}`}>
+                                        <Link
+                                            href={runHref(child.run_id)}
+                                            className={`${styles.link} ${styles.mono}`}
+                                        >
                                             {child.run_id.slice(0, 8)}
                                         </Link>
-                                        <span className={styles.badge}>{roleName(child.role) || t.subagent}</span>
-                                        <span className={styles.badge} data-tone={childStatus.tone || undefined}>
+                                        <span className={styles.badge}>
+                                            {roleName(child.role) || t.subagent}
+                                        </span>
+                                        <span
+                                            className={styles.badge}
+                                            data-tone={childStatus.tone || undefined}
+                                        >
                                             {childStatus.label}
                                         </span>
                                         <span className={styles.mono}>{usd(child.cost)}</span>
-                                        {child.task && <span className={styles.muted}>{child.task}</span>}
+                                        {child.task && (
+                                            <span className={styles.muted}>{child.task}</span>
+                                        )}
                                     </li>
                                 );
                             })}
@@ -359,10 +413,13 @@ export default function RunDetailView({
                 <Section title={t.waiting}>
                     <div className={`${styles.card} ${styles.amber}`}>
                         <p className={styles.mono}>{run.pending_tool_call.tool_name}</p>
-                        <pre className={styles.pre}>{JSON.stringify(run.pending_tool_call.arguments, null, 2)}</pre>
+                        <pre className={styles.pre}>
+                            {JSON.stringify(run.pending_tool_call.arguments, null, 2)}
+                        </pre>
                         {run.queued_tool_calls.length > 0 && (
                             <p className={styles.muted}>
-                                {t.then} {run.queued_tool_calls.map((call) => call.tool_name).join(", ")}
+                                {t.then}{" "}
+                                {run.queued_tool_calls.map((call) => call.tool_name).join(", ")}
                             </p>
                         )}
                         <Link href="/control-plane/approvals" className={styles.link}>
@@ -391,7 +448,9 @@ export default function RunDetailView({
                             ))}
                         </ul>
                     )}
-                    {run.last_feedback && <p className={styles.muted}>Critic: {run.last_feedback}</p>}
+                    {run.last_feedback && (
+                        <p className={styles.muted}>Critic: {run.last_feedback}</p>
+                    )}
                 </Section>
             )}
 
@@ -411,7 +470,9 @@ export default function RunDetailView({
                                         </span>
                                     )}
                                     {observation.modified_file && (
-                                        <span className={`${styles.muted} ${styles.mono}`}>{t.wrote(observation.modified_file)}</span>
+                                        <span className={`${styles.muted} ${styles.mono}`}>
+                                            {t.wrote(observation.modified_file)}
+                                        </span>
                                     )}
                                 </div>
                                 <pre className={styles.pre}>{observation.content}</pre>
@@ -444,7 +505,10 @@ export default function RunDetailView({
                                         <td className={styles.mono}>{entry.risk.toUpperCase()}</td>
                                         <td className={styles.mono}>{entry.decision ?? "-"}</td>
                                         <td>
-                                            <span className={styles.badge} data-tone={entry.success ? "ok" : "bad"}>
+                                            <span
+                                                className={styles.badge}
+                                                data-tone={entry.success ? "ok" : "bad"}
+                                            >
                                                 {entry.success ? "ok" : (entry.error ?? t.failed)}
                                             </span>
                                         </td>

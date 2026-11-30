@@ -140,7 +140,7 @@ export function useInterface(): InterfaceState | null {
     return useSyncExternalStore(
         subscribe,
         () => backend,
-        () => null,
+        () => null
     );
 }
 
@@ -163,6 +163,20 @@ export function localeOf(lang: Lang): string {
 
 /** Names of the languages a voice may speak, in each interface language. */
 export const LANGUAGE_NAMES = catalog<Record<string, string>>({
-    en: { en: "English", it: "Italian", es: "Spanish", fr: "French", de: "German", pt: "Portuguese" },
-    it: { en: "inglese", it: "italiano", es: "spagnolo", fr: "francese", de: "tedesco", pt: "portoghese" },
+    en: {
+        en: "English",
+        it: "Italian",
+        es: "Spanish",
+        fr: "French",
+        de: "German",
+        pt: "Portuguese",
+    },
+    it: {
+        en: "inglese",
+        it: "italiano",
+        es: "spagnolo",
+        fr: "francese",
+        de: "tedesco",
+        pt: "portoghese",
+    },
 });

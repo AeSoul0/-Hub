@@ -16,7 +16,8 @@ const TEXT = catalog({
         approvalFor: (tool: string) => `Approval for ${tool}`,
         expiresIn: (seconds: number) => `expires in ${seconds} s`,
         expired: "expired",
-        noArguments: (hash: string) => `Arguments not available (hash ${hash}…): open the run before allowing.`,
+        noArguments: (hash: string) =>
+            `Arguments not available (hash ${hash}…): open the run before allowing.`,
         allow: "Allow once",
         deny: "Deny",
     },
@@ -69,15 +70,24 @@ export default function ApprovalCard({
     const high = item.risk.toUpperCase() === "HIGH";
 
     return (
-        <article className={`${styles.card} ${high ? styles.amber : ""}`} aria-label={t.approvalFor(item.tool)}>
+        <article
+            className={`${styles.card} ${high ? styles.amber : ""}`}
+            aria-label={t.approvalFor(item.tool)}
+        >
             <div className={styles.row}>
                 <span className={styles.mono}>{item.tool}</span>
                 <span className={styles.badge} data-tone={high ? "warn" : undefined}>
                     {item.risk.toUpperCase()}
                 </span>
-                <span className={styles.muted}>{remaining > 0 ? t.expiresIn(remaining) : t.expired}</span>
+                <span className={styles.muted}>
+                    {remaining > 0 ? t.expiresIn(remaining) : t.expired}
+                </span>
                 {item.run_id && (
-                    <Link href={runHref(item.run_id)} className={`${styles.link} ${styles.mono} ${styles.small}`} title={item.run_id}>
+                    <Link
+                        href={runHref(item.run_id)}
+                        className={`${styles.link} ${styles.mono} ${styles.small}`}
+                        title={item.run_id}
+                    >
                         run {item.run_id.slice(0, 8)}
                     </Link>
                 )}
@@ -90,10 +100,20 @@ export default function ApprovalCard({
             )}
 
             <div className={styles.row}>
-                <button type="button" onClick={() => onDecide(item.id, "allow")} disabled={disabled} className={`${styles.btn} ${styles.go}`}>
+                <button
+                    type="button"
+                    onClick={() => onDecide(item.id, "allow")}
+                    disabled={disabled}
+                    className={`${styles.btn} ${styles.go}`}
+                >
                     {t.allow}
                 </button>
-                <button type="button" onClick={() => onDecide(item.id, "deny")} disabled={disabled} className={`${styles.btn} ${styles.danger}`}>
+                <button
+                    type="button"
+                    onClick={() => onDecide(item.id, "deny")}
+                    disabled={disabled}
+                    className={`${styles.btn} ${styles.danger}`}
+                >
                     {t.deny}
                 </button>
             </div>

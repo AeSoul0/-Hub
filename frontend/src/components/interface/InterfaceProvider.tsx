@@ -79,7 +79,9 @@ export function noticePair(state: InterfaceState | null): string | null {
     if (!state || !state.voice_language_warning || !state.voice.enabled || !state.voice.language) {
         return null;
     }
-    return state.voice.language === state.language ? null : `${state.language}:${state.voice.language}`;
+    return state.voice.language === state.language
+        ? null
+        : `${state.language}:${state.voice.language}`;
 }
 
 export function VoiceLanguageNotice() {
@@ -122,10 +124,20 @@ export function VoiceLanguageNotice() {
                 <h2 id="voice-notice-title" className={styles.h2}>
                     {t.title}
                 </h2>
-                <p>{t.body(names[state.language] ?? state.language, names[voice] ?? voice, state.voice.name)}</p>
+                <p>
+                    {t.body(
+                        names[state.language] ?? state.language,
+                        names[voice] ?? voice,
+                        state.voice.name
+                    )}
+                </p>
                 <p className={styles.help}>{t.change}</p>
                 <label className={styles.check}>
-                    <input type="checkbox" checked={never} onChange={(event) => setNever(event.target.checked)} />
+                    <input
+                        type="checkbox"
+                        checked={never}
+                        onChange={(event) => setNever(event.target.checked)}
+                    />
                     {t.never}
                 </label>
                 <p className={styles.help}>{t.later}</p>
@@ -135,7 +147,12 @@ export function VoiceLanguageNotice() {
                     </p>
                 )}
                 <div className={styles.row}>
-                    <button type="button" className={`${styles.btn} ${styles.go}`} onClick={close} autoFocus>
+                    <button
+                        type="button"
+                        className={`${styles.btn} ${styles.go}`}
+                        onClick={close}
+                        autoFocus
+                    >
                         {t.ok}
                     </button>
                 </div>
@@ -179,7 +196,7 @@ export default function InterfaceProvider() {
         () => {
             void load();
             approvals.onConnect();
-        },
+        }
     );
 
     return <VoiceLanguageNotice />;

@@ -76,7 +76,10 @@ export function titleWithCount(title: string, count: number): string {
 
 /** A system notification now, when allowed and the page is not in front (a reminder, N4). */
 export function notifyNow(title: string, body: string): void {
-    if (notifyState() !== "granted" || (typeof document !== "undefined" && document.visibilityState === "visible")) {
+    if (
+        notifyState() !== "granted" ||
+        (typeof document !== "undefined" && document.visibilityState === "visible")
+    ) {
         return;
     }
     try {

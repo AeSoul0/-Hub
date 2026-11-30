@@ -28,7 +28,11 @@ vi.mock("next/link", () => ({
     ),
 }));
 
-function setting(name: string, value: string, group: SettingField["group"] = "interface"): SettingField {
+function setting(
+    name: string,
+    value: string,
+    group: SettingField["group"] = "interface"
+): SettingField {
     return {
         name,
         group,
@@ -69,12 +73,21 @@ function settingsView(values: Record<string, string> = {}): SettingsView {
     } as SettingsView;
 }
 
-function state(overrides: Partial<InterfaceState> = {}, voice: Partial<InterfaceState["voice"]> = {}): InterfaceState {
+function state(
+    overrides: Partial<InterfaceState> = {},
+    voice: Partial<InterfaceState["voice"]> = {}
+): InterfaceState {
     return {
         language: "en",
         voice_language_warning: true,
         ...overrides,
-        voice: { enabled: true, engine: "piper", name: "it_IT-paola-medium", language: "it", ...voice },
+        voice: {
+            enabled: true,
+            engine: "piper",
+            name: "it_IT-paola-medium",
+            language: "it",
+            ...voice,
+        },
     };
 }
 
@@ -82,7 +95,7 @@ const MODEL_LISTS = Object.fromEntries(
     ["openai", "openrouter", "local"].map((provider) => [
         `GET /api/settings/provider-models/${provider}`,
         () => ({ status: 200, body: { provider, models: [] } }),
-    ]),
+    ])
 );
 
 function putBodies(fetchMock: ReturnType<typeof stubFetch>, path: string): unknown[] {
@@ -122,7 +135,7 @@ describe("the interface language", () => {
             <>
                 <SettingsPage />
                 <Probe />
-            </>,
+            </>
         );
 
         expect(await screen.findByText("SETTINGS")).toBeInTheDocument();
@@ -133,7 +146,11 @@ describe("the interface language", () => {
         expect(await screen.findByText("IMPOSTAZIONI")).toBeInTheDocument();
         expect(screen.getByTestId("lang")).toHaveTextContent("it");
         expect(document.documentElement.lang).toBe("it");
-        await waitFor(() => expect(putBodies(fetchMock, "/api/settings")).toEqual([{ values: { AEHUB_UI_LANGUAGE: "it" } }]));
+        await waitFor(() =>
+            expect(putBodies(fetchMock, "/api/settings")).toEqual([
+                { values: { AEHUB_UI_LANGUAGE: "it" } },
+            ])
+        );
         expect(await screen.findByText("L'interfaccia è in italiano.")).toBeInTheDocument();
     });
 
@@ -141,7 +158,10 @@ describe("the interface language", () => {
         const fetchMock = stubFetch({
             ...MODEL_LISTS,
             "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
-            "GET /api/settings": () => ({ status: 200, body: settingsView({ AEHUB_VOICE_LANGUAGE_WARNING: "off" }) }),
+            "GET /api/settings": () => ({
+                status: 200,
+                body: settingsView({ AEHUB_VOICE_LANGUAGE_WARNING: "off" }),
+            }),
             "PUT /api/settings": () => ({ status: 200, body: settingsView() }),
         });
 
@@ -154,26 +174,35 @@ describe("the interface language", () => {
         fireEvent.click(notice);
 
         await waitFor(() =>
-            expect(putBodies(fetchMock, "/api/settings")).toEqual([{ values: { AEHUB_VOICE_LANGUAGE_WARNING: "on" } }]),
+            expect(putBodies(fetchMock, "/api/settings")).toEqual([
+                { values: { AEHUB_VOICE_LANGUAGE_WARNING: "on" } },
+            ])
         );
     });
 
     it("comes from the backend, and follows Aurora when she changes it", async () => {
         installEventSource();
-        stubFetch({ "GET /api/interface": () => ({ status: 200, body: state({ language: "it" }, { language: "it" }) }) });
+        stubFetch({
+            "GET /api/interface": () => ({
+                status: 200,
+                body: state({ language: "it" }, { language: "it" }),
+            }),
+        });
 
         render(
             <>
                 <InterfaceProvider />
                 <Probe />
-            </>,
+            </>
         );
 
         await waitFor(() => expect(screen.getByTestId("lang")).toHaveTextContent("it"));
         expect(window.localStorage.getItem("aehub.language")).toBe("it");
 
         // Aurora ran set_interface_language("en"): the event switches the page.
-        const stream = FakeEventSource.instances.find((source) => source.url.includes("scope=workspace"));
+        const stream = FakeEventSource.instances.find((source) =>
+            source.url.includes("scope=workspace")
+        );
         const changed = state({ language: "en" }, { language: "en", name: "en_GB-alba-medium" });
         act(() => stream?.emit("interface.changed", changed as unknown as Record<string, unknown>));
 
@@ -203,9 +232,11 @@ describe("the voice language notice", () => {
 
         const first = render(<InterfaceProvider />);
 
-        const dialog = await screen.findByRole("dialog", { name: "The voice speaks another language" });
+        const dialog = await screen.findByRole("dialog", {
+            name: "The voice speaks another language",
+        });
         expect(dialog).toHaveTextContent(
-            "The interface is in English, but the chosen voice (it_IT-paola-medium) speaks Italian",
+            "The interface is in English, but the chosen voice (it_IT-paola-medium) speaks Italian"
         );
         expect(dialog).toHaveTextContent("Settings → Language, or by asking Aurora");
 
@@ -233,17 +264,26 @@ describe("the voice language notice", () => {
         fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-        expect(putBodies(fetchMock, "/api/settings")).toEqual([{ values: { AEHUB_VOICE_LANGUAGE_WARNING: "off" } }]);
+        expect(putBodies(fetchMock, "/api/settings")).toEqual([
+            { values: { AEHUB_VOICE_LANGUAGE_WARNING: "off" } },
+        ]);
     });
 
     it("speaks the interface language", async () => {
         installEventSource();
-        stubFetch({ "GET /api/interface": () => ({ status: 200, body: state({ language: "it" }, { language: "en", name: "en_US-lessac-medium" }) }) });
+        stubFetch({
+            "GET /api/interface": () => ({
+                status: 200,
+                body: state({ language: "it" }, { language: "en", name: "en_US-lessac-medium" }),
+            }),
+        });
 
         render(<InterfaceProvider />);
 
         const dialog = await screen.findByRole("dialog", { name: "La voce parla un'altra lingua" });
-        expect(dialog).toHaveTextContent("L'interfaccia è in italiano, ma la voce scelta (en_US-lessac-medium) parla inglese");
+        expect(dialog).toHaveTextContent(
+            "L'interfaccia è in italiano, ma la voce scelta (en_US-lessac-medium) parla inglese"
+        );
         expect(screen.getByRole("checkbox", { name: "Non mostrare più" })).toBeInTheDocument();
     });
 });
@@ -296,8 +336,12 @@ describe("the voice keeps its own language", () => {
 
         render(<VoicePage />);
 
-        expect(await screen.findByText("This voice speaks Italian: replies are read in Italian.")).toBeInTheDocument();
-        expect(screen.getByRole("textbox", { name: "Sentence" })).toHaveValue("Ciao, sono ÆHub. Questa è la mia voce.");
+        expect(
+            await screen.findByText("This voice speaks Italian: replies are read in Italian.")
+        ).toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "Sentence" })).toHaveValue(
+            "Ciao, sono ÆHub. Questa è la mia voce."
+        );
     });
 });
 
@@ -307,13 +351,22 @@ describe("the Nucleo in English", () => {
         chooseLanguage("en");
         stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
-            "GET /api/runs/stats": () => ({ status: 200, body: { budget: { month_spent: 0, monthly_budget: 30 } } }),
-            "GET /api/runs/live": () => ({ status: 200, body: { halted: false, runs: [], limits: null } }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: 0, monthly_budget: 30 } },
+            }),
+            "GET /api/runs/live": () => ({
+                status: 200,
+                body: { halted: false, runs: [], limits: null },
+            }),
         });
 
         render(<Nucleo />);
 
-        expect(screen.getByRole("textbox", { name: "Command" })).toHaveAttribute("placeholder", "Type a command…");
+        expect(screen.getByRole("textbox", { name: "Command" })).toHaveAttribute(
+            "placeholder",
+            "Type a command…"
+        );
         expect(screen.getByRole("button", { name: "SEND" })).toBeInTheDocument();
         expect(screen.getByText("WAITING")).toBeInTheDocument();
     });

@@ -43,16 +43,17 @@ export default function SettingsForm({
     const t = TEXT[lang];
     const choiceEmpty: Record<string, string> = { AEHUB_FORCE_ROLE: t.byRules };
     const [draft, setDraft] = useState<Record<string, string>>(() =>
-        Object.fromEntries(fields.map((field) => [field.name, field.value])),
+        Object.fromEntries(fields.map((field) => [field.name, field.value]))
     );
 
     const changes: SettingChanges = Object.fromEntries(
         fields
             .filter((field) => (draft[field.name] ?? "") !== field.value)
-            .map((field) => [field.name, draft[field.name] ?? ""]),
+            .map((field) => [field.name, draft[field.name] ?? ""])
     );
 
-    const set = (name: string, value: string) => setDraft((current) => ({ ...current, [name]: value }));
+    const set = (name: string, value: string) =>
+        setDraft((current) => ({ ...current, [name]: value }));
 
     return (
         <form
@@ -65,7 +66,8 @@ export default function SettingsForm({
             {fields.map((field) => {
                 const id = `setting-${field.name}`;
                 const { label, help } = settingText(field, lang);
-                const multiline = field.kind === "roles" || field.kind === "prices" || field.kind === "apps";
+                const multiline =
+                    field.kind === "roles" || field.kind === "prices" || field.kind === "apps";
                 const common = {
                     id,
                     value: draft[field.name] ?? "",
@@ -80,7 +82,9 @@ export default function SettingsForm({
                             <label htmlFor={id} className={styles.settingLabel}>
                                 {label}
                             </label>
-                            <span className={styles.source}>{SOURCE_LABELS[lang][field.source]}</span>
+                            <span className={styles.source}>
+                                {SOURCE_LABELS[lang][field.source]}
+                            </span>
                             {field.source === "database" && (
                                 <button
                                     type="button"
@@ -94,8 +98,13 @@ export default function SettingsForm({
                             )}
                         </div>
                         {field.kind === "choice" ? (
-                            <select {...common} onChange={(event) => set(field.name, event.target.value)}>
-                                {field.default === "" && <option value="">{choiceEmpty[field.name] ?? "—"}</option>}
+                            <select
+                                {...common}
+                                onChange={(event) => set(field.name, event.target.value)}
+                            >
+                                {field.default === "" && (
+                                    <option value="">{choiceEmpty[field.name] ?? "—"}</option>
+                                )}
                                 {(field.options ?? []).map((option) => (
                                     <option key={option} value={option}>
                                         {option}
@@ -103,11 +112,19 @@ export default function SettingsForm({
                                 ))}
                             </select>
                         ) : multiline ? (
-                            <textarea {...common} rows={4} onChange={(event) => set(field.name, event.target.value)} />
+                            <textarea
+                                {...common}
+                                rows={4}
+                                onChange={(event) => set(field.name, event.target.value)}
+                            />
                         ) : (
                             <input
                                 {...common}
-                                inputMode={field.kind === "text" || field.kind === "price_pair" ? undefined : "decimal"}
+                                inputMode={
+                                    field.kind === "text" || field.kind === "price_pair"
+                                        ? undefined
+                                        : "decimal"
+                                }
                                 placeholder={field.default}
                                 spellCheck={false}
                                 onChange={(event) => set(field.name, event.target.value)}

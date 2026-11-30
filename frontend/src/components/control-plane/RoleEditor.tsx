@@ -40,8 +40,7 @@ import { catalog, useLanguage } from "@/lib/i18n";
 
 const TEXT = catalog({
     en: {
-        intro:
-            "The role of each task is chosen by rules from its text, without calling a model. Each role tries its models in order: the first, then the fallbacks if the first does not answer.",
+        intro: "The role of each task is chosen by rules from its text, without calling a model. Each role tries its models in order: the first, then the fallbacks if the first does not answer.",
         noList: (providers: string) => `No model list for ${providers}: type the name by hand.`,
         custom: "custom",
         default: "default",
@@ -56,7 +55,8 @@ const TEXT = catalog({
         addFallback: "+ fallback model",
         backToDefault: "back to the default",
         customize: "Customize",
-        criticClash: (clashes: string) => `The Critic must use models different from the other roles: ${clashes}.`,
+        criticClash: (clashes: string) =>
+            `The Critic must use models different from the other roles: ${clashes}.`,
         clash: (model: string, role: string) => `${model} is also in ${role}`,
         noModel: (roles: string) => `No model in: ${roles}.`,
         save: "Save the models",
@@ -65,9 +65,9 @@ const TEXT = catalog({
         noCustom: "(no custom role)",
     },
     it: {
-        intro:
-            "Il ruolo di ogni compito si sceglie per regole dal testo, senza chiamare un modello. Ogni ruolo prova i suoi modelli in ordine: il primo, poi le riserve se il primo non risponde.",
-        noList: (providers: string) => `Elenco dei modelli non disponibile per ${providers}: scrivi il nome a mano.`,
+        intro: "Il ruolo di ogni compito si sceglie per regole dal testo, senza chiamare un modello. Ogni ruolo prova i suoi modelli in ordine: il primo, poi le riserve se il primo non risponde.",
+        noList: (providers: string) =>
+            `Elenco dei modelli non disponibile per ${providers}: scrivi il nome a mano.`,
         custom: "personalizzato",
         default: "predefinito",
         providerOf: (index: number, role: string) => `Provider ${index} di ${role}`,
@@ -81,7 +81,8 @@ const TEXT = catalog({
         addFallback: "+ modello di riserva",
         backToDefault: "torna al predefinito",
         customize: "Personalizza",
-        criticClash: (clashes: string) => `Il Critic deve usare modelli diversi dagli altri ruoli: ${clashes}.`,
+        criticClash: (clashes: string) =>
+            `Il Critic deve usare modelli diversi dagli altri ruoli: ${clashes}.`,
         clash: (model: string, role: string) => `${model} è anche in ${role}`,
         noModel: (roles: string) => `Manca il modello in: ${roles}.`,
         save: "Salva i modelli",
@@ -93,15 +94,14 @@ const TEXT = catalog({
 
 function initialChains(view: SettingsView): Chains {
     return Object.fromEntries(
-        ROLES.map((role) => [role, (view.roles[role]?.chain ?? []).map(parseTarget)]),
+        ROLES.map((role) => [role, (view.roles[role]?.chain ?? []).map(parseTarget)])
     ) as Chains;
 }
 
 function initialCustom(view: SettingsView): Record<RoleName, boolean> {
-    return Object.fromEntries(ROLES.map((role) => [role, Boolean(view.roles[role]?.custom)])) as Record<
-        RoleName,
-        boolean
-    >;
+    return Object.fromEntries(
+        ROLES.map((role) => [role, Boolean(view.roles[role]?.custom)])
+    ) as Record<RoleName, boolean>;
 }
 
 function optionLabel(model: ProviderModel): string {
@@ -136,7 +136,7 @@ export default function RoleEditor({
     // Newer providers appear once they have a key (P1, ADR-032).
     const offered = offeredProviders(
         view.providers,
-        ROLES.flatMap((role) => initialChains(view)[role].map((target) => target.provider)),
+        ROLES.flatMap((role) => initialChains(view)[role].map((target) => target.provider))
     );
     const { models, missing } = useProviderModels(offered);
 
@@ -152,7 +152,9 @@ export default function RoleEditor({
         setChains((current) => ({ ...current, [role]: change([...current[role]]) }));
 
     const setTarget = (role: RoleName, index: number, target: Partial<Target>) =>
-        edit(role, (chain) => chain.map((entry, at) => (at === index ? { ...entry, ...target } : entry)));
+        edit(role, (chain) =>
+            chain.map((entry, at) => (at === index ? { ...entry, ...target } : entry))
+        );
 
     const move = (role: RoleName, index: number, by: number) =>
         edit(role, (chain) => {
@@ -174,7 +176,7 @@ export default function RoleEditor({
                         offered
                             .filter((provider) => missing[provider])
                             .map((provider) => providerLabels[provider])
-                            .join(", "),
+                            .join(", ")
                     )}
                 </p>
             )}
@@ -202,7 +204,10 @@ export default function RoleEditor({
                                 <h3 className={styles.h2} style={{ margin: 0 }}>
                                     {roleInfo[role].title}
                                 </h3>
-                                <span className={styles.badge} data-tone={editable ? "live" : undefined}>
+                                <span
+                                    className={styles.badge}
+                                    data-tone={editable ? "live" : undefined}
+                                >
                                     {editable ? t.custom : t.default}
                                 </span>
                             </div>
@@ -211,15 +216,22 @@ export default function RoleEditor({
                                 {chain.map((target, index) => (
                                     <li
                                         key={index}
-                                        data-conflict={conflictModels.has(target.model.trim()) || undefined}
+                                        data-conflict={
+                                            conflictModels.has(target.model.trim()) || undefined
+                                        }
                                     >
                                         <select
                                             className={styles.input}
-                                            aria-label={t.providerOf(index + 1, roleInfo[role].title)}
+                                            aria-label={t.providerOf(
+                                                index + 1,
+                                                roleInfo[role].title
+                                            )}
                                             value={target.provider}
                                             disabled={!editable}
                                             onChange={(event) =>
-                                                setTarget(role, index, { provider: event.target.value as ProviderName })
+                                                setTarget(role, index, {
+                                                    provider: event.target.value as ProviderName,
+                                                })
                                             }
                                         >
                                             {offered.map((provider) => (
@@ -236,14 +248,20 @@ export default function RoleEditor({
                                             disabled={!editable}
                                             spellCheck={false}
                                             placeholder={t.modelName}
-                                            onChange={(event) => setTarget(role, index, { model: event.target.value })}
+                                            onChange={(event) =>
+                                                setTarget(role, index, {
+                                                    model: event.target.value,
+                                                })
+                                            }
                                         />
                                         {editable && (
                                             <span className={styles.icons}>
                                                 <button
                                                     type="button"
                                                     className={styles.icon}
-                                                    aria-label={t.moveUp(target.model || t.theModel)}
+                                                    aria-label={t.moveUp(
+                                                        target.model || t.theModel
+                                                    )}
                                                     disabled={index === 0}
                                                     onClick={() => move(role, index, -1)}
                                                 >
@@ -252,7 +270,9 @@ export default function RoleEditor({
                                                 <button
                                                     type="button"
                                                     className={styles.icon}
-                                                    aria-label={t.moveDown(target.model || t.theModel)}
+                                                    aria-label={t.moveDown(
+                                                        target.model || t.theModel
+                                                    )}
                                                     disabled={index === chain.length - 1}
                                                     onClick={() => move(role, index, 1)}
                                                 >
@@ -261,9 +281,15 @@ export default function RoleEditor({
                                                 <button
                                                     type="button"
                                                     className={styles.icon}
-                                                    aria-label={t.remove(target.model || t.theModel)}
+                                                    aria-label={t.remove(
+                                                        target.model || t.theModel
+                                                    )}
                                                     disabled={chain.length === 1}
-                                                    onClick={() => edit(role, (current) => current.filter((_, at) => at !== index))}
+                                                    onClick={() =>
+                                                        edit(role, (current) =>
+                                                            current.filter((_, at) => at !== index)
+                                                        )
+                                                    }
                                                 >
                                                     ✕
                                                 </button>
@@ -279,9 +305,11 @@ export default function RoleEditor({
                                             ...new Set(
                                                 chain
                                                     .filter((target) => keyMissing(target.provider))
-                                                    .map((target) => providerLabels[target.provider]),
+                                                    .map(
+                                                        (target) => providerLabels[target.provider]
+                                                    )
                                             ),
-                                        ].join(", "),
+                                        ].join(", ")
                                     )}
                                 </p>
                             )}
@@ -294,7 +322,12 @@ export default function RoleEditor({
                                             onClick={() =>
                                                 edit(role, (current) => [
                                                     ...current,
-                                                    { provider: current[current.length - 1]?.provider ?? "openrouter", model: "" },
+                                                    {
+                                                        provider:
+                                                            current[current.length - 1]?.provider ??
+                                                            "openrouter",
+                                                        model: "",
+                                                    },
                                                 ])
                                             }
                                         >
@@ -304,8 +337,14 @@ export default function RoleEditor({
                                             type="button"
                                             className={styles.linkBtn}
                                             onClick={() => {
-                                                setCustom((current) => ({ ...current, [role]: false }));
-                                                setChains((current) => ({ ...current, [role]: initialChains(view)[role] }));
+                                                setCustom((current) => ({
+                                                    ...current,
+                                                    [role]: false,
+                                                }));
+                                                setChains((current) => ({
+                                                    ...current,
+                                                    [role]: initialChains(view)[role],
+                                                }));
                                             }}
                                         >
                                             {t.backToDefault}
@@ -315,7 +354,9 @@ export default function RoleEditor({
                                     <button
                                         type="button"
                                         className={styles.btn}
-                                        onClick={() => setCustom((current) => ({ ...current, [role]: true }))}
+                                        onClick={() =>
+                                            setCustom((current) => ({ ...current, [role]: true }))
+                                        }
                                     >
                                         {t.customize}
                                     </button>
@@ -329,7 +370,9 @@ export default function RoleEditor({
             {conflicts.length > 0 && (
                 <p className={styles.error} role="alert">
                     {t.criticClash(
-                        conflicts.map((entry) => t.clash(entry.model, roleInfo[entry.role].title)).join("; "),
+                        conflicts
+                            .map((entry) => t.clash(entry.model, roleInfo[entry.role].title))
+                            .join("; ")
                     )}
                 </p>
             )}
@@ -369,7 +412,9 @@ export default function RoleEditor({
 
             <details className={styles.details}>
                 <summary>{t.json}</summary>
-                <pre className={styles.pre}>{json ? JSON.stringify(JSON.parse(json), null, 2) : t.noCustom}</pre>
+                <pre className={styles.pre}>
+                    {json ? JSON.stringify(JSON.parse(json), null, 2) : t.noCustom}
+                </pre>
             </details>
         </div>
     );

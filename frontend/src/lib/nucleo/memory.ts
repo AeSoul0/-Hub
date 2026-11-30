@@ -44,29 +44,53 @@ export const EMBEDDERS = catalog<Record<string, { label: string; help: string }>
             label: "Local model",
             help: "Finds memories by meaning. The model (~90 MB) is downloaded the first time, checked, and runs on this computer. Another model is named with its commit: owner/name@commit.",
         },
-        hash: { label: "Hash, without a model", help: "No download, but it finds almost only the same words." },
+        hash: {
+            label: "Hash, without a model",
+            help: "No download, but it finds almost only the same words.",
+        },
     },
     it: {
         "sentence-transformers": {
             label: "Modello locale",
             help: "Trova i ricordi per significato. Il modello (~90 MB) si scarica al primo uso, viene controllato e gira su questo computer. Un altro modello si indica con il suo commit: owner/nome@commit.",
         },
-        hash: { label: "Hash, senza modello", help: "Niente download, ma trova quasi solo le parole uguali." },
+        hash: {
+            label: "Hash, senza modello",
+            help: "Niente download, ma trova quasi solo le parole uguali.",
+        },
     },
 });
 
 /** Italian text of the memory and documents errors the backend returns (in English). */
 const ERRORS: [RegExp, string | ((match: RegExpMatchArray) => string)][] = [
-    [/must not contain credentials or secrets/, "Un ricordo non può contenere password, chiavi o token."],
+    [
+        /must not contain credentials or secrets/,
+        "Un ricordo non può contenere password, chiavi o token.",
+    ],
     [/already exists/, "Lo stesso ricordo c'è già."],
-    [/can be at most (\d+) characters/, (match) => `Un ricordo può avere al massimo ${match[1]} caratteri.`],
+    [
+        /can be at most (\d+) characters/,
+        (match) => `Un ricordo può avere al massimo ${match[1]} caratteri.`,
+    ],
     [/cannot be empty/, "Un ricordo non può essere vuoto."],
     [/No memory with this id/, "Questo ricordo non c'è più."],
-    [/embedder is not available/, "Il modello degli embedding non è disponibile: controlla le impostazioni."],
-    [/Use a plain file name/, "Usa un nome di file semplice, senza cartelle né caratteri speciali."],
-    [/Only \.txt, \.md, \.markdown and \.pdf/, "Si indicizzano solo file .txt, .md, .markdown e .pdf."],
+    [
+        /embedder is not available/,
+        "Il modello degli embedding non è disponibile: controlla le impostazioni.",
+    ],
+    [
+        /Use a plain file name/,
+        "Usa un nome di file semplice, senza cartelle né caratteri speciali.",
+    ],
+    [
+        /Only \.txt, \.md, \.markdown and \.pdf/,
+        "Si indicizzano solo file .txt, .md, .markdown e .pdf.",
+    ],
     [/larger than the document size limit/, "Il file supera la dimensione massima dei documenti."],
-    [/already in the working folder/, "C'è già un file con questo nome: spunta \"sostituisci\" per rimpiazzarlo."],
+    [
+        /already in the working folder/,
+        'C\'è già un file con questo nome: spunta "sostituisci" per rimpiazzarlo.',
+    ],
     [/working folder does not exist/, "La cartella di lavoro non esiste."],
     [/needs file access/, "Serve il permesso di accesso ai file."],
     [/Only an admin/, "Solo un amministratore può aggiungere file."],

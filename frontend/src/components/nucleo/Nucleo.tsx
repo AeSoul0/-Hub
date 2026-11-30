@@ -57,7 +57,12 @@ import {
     type ChatLine,
 } from "@/lib/nucleo/keep";
 import { initialRuns, liveCount, runsReducer, type LiveView } from "@/lib/nucleo/runs";
-import { resumedByVoice, speakInSentences, splitSentences, type SpokenPiece } from "@/lib/nucleo/voice";
+import {
+    resumedByVoice,
+    speakInSentences,
+    splitSentences,
+    type SpokenPiece,
+} from "@/lib/nucleo/voice";
 import { startWakeListener, type WakeListener, type WakeStatus } from "@/lib/nucleo/wakeListener";
 import { askNotifyPermissionOnce, notifyNow } from "@/lib/notify";
 import { catalog, useInterface, useLanguage } from "@/lib/i18n";
@@ -68,7 +73,6 @@ import Orb from "./Orb";
 import RunsPanel from "./RunsPanel";
 import SidePane from "./SidePane";
 import styles from "./nucleo.module.css";
-
 
 interface Reply {
     heard?: string;
@@ -103,7 +107,8 @@ const TEXT = catalog({
         denied: "denied · the call does not start",
         allowed: "allowed",
         commandFailed: "The command did not start:",
-        stillWorking: "The connection was cut, but ÆHub is still working: the answer will appear here.",
+        stillWorking:
+            "The connection was cut, but ÆHub is still working: the answer will appear here.",
         longTask: "This takes longer: ÆHub goes on working and the answer will appear here.",
         reminder: "⏰ Reminder:",
         instant: "instant",
@@ -169,7 +174,8 @@ const TEXT = catalog({
         denied: "negata · la chiamata non parte",
         allowed: "consentita",
         commandFailed: "Il comando non è partito:",
-        stillWorking: "La connessione si è interrotta, ma ÆHub sta ancora lavorando: la risposta arriverà qui.",
+        stillWorking:
+            "La connessione si è interrotta, ma ÆHub sta ancora lavorando: la risposta arriverà qui.",
         longTask: "Ci vuole più tempo: ÆHub continua a lavorare e la risposta arriverà qui.",
         reminder: "⏰ Promemoria:",
         instant: "istantaneo",
@@ -273,7 +279,11 @@ export default function Nucleo() {
         langRef.current = lang;
     }, [lang]);
     // Back from another page: what was here is here again (keep.ts).
-    const [state, dispatch] = useReducer(nucleoReducer, initialNucleo, (initial) => recallNucleo()?.nucleo ?? initial);
+    const [state, dispatch] = useReducer(
+        nucleoReducer,
+        initialNucleo,
+        (initial) => recallNucleo()?.nucleo ?? initial
+    );
     const [chat, setChat] = useState<ChatLine[]>(() => recallNucleo()?.chat ?? []);
     const [showChat, setShowChat] = useState(true);
     const [showEvents, setShowEvents] = useState(true);
@@ -299,19 +309,30 @@ export default function Nucleo() {
     const [deciding, setDeciding] = useState(false);
     const [budget, setBudget] = useState<Budget | null>(null);
     const [spark, setSpark] = useState({ count: 0, amber: false });
-    const [runs, runsDispatch] = useReducer(runsReducer, initialRuns, (initial) => recallNucleo()?.runs ?? initial);
-    const [rightTab, setRightTab] = useState<"events" | "runs">(() => recallNucleo()?.tab ?? "events");
+    const [runs, runsDispatch] = useReducer(
+        runsReducer,
+        initialRuns,
+        (initial) => recallNucleo()?.runs ?? initial
+    );
+    const [rightTab, setRightTab] = useState<"events" | "runs">(
+        () => recallNucleo()?.tab ?? "events"
+    );
     // N6: the conversation the next command goes on in, and the tab on the left.
     const [conversation, setConversation] = useState(currentConversation);
-    const [leftTab, setLeftTab] = useState<"chat" | "history">(() => recallNucleo()?.leftTab ?? "chat");
+    const [leftTab, setLeftTab] = useState<"chat" | "history">(
+        () => recallNucleo()?.leftTab ?? "chat"
+    );
     const [confirmStop, setConfirmStop] = useState(false);
     const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     // The wake word (N2): only with the voice on and a word chosen.
     const iface = useInterface();
-    const wake = iface?.voice.enabled && iface.wake && iface.wake.word !== "off" ? iface.wake : null;
+    const wake =
+        iface?.voice.enabled && iface.wake && iface.wake.word !== "off" ? iface.wake : null;
     const wakeWord = wake?.word ?? "";
     const wakeThreshold = wake?.threshold ?? 0;
-    const [wakeStatus, setWakeStatus] = useState<{ status: WakeStatus; detail: string } | null>(null);
+    const [wakeStatus, setWakeStatus] = useState<{ status: WakeStatus; detail: string } | null>(
+        null
+    );
     const wakeListener = useRef<WakeListener | null>(null);
     // The recording was started by the word: it ends by itself.
     const [byWordNow, setByWordNow] = useState(false);
@@ -359,11 +380,14 @@ export default function Nucleo() {
         return true;
     }, []);
 
-    const say = useCallback((who: ChatLine["who"], line: string, channel?: ChatLine["channel"], note?: string) => {
-        chatId.current += 1;
-        const entry = { id: chatId.current, who, text: line, channel, note };
-        setChat((current) => [...current.slice(-(CHAT_LIMIT - 1)), entry]);
-    }, []);
+    const say = useCallback(
+        (who: ChatLine["who"], line: string, channel?: ChatLine["channel"], note?: string) => {
+            chatId.current += 1;
+            const entry = { id: chatId.current, who, text: line, channel, note };
+            setChat((current) => [...current.slice(-(CHAT_LIMIT - 1)), entry]);
+        },
+        []
+    );
 
     const refreshApprovals = useCallback(async () => {
         try {
@@ -377,7 +401,9 @@ export default function Nucleo() {
 
     const refreshBudget = useCallback(async () => {
         try {
-            const stats = await getJson<{ budget: Budget }>("/api/runs/stats", { params: { days: 1 } });
+            const stats = await getJson<{ budget: Budget }>("/api/runs/stats", {
+                params: { days: 1 },
+            });
             setBudget(stats.budget);
         } catch {
             // Optional: the chip just stays hidden.
@@ -409,7 +435,7 @@ export default function Nucleo() {
                 clearTimeout(liveTimer.current);
             }
         },
-        [],
+        []
     );
 
     const playAudio = useCallback(async (audioBase64: string) => {
@@ -438,12 +464,15 @@ export default function Nucleo() {
             await speakInSentences(
                 pieces,
                 (piece) =>
-                    postJson<SpokenPiece>("/api/voice/speak", { text: piece, reply_chars: reply.length }).catch(() => null),
+                    postJson<SpokenPiece>("/api/voice/speak", {
+                        text: piece,
+                        reply_chars: reply.length,
+                    }).catch(() => null),
                 (audio) =>
                     playReply(audio, (meter) => {
                         level.current = meter;
                     }).catch(() => undefined),
-                () => voiceTurn.current === turn,
+                () => voiceTurn.current === turn
             );
         } finally {
             if (voiceTurn.current === turn) {
@@ -468,7 +497,7 @@ export default function Nucleo() {
                 await playAudio(reply.audio_base64);
             }
         },
-        [say, playAudio, speakText, t.instant],
+        [say, playAudio, speakText, t.instant]
     );
 
     // A run asked by voice answers by voice also when it resumes after an
@@ -503,12 +532,19 @@ export default function Nucleo() {
                 const command = liveCommands.get(commandId);
                 if (command?.adrift && finish(commandId)) {
                     if (event.type === "answer.final") {
-                        if (typeof event.data.heard === "string" && event.data.heard && !command.heardShown) {
+                        if (
+                            typeof event.data.heard === "string" &&
+                            event.data.heard &&
+                            !command.heardShown
+                        ) {
                             say("me", event.data.heard, "voice");
                         }
                         void handleReply(event.data.reply as Reply);
                     } else {
-                        say("system", `${TEXT[langRef.current].commandFailed} ${String(event.data.detail ?? "")}`);
+                        say(
+                            "system",
+                            `${TEXT[langRef.current].commandFailed} ${String(event.data.detail ?? "")}`
+                        );
                     }
                 }
                 return;
@@ -516,14 +552,21 @@ export default function Nucleo() {
             if (event.type === "answer.class") {
                 if (liveCommands.has(commandId)) {
                     const guess = event.data.guess === "simple" ? "simple" : "long";
-                    const estimate = typeof event.data.estimate === "number" ? event.data.estimate : null;
-                    setAnnounced((current) => ({ ...current, [commandId]: { guess, estimate, since: Date.now() } }));
+                    const estimate =
+                        typeof event.data.estimate === "number" ? event.data.estimate : null;
+                    setAnnounced((current) => ({
+                        ...current,
+                        [commandId]: { guess, estimate, since: Date.now() },
+                    }));
                 }
                 return;
             }
             if (event.type === "answer.delta") {
                 if (liveCommands.has(commandId)) {
-                    setDrafts((current) => ({ ...current, [commandId]: String(event.data.text ?? "") }));
+                    setDrafts((current) => ({
+                        ...current,
+                        [commandId]: String(event.data.text ?? ""),
+                    }));
                 }
                 return;
             }
@@ -546,10 +589,16 @@ export default function Nucleo() {
                     count: current.count + 1,
                     amber: engineEvent.event_type === "tool.approval_required",
                 }));
-                if (engineEvent.event_type === "run.completed" || engineEvent.event_type === "model.called") {
+                if (
+                    engineEvent.event_type === "run.completed" ||
+                    engineEvent.event_type === "model.called"
+                ) {
                     void refreshBudget();
                 }
-                if (engineEvent.event_type === "run.started" || engineEvent.event_type === "subagent.spawned") {
+                if (
+                    engineEvent.event_type === "run.started" ||
+                    engineEvent.event_type === "subagent.spawned"
+                ) {
                     refreshLiveSoon();
                 }
                 return;
@@ -571,7 +620,9 @@ export default function Nucleo() {
                     line: {
                         at: new Date().toTimeString().slice(0, 8),
                         name: "approval.decided",
-                        detail: denied ? TEXT[langRef.current].denied : TEXT[langRef.current].allowed,
+                        detail: denied
+                            ? TEXT[langRef.current].denied
+                            : TEXT[langRef.current].allowed,
                         kind: denied ? "deny" : "approval",
                     },
                 });
@@ -595,7 +646,7 @@ export default function Nucleo() {
             void refreshApprovals();
             void refreshBudget();
             void refreshLive();
-        },
+        }
     );
 
     // "Stop all" asks for a second click, then forgets it.
@@ -665,7 +716,10 @@ export default function Nucleo() {
                 keepLine({ who: "me", text: heard, channel: "voice" });
             }
             if (reply.stopped || reply.transcription) {
-                keepLine({ who: reply.stopped ? "system" : "aehub", text: reply.stopped || reply.transcription || "" });
+                keepLine({
+                    who: reply.stopped ? "system" : "aehub",
+                    text: reply.stopped || reply.transcription || "",
+                });
             }
             return;
         }
@@ -701,7 +755,10 @@ export default function Nucleo() {
             form.append("role", role);
         }
         try {
-            const response = await fetchApi("/api/orchestrator/ask", { method: "POST", body: form });
+            const response = await fetchApi("/api/orchestrator/ask", {
+                method: "POST",
+                body: form,
+            });
             if (cutByProxy(id, response)) {
                 return;
             }
@@ -726,7 +783,7 @@ export default function Nucleo() {
             try {
                 const started = await startRecording(
                     t.micMissing,
-                    byWord ? { onEnd: () => void toggleRef.current() } : {},
+                    byWord ? { onEnd: () => void toggleRef.current() } : {}
                 );
                 recording.current = started;
                 level.current = started.level;
@@ -756,7 +813,10 @@ export default function Nucleo() {
             form.append("command_id", id);
             form.append("conversation", conversation);
             rememberConversation(conversation);
-            const response = await fetchApi("/api/orchestrator/listen", { method: "POST", body: form });
+            const response = await fetchApi("/api/orchestrator/listen", {
+                method: "POST",
+                body: form,
+            });
             if (cutByProxy(id, response)) {
                 return;
             }
@@ -789,9 +849,18 @@ export default function Nucleo() {
             const view = await getJson<{ turns: ConversationTurn[] }>(conversationPath(id));
             const lines: ChatLine[] = [];
             for (const turn of view.turns) {
-                lines.push({ id: lines.length + 1, who: "me", text: turn.task, channel: turn.channel });
+                lines.push({
+                    id: lines.length + 1,
+                    who: "me",
+                    text: turn.task,
+                    channel: turn.channel,
+                });
                 if (turn.answer) {
-                    lines.push({ id: lines.length + 1, who: turn.status === "completed" ? "aehub" : "system", text: turn.answer });
+                    lines.push({
+                        id: lines.length + 1,
+                        who: turn.status === "completed" ? "aehub" : "system",
+                        text: turn.answer,
+                    });
                 }
             }
             const kept = lines.slice(-CHAT_LIMIT);
@@ -869,7 +938,11 @@ export default function Nucleo() {
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             const target = event.target as HTMLElement | null;
-            if (event.code !== "Space" || event.repeat || target?.closest("input, textarea, select, button, [role=separator]")) {
+            if (
+                event.code !== "Space" ||
+                event.repeat ||
+                target?.closest("input, textarea, select, button, [role=separator]")
+            ) {
                 return;
             }
             event.preventDefault();
@@ -921,7 +994,7 @@ export default function Nucleo() {
                 if (!cancelled) {
                     setWakeStatus({ status: "error", detail: errorOf(error) });
                 }
-            },
+            }
         );
         return () => {
             cancelled = true;
@@ -945,12 +1018,18 @@ export default function Nucleo() {
             wakeListener.current?.resume();
         }
     }, [voiceBusy]);
-    const appClass = [styles.app, showChat ? "" : styles.noLeft, showEvents ? "" : styles.noRight].join(" ");
+    const appClass = [
+        styles.app,
+        showChat ? "" : styles.noLeft,
+        showEvents ? "" : styles.noRight,
+    ].join(" ");
     const spent = budget?.month_spent;
     const running = Math.max(state.activeRuns.length, liveCount(runs));
     // Commands running together: one moon each, next to the subagents' moons.
     const commandsRunning = runs.runs.filter(
-        (run) => !run.parentId && (run.status === "running" || run.status === "waiting" || run.status === "cancelling"),
+        (run) =>
+            !run.parentId &&
+            (run.status === "running" || run.status === "waiting" || run.status === "cancelling")
     );
     const orbMoons = [...commandMoons(commandsRunning), ...state.moons];
 
@@ -983,13 +1062,24 @@ export default function Nucleo() {
                 <div className={styles.chips}>
                     <span className={styles.chip}>
                         <span className={styles.dot} data-state={connection} aria-hidden="true" />
-                        {t.engineChip} <b>{connection === "live" ? t.online : connection === "offline" ? t.offline : "…"}</b>
+                        {t.engineChip}{" "}
+                        <b>
+                            {connection === "live"
+                                ? t.online
+                                : connection === "offline"
+                                  ? t.offline
+                                  : "…"}
+                        </b>
                     </span>
                     <span className={styles.chip}>
                         {t.activeRuns} <b>{running}</b>
                     </span>
                     {runs.halted ? (
-                        <button type="button" className={`${styles.toggle} ${styles.halted}`} onClick={() => void resumeAll()}>
+                        <button
+                            type="button"
+                            className={`${styles.toggle} ${styles.halted}`}
+                            onClick={() => void resumeAll()}
+                        >
                             {t.haltedButton}
                         </button>
                     ) : (
@@ -997,7 +1087,9 @@ export default function Nucleo() {
                             <button
                                 type="button"
                                 className={`${styles.toggle} ${styles.danger}`}
-                                onClick={() => (confirmStop ? void stopAll() : setConfirmStop(true))}
+                                onClick={() =>
+                                    confirmStop ? void stopAll() : setConfirmStop(true)
+                                }
                             >
                                 {confirmStop ? t.confirmStop : t.stopAll}
                             </button>
@@ -1005,9 +1097,14 @@ export default function Nucleo() {
                     )}
                     {budget && spent != null && (
                         <span className={styles.chip}>
-                            {t.month} <b>${spent.toFixed(2)}</b> / ${budget.monthly_budget.toFixed(2)}
+                            {t.month} <b>${spent.toFixed(2)}</b> / $
+                            {budget.monthly_budget.toFixed(2)}
                             <span className={styles.meter} aria-hidden="true">
-                                <i style={{ width: `${Math.min(100, (spent / Math.max(budget.monthly_budget, 0.01)) * 100)}%` }} />
+                                <i
+                                    style={{
+                                        width: `${Math.min(100, (spent / Math.max(budget.monthly_budget, 0.01)) * 100)}%`,
+                                    }}
+                                />
                             </span>
                         </span>
                     )}
@@ -1025,11 +1122,23 @@ export default function Nucleo() {
                 hidden={!showChat}
                 ceiling={top}
                 header={
-                    <div className={`${styles.paneTitle} ${styles.tabs}`} role="group" aria-label={t.conversationView}>
-                        <button type="button" aria-pressed={leftTab === "chat"} onClick={() => setLeftTab("chat")}>
+                    <div
+                        className={`${styles.paneTitle} ${styles.tabs}`}
+                        role="group"
+                        aria-label={t.conversationView}
+                    >
+                        <button
+                            type="button"
+                            aria-pressed={leftTab === "chat"}
+                            onClick={() => setLeftTab("chat")}
+                        >
                             {t.chatTab} <span>{chat.length || ""}</span>
                         </button>
-                        <button type="button" aria-pressed={leftTab === "history"} onClick={() => setLeftTab("history")}>
+                        <button
+                            type="button"
+                            aria-pressed={leftTab === "history"}
+                            onClick={() => setLeftTab("history")}
+                        >
                             {t.historyTab}
                         </button>
                     </div>
@@ -1043,45 +1152,78 @@ export default function Nucleo() {
                         onNew={newConversation}
                     />
                 ) : (
-                <ol className={styles.stream} ref={chatList}>
-                    {chat.length === 0 && draftLength === 0 ? (
-                        <li className={styles.empty}>{t.emptyChat}</li>
-                    ) : (
-                        chat.map((line) => (
-                            <li key={line.id} className={`${styles.msg} ${line.who === "me" ? styles.me : line.who === "system" ? styles.system : ""} rise`}>
-                                <span className={styles.who}>
-                                    {line.who === "me" ? t.me : line.who === "system" ? t.system : "ÆHub"}
-                                    {line.channel ? ` · ${t.channels[line.channel]}` : ""}
-                                    {line.note ? ` · ${line.note}` : ""}
-                                </span>
-                                <p>{line.who === "aehub" ? <CitedText text={line.text} /> : line.text}</p>
-                            </li>
-                        ))
-                    )}
-                    {Object.entries(announced)
-                        .filter(([id]) => !drafts[id])
-                        .map(([id, item]) => (
-                            <li key={`class-${id}`} className={`${styles.msg} ${styles.draft}`} aria-live="polite" data-testid="command-working">
-                                <span className={styles.who}>ÆHub · {t.working[item.guess]}</span>
-                                <p>
-                                    {[
-                                        item.estimate === null ? null : t.usually.replace("{s}", seconds(item.estimate, "")),
-                                        t.soFar.replace("{s}", seconds(Math.max(0, (now - item.since) / 1000), "")),
-                                    ]
-                                        .filter(Boolean)
-                                        .join(" · ")}
-                                </p>
-                            </li>
-                        ))}
-                    {Object.entries(drafts)
-                        .filter(([, text]) => text)
-                        .map(([id, text]) => (
-                            <li key={id} className={`${styles.msg} ${styles.draft}`} aria-live="polite" data-testid="answer-draft">
-                                <span className={styles.who}>ÆHub · {t.draft}</span>
-                                <p>{text}</p>
-                            </li>
-                        ))}
-                </ol>
+                    <ol className={styles.stream} ref={chatList}>
+                        {chat.length === 0 && draftLength === 0 ? (
+                            <li className={styles.empty}>{t.emptyChat}</li>
+                        ) : (
+                            chat.map((line) => (
+                                <li
+                                    key={line.id}
+                                    className={`${styles.msg} ${line.who === "me" ? styles.me : line.who === "system" ? styles.system : ""} rise`}
+                                >
+                                    <span className={styles.who}>
+                                        {line.who === "me"
+                                            ? t.me
+                                            : line.who === "system"
+                                              ? t.system
+                                              : "ÆHub"}
+                                        {line.channel ? ` · ${t.channels[line.channel]}` : ""}
+                                        {line.note ? ` · ${line.note}` : ""}
+                                    </span>
+                                    <p>
+                                        {line.who === "aehub" ? (
+                                            <CitedText text={line.text} />
+                                        ) : (
+                                            line.text
+                                        )}
+                                    </p>
+                                </li>
+                            ))
+                        )}
+                        {Object.entries(announced)
+                            .filter(([id]) => !drafts[id])
+                            .map(([id, item]) => (
+                                <li
+                                    key={`class-${id}`}
+                                    className={`${styles.msg} ${styles.draft}`}
+                                    aria-live="polite"
+                                    data-testid="command-working"
+                                >
+                                    <span className={styles.who}>
+                                        ÆHub · {t.working[item.guess]}
+                                    </span>
+                                    <p>
+                                        {[
+                                            item.estimate === null
+                                                ? null
+                                                : t.usually.replace(
+                                                      "{s}",
+                                                      seconds(item.estimate, "")
+                                                  ),
+                                            t.soFar.replace(
+                                                "{s}",
+                                                seconds(Math.max(0, (now - item.since) / 1000), "")
+                                            ),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" · ")}
+                                    </p>
+                                </li>
+                            ))}
+                        {Object.entries(drafts)
+                            .filter(([, text]) => text)
+                            .map(([id, text]) => (
+                                <li
+                                    key={id}
+                                    className={`${styles.msg} ${styles.draft}`}
+                                    aria-live="polite"
+                                    data-testid="answer-draft"
+                                >
+                                    <span className={styles.who}>ÆHub · {t.draft}</span>
+                                    <p>{text}</p>
+                                </li>
+                            ))}
+                    </ol>
                 )}
             </SidePane>
 
@@ -1093,7 +1235,11 @@ export default function Nucleo() {
                 <span className={`${styles.tick} ${styles.br}`} />
                 <div className={styles.state} data-mode={mode} aria-live="polite">
                     <strong>{MODE_LABELS[lang][mode]}</strong>
-                    <span>{listening && byWordNow ? t.wake.speak : modeDetail(mode, state, lang, commandsRunning.length)}</span>
+                    <span>
+                        {listening && byWordNow
+                            ? t.wake.speak
+                            : modeDetail(mode, state, lang, commandsRunning.length)}
+                    </span>
                 </div>
                 <ApprovalPrompt pending={approvals} busy={deciding} onDecide={decide} />
             </main>
@@ -1106,11 +1252,23 @@ export default function Nucleo() {
                 hidden={!showEvents}
                 ceiling={top}
                 header={
-                    <div className={`${styles.paneTitle} ${styles.tabs}`} role="group" aria-label={t.engineView}>
-                        <button type="button" aria-pressed={rightTab === "events"} onClick={() => setRightTab("events")}>
+                    <div
+                        className={`${styles.paneTitle} ${styles.tabs}`}
+                        role="group"
+                        aria-label={t.engineView}
+                    >
+                        <button
+                            type="button"
+                            aria-pressed={rightTab === "events"}
+                            onClick={() => setRightTab("events")}
+                        >
                             {t.events} <span>{state.log.length || ""}</span>
                         </button>
-                        <button type="button" aria-pressed={rightTab === "runs"} onClick={() => setRightTab("runs")}>
+                        <button
+                            type="button"
+                            aria-pressed={rightTab === "runs"}
+                            onClick={() => setRightTab("runs")}
+                        >
                             {t.runs} <span>{liveCount(runs) || ""}</span>
                         </button>
                     </div>
@@ -1124,14 +1282,24 @@ export default function Nucleo() {
                             <li className={styles.empty}>{t.emptyLog}</li>
                         ) : (
                             state.log.map((line) => (
-                                <li key={line.id} className={`${styles.ev} rise`} data-k={line.kind}>
+                                <li
+                                    key={line.id}
+                                    className={`${styles.ev} rise`}
+                                    data-k={line.kind}
+                                >
                                     <time>{line.at}</time>
                                     <div className={styles.evBody}>
                                         <span className={styles.evName}>{line.name}</span>
                                         {line.risk && (
-                                            <span className={`${styles.risk} ${line.risk === "HIGH" ? styles.riskHigh : ""}`}>{line.risk}</span>
+                                            <span
+                                                className={`${styles.risk} ${line.risk === "HIGH" ? styles.riskHigh : ""}`}
+                                            >
+                                                {line.risk}
+                                            </span>
                                         )}
-                                        {line.detail && <span className={styles.evDetail}>{line.detail}</span>}
+                                        {line.detail && (
+                                            <span className={styles.evDetail}>{line.detail}</span>
+                                        )}
                                     </div>
                                 </li>
                             ))
@@ -1192,7 +1360,12 @@ export default function Nucleo() {
                     </form>
                 </div>
                 {wake && wakeStatus && (
-                    <div className={styles.wake} data-testid="wake-status" data-status={wakeStatus.status} role="status">
+                    <div
+                        className={styles.wake}
+                        data-testid="wake-status"
+                        data-status={wakeStatus.status}
+                        role="status"
+                    >
                         <span className={styles.wakeDot} aria-hidden="true" />
                         {wakeStatus.status === "error"
                             ? t.wake.error(wake.label, wakeStatus.detail)

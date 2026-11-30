@@ -77,7 +77,7 @@ export function workspaceEventsUrl(): string {
 export function useWorkspaceEvents(
     types: readonly ControlEventType[],
     onEvent: (event: ControlEvent) => void,
-    onConnect?: () => void,
+    onConnect?: () => void
 ): ConnectionState {
     const [state, setState] = useState<ConnectionState>("connecting");
 
@@ -128,7 +128,7 @@ export const REFRESH_DEBOUNCE_MS = 250;
 export function useLiveRefresh(
     refresh: () => void,
     types: readonly ControlEventType[],
-    accept?: (event: ControlEvent) => boolean,
+    accept?: (event: ControlEvent) => boolean
 ): ConnectionState {
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -148,7 +148,7 @@ export function useLiveRefresh(
                 clearTimeout(timer.current);
             }
         },
-        [],
+        []
     );
 
     return useWorkspaceEvents(
@@ -158,6 +158,6 @@ export function useLiveRefresh(
                 schedule();
             }
         },
-        schedule,
+        schedule
     );
 }
