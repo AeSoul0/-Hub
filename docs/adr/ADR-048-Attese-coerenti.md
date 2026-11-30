@@ -1,7 +1,7 @@
 # ADR-048: Attese coerenti con la complessità della richiesta (Z1)
 
 ## Status
-**Accepted** (2026-11-30; Roadmap 3, punto Z1). Copre la risposta che non annulla più la run e la misura dei tempi per fase; la classe mostrata nel Nucleo all'arrivo del comando lo estenderà (Z1-B).
+**Accepted** (2026-11-30; Roadmap 3, punto Z1). Copre la risposta che non annulla più la run, la misura dei tempi per fase (Z1-A) e la classe mostrata nel Nucleo all'arrivo del comando (Z1-B).
 
 ## Context
 - Il Nucleo manda un comando con `POST /api/orchestrator/ask` (o `/listen` per la voce), con `delivery=live`, e riceve il resto via SSE.
@@ -53,9 +53,24 @@
    - Prometheus ha `aehub_command_seconds`, `aehub_command_first_visible_seconds` e `aehub_command_phase_seconds`.
    - Contano solo i comandi finiti bene. Quelli falliti o fermati sono contati a parte.
 
+### Cosa vede subito il Nucleo (Z1-B)
+9. **La classe prevista arriva prima di qualunque chiamata al modello.** Appena un comando live passa all'engine (cioè non è istantaneo e non risponde a un'approvazione), l'orchestratore pubblica `answer.class` con:
+   - il `command_id`;
+   - la previsione: `simple` se lo smistamento sceglie triage o fast worker (`triage_role`, sul solo testo), altrimenti `long`;
+   - la stima: la mediana dei comandi già finiti con la stessa previsione, `null` la prima volta.
+
+   La previsione resta nel cronometro del comando, e così la stima impara da ciò che i comandi poi hanno fatto davvero.
+10. **Il Nucleo la mostra al posto della bozza finché la bozza non c'è:**
+    - «Sto rispondendo» oppure «Ci lavoro: potrebbe richiedere più passi»;
+    - «di solito circa 1 min 20 s», se c'è una stima;
+    - «12 s finora», aggiornato ogni secondo.
+
+    La riga sparisce quando arriva la bozza o la risposta.
+
 ## Consequences
 - I compiti lunghi arrivano in fondo. La loro durata massima è quella della run (`AEHUB_RUN_TIMEOUT_SECONDS`), che si cambia in IMPOSTAZIONI, e FERMA TUTTO li ferma come prima.
 - `AEHUB_ANSWER_TIMEOUT_SECONDS` ora dice solo per quanto la richiesta aspetta prima di lasciare la risposta all'evento. Il valore resta 45 secondi.
 - Una run seguita in background resta legata al processo del backend: un riavvio la interrompe come prima. La ripresa dopo un riavvio è Z4.
 - **I tempi si perdono a ogni riavvio del backend**: sono in memoria. Bastano per la stima e per vedere l'andamento; Prometheus li conserva se lo si usa.
 - **Il cronometro non rallenta i comandi:** sono somme in memoria e qualche contatore Prometheus.
+- **La previsione è solo un'indicazione:** viene dal testo, come lo smistamento. Un comando previsto «semplice» che poi usa strumenti finisce nella classe «con strumenti», e la sua durata entra nella stima dei «semplici», che così riflette ciò che succede davvero.

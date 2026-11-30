@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { getJson } from "@/lib/api/client";
+import { seconds } from "@/lib/duration";
 import { catalog, useText } from "@/lib/i18n";
 
 export type RequestClass = "instant" | "simple" | "tools" | "agentic";
@@ -91,19 +92,6 @@ const TEXT = catalog({
         dash: "—",
     },
 });
-
-/** Seconds as people read them: 0.3 s, 4.2 s, 1 min 20 s. */
-export function seconds(value: number | null, dash: string): string {
-    if (value === null) {
-        return dash;
-    }
-    if (value < 60) {
-        return `${value < 10 ? value.toFixed(1) : Math.round(value)} s`;
-    }
-    const minutes = Math.floor(value / 60);
-    const rest = Math.round(value % 60);
-    return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
-}
 
 export default function CommandTimings() {
     const t = useText(TEXT);

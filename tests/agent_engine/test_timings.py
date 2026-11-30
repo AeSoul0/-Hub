@@ -276,3 +276,51 @@ async def test_a_failed_or_stopped_command_stays_out_of_the_medians(monkeypatch,
         "failed": 1,
         "within": None,
     }
+
+
+# ==============================================================================
+# WHAT THE NUCLEO SHOWS AT ONCE (Z1-B)
+# ==============================================================================
+
+
+def test_the_guess_comes_from_the_role_of_the_triage():
+    assert timings.command_guess("che ore sono?") == "simple"
+    assert timings.command_guess("progetta l'architettura del backend e scrivi un piano di migrazione") == "long"
+    # A role chosen for the command decides.
+    assert timings.command_guess("che ore sono?", "architect") == "long"
+    assert timings.command_guess("x", "no-such-role") == "long"
+
+
+async def test_a_live_command_announces_its_class_and_the_usual_time(monkeypatch, published):
+    class Quick:
+        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+            return {"messages": [{"content": "Sono le 10."}]}
+
+    _quiet(monkeypatch)
+    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Quick()))
+    await orchestrator.generate_ai_response(
+        "che ore sono?", "", "", "s", principal=OWNER, delivery="live", command_id="cmd-1"
+    )
+    # The first time there is no estimate yet.
+    assert ("answer.class", {"command_id": "cmd-1", "guess": "simple", "estimate": None}) in published
+    [record] = timings.recent()
+    assert record["guess"] == "simple"
+
+    published.clear()
+    await orchestrator.generate_ai_response(
+        "che giorno è?", "", "", "s", principal=OWNER, delivery="live", command_id="cmd-2"
+    )
+    [announced] = [data for kind, data in published if kind == "answer.class"]
+    assert announced["guess"] == "simple" and announced["estimate"] == record["total"]
+
+    # Not live: nobody follows the events, nothing is announced.
+    published.clear()
+    await orchestrator.generate_ai_response("che ore sono?", "", "", "s", principal=OWNER)
+    assert [kind for kind, _ in published if kind == "answer.class"] == []
+
+
+async def test_an_instant_command_announces_nothing(monkeypatch, published):
+    instant = {"transcription": "Fatto.", "audio_base64": "", "audio_mime": "", "instant": {"tool": "x", "ms": 3, "success": True}}
+    _quiet(monkeypatch, instant=instant)
+    await orchestrator.generate_ai_response("apri spotify", "", "", "s", principal=OWNER, delivery="live", command_id="c")
+    assert [kind for kind, _ in published if kind == "answer.class"] == []

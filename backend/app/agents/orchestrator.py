@@ -35,7 +35,7 @@ from fastapi import (
     UploadFile,
 )
 
-from app.agent_engine.timings import CommandTiming, current_timing, timing_command
+from app.agent_engine.timings import CommandTiming, command_guess, current_timing, estimate, timing_command
 from app.core.event_bus import event_bus
 from app.runtime.aurora import get_aurora_app
 from app.voice.engines import VoiceUnavailable
@@ -269,6 +269,30 @@ async def _instant_reply(
             "success": instant["success"],
         },
     }
+
+
+async def _announce_class(intent: str, role: Optional[str], session_id: str, principal: Any) -> None:
+    """
+    Z1-B: what the command looks like before any model call ("simple" or
+    "long", from the triage's role) and how long such commands took so far,
+    for the Nucleo to show at once. Only a live command, which has an id.
+    """
+    guess = command_guess(intent, role)
+    timing = current_timing()
+    if timing is not None:
+        timing.guess = guess
+    command = _command.get()
+    if not _live.get() or not command:
+        return
+    try:
+        await event_bus.publish(
+            session_id,
+            "answer.class",
+            {"command_id": command, "guess": guess, "estimate": estimate(guess)},
+            workspace_id=getattr(principal, "workspace_id", "") or "",
+        )
+    except Exception:  # noqa: BLE001 - the announcement never costs the command
+        logger.warning("The class of a live command was not published.")
 
 
 async def _decision_reply(
@@ -584,6 +608,8 @@ async def _generate_ai_response(
             f"{intent_str[:30]}..."
         ),
     )
+
+    await _announce_class(intent_str, role, session_id, principal)
 
     initial_state = {
         "messages": [

@@ -254,7 +254,9 @@ async def test_commands_running_together_are_told_apart(monkeypatch, published):
         "ciao", "", "", "s", principal=OWNER, delivery="live", command_id="c-1", input_channel="voice"
     )
     answers = [(kind, data) for kind, data, _ in published if kind.startswith("answer.")]
-    assert answers[0] == ("answer.delta", {"text": "Ciao", "command_id": "c-1"})
+    # Its class first (Z1-B), then its drafts and its end: all with its id.
+    assert answers[0][0] == "answer.class" and answers[0][1]["command_id"] == "c-1"
+    assert answers[1] == ("answer.delta", {"text": "Ciao", "command_id": "c-1"})
     assert answers[-1][1]["command_id"] == "c-1"
     # A voice command says what was heard, for a request that was cut.
     assert answers[-1][1]["heard"] == "ciao"
@@ -294,7 +296,8 @@ async def test_a_long_live_command_goes_on_after_its_request(monkeypatch, publis
         "scrivi il report", "", "", "s", principal=OWNER, delivery="live", command_id="cmd-1"
     )
     assert reply == orchestrator.STILL_WORKING and reply is not orchestrator.STILL_WORKING
-    assert [event for event in published if event[0].startswith("answer.")] == []
+    # Only its class so far (Z1-B): no end yet.
+    assert [event[0] for event in published if event[0].startswith("answer.")] == ["answer.class"]
 
     # Not cancelled: it finishes, and the end carries the command's id.
     release.set()

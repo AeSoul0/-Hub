@@ -321,6 +321,84 @@ describe("the draft in the Nucleo", () => {
         expect(await screen.findByText("Il report è pronto: 12 fatture.")).toBeInTheDocument();
     });
 
+    it("says at once what a command will do and how long such ones take (Z1-B)", async () => {
+        installEventSource();
+        const ids: string[] = [];
+        let answer: (response: Response) => void = () => undefined;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+                const url = new URL(String(input));
+                const json = (body: unknown, code = 200) =>
+                    new Response(JSON.stringify(body), { status: code });
+                if (url.pathname === "/api/orchestrator/ask") {
+                    ids.push(String((init?.body as FormData).get("command_id")));
+                    return new Promise<Response>((resolve) => {
+                        answer = resolve;
+                    });
+                }
+                if (url.pathname === "/api/runs/live") {
+                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
+                }
+                if (url.pathname === "/api/runs/stats") {
+                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
+                }
+                return json([]);
+            })
+        );
+
+        render(<Nucleo />);
+        const stream = FakeEventSource.instances[0];
+        act(() => stream.open());
+
+        const command = screen.getByRole("textbox", { name: "Comando" });
+        fireEvent.change(command, { target: { value: "trova le fatture e scrivi un report" } });
+        fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
+        await waitFor(() => expect(ids).toHaveLength(1));
+
+        // Another page's command is not shown here.
+        act(() =>
+            stream.emit("answer.class", { command_id: "other", guess: "simple", estimate: 2 })
+        );
+        expect(screen.queryByTestId("command-working")).not.toBeInTheDocument();
+
+        act(() => stream.emit("answer.class", { command_id: ids[0], guess: "long", estimate: 80 }));
+        const working = await screen.findByTestId("command-working");
+        expect(working).toHaveTextContent("Ci lavoro: potrebbe richiedere più passi");
+        expect(working).toHaveTextContent("di solito circa 1 min 20 s");
+        expect(working).toHaveTextContent(/finora/);
+
+        // The draft takes its place, then the answer.
+        act(() =>
+            stream.emit("answer.delta", { text: "Ho trovato 12 fatture", command_id: ids[0] })
+        );
+        expect(await screen.findByTestId("answer-draft")).toHaveTextContent(
+            "Ho trovato 12 fatture"
+        );
+        expect(screen.queryByTestId("command-working")).not.toBeInTheDocument();
+        await act(async () => {
+            answer(
+                new Response(JSON.stringify({ transcription: "Report pronto: 12 fatture." }), {
+                    status: 200,
+                })
+            );
+        });
+        expect(await screen.findByText("Report pronto: 12 fatture.")).toBeInTheDocument();
+        expect(screen.queryByTestId("command-working")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("answer-draft")).not.toBeInTheDocument();
+
+        // The first time there is no estimate: only the time so far.
+        fireEvent.change(command, { target: { value: "che ore sono?" } });
+        fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
+        await waitFor(() => expect(ids).toHaveLength(2));
+        act(() =>
+            stream.emit("answer.class", { command_id: ids[1], guess: "simple", estimate: null })
+        );
+        const quick = await screen.findByTestId("command-working");
+        expect(quick).toHaveTextContent("Sto rispondendo");
+        expect(quick).not.toHaveTextContent("di solito");
+    });
+
     it("shows a reminder when it is due", async () => {
         installEventSource();
         vi.stubGlobal(
