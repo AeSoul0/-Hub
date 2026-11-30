@@ -70,11 +70,14 @@ class DraftStream:
             await self.flush()
 
     async def flush(self) -> None:
-        """Publish what is not on the wire yet."""
-        if self.text and self.text != self.published:
+        """Publish what is not on the wire yet, never the spoken block (Z2b)."""
+        from app.agent_engine.spoken import visible_draft
+
+        shown = visible_draft(self.text)
+        if shown and shown != self.published:
             self._last = time.monotonic()
-            self.published = self.text
-            await self._publish("answer.delta", {"text": self.text})
+            self.published = shown
+            await self._publish("answer.delta", {"text": shown})
 
     async def reset(self) -> None:
         """The text so far was not the answer: the Nucleo clears the draft."""

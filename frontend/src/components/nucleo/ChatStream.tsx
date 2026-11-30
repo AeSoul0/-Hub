@@ -9,10 +9,13 @@
 
 import React from "react";
 
+import Link from "next/link";
+
 import CitedText from "@/components/control-plane/CitedText";
 import { seconds } from "@/lib/duration";
 import type { ChatLine } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
+import { runHref } from "@/lib/routes";
 
 import { TEXT, type Announced } from "./nucleoText";
 import { useStickToBottom } from "./useStickToBottom";
@@ -58,6 +61,11 @@ export default function ChatStream({ chat, announced, drafts, now }: Props) {
                             <p>
                                 {line.who === "aehub" ? <CitedText text={line.text} /> : line.text}
                             </p>
+                            {line.runId && (
+                                <Link className={styles.fullAnswer} href={runHref(line.runId)}>
+                                    {t.fullInRun}
+                                </Link>
+                            )}
                         </li>
                     ))
                 )}

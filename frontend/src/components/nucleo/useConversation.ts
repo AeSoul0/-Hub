@@ -30,9 +30,9 @@ export function useConversation() {
         () => recallNucleo()?.leftTab ?? "chat"
     );
 
-    const say: Say = useCallback((who, line, channel, note) => {
+    const say: Say = useCallback((who, line, channel, note, runId) => {
         chatId.current += 1;
-        const entry = { id: chatId.current, who, text: line, channel, note };
+        const entry = { id: chatId.current, who, text: line, channel, note, runId };
         setChat((current) => [...current.slice(-(CHAT_LIMIT - 1)), entry]);
     }, []);
 
@@ -53,6 +53,7 @@ export function useConversation() {
                         id: lines.length + 1,
                         who: turn.status === "completed" ? "aehub" : "system",
                         text: turn.answer,
+                        runId: turn.full_in_run ? turn.run_id : undefined,
                     });
                 }
             }

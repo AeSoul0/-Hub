@@ -79,7 +79,13 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
             }
             if (reply.transcription) {
                 const note = reply.instant ? `${t.instant} · ${reply.instant.ms} ms` : undefined;
-                say("aehub", reply.transcription, undefined, note);
+                say(
+                    "aehub",
+                    reply.transcription,
+                    undefined,
+                    note,
+                    reply.full_in_run ? reply.run_id : undefined
+                );
             }
             if (reply.speak === "sentences" && reply.transcription) {
                 await speakText(reply.transcription);
@@ -145,6 +151,7 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
                 keepLine({
                     who: reply.stopped ? "system" : "aehub",
                     text: reply.stopped || reply.transcription || "",
+                    runId: reply.full_in_run ? reply.run_id : undefined,
                 });
             }
             return;

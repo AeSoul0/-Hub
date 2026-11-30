@@ -34,6 +34,8 @@ export interface ConversationTurn {
     status: string;
     channel: "voice" | "text";
     created_at: string | null;
+    // The run's history says more than the answer (Z2b).
+    full_in_run?: boolean;
 }
 
 const TEXT = catalog({

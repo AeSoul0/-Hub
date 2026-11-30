@@ -29,6 +29,8 @@ export interface ChatLine {
     channel?: "voice" | "text";
     // "instant · 8 ms" when the reply came without the model (ADR-035).
     note?: string;
+    // The run whose history has the full answer, when it says more (Z2b).
+    runId?: string;
 }
 
 export interface NucleoSnapshot {

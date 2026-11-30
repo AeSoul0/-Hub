@@ -261,6 +261,8 @@ class StateMixin:
             ) or [],
             # The plan and the steps done (N7): a resumed run goes on from there.
             "plan": worker_context.get("plan") or {},
+            # What the user heard of the accepted answer (Z2b).
+            "spoken": worker_context.get("spoken"),
             "observations": observations,
         }
 

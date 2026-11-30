@@ -146,6 +146,8 @@ class AgentChecker:
 
         The worker is never given control over the evaluation instructions.
         """
+        from app.agent_engine.spoken import CRITIC_RULE
+
         return f"""
 You are an independent Checker for a highly secure agentic system.
 
@@ -180,6 +182,7 @@ Rules:
 3. Use FAIL for security, policy, integrity, or unrecoverable issues.
 4. Never invent evidence that is absent from the task, result, or trace.
 5. When uncertain, do not return ACCEPT.
+6. {CRITIC_RULE}
 """.strip()
 
     @classmethod
