@@ -1,0 +1,63 @@
+/**
+ * @file frontend/src/components/control-plane/runs/RunsBudget.tsx
+ * @description The budget on the RUN page: the month's spending against the
+ * monthly budget, and the limits every run has (cost, time, failed tool
+ * calls, modified files).
+ */
+"use client";
+
+import React from "react";
+
+import styles from "@/components/control-plane/control.module.css";
+import { TEXT } from "@/components/control-plane/runs/runsText";
+import { useText } from "@/lib/i18n";
+import { duration, usd, type LiveView } from "@/lib/nucleo/runs";
+
+import type { RunStats } from "./types";
+
+export default function RunsBudget({ stats, live }: { stats: RunStats; live: LiveView | null }) {
+    const t = useText(TEXT);
+    const budget = stats.budget;
+    const spentRatio =
+        budget.month_spent !== null && budget.monthly_budget > 0
+            ? Math.min(1, budget.month_spent / budget.monthly_budget)
+            : 0;
+    return (
+        <section className={styles.section} aria-labelledby="budget-title">
+            <h2 id="budget-title" className={styles.h2}>
+                BUDGET <span>{budget.period}</span>
+            </h2>
+            <div className={styles.card}>
+                <ul className={styles.meters}>
+                    <li data-level={spentRatio >= 1 ? "over" : spentRatio >= 0.8 ? "warn" : "ok"}>
+                        <span>{t.spent}</span>
+                        <span className={styles.bar} aria-hidden="true">
+                            <i style={{ width: `${spentRatio * 100}%` }} />
+                        </span>
+                        <span className={styles.meterText}>
+                            {budget.month_spent === null ? "-" : usd(budget.month_spent)} /{" "}
+                            {usd(budget.monthly_budget)}
+                        </span>
+                    </li>
+                </ul>
+                <p className={styles.muted}>
+                    {t.perRun(usd(budget.max_run_cost))}
+                    {live?.limits && (
+                        <>
+                            {" · "}
+                            {t.activeTime}{" "}
+                            {live.limits.max_run_seconds > 0
+                                ? duration(live.limits.max_run_seconds)
+                                : t.noLimit}
+                            {" · "}
+                            {t.failedTools} {live.limits.max_failed_tool_calls || t.noLimit}
+                            {" · "}
+                            {t.modifiedFiles} {live.limits.max_files_modified || t.noLimit}
+                        </>
+                    )}
+                </p>
+                {stats?.cost_estimated && <p className={styles.warn}>{t.estimated}</p>}
+            </div>
+        </section>
+    );
+}

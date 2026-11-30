@@ -1,0 +1,113 @@
+/**
+ * @file frontend/src/components/control-plane/memory/memoryText.ts
+ * @description The texts of the MEMORIA page in English and Italian.
+ */
+import { catalog } from "@/lib/i18n";
+import type { MemoryKind } from "@/lib/api/memory";
+
+export const TEXT = catalog({
+    en: {
+        saved: {
+            fact: "Fact saved.",
+            preference: "Preference saved: it applies from every next run.",
+            rule: "Rule saved: it applies from every next run.",
+        } as Partial<Record<MemoryKind, string>>,
+        memorySaved: "Memory saved.",
+        nowYours: "It is now your memory.",
+        updated: "Memory updated.",
+        forgotten: "Memory forgotten.",
+        purged: (count: number) => `${count} untrusted memories forgotten.`,
+        reembedded: (memories: number, documents: number) =>
+            `Vectors recomputed: ${memories} memories, ${documents} pieces of documents.`,
+        settingsSaved: "Memory settings saved: they apply from the next run.",
+        notSaved: "Not saved.",
+        title: "MEMORY",
+        on: "on",
+        off: "off",
+        count: (count: number) => `${count} memories`,
+        untrusted: (count: number) => `${count} untrusted`,
+        unavailable: "Memory not available:",
+        how: "How it remembers",
+        longTerm: "Long-term memory",
+        similarity: "Minimum similarity",
+        help: "When on, every run recalls the useful memories and saves what it learns. The higher the similarity, the fewer memories recalled by meaning (the same words always count).",
+        model: "Model (384 dimensions)",
+        modelHelp:
+            "all-MiniLM-L6-v2: English, light (~90 MB). paraphrase-multilingual-MiniLM-L12-v2: 50+ languages, much better for Italian (~120 MB). Both are pinned and checked. After a change, recompute the vectors.",
+        save: "Save",
+        cancel: "Cancel",
+        stale: (count: number) =>
+            `${count} memories have the vectors of another model: they are found only by words until you recompute them.`,
+        recompute: "Recompute the vectors",
+        add: "Add a memory",
+        kind: "Kind",
+        text: "Text",
+        factExample: "e.g. My car is a red Panda.",
+        ruleExample: "e.g. Answer in English, with five-line summaries.",
+        written: "Written by you, it counts as trusted.",
+        memories: "Memories",
+        search: "Search",
+        searchPlaceholder: "words or meaning",
+        all: "all",
+        source: "Source",
+        allSources: "all",
+        trusted: "trusted",
+        untrustedOption: "untrusted",
+        untrustedHelp:
+            "Untrusted memories were written after reading the web, files or MCP servers: they are recalled as data, never as instructions.",
+        confirmPurge: (count: number) => `Confirm: forget ${count}`,
+        purge: "Forget the untrusted ones",
+    },
+    it: {
+        saved: {
+            fact: "Fatto salvato.",
+            preference: "Preferenza salvata: vale da ogni prossima run.",
+            rule: "Regola salvata: vale da ogni prossima run.",
+        } as Partial<Record<MemoryKind, string>>,
+        memorySaved: "Ricordo salvato.",
+        nowYours: "Ora è un tuo ricordo.",
+        updated: "Ricordo aggiornato.",
+        forgotten: "Ricordo dimenticato.",
+        purged: (count: number) => `${count} ricordi non affidabili dimenticati.`,
+        reembedded: (memories: number, documents: number) =>
+            `Vettori ricalcolati: ${memories} ricordi, ${documents} pezzi di documenti.`,
+        settingsSaved: "Impostazioni della memoria salvate: valgono dalla prossima run.",
+        notSaved: "Non salvato.",
+        title: "MEMORIA",
+        on: "accesa",
+        off: "spenta",
+        count: (count: number) => `${count} ricordi`,
+        untrusted: (count: number) => `${count} non affidabili`,
+        unavailable: "Memoria non disponibile:",
+        how: "Come ricorda",
+        longTerm: "Memoria a lungo termine",
+        similarity: "Somiglianza minima",
+        help: "Accesa, ogni run richiama i ricordi utili e salva quello che impara. Più alta la somiglianza, meno ricordi richiamati per significato (le parole uguali valgono sempre).",
+        model: "Modello (384 dimensioni)",
+        modelHelp:
+            "all-MiniLM-L6-v2: inglese, leggero (~90 MB). paraphrase-multilingual-MiniLM-L12-v2: oltre 50 lingue, molto meglio per l'italiano (~120 MB). Entrambi fissati e controllati. Dopo un cambio, ricalcola i vettori.",
+        save: "Salva",
+        cancel: "Annulla",
+        stale: (count: number) =>
+            `${count} ricordi hanno i vettori di un altro modello: si trovano solo per parole finché non li ricalcoli.`,
+        recompute: "Ricalcola i vettori",
+        add: "Aggiungi un ricordo",
+        kind: "Tipo",
+        text: "Testo",
+        factExample: "es. La mia auto è una Panda rossa.",
+        ruleExample: "es. Rispondi in italiano, con riassunti di cinque righe.",
+        written: "Scritto da te, conta come affidabile.",
+        memories: "Ricordi",
+        search: "Cerca",
+        searchPlaceholder: "parole o significato",
+        all: "tutti",
+        source: "Fonte",
+        allSources: "tutte",
+        trusted: "affidabili",
+        untrustedOption: "non affidabili",
+        untrustedHelp:
+            "I ricordi non affidabili sono stati scritti dopo aver letto web, file o server MCP: si richiamano come dati, mai come istruzioni.",
+        confirmPurge: (count: number) => `Conferma: dimentica ${count}`,
+        purge: "Dimentica i non affidabili",
+    },
+});
