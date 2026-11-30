@@ -1,0 +1,65 @@
+/**
+ * @file frontend/src/components/control-plane/system/Logs.tsx
+ * @description The backend warnings and errors since the last start, newest
+ * first, on the SISTEMA page.
+ */
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+
+import styles from "@/components/control-plane/control.module.css";
+import { getJson } from "@/lib/api/client";
+import { type LogEntry } from "@/lib/api/system";
+import { useLanguage } from "@/lib/i18n";
+import { localTime } from "@/lib/nucleo/runs";
+
+import { TEXT, message } from "./systemText";
+
+export function Logs() {
+    const lang = useLanguage();
+    const t = TEXT[lang];
+    const [logs, setLogs] = useState<LogEntry[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    const load = useCallback(async () => {
+        try {
+            setLogs((await getJson<{ logs: LogEntry[] }>("/api/system/logs")).logs);
+            setError(null);
+        } catch (err) {
+            setError(message(err));
+        }
+    }, []);
+
+    useEffect(() => {
+        const first = setTimeout(() => void load(), 0);
+        return () => clearTimeout(first);
+    }, [load]);
+
+    return (
+        <div className={styles.card}>
+            <div className={styles.row}>
+                <p className={styles.muted}>{t.logsHelp}</p>
+                <button type="button" className={styles.linkBtn} onClick={() => void load()}>
+                    {t.refresh}
+                </button>
+            </div>
+            {error && <p className={styles.error}>{error}</p>}
+            {logs && logs.length === 0 && <p className={styles.muted}>{t.noLogs}</p>}
+            {logs && logs.length > 0 && (
+                <ul className={styles.lines} aria-label={t.logs}>
+                    {logs.map((entry, index) => (
+                        <li
+                            key={`${entry.at}-${index}`}
+                            className={entry.level === "warning" ? styles.warn : styles.error}
+                        >
+                            <span className={styles.mono}>
+                                {localTime(entry.at, lang)} · {entry.logger}
+                            </span>{" "}
+                            {entry.message}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}

@@ -28,9 +28,6 @@ LIMIT = 400
 LARGER = {
     "frontend/src/components/control-plane/control.module.css": 1103,
     "frontend/src/components/nucleo/nucleo.module.css": 1060,
-    "frontend/src/app/control-plane/system/page.tsx": 950,
-    "frontend/src/app/control-plane/tools/page.tsx": 857,
-    "frontend/src/app/control-plane/voice/page.tsx": 846,
     "frontend/src/lib/nucleo/runs.ts": 734,
     "frontend/src/app/control-plane/runs/page.tsx": 666,
     "frontend/src/app/control-plane/memory/page.tsx": 598,
