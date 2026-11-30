@@ -23,6 +23,7 @@ import { StatusBadge } from "@/components/control-plane/voice/VoiceParts";
 import VoiceSettings from "@/components/control-plane/voice/VoiceSettings";
 import { TEXT } from "@/components/control-plane/voice/voiceText";
 import Button from "@/components/ui/Button";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import { getJson } from "@/lib/api/client";
 import { useSettings } from "@/lib/api/settings";
 import { useLanguage } from "@/lib/i18n";
@@ -39,7 +40,7 @@ import {
 export default function VoicePage() {
     const lang = useLanguage();
     const t = TEXT[lang];
-    const { view, error, save } = useSettings();
+    const { view, error, refresh, save } = useSettings();
     const desktop = useDesktopMode();
     const [status, setStatus] = useState<VoiceStatus | null>(null);
     const [form, setForm] = useState<VoiceForm | null>(null);
@@ -106,9 +107,9 @@ export default function VoicePage() {
     if (error) {
         return (
             <main className={styles.page}>
-                <p className={styles.error}>
-                    {t.unavailable} {error}
-                </p>
+                <LoadError error={error} onRetry={() => void refresh()}>
+                    {t.unavailable}
+                </LoadError>
             </main>
         );
     }
@@ -116,7 +117,7 @@ export default function VoicePage() {
     if (!view || !form) {
         return (
             <main className={styles.page}>
-                <p className={styles.muted}>{t.loading}</p>
+                <Loading>{t.loading}</Loading>
             </main>
         );
     }

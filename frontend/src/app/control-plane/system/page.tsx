@@ -30,6 +30,7 @@ import {
 import { message, TEXT } from "@/components/control-plane/system/systemText";
 import { Updates } from "@/components/control-plane/system/Updates";
 import Button from "@/components/ui/Button";
+import { Loading, LoadError } from "@/components/ui/LoadState";
 import { getJson } from "@/lib/api/client";
 import type { SystemView } from "@/lib/api/system";
 import { useText } from "@/lib/i18n";
@@ -63,11 +64,11 @@ export default function SystemPage() {
             </div>
 
             {error && (
-                <p className={styles.error}>
-                    {t.unavailable} {error}
-                </p>
+                <LoadError error={error} onRetry={() => void load()}>
+                    {t.unavailable}
+                </LoadError>
             )}
-            {!view && !error && <p className={styles.muted}>{t.reading}</p>}
+            {!view && !error && <Loading>{t.reading}</Loading>}
 
             {view && (
                 <div className={styles.stack}>

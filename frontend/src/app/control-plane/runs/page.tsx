@@ -25,6 +25,7 @@ import type { History, RunStats } from "@/components/control-plane/runs/types";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { Check, Field } from "@/components/ui/Field";
+import { LoadError } from "@/components/ui/LoadState";
 import { getJson, postJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { useLanguage, useText } from "@/lib/i18n";
@@ -176,7 +177,7 @@ export default function RunsPage() {
                 </div>
             </div>
 
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <LoadError error={error} onRetry={() => void refresh()} />}
             {live?.halted && (
                 <p className={styles.warn}>
                     {t.halted} {live.halt_reason}

@@ -25,6 +25,7 @@ import Button from "@/components/ui/Button";
 import button from "@/components/ui/button.module.css";
 import Card from "@/components/ui/Card";
 import { Check } from "@/components/ui/Field";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import { useSettings, type SettingChanges, type SettingField } from "@/lib/api/settings";
 import { absolutePath, foldersValue } from "@/lib/api/tools";
 import { LANGS, chooseLanguage, useLanguage, type Lang } from "@/lib/i18n";
@@ -74,7 +75,11 @@ export default function SetupPage() {
     if (!view) {
         return (
             <main className={styles.page}>
-                <p className={error ? styles.error : styles.muted}>{error ?? t.loading}</p>
+                {error ? (
+                    <LoadError error={error} onRetry={() => void refresh()} />
+                ) : (
+                    <Loading>{t.loading}</Loading>
+                )}
             </main>
         );
     }

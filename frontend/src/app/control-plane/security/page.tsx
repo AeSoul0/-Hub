@@ -22,6 +22,7 @@ import type { AuditEntry } from "@/components/control-plane/runDetailTypes";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Check, Field } from "@/components/ui/Field";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import { getJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
@@ -197,10 +198,11 @@ export default function SecurityPage() {
             </div>
 
             {error && (
-                <p className={styles.error}>
-                    {t.unavailable} {error}
-                </p>
+                <LoadError error={error} onRetry={() => void refresh()}>
+                    {t.unavailable}
+                </LoadError>
             )}
+            {!view && !error && <Loading />}
 
             {chain && (
                 <Card as="section" amber={!chain.valid} aria-label={t.chain}>

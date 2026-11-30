@@ -20,6 +20,7 @@ import ApprovalCard, {
 import styles from "@/components/control-plane/control.module.css";
 import LiveBadge from "@/components/control-plane/LiveBadge";
 import Button from "@/components/ui/Button";
+import { Empty, Loading, LoadError } from "@/components/ui/LoadState";
 import { getJson, postJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
@@ -61,7 +62,7 @@ const TEXT = catalog({
 // Renders the approvals interface where users can decide pending tool calls
 export default function ApprovalsPage() {
     const t = useText(TEXT);
-    const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
+    const [approvals, setApprovals] = useState<ApprovalRequest[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
     const [now, setNow] = useState(() => Date.now());
@@ -97,7 +98,7 @@ export default function ApprovalsPage() {
         setBusyId(id);
         try {
             await postJson(`/api/approvals/${encodeURIComponent(id)}`, { decision });
-            setApprovals((current) => current.filter((item) => item.id !== id));
+            setApprovals((current) => current?.filter((item) => item.id !== id) ?? null);
             setError(null);
         } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
@@ -125,10 +126,12 @@ export default function ApprovalsPage() {
                 )}
             </div>
 
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <LoadError error={error} onRetry={() => void refresh()} />}
 
-            {approvals.length === 0 ? (
-                <p className={styles.muted}>{t.none}</p>
+            {approvals === null ? (
+                !error && <Loading />
+            ) : approvals.length === 0 ? (
+                <Empty>{t.none}</Empty>
             ) : (
                 <div className={styles.stack}>
                     {approvals.map((item) => (

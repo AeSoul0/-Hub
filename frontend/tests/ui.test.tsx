@@ -13,6 +13,8 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Dialog from "@/components/ui/Dialog";
 import { Check, Field, Toggle } from "@/components/ui/Field";
+import { Empty, Loading, LoadError } from "@/components/ui/LoadState";
+import { chooseLanguage } from "@/lib/i18n";
 
 describe("ui components", () => {
     it("a button is a plain button unless told otherwise", () => {
@@ -101,5 +103,31 @@ describe("ui components", () => {
             "aria-modal",
             "true"
         );
+    });
+
+    it("loading is announced, empty is said, a failed read offers «Riprova»", () => {
+        chooseLanguage("it");
+        const retry = vi.fn();
+        render(
+            <>
+                <Loading />
+                <Empty />
+                <LoadError error="503" onRetry={retry}>
+                    Non disponibile:
+                </LoadError>
+            </>
+        );
+        expect(screen.getByRole("status")).toHaveTextContent("Caricamento…");
+        expect(screen.getByText("Ancora niente qui.")).toBeInTheDocument();
+        const alert = screen.getByRole("alert");
+        expect(alert).toHaveTextContent("Non disponibile: 503");
+        fireEvent.click(screen.getByRole("button", { name: "Riprova" }));
+        expect(retry).toHaveBeenCalledOnce();
+    });
+
+    it("a failed read with nothing to retry has no button", () => {
+        render(<LoadError error="gone" />);
+        expect(screen.getByRole("alert")).toHaveTextContent("gone");
+        expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 });

@@ -26,6 +26,7 @@ import ToolIndex, { type Selection } from "@/components/control-plane/tools/Tool
 import { message, TEXT } from "@/components/control-plane/tools/toolsText";
 import TrashCard from "@/components/control-plane/TrashCard";
 import Badge from "@/components/ui/Badge";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import { getJson, postJson } from "@/lib/api/client";
 import { useSettings, type SettingChanges } from "@/lib/api/settings";
 import { agentFolders, foldersValue, serversValue, type ToolsView } from "@/lib/api/tools";
@@ -79,9 +80,9 @@ export default function ToolsPage() {
     if (error) {
         return (
             <main className={styles.page}>
-                <p className={styles.error}>
-                    {t.unavailable} {error}
-                </p>
+                <LoadError error={error} onRetry={() => void refresh()}>
+                    {t.unavailable}
+                </LoadError>
             </main>
         );
     }
@@ -89,7 +90,7 @@ export default function ToolsPage() {
     if (!view || !selection) {
         return (
             <main className={styles.page}>
-                <p className={styles.muted}>{t.loading}</p>
+                <Loading>{t.loading}</Loading>
             </main>
         );
     }

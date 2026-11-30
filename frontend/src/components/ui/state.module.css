@@ -1,0 +1,25 @@
+/*
+ * @file frontend/src/components/ui/state.module.css
+ * @description The three states of a section that reads from the backend
+ * (Z2): loading, empty, and failed with a way to try again.
+ */
+@layer ui {
+    .note {
+        color: var(--dim);
+        font-size: 13px;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+    .failed {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+    .failed p {
+        color: var(--danger);
+        font-size: 13px;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}

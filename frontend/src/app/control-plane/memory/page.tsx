@@ -24,6 +24,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api/client";
 import {
     type Memory,
@@ -155,10 +156,11 @@ export default function MemoryPage() {
             </div>
 
             {error && (
-                <p className={styles.error}>
-                    {t.unavailable} {error}
-                </p>
+                <LoadError error={error} onRetry={() => void refresh()}>
+                    {t.unavailable}
+                </LoadError>
             )}
+            {!data && !error && <Loading />}
 
             <MemorySettings
                 busy={busy}

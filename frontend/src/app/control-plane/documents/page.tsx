@@ -26,6 +26,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Check, Field } from "@/components/ui/Field";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import { getJson, postForm, postJson } from "@/lib/api/client";
 import { type DocumentsView, type SyncReport } from "@/lib/api/memory";
 import { useSettings } from "@/lib/api/settings";
@@ -172,10 +173,11 @@ export default function DocumentsPage() {
             <p className={styles.muted}>{t.intro}</p>
 
             {error && (
-                <p className={styles.error}>
-                    {t.unavailable} {error}
-                </p>
+                <LoadError error={error} onRetry={() => void refresh()}>
+                    {t.unavailable}
+                </LoadError>
             )}
+            {!view && !error && <Loading />}
 
             {view && (
                 <Card as="section" aria-label={t.folder}>

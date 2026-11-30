@@ -27,6 +27,7 @@ import {
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Check } from "@/components/ui/Field";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import {
     mergePrices,
     useProviderModels,
@@ -173,7 +174,11 @@ export default function SettingsPage() {
     if (!view) {
         return (
             <main className={styles.page}>
-                <p className={error ? styles.error : styles.muted}>{error ?? t.loading}</p>
+                {error ? (
+                    <LoadError error={error} onRetry={() => void refresh()} />
+                ) : (
+                    <Loading>{t.loading}</Loading>
+                )}
             </main>
         );
     }

@@ -22,6 +22,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { LoadError, Loading } from "@/components/ui/LoadState";
 import { getJson, postJson, putJson } from "@/lib/api/client";
 import {
     ownDevices,
@@ -43,7 +44,7 @@ function message(err: unknown, lang: Lang): string {
 export default function HomePage() {
     const lang = useLanguage();
     const t = TEXT[lang];
-    const { view: settings, error: settingsError, save } = useSettings();
+    const { view: settings, error: settingsError, refresh: refreshSettings, save } = useSettings();
     const [home, setHome] = useState<HomeView | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [url, setUrl] = useState<string | null>(null);
@@ -203,9 +204,12 @@ export default function HomePage() {
     if (loadError || settingsError) {
         return (
             <main className={styles.page}>
-                <p className={styles.error}>
-                    {t.unavailable} {loadError ?? settingsError}
-                </p>
+                <LoadError
+                    error={(loadError ?? settingsError) as string}
+                    onRetry={() => void Promise.all([refresh(), refreshSettings()])}
+                >
+                    {t.unavailable}
+                </LoadError>
             </main>
         );
     }
@@ -213,7 +217,7 @@ export default function HomePage() {
     if (!home || !settings) {
         return (
             <main className={styles.page}>
-                <p className={styles.muted}>{t.loading}</p>
+                <Loading>{t.loading}</Loading>
             </main>
         );
     }
