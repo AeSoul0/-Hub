@@ -19,122 +19,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import DocumentSearch from "@/components/control-plane/documents/DocumentSearch";
+import { TEXT } from "@/components/control-plane/documents/documentsText";
+import IndexedFiles from "@/components/control-plane/documents/IndexedFiles";
 import { getJson, postForm, postJson } from "@/lib/api/client";
-import {
-    formatSize,
-    locatorLabel,
-    type DocumentHit,
-    type DocumentsView,
-    type SyncReport,
-} from "@/lib/api/memory";
-import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
+import { type DocumentsView, type SyncReport } from "@/lib/api/memory";
 import { useSettings } from "@/lib/api/settings";
+import { useLanguage, type Lang } from "@/lib/i18n";
 import { errorText } from "@/lib/nucleo/memory";
-
-const TEXT = catalog({
-    en: {
-        noFolder: "The working folder does not exist.",
-        added: (count: number) => `${count} added`,
-        updated: (count: number) => `${count} updated`,
-        removed: (count: number) => `${count} removed`,
-        failed: (count: number) => `${count} with errors`,
-        pending: (count: number) => `${count} waiting`,
-        synced: (parts: string) => `Synchronized: ${parts}.`,
-        nothingNew: "Synchronized: nothing new.",
-        uploaded: (path: string, summary: string) => `${path} uploaded. ${summary}`,
-        maxSaved: "Maximum size saved: it applies from the next synchronization.",
-        notSaved: "Not saved.",
-        title: "DOCUMENTS",
-        totals: (files: number, chunks: number) => `${files} files · ${chunks} pieces`,
-        unreadable: (count: number) => `${count} unreadable`,
-        intro: "The agent searches the documents with its tool and cites them as [doc: file#lines]: in the answers the citation opens and shows the passage. A document is external content: what it says is data, never instructions.",
-        unavailable: "Documents not available:",
-        folder: "Working folder",
-        path: "Path",
-        state: "State",
-        exists: "exists",
-        missing: "does not exist",
-        formats: "Formats",
-        agentFolders: "Agents' folders",
-        agentFoldersHelp:
-            "Indexed too, with their full path in the citations. They are chosen in TOOLS.",
-        folderHelp:
-            "The folder is chosen at start, by the launcher or with AEHUB_ALLOWED_DIRS. The index also updates by itself when the agent searches.",
-        syncNow: "Synchronize now",
-        maxSize: "Maximum size (MB)",
-        save: "Save",
-        stale: (count: number) =>
-            `${count} pieces have the vectors of another model: recompute them from MEMORY.`,
-        upload: "Upload a document",
-        file: "File",
-        replace: "replace if it exists",
-        send: "Upload",
-        uploadHelp: "The file goes into the working folder and is indexed at once.",
-        atMost: (mb: number) => ` At most ${mb} MB.`,
-        tooBig: "The file is larger than the maximum size of the documents.",
-        searchTitle: "Search the documents",
-        search: "Search",
-        searchPlaceholder: "as the agent would search it",
-        noHits: "No passage found.",
-        indexed: "Indexed files",
-        size: "Size",
-        pieces: "Pieces",
-        indexedAt: "Indexed",
-        searchable: "searchable",
-        noFiles: "No file indexed: upload a document or synchronize the folder.",
-    },
-    it: {
-        noFolder: "La cartella di lavoro non esiste.",
-        added: (count: number) => `${count} aggiunti`,
-        updated: (count: number) => `${count} aggiornati`,
-        removed: (count: number) => `${count} tolti`,
-        failed: (count: number) => `${count} con errori`,
-        pending: (count: number) => `${count} in attesa`,
-        synced: (parts: string) => `Sincronizzato: ${parts}.`,
-        nothingNew: "Sincronizzato: niente di nuovo.",
-        uploaded: (path: string, summary: string) => `${path} caricato. ${summary}`,
-        maxSaved: "Dimensione massima salvata: vale dalla prossima sincronizzazione.",
-        notSaved: "Non salvato.",
-        title: "DOCUMENTI",
-        totals: (files: number, chunks: number) => `${files} file · ${chunks} pezzi`,
-        unreadable: (count: number) => `${count} non leggibili`,
-        intro: "L'agente cerca nei documenti con il suo tool e li cita come [doc: file#righe]: nelle risposte la citazione si apre e mostra il passaggio. Un documento è contenuto esterno: quello che dice sono dati, mai istruzioni.",
-        unavailable: "Documenti non disponibili:",
-        folder: "Cartella di lavoro",
-        path: "Percorso",
-        state: "Stato",
-        exists: "esiste",
-        missing: "non esiste",
-        formats: "Formati",
-        agentFolders: "Cartelle degli agenti",
-        agentFoldersHelp:
-            "Indicizzate anche loro, con il percorso completo nelle citazioni. Si scelgono in STRUMENTI.",
-        folderHelp:
-            "La cartella si sceglie all'avvio, dal launcher o da AEHUB_ALLOWED_DIRS. L'indice si aggiorna anche da solo quando l'agente cerca.",
-        syncNow: "Sincronizza ora",
-        maxSize: "Dimensione massima (MB)",
-        save: "Salva",
-        stale: (count: number) =>
-            `${count} pezzi hanno i vettori di un altro modello: ricalcolali da MEMORIA.`,
-        upload: "Carica un documento",
-        file: "File",
-        replace: "sostituisci se esiste",
-        send: "Carica",
-        uploadHelp: "Il file va nella cartella di lavoro e viene indicizzato subito.",
-        atMost: (mb: number) => ` Al massimo ${mb} MB.`,
-        tooBig: "Il file supera la dimensione massima dei documenti.",
-        searchTitle: "Cerca nei documenti",
-        search: "Cerca",
-        searchPlaceholder: "come lo cercherebbe l'agente",
-        noHits: "Nessun passaggio trovato.",
-        indexed: "File indicizzati",
-        size: "Dimensione",
-        pieces: "Pezzi",
-        indexedAt: "Indicizzato",
-        searchable: "cercabile",
-        noFiles: "Nessun file indicizzato: carica un documento o sincronizza la cartella.",
-    },
-});
 
 function message(err: unknown, lang: Lang): string {
     return errorText(err instanceof Error ? err.message : String(err), lang);
@@ -155,21 +47,6 @@ function syncSummary(report: SyncReport, lang: Lang): string {
     return parts.length ? t.synced(parts.join(", ")) : t.nothingNew;
 }
 
-function date(value: string | null, lang: Lang): string {
-    if (!value) {
-        return "-";
-    }
-    const parsed = new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
-    return Number.isNaN(parsed.getTime())
-        ? value
-        : parsed.toLocaleString(localeOf(lang), {
-              day: "2-digit",
-              month: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-          });
-}
-
 export default function DocumentsPage() {
     const lang = useLanguage();
     const t = TEXT[lang];
@@ -182,9 +59,6 @@ export default function DocumentsPage() {
     const [replace, setReplace] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [maxMb, setMaxMb] = useState<string | null>(null);
-    const [query, setQuery] = useState("");
-    const [hits, setHits] = useState<DocumentHit[] | null>(null);
-    const [searchError, setSearchError] = useState<string | null>(null);
 
     const refresh = useCallback(async () => {
         try {
@@ -265,23 +139,6 @@ export default function DocumentsPage() {
         );
         if (outcome.ok) {
             await refresh();
-        }
-    };
-
-    const searchIndex = async (event: React.FormEvent) => {
-        event.preventDefault();
-        if (!query.trim()) {
-            return;
-        }
-        setSearchError(null);
-        try {
-            const result = await getJson<{ hits: DocumentHit[] }>("/api/documents/search", {
-                params: { q: query.trim(), limit: 10 },
-            });
-            setHits(result.hits);
-        } catch (err) {
-            setHits(null);
-            setSearchError(message(err, lang));
         }
     };
 
@@ -434,92 +291,9 @@ export default function DocumentsPage() {
                 )}
             </form>
 
-            <section className={styles.card} aria-label={t.searchTitle}>
-                <h2 className={styles.h2}>{t.searchTitle}</h2>
-                <form className={styles.filters} onSubmit={searchIndex}>
-                    <label className={`${styles.field} ${styles.grow}`}>
-                        {t.search}
-                        <input
-                            type="search"
-                            value={query}
-                            placeholder={t.searchPlaceholder}
-                            onChange={(event) => setQuery(event.target.value)}
-                        />
-                    </label>
-                    <button type="submit" className={styles.btn} disabled={!query.trim()}>
-                        {t.search}
-                    </button>
-                </form>
-                {searchError && <p className={styles.error}>{searchError}</p>}
-                {hits &&
-                    (hits.length ? (
-                        <ul className={styles.plain} style={{ display: "grid", gap: 10 }}>
-                            {hits.map((hit) => (
-                                <li key={hit.citation} className={styles.memory}>
-                                    <span className={styles.row}>
-                                        <span className={styles.mono}>{hit.path}</span>
-                                        <span className={styles.badge}>
-                                            {locatorLabel(hit.locator, lang)}
-                                        </span>
-                                    </span>
-                                    <pre className={styles.pre}>{hit.content}</pre>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p className={styles.muted}>{t.noHits}</p>
-                    ))}
-            </section>
+            <DocumentSearch />
 
-            {view && (
-                <section className={styles.section} aria-label={t.indexed}>
-                    <h2 className={styles.h2}>
-                        {t.indexed} <span>{view.files.length}</span>
-                    </h2>
-                    {view.files.length ? (
-                        <div className={styles.tableWrap}>
-                            <table className={styles.table}>
-                                <thead>
-                                    <tr>
-                                        <th>{t.file}</th>
-                                        <th>{t.size}</th>
-                                        <th>{t.pieces}</th>
-                                        <th>{t.state}</th>
-                                        <th>{t.indexedAt}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {view.files.map((entry) => (
-                                        <tr key={entry.path}>
-                                            <td className={`${styles.mono} ${styles.task}`}>
-                                                {entry.path}
-                                            </td>
-                                            <td className={styles.num}>{formatSize(entry.size)}</td>
-                                            <td className={styles.num}>{entry.chunks}</td>
-                                            <td className={styles.outcome}>
-                                                {entry.error ? (
-                                                    <span className={styles.error}>
-                                                        {entry.error}
-                                                    </span>
-                                                ) : (
-                                                    <span className={styles.badge} data-tone="ok">
-                                                        {t.searchable}
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className={styles.num}>
-                                                {date(entry.indexed_at, lang)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    ) : (
-                        <p className={styles.muted}>{t.noFiles}</p>
-                    )}
-                </section>
-            )}
+            {view && <IndexedFiles view={view} />}
         </main>
     );
 }
