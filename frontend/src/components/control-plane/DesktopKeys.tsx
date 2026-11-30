@@ -12,6 +12,8 @@
 import React, { useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { ApiError, getJson, putJson } from "@/lib/api/client";
 import type { SecretStatus } from "@/lib/api/settings";
 import { catalog, useLanguage } from "@/lib/i18n";
@@ -88,7 +90,7 @@ export default function DesktopKeys({
     return (
         <form onSubmit={submit} className={styles.filters} aria-label={t.form}>
             {secrets.map((secret) => (
-                <label key={secret.name} className={styles.field}>
+                <Field key={secret.name}>
                     {SECRET_TEXT[lang][secret.name]?.label ?? secret.label}
                     <input
                         type="password"
@@ -100,11 +102,11 @@ export default function DesktopKeys({
                             setValues({ ...values, [secret.name]: event.target.value })
                         }
                     />
-                </label>
+                </Field>
             ))}
-            <button type="submit" disabled={busy} className={`${styles.btn} ${styles.go}`}>
+            <Button type="submit" disabled={busy} variant="go">
                 {t.save}
-            </button>
+            </Button>
             {message && (
                 <p className={styles.muted} role="status">
                     {message}

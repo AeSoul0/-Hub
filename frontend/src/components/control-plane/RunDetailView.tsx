@@ -10,6 +10,9 @@ import React from "react";
 
 import { TEXT } from "@/components/control-plane/runDetailText";
 import { type RunDetail } from "@/components/control-plane/runDetailTypes";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { useLanguage, useText } from "@/lib/i18n";
 import { roleName } from "@/lib/nucleo/engineLog";
 import { savedStatus } from "@/lib/nucleo/runHistory";
@@ -54,13 +57,11 @@ function text(value: unknown): string {
 export function TrustBadge({ trusted }: { trusted: boolean }) {
     const t = useText(TEXT);
     return trusted ? (
-        <span className={styles.badge} data-tone="ok">
-            {t.trusted}
-        </span>
+        <Badge tone="ok">{t.trusted}</Badge>
     ) : (
-        <span className={styles.badge} data-tone="warn" title={t.untrustedTitle}>
+        <Badge tone="warn" title={t.untrustedTitle}>
             {t.untrusted}
-        </span>
+        </Badge>
     );
 }
 
@@ -117,21 +118,15 @@ export default function RunDetailView({
     return (
         <div className={styles.stack}>
             <Section title={t.overview}>
-                <div className={styles.card}>
+                <Card>
                     <dl className={styles.facts}>
                         <dt>{t.status}</dt>
                         <dd data-testid="run-status" className={styles.row}>
-                            <span className={styles.badge} data-tone={status.tone || undefined}>
-                                {status.label}
-                            </span>
+                            <Badge tone={status.tone || undefined}>{status.label}</Badge>
                             {onCancel && CANCELLABLE.has(run.status) && (
-                                <button
-                                    type="button"
-                                    onClick={onCancel}
-                                    className={`${styles.btn} ${styles.danger}`}
-                                >
+                                <Button onClick={onCancel} variant="danger">
                                     {t.stop}
-                                </button>
+                                </Button>
                             )}
                         </dd>
                         <dt>{t.created}</dt>
@@ -175,7 +170,7 @@ export default function RunDetailView({
                         </dd>
                     </dl>
                     <RunMeters items={meters(tracked, limits, 0, lang)} label={t.limits} />
-                </div>
+                </Card>
             </Section>
 
             <Section title={t.task}>
@@ -184,20 +179,20 @@ export default function RunDetailView({
 
             {plan.length > 0 && (
                 <Section title={t.plan} count={plan.length}>
-                    <ol className={styles.card} aria-label={t.plan}>
+                    <Card as="ol" aria-label={t.plan}>
                         {plan.map((step, number) => (
                             <li key={number} data-status={step.status}>
                                 {step.text} · <b>{t.stepStatus[step.status]}</b>
                                 {step.note ? ` — ${step.note}` : ""}
                             </li>
                         ))}
-                    </ol>
+                    </Card>
                 </Section>
             )}
 
             {subagents.length > 0 && (
                 <Section title={t.subagents} count={subagents.length}>
-                    <div className={styles.card}>
+                    <Card>
                         <ul className={styles.subagents} aria-label={t.subagentsOf}>
                             {subagents.map((child) => {
                                 const childStatus = savedStatus(child.status, lang);
@@ -209,15 +204,10 @@ export default function RunDetailView({
                                         >
                                             {child.run_id.slice(0, 8)}
                                         </Link>
-                                        <span className={styles.badge}>
-                                            {roleName(child.role) || t.subagent}
-                                        </span>
-                                        <span
-                                            className={styles.badge}
-                                            data-tone={childStatus.tone || undefined}
-                                        >
+                                        <Badge>{roleName(child.role) || t.subagent}</Badge>
+                                        <Badge tone={childStatus.tone || undefined}>
                                             {childStatus.label}
-                                        </span>
+                                        </Badge>
                                         <span className={styles.mono}>{usd(child.cost)}</span>
                                         {child.task && (
                                             <span className={styles.muted}>{child.task}</span>
@@ -226,13 +216,13 @@ export default function RunDetailView({
                                 );
                             })}
                         </ul>
-                    </div>
+                    </Card>
                 </Section>
             )}
 
             {run.pending_tool_call && (
                 <Section title={t.waiting}>
-                    <div className={`${styles.card} ${styles.amber}`}>
+                    <Card amber>
                         <p className={styles.mono}>{run.pending_tool_call.tool_name}</p>
                         <pre className={styles.pre}>
                             {JSON.stringify(run.pending_tool_call.arguments, null, 2)}
@@ -246,7 +236,7 @@ export default function RunDetailView({
                         <Link href="/control-plane/approvals" className={styles.link}>
                             {t.decide}
                         </Link>
-                    </div>
+                    </Card>
                 </Section>
             )}
 
@@ -281,15 +271,11 @@ export default function RunDetailView({
                 ) : (
                     <ol className={`${styles.section} ${styles.plain}`}>
                         {run.observations.map((observation, index) => (
-                            <li key={observation.tool_call_id ?? index} className={styles.card}>
+                            <Card key={observation.tool_call_id ?? index} as="li">
                                 <div className={styles.row}>
                                     <span className={styles.mono}>{observation.tool_name}</span>
                                     <TrustBadge trusted={observation.trusted} />
-                                    {!observation.succeeded && (
-                                        <span className={styles.badge} data-tone="bad">
-                                            {t.failed}
-                                        </span>
-                                    )}
+                                    {!observation.succeeded && <Badge tone="bad">{t.failed}</Badge>}
                                     {observation.modified_file && (
                                         <span className={`${styles.muted} ${styles.mono}`}>
                                             {t.wrote(observation.modified_file)}
@@ -297,7 +283,7 @@ export default function RunDetailView({
                                     )}
                                 </div>
                                 <pre className={styles.pre}>{observation.content}</pre>
-                            </li>
+                            </Card>
                         ))}
                     </ol>
                 )}
@@ -326,12 +312,9 @@ export default function RunDetailView({
                                         <td className={styles.mono}>{entry.risk.toUpperCase()}</td>
                                         <td className={styles.mono}>{entry.decision ?? "-"}</td>
                                         <td>
-                                            <span
-                                                className={styles.badge}
-                                                data-tone={entry.success ? "ok" : "bad"}
-                                            >
+                                            <Badge tone={entry.success ? "ok" : "bad"}>
                                                 {entry.success ? "ok" : (entry.error ?? t.failed)}
-                                            </span>
+                                            </Badge>
                                         </td>
                                     </tr>
                                 ))}

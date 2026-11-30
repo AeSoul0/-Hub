@@ -11,6 +11,9 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/memory/memoryText";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Check, Field, Toggle } from "@/components/ui/Field";
 import { memoryOn, type MemoryView } from "@/lib/api/memory";
 import { useSettings } from "@/lib/api/settings";
 import { useLanguage } from "@/lib/i18n";
@@ -112,25 +115,19 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
     }
 
     return (
-        <section className={styles.card} aria-label={t.how}>
+        <Card as="section" aria-label={t.how}>
             <h2 className={styles.h2}>{t.how}</h2>
             <div className={styles.filters}>
-                <label className={styles.check}>
-                    <span className={styles.switch}>
-                        <input
-                            type="checkbox"
-                            role="switch"
-                            checked={form.enabled}
-                            aria-label={t.longTerm}
-                            onChange={(event) =>
-                                setForm({ ...form, enabled: event.target.checked })
-                            }
-                        />
-                        <span aria-hidden="true" />
-                    </span>
+                <Check>
+                    <Toggle
+                        as="span"
+                        checked={form.enabled}
+                        aria-label={t.longTerm}
+                        onChange={(event) => setForm({ ...form, enabled: event.target.checked })}
+                    />
                     {form.enabled ? t.on : t.off}
-                </label>
-                <label className={styles.field}>
+                </Check>
+                <Field>
                     {t.similarity}
                     <input
                         type="number"
@@ -142,13 +139,13 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
                         aria-invalid={!similarityValid}
                         onChange={(event) => setForm({ ...form, similarity: event.target.value })}
                     />
-                </label>
+                </Field>
             </div>
             <p className={styles.help}>{t.help}</p>
 
             <div className={styles.row} role="radiogroup" aria-label="Embedding">
                 {Object.entries(EMBEDDERS[lang]).map(([name, info]) => (
-                    <label key={name} className={styles.check}>
+                    <Check key={name}>
                         <input
                             type="radio"
                             name="embedder"
@@ -156,12 +153,12 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
                             onChange={() => setForm({ ...form, embedder: name })}
                         />
                         {info.label}
-                    </label>
+                    </Check>
                 ))}
             </div>
             <p className={styles.help}>{EMBEDDERS[lang][form.embedder]?.help}</p>
             {form.embedder === "sentence-transformers" && (
-                <label className={`${styles.field} ${styles.grow}`} style={{ maxWidth: 420 }}>
+                <Field className={styles.grow} style={{ maxWidth: 420 }}>
                     {t.model}
                     <input
                         value={form.model}
@@ -174,45 +171,31 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
                         <option value="all-MiniLM-L6-v2" />
                         <option value="paraphrase-multilingual-MiniLM-L12-v2" />
                     </datalist>
-                </label>
+                </Field>
             )}
             {form.embedder === "sentence-transformers" && (
                 <p className={styles.help}>{t.modelHelp}</p>
             )}
 
             <div className={styles.row}>
-                <button
-                    type="button"
-                    className={`${styles.btn} ${styles.go}`}
+                <Button
+                    variant="go"
                     disabled={busy || !dirty || !similarityValid || !modelValid}
                     onClick={saveSettings}
                 >
                     {t.save}
-                </button>
-                {dirty && (
-                    <button
-                        type="button"
-                        className={styles.btn}
-                        onClick={() => saved && setForm(saved)}
-                    >
-                        {t.cancel}
-                    </button>
-                )}
+                </Button>
+                {dirty && <Button onClick={() => saved && setForm(saved)}>{t.cancel}</Button>}
             </div>
 
             {status && status.stale_vectors > 0 && (
                 <div className={styles.issue} data-tone="warn">
                     <span>{t.stale(status.stale_vectors)}</span>
-                    <button
-                        type="button"
-                        className={styles.linkBtn}
-                        disabled={busy}
-                        onClick={reembed}
-                    >
+                    <Button variant="link" disabled={busy} onClick={reembed}>
                         {t.recompute}
-                    </button>
+                    </Button>
                 </div>
             )}
-        </section>
+        </Card>
     );
 }

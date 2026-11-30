@@ -8,6 +8,8 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
 import type { ConfigIssue, RoutedModel, SecretStatus, Severity } from "@/lib/api/settings";
 import { catalog as textCatalog, useLanguage, useText } from "@/lib/i18n";
 import { SECRET_TEXT, issueText } from "@/lib/nucleo/models";
@@ -86,9 +88,9 @@ export function IssueList({ issues }: { issues: ConfigIssue[] }) {
                     className={styles.issue}
                     data-tone={TONES[issue.severity] || undefined}
                 >
-                    <span className={styles.badge} data-tone={TONES[issue.severity] || undefined}>
+                    <Badge tone={TONES[issue.severity] || undefined}>
                         {t.severity[issue.severity]}
-                    </span>
+                    </Badge>
                     <span>{issueText(issue, lang)}</span>
                 </li>
             ))}
@@ -119,12 +121,9 @@ export function SecretList({
                             <span>
                                 <b>{text.label}</b> · {text.use}
                             </span>
-                            <span
-                                className={styles.badge}
-                                data-tone={secret.configured ? "ok" : undefined}
-                            >
+                            <Badge tone={secret.configured ? "ok" : undefined}>
                                 {secret.configured ? t.set : t.missing}
-                            </span>
+                            </Badge>
                         </li>
                     );
                 })}
@@ -247,13 +246,11 @@ export function PriceTable({
                 </table>
             </div>
             <div className={styles.row}>
-                <button type="submit" disabled={busy} className={`${styles.btn} ${styles.go}`}>
+                <Button type="submit" disabled={busy} variant="go">
                     {t.savePrices}
-                </button>
+                </Button>
                 {fillable.length > 0 && (
-                    <button type="button" className={styles.btn} onClick={fill}>
-                        {t.useOpenRouter(fillable.length)}
-                    </button>
+                    <Button onClick={fill}>{t.useOpenRouter(fillable.length)}</Button>
                 )}
             </div>
         </form>

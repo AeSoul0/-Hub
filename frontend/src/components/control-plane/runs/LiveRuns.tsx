@@ -12,10 +12,13 @@ import React from "react";
 import styles from "@/components/control-plane/control.module.css";
 import RunMeters from "@/components/control-plane/RunMeters";
 import { TEXT } from "@/components/control-plane/runs/runsText";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { useLanguage, useText } from "@/lib/i18n";
 import { meters, treeRows } from "@/lib/nucleo/runMeters";
-import { type LiveView } from "@/lib/nucleo/runTypes";
 import { trackedFromLive } from "@/lib/nucleo/runs";
+import { type LiveView } from "@/lib/nucleo/runTypes";
 import { runHref } from "@/lib/routes";
 
 interface Props {
@@ -41,9 +44,9 @@ export default function LiveRuns({ live, now, busy, act }: Props) {
                     {treeRows(live.runs, (run) => run.started_at).map(({ run, depth }) => {
                         const tracked = trackedFromLive(run, now);
                         return (
-                            <article
+                            <Card
                                 key={run.run_id}
-                                className={styles.card}
+                                as="article"
                                 data-depth={depth || undefined}
                                 aria-label={`Run ${run.run_id}`}
                             >
@@ -54,15 +57,10 @@ export default function LiveRuns({ live, now, busy, act }: Props) {
                                     >
                                         {run.run_id.slice(0, 8)}
                                     </Link>
-                                    {run.parent_run_id && (
-                                        <span className={styles.badge}>{t.subagent}</span>
-                                    )}
-                                    <span
-                                        className={styles.badge}
-                                        data-tone={run.cancelling ? "bad" : "live"}
-                                    >
+                                    {run.parent_run_id && <Badge>{t.subagent}</Badge>}
+                                    <Badge tone={run.cancelling ? "bad" : "live"}>
                                         {run.cancelling ? t.stopping : t.running}
-                                    </span>
+                                    </Badge>
                                 </div>
                                 {run.task && <p className={styles.muted}>{run.task}</p>}
                                 <RunMeters
@@ -70,20 +68,19 @@ export default function LiveRuns({ live, now, busy, act }: Props) {
                                     label={t.limitsOf(run.run_id)}
                                 />
                                 <div className={styles.row}>
-                                    <button
-                                        type="button"
+                                    <Button
                                         onClick={() =>
                                             act(
                                                 `/api/runs/${encodeURIComponent(run.run_id)}/cancel`
                                             )
                                         }
                                         disabled={busy || run.cancelling}
-                                        className={`${styles.btn} ${styles.danger}`}
+                                        variant="danger"
                                     >
                                         {run.cancelling ? t.stoppingButton : t.stop}
-                                    </button>
+                                    </Button>
                                 </div>
-                            </article>
+                            </Card>
                         );
                     })}
                 </div>

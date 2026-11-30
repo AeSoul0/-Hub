@@ -1,0 +1,43 @@
+/*
+ * @file frontend/src/components/ui/badge.module.css
+ * @description A small label with a dot, coloured by its tone (Z2).
+ */
+@layer ui {
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border: 1px solid var(--faint);
+        border-radius: 8px;
+        font-family: var(--font-code);
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        color: var(--dim);
+        white-space: nowrap;
+    }
+    .badge::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        corner-shape: round;
+        background: currentColor;
+    }
+    .badge[data-tone="ok"] {
+        color: var(--ok);
+        border-color: rgba(138, 226, 184, 0.35);
+    }
+    .badge[data-tone="warn"] {
+        color: var(--amber);
+        border-color: rgba(242, 181, 76, 0.4);
+    }
+    .badge[data-tone="bad"] {
+        color: var(--danger);
+        border-color: rgba(255, 125, 110, 0.4);
+    }
+    .badge[data-tone="live"] {
+        color: var(--ice);
+        border-color: rgba(143, 184, 255, 0.4);
+    }
+}

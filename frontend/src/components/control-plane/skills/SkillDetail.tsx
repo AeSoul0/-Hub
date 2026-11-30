@@ -9,19 +9,16 @@ import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/skills/skillsText";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import type { ImportedSkill, ImportedSkillDetail } from "@/lib/api/tools";
 import { useLanguage, useText } from "@/lib/i18n";
 import { WARNING_TEXT, sourceLabel } from "@/lib/nucleo/tools";
 
 export function StateBadge({ skill }: { skill: ImportedSkill }) {
     const t = useText(TEXT);
-    return skill.enabled ? (
-        <span className={styles.badge} data-tone="ok">
-            {t.on}
-        </span>
-    ) : (
-        <span className={styles.badge}>{t.off}</span>
-    );
+    return skill.enabled ? <Badge tone="ok">{t.on}</Badge> : <Badge>{t.off}</Badge>;
 }
 
 export default function SkillDetail({
@@ -40,57 +37,35 @@ export default function SkillDetail({
     const [confirming, setConfirming] = useState(false);
 
     return (
-        <section className={styles.card} aria-label={`Skill ${skill.name}`}>
+        <Card as="section" aria-label={`Skill ${skill.name}`}>
             <div className={styles.head}>
                 <h2 className={styles.runTitle}>{skill.name}</h2>
                 <StateBadge skill={skill} />
                 <div className={styles.headEnd}>
                     {skill.enabled ? (
-                        <button
-                            type="button"
-                            className={styles.btn}
-                            disabled={busy}
-                            onClick={() => onToggle(false)}
-                        >
+                        <Button disabled={busy} onClick={() => onToggle(false)}>
                             {t.turnOff}
-                        </button>
+                        </Button>
                     ) : (
-                        <button
-                            type="button"
-                            className={`${styles.btn} ${styles.go}`}
-                            disabled={busy}
-                            onClick={() => onToggle(true)}
-                        >
+                        <Button variant="go" disabled={busy} onClick={() => onToggle(true)}>
                             {t.turnOn}
-                        </button>
+                        </Button>
                     )}
                     {confirming ? (
                         <>
-                            <button
-                                type="button"
-                                className={`${styles.btn} ${styles.danger}`}
-                                disabled={busy}
-                                onClick={onDelete}
-                            >
+                            <Button variant="danger" disabled={busy} onClick={onDelete}>
                                 {t.confirmDelete}
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.btn}
-                                onClick={() => setConfirming(false)}
-                            >
-                                {t.cancel}
-                            </button>
+                            </Button>
+                            <Button onClick={() => setConfirming(false)}>{t.cancel}</Button>
                         </>
                     ) : (
-                        <button
-                            type="button"
-                            className={`${styles.btn} ${styles.danger}`}
+                        <Button
+                            variant="danger"
                             disabled={busy}
                             onClick={() => setConfirming(true)}
                         >
                             {t.delete}
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>
@@ -129,6 +104,6 @@ export default function SkillDetail({
             <pre className={styles.pre} aria-label={t.skillText}>
                 {skill.content}
             </pre>
-        </section>
+        </Card>
     );
 }

@@ -9,6 +9,7 @@ import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/documents/documentsText";
+import Badge from "@/components/ui/Badge";
 import { formatSize, type DocumentsView } from "@/lib/api/memory";
 import { localeOf, useLanguage, type Lang } from "@/lib/i18n";
 
@@ -59,9 +60,7 @@ export default function IndexedFiles({ view }: { view: DocumentsView }) {
                                         {entry.error ? (
                                             <span className={styles.error}>{entry.error}</span>
                                         ) : (
-                                            <span className={styles.badge} data-tone="ok">
-                                                {t.searchable}
-                                            </span>
+                                            <Badge tone="ok">{t.searchable}</Badge>
                                         )}
                                     </td>
                                     <td className={styles.num}>{date(entry.indexed_at, lang)}</td>

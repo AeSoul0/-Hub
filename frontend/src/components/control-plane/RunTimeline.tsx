@@ -6,11 +6,12 @@
  */
 import React from "react";
 
+import Card from "@/components/ui/Card";
 import { catalog, useLanguage } from "@/lib/i18n";
 import type { EngineEvent } from "@/lib/nucleo/engine";
 import { offset, usd } from "@/lib/nucleo/runMeters";
-import { type RunLimits } from "@/lib/nucleo/runTypes";
 import { replay } from "@/lib/nucleo/runs";
+import { type RunLimits } from "@/lib/nucleo/runTypes";
 
 import styles from "./control.module.css";
 
@@ -44,7 +45,7 @@ export default function RunTimeline({ timeline }: { timeline: Timeline }) {
     }
 
     return (
-        <div className={styles.card}>
+        <Card>
             {timeline.truncated && <p className={styles.muted}>{t.truncated}</p>}
             <ol className={styles.timeline} aria-label={t.timeline}>
                 {run.steps.map((step) => (
@@ -63,6 +64,6 @@ export default function RunTimeline({ timeline }: { timeline: Timeline }) {
                     </li>
                 ))}
             </ol>
-        </div>
+        </Card>
     );
 }

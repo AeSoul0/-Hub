@@ -20,11 +20,12 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import GoogleCard from "@/components/control-plane/GoogleCard";
-import TrashCard from "@/components/control-plane/TrashCard";
 import ToolBoundaries from "@/components/control-plane/tools/ToolBoundaries";
 import ToolCatalog, { SandboxCard } from "@/components/control-plane/tools/ToolCatalog";
 import ToolIndex, { type Selection } from "@/components/control-plane/tools/ToolIndex";
 import { message, TEXT } from "@/components/control-plane/tools/toolsText";
+import TrashCard from "@/components/control-plane/TrashCard";
+import Badge from "@/components/ui/Badge";
 import { getJson, postJson } from "@/lib/api/client";
 import { useSettings, type SettingChanges } from "@/lib/api/settings";
 import { agentFolders, foldersValue, serversValue, type ToolsView } from "@/lib/api/tools";
@@ -114,9 +115,7 @@ export default function ToolsPage() {
         <main className={styles.page}>
             <div className={styles.head}>
                 <h1 className={styles.title}>{t.title}</h1>
-                <span className={styles.badge} data-tone="ok">
-                    {t.active(active, tools.length)}
-                </span>
+                <Badge tone="ok">{t.active(active, tools.length)}</Badge>
                 {note && (
                     <span className={styles.muted} role="status">
                         {note}

@@ -10,6 +10,8 @@ import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/home/homeText";
+import Button from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import {
     deviceId,
     topicHint,
@@ -49,7 +51,7 @@ export default function DeviceForm({
     return (
         <form onSubmit={submit} className={styles.stack} aria-label={t.device}>
             <div className={styles.filters}>
-                <label className={`${styles.field} ${styles.grow}`}>
+                <Field className={styles.grow}>
                     {t.name}
                     <input
                         value={form.name}
@@ -57,8 +59,8 @@ export default function DeviceForm({
                         placeholder={t.namePlaceholder}
                         onChange={(event) => set({ name: event.target.value })}
                     />
-                </label>
-                <label className={styles.field}>
+                </Field>
+                <Field>
                     {t.type}
                     <select
                         value={form.type}
@@ -74,8 +76,8 @@ export default function DeviceForm({
                             </option>
                         ))}
                     </select>
-                </label>
-                <label className={styles.field}>
+                </Field>
+                <Field>
                     {t.format}
                     <select
                         value={form.format}
@@ -88,9 +90,9 @@ export default function DeviceForm({
                             </option>
                         ))}
                     </select>
-                </label>
+                </Field>
             </div>
-            <label className={styles.field}>
+            <Field>
                 {t.topic}
                 <input
                     value={form.topic}
@@ -99,7 +101,7 @@ export default function DeviceForm({
                     spellCheck={false}
                     onChange={(event) => set({ topic: event.target.value })}
                 />
-            </label>
+            </Field>
             {id && (
                 <p className={styles.help}>
                     {t.agentCalls} <code className={styles.mono}>{id}</code>
@@ -112,18 +114,10 @@ export default function DeviceForm({
                 </p>
             )}
             <div className={styles.row}>
-                <button
-                    type="submit"
-                    className={`${styles.btn} ${styles.go}`}
-                    disabled={busy || !id || !form.topic.trim()}
-                >
+                <Button type="submit" variant="go" disabled={busy || !id || !form.topic.trim()}>
                     {editing ? t.saveDevice : t.add}
-                </button>
-                {editing && (
-                    <button type="button" className={styles.btn} onClick={onCancel}>
-                        {t.cancel}
-                    </button>
-                )}
+                </Button>
+                {editing && <Button onClick={onCancel}>{t.cancel}</Button>}
             </div>
         </form>
     );

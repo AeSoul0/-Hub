@@ -11,6 +11,8 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 
+import Button from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { ApiError, getJson, postJson } from "@/lib/api/client";
 import { catalog, refreshInterface, useText } from "@/lib/i18n";
 
@@ -80,7 +82,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
                 <h1 className={styles.mark}>
                     ÆHUB<small>CONTROL PLANE</small>
                 </h1>
-                <label className={styles.field} htmlFor="access-key">
+                <Field htmlFor="access-key">
                     {t.accessKey}
                     <input
                         id="access-key"
@@ -90,19 +92,19 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
                         onChange={(event) => setKey(event.target.value)}
                         required
                     />
-                </label>
+                </Field>
                 {error && (
                     <p role="alert" className={styles.error}>
                         {error}
                     </p>
                 )}
-                <button
+                <Button
                     type="submit"
                     disabled={busy || key.length === 0}
-                    className={`${styles.btn} ${styles.gateButton}`}
+                    className={styles.gateButton}
                 >
                     {busy ? t.signingIn : t.signIn}
-                </button>
+                </Button>
             </form>
         </main>
     );
@@ -143,9 +145,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
                     <p role="alert" className={styles.error}>
                         {t.unreachable}
                     </p>
-                    <button onClick={check} className={styles.btn}>
-                        {t.retry}
-                    </button>
+                    <Button onClick={check}>{t.retry}</Button>
                 </div>
             </main>
         );

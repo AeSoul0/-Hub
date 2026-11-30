@@ -9,6 +9,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { getJson, postJson } from "@/lib/api/client";
 import { evalStatus, METRIC_LABELS, metricText, type EvalState } from "@/lib/api/system";
 import { useLanguage } from "@/lib/i18n";
@@ -56,25 +59,19 @@ export function Evals() {
     const failed = state?.cases.filter((item) => !item.passed) ?? [];
 
     return (
-        <div className={styles.card}>
+        <Card>
             <div className={styles.row}>
                 {badge && (
-                    <span
-                        className={styles.badge}
-                        data-tone={badge.tone || undefined}
-                        data-testid="eval-status"
-                    >
+                    <Badge tone={badge.tone || undefined} data-testid="eval-status">
                         {badge.label}
-                    </span>
+                    </Badge>
                 )}
-                <button
-                    type="button"
-                    className={styles.btn}
+                <Button
                     disabled={!state || state.status === "running"}
                     onClick={() => void start()}
                 >
                     {state?.status === "running" ? t.running : t.startEvals}
-                </button>
+                </Button>
             </div>
             <p className={styles.help}>
                 {t.evalsHelp} {state?.baseline ? t.baseline : t.noBaseline}
@@ -114,11 +111,7 @@ export function Evals() {
                     {failed.map((item) => (
                         <li key={item.id}>
                             <span className={styles.mono}>{item.id}</span>
-                            {item.critical && (
-                                <span className={styles.badge} data-tone="bad">
-                                    {t.critical}
-                                </span>
-                            )}
+                            {item.critical && <Badge tone="bad">{t.critical}</Badge>}
                             {item.failures.length > 0 && (
                                 <span className={styles.sub}>{item.failures.join(" · ")}</span>
                             )}
@@ -126,6 +119,6 @@ export function Evals() {
                     ))}
                 </ul>
             )}
-        </div>
+        </Card>
     );
 }

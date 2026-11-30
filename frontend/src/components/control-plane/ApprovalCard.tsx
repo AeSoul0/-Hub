@@ -6,10 +6,13 @@
 import Link from "next/link";
 import React from "react";
 
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { catalog, useText } from "@/lib/i18n";
 import { runHref } from "@/lib/routes";
 
 import styles from "./control.module.css";
-import { catalog, useText } from "@/lib/i18n";
 
 const TEXT = catalog({
     en: {
@@ -70,15 +73,10 @@ export default function ApprovalCard({
     const high = item.risk.toUpperCase() === "HIGH";
 
     return (
-        <article
-            className={`${styles.card} ${high ? styles.amber : ""}`}
-            aria-label={t.approvalFor(item.tool)}
-        >
+        <Card as="article" amber={high} aria-label={t.approvalFor(item.tool)}>
             <div className={styles.row}>
                 <span className={styles.mono}>{item.tool}</span>
-                <span className={styles.badge} data-tone={high ? "warn" : undefined}>
-                    {item.risk.toUpperCase()}
-                </span>
+                <Badge tone={high ? "warn" : undefined}>{item.risk.toUpperCase()}</Badge>
                 <span className={styles.muted}>
                     {remaining > 0 ? t.expiresIn(remaining) : t.expired}
                 </span>
@@ -100,23 +98,17 @@ export default function ApprovalCard({
             )}
 
             <div className={styles.row}>
-                <button
-                    type="button"
-                    onClick={() => onDecide(item.id, "allow")}
-                    disabled={disabled}
-                    className={`${styles.btn} ${styles.go}`}
-                >
+                <Button onClick={() => onDecide(item.id, "allow")} disabled={disabled} variant="go">
                     {t.allow}
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
                     onClick={() => onDecide(item.id, "deny")}
                     disabled={disabled}
-                    className={`${styles.btn} ${styles.danger}`}
+                    variant="danger"
                 >
                     {t.deny}
-                </button>
+                </Button>
             </div>
-        </article>
+        </Card>
     );
 }

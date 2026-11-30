@@ -22,6 +22,9 @@ import RunsBudget from "@/components/control-plane/runs/RunsBudget";
 import RunsSpend from "@/components/control-plane/runs/RunsSpend";
 import { TEXT } from "@/components/control-plane/runs/runsText";
 import type { History, RunStats } from "@/components/control-plane/runs/types";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import { Check, Field } from "@/components/ui/Field";
 import { getJson, postJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { useLanguage, useText } from "@/lib/i18n";
@@ -42,11 +45,7 @@ const DAYS = [1, 7, 30, 90, 366];
 
 function Status({ status }: { status: string }) {
     const { label, tone } = savedStatus(status, useLanguage());
-    return (
-        <span className={styles.badge} data-tone={tone || undefined}>
-            {label}
-        </span>
-    );
+    return <Badge tone={tone || undefined}>{label}</Badge>;
 }
 
 // Renders the run monitor, the history and the spend dashboard
@@ -158,23 +157,21 @@ export default function RunsPage() {
                 <LiveBadge state={liveState} />
                 <div className={styles.headEnd}>
                     {live?.halted ? (
-                        <button
-                            type="button"
+                        <Button
                             onClick={() => act("/api/runs/resume")}
                             disabled={busy}
-                            className={`${styles.btn} ${styles.ok}`}
+                            variant="ok"
                         >
                             {t.resume}
-                        </button>
+                        </Button>
                     ) : (
-                        <button
-                            type="button"
+                        <Button
                             onClick={() => act("/api/runs/stop-all")}
                             disabled={busy}
-                            className={`${styles.btn} ${styles.danger}`}
+                            variant="danger"
                         >
                             {t.stopAll}
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>
@@ -199,7 +196,7 @@ export default function RunsPage() {
                     role="search"
                     onSubmit={(event) => event.preventDefault()}
                 >
-                    <label className={`${styles.field} ${styles.grow}`}>
+                    <Field className={styles.grow}>
                         {t.search}
                         <input
                             type="search"
@@ -207,8 +204,8 @@ export default function RunsPage() {
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.status}
                         <select
                             value={filters.status}
@@ -222,8 +219,8 @@ export default function RunsPage() {
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.period}
                         <select
                             value={filters.days}
@@ -237,8 +234,8 @@ export default function RunsPage() {
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className={styles.check}>
+                    </Field>
+                    <Check>
                         <input
                             type="checkbox"
                             checked={filters.subagents}
@@ -247,7 +244,7 @@ export default function RunsPage() {
                             }
                         />
                         {t.withSubagents}
-                    </label>
+                    </Check>
                 </form>
 
                 {history && history.runs.length === 0 ? (
@@ -330,11 +327,11 @@ export default function RunsPage() {
                 )}
                 {history && history.runs.length < history.total && (
                     <div className={styles.row}>
-                        <button type="button" className={styles.btn} onClick={() => void more()}>
+                        <Button onClick={() => void more()}>
                             {t.more(
                                 Math.min(HISTORY_PAGE_SIZE, history.total - history.runs.length)
                             )}
-                        </button>
+                        </Button>
                         <span className={styles.muted}>
                             {t.of(history.runs.length, history.total)}
                         </span>

@@ -17,8 +17,9 @@ import ApprovalCard, {
     type ApprovalRequest,
     type Decision,
 } from "@/components/control-plane/ApprovalCard";
-import LiveBadge from "@/components/control-plane/LiveBadge";
 import styles from "@/components/control-plane/control.module.css";
+import LiveBadge from "@/components/control-plane/LiveBadge";
+import Button from "@/components/ui/Button";
 import { getJson, postJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
@@ -118,13 +119,9 @@ export default function ApprovalsPage() {
             <div className={styles.row}>
                 <p className={styles.help}>{t.notify[notify]}</p>
                 {notify === "default" && (
-                    <button
-                        type="button"
-                        className={styles.btn}
-                        onClick={async () => setNotify(await askNotifyPermission())}
-                    >
+                    <Button onClick={async () => setNotify(await askNotifyPermission())}>
                         {t.enable}
-                    </button>
+                    </Button>
                 )}
             </div>
 

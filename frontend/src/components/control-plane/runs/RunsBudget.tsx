@@ -10,6 +10,7 @@ import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/runs/runsText";
+import Card from "@/components/ui/Card";
 import { useText } from "@/lib/i18n";
 import { duration, usd } from "@/lib/nucleo/runMeters";
 import { type LiveView } from "@/lib/nucleo/runTypes";
@@ -28,7 +29,7 @@ export default function RunsBudget({ stats, live }: { stats: RunStats; live: Liv
             <h2 id="budget-title" className={styles.h2}>
                 BUDGET <span>{budget.period}</span>
             </h2>
-            <div className={styles.card}>
+            <Card>
                 <ul className={styles.meters}>
                     <li data-level={spentRatio >= 1 ? "over" : spentRatio >= 0.8 ? "warn" : "ok"}>
                         <span>{t.spent}</span>
@@ -58,7 +59,7 @@ export default function RunsBudget({ stats, live }: { stats: RunStats; live: Liv
                     )}
                 </p>
                 {stats?.cost_estimated && <p className={styles.warn}>{t.estimated}</p>}
-            </div>
+            </Card>
         </section>
     );
 }

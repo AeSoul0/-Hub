@@ -29,6 +29,7 @@ import {
 } from "@/components/control-plane/system/SystemState";
 import { message, TEXT } from "@/components/control-plane/system/systemText";
 import { Updates } from "@/components/control-plane/system/Updates";
+import Button from "@/components/ui/Button";
 import { getJson } from "@/lib/api/client";
 import type { SystemView } from "@/lib/api/system";
 import { useText } from "@/lib/i18n";
@@ -56,9 +57,9 @@ export default function SystemPage() {
         <main className={styles.page}>
             <div className={styles.head}>
                 <h1 className={styles.title}>{t.title}</h1>
-                <button type="button" className={styles.linkBtn} onClick={() => void load()}>
+                <Button variant="link" onClick={() => void load()}>
                     {t.refresh}
-                </button>
+                </Button>
             </div>
 
             {error && (

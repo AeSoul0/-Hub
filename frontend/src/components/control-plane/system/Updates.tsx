@@ -9,6 +9,8 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { postJson } from "@/lib/api/client";
 import { type SystemView, type UpdateCheck } from "@/lib/api/system";
 import { useText } from "@/lib/i18n";
@@ -39,17 +41,12 @@ export function Updates({ view }: { view: SystemView }) {
     };
 
     return (
-        <div className={styles.card}>
+        <Card>
             <p className={styles.muted}>{view.app.desktop ? t.updatesDesktop : t.updatesServer}</p>
             <div className={styles.row}>
-                <button
-                    type="button"
-                    className={styles.btn}
-                    disabled={busy}
-                    onClick={() => void run()}
-                >
+                <Button disabled={busy} onClick={() => void run()}>
                     {busy ? t.checking : t.checkNow}
-                </button>
+                </Button>
             </div>
             {check?.error && (
                 <p className={styles.error}>
@@ -66,6 +63,6 @@ export function Updates({ view }: { view: SystemView }) {
                 </p>
             )}
             {check?.notes && <pre className={styles.pre}>{check.notes}</pre>}
-        </div>
+        </Card>
     );
 }

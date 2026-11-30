@@ -13,6 +13,7 @@ import Link from "next/link";
 import React, { useMemo, useState } from "react";
 
 import AppListEditor from "@/components/control-plane/AppListEditor";
+import styles from "@/components/control-plane/control.module.css";
 import DesktopKeys, { useDesktopMode } from "@/components/control-plane/DesktopKeys";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SettingsForm from "@/components/control-plane/SettingsForm";
@@ -23,7 +24,9 @@ import {
     type CatalogPrices,
     type PriceRows,
 } from "@/components/control-plane/SettingsPanels";
-import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
+import { Check } from "@/components/ui/Field";
 import {
     mergePrices,
     useProviderModels,
@@ -199,9 +202,9 @@ export default function SettingsPage() {
                     </Link>
                 )}
                 <div className={styles.headEnd}>
-                    <span className={styles.badge} data-tone={view.ready ? "ok" : "bad"}>
+                    <Badge tone={view.ready ? "ok" : "bad"}>
                         {view.ready ? t.ready : t.blocked}
-                    </span>
+                    </Badge>
                 </div>
             </div>
 
@@ -211,12 +214,12 @@ export default function SettingsPage() {
                 </p>
             )}
 
-            <section className={`${styles.card} ${styles.section}`} aria-label={t.language}>
+            <Card as="section" aria-label={t.language}>
                 <h2 className={styles.h2}>{t.language}</h2>
                 <p className={styles.help}>{t.languageHelp}</p>
                 <div className={styles.row} role="radiogroup" aria-label={t.language}>
                     {LANGS.map((option) => (
-                        <label key={option.value} className={styles.check} lang={option.value}>
+                        <Check key={option.value} lang={option.value}>
                             <input
                                 type="radio"
                                 name="interface-language"
@@ -225,10 +228,10 @@ export default function SettingsPage() {
                                 onChange={() => switchLanguage(option.value)}
                             />
                             {option.label}
-                        </label>
+                        </Check>
                     ))}
                 </div>
-                <label className={styles.check}>
+                <Check>
                     <input
                         type="checkbox"
                         checked={noticeOn}
@@ -236,20 +239,20 @@ export default function SettingsPage() {
                         onChange={(event) => switchNotice(event.target.checked)}
                     />
                     {t.voiceNotice}
-                </label>
+                </Check>
                 <p className={styles.help}>{t.voiceNoticeHelp}</p>
-            </section>
+            </Card>
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.check}</h2>
                 <IssueList issues={view.issues} />
             </section>
 
-            <section className={`${styles.card} ${styles.section}`}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.keys}</h2>
                 <SecretList secrets={view.secrets} desktop={desktop} />
                 {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
-            </section>
+            </Card>
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.roles}</h2>
@@ -262,7 +265,7 @@ export default function SettingsPage() {
                 />
             </section>
 
-            <section className={`${styles.card} ${styles.section}`}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.defaults}</h2>
                 <SettingsForm
                     key={version}
@@ -271,9 +274,9 @@ export default function SettingsPage() {
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
                 />
-            </section>
+            </Card>
 
-            <section className={`${styles.card} ${styles.section}`}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.prices}</h2>
                 <p className={styles.help}>{t.pricesHelp}</p>
                 <PriceTable
@@ -296,9 +299,9 @@ export default function SettingsPage() {
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
                 />
-            </section>
+            </Card>
 
-            <section className={`${styles.card} ${styles.section}`}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.limits}</h2>
                 <SettingsForm
                     key={version}
@@ -307,9 +310,9 @@ export default function SettingsPage() {
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
                 />
-            </section>
+            </Card>
 
-            <section className={`${styles.card} ${styles.section}`}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.engine}</h2>
                 <SettingsForm
                     key={version}
@@ -318,9 +321,9 @@ export default function SettingsPage() {
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
                 />
-            </section>
+            </Card>
 
-            <section className={`${styles.card} ${styles.section}`} aria-label={t.apps}>
+            <Card as="section" aria-label={t.apps}>
                 <h2 className={styles.h2}>{t.apps}</h2>
                 <p className={styles.help}>{t.appsHelp}</p>
                 <AppListEditor
@@ -330,23 +333,23 @@ export default function SettingsPage() {
                     error={errors.AEHUB_APPS}
                     onSave={(json) => void apply({ AEHUB_APPS: json })}
                 />
-            </section>
+            </Card>
 
-            <section className={`${styles.card} ${styles.section}`}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.workspace}</h2>
                 <p className={styles.muted}>
                     <span className={styles.mono}>{view.workspace.path}</span>{" "}
-                    <span className={styles.badge} data-tone={view.workspace.exists ? "ok" : "bad"}>
+                    <Badge tone={view.workspace.exists ? "ok" : "bad"}>
                         {view.workspace.exists ? t.exists : t.missing}
-                    </span>
+                    </Badge>
                 </p>
                 <p className={styles.help}>
                     {t.workspaceHelp}{" "}
                     <code className={styles.mono}>python scripts/aehub.py setup</code>.
                 </p>
-            </section>
+            </Card>
 
-            <details className={`${styles.card} ${styles.details}`}>
+            <Card as="details" className={styles.details}>
                 <summary>{t.advanced}</summary>
                 <SettingsForm
                     key={`j-${version}`}
@@ -355,7 +358,7 @@ export default function SettingsPage() {
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
                 />
-            </details>
+            </Card>
         </main>
     );
 }

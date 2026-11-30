@@ -9,9 +9,12 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
 import { postJson } from "@/lib/api/client";
-import { playReply } from "@/lib/nucleo/audio";
 import { useLanguage, useText } from "@/lib/i18n";
+import { playReply } from "@/lib/nucleo/audio";
 import { formatBytes, type VoiceStatus } from "@/lib/nucleo/voice";
 
 import { message, TEXT } from "./voiceText";
@@ -55,25 +58,20 @@ export function PreviewCard({ sample, dirty, status, refreshStatus }: PreviewPro
     };
 
     return (
-        <section className={styles.card}>
+        <Card as="section">
             <h2 className={styles.h2}>{t.preview}</h2>
             <div className={styles.filters}>
-                <label className={`${styles.field} ${styles.grow}`}>
+                <Field className={styles.grow}>
                     {t.sentence}
                     <input
                         value={previewText ?? sample}
                         maxLength={300}
                         onChange={(event) => setPreviewText(event.target.value)}
                     />
-                </label>
-                <button
-                    type="button"
-                    className={styles.btn}
-                    onClick={preview}
-                    disabled={previewing || dirty || !status?.enabled}
-                >
+                </Field>
+                <Button onClick={preview} disabled={previewing || dirty || !status?.enabled}>
                     {previewing ? t.speaking : t.listen}
-                </button>
+                </Button>
             </div>
             <p className={styles.muted}>{dirty ? t.saveFirst : t.firstTime}</p>
             {previewError && (
@@ -81,7 +79,7 @@ export function PreviewCard({ sample, dirty, status, refreshStatus }: PreviewPro
                     {previewError}
                 </p>
             )}
-        </section>
+        </Card>
     );
 }
 
@@ -89,7 +87,7 @@ export function DownloadedCard({ status }: { status: VoiceStatus | null }) {
     const lang = useLanguage();
     const t = TEXT[lang];
     return (
-        <section className={styles.card}>
+        <Card as="section">
             <h2 className={styles.h2}>{t.downloaded}</h2>
             {status && (status.downloaded.whisper.length || status.downloaded.piper.length) ? (
                 <ul className={styles.lines}>
@@ -113,6 +111,6 @@ export function DownloadedCard({ status }: { status: VoiceStatus | null }) {
             ) : (
                 <p className={styles.muted}>{t.none}</p>
             )}
-        </section>
+        </Card>
     );
 }

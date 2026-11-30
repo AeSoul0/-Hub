@@ -8,6 +8,8 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { postJson } from "@/lib/api/client";
 import { type SystemView } from "@/lib/api/system";
 import { useText } from "@/lib/i18n";
@@ -39,56 +41,42 @@ export function AccessKey({ view }: { view: SystemView }) {
 
     if (!view.access_key.can_rotate) {
         return (
-            <div className={styles.card}>
+            <Card>
                 <p className={styles.muted}>
                     {t.keyFromEnv} (<span className={styles.mono}>AEHUB_SECRET_KEY</span>)
                     {t.keyFromEnvRest}
                 </p>
-            </div>
+            </Card>
         );
     }
 
     return (
-        <div className={styles.card}>
+        <Card>
             <p className={styles.muted}>{t.keyHelp}</p>
             {rotated ? (
-                <div className={`${styles.card} ${styles.amber}`} role="status">
+                <Card amber role="status">
                     <p>{t.newKey}</p>
                     <pre className={styles.pre} data-testid="new-key">
                         {rotated.key}
                     </pre>
                     <p className={styles.muted}>{t.sessionsClosed(rotated.sessions_closed)}</p>
-                </div>
+                </Card>
             ) : confirming ? (
                 <div className={styles.row}>
                     <span className={styles.warn}>{t.confirmRotate}</span>
-                    <button
-                        type="button"
-                        className={`${styles.btn} ${styles.danger}`}
-                        onClick={() => void rotate()}
-                    >
+                    <Button variant="danger" onClick={() => void rotate()}>
                         {t.confirm}
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.linkBtn}
-                        onClick={() => setConfirming(false)}
-                    >
+                    </Button>
+                    <Button variant="link" onClick={() => setConfirming(false)}>
                         {t.cancel}
-                    </button>
+                    </Button>
                 </div>
             ) : (
                 <div className={styles.row}>
-                    <button
-                        type="button"
-                        className={styles.btn}
-                        onClick={() => setConfirming(true)}
-                    >
-                        {t.rotate}
-                    </button>
+                    <Button onClick={() => setConfirming(true)}>{t.rotate}</Button>
                 </div>
             )}
             {error && <p className={styles.error}>{error}</p>}
-        </div>
+        </Card>
     );
 }

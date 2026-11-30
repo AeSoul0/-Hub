@@ -11,6 +11,9 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Check, Field } from "@/components/ui/Field";
 import { getJson } from "@/lib/api/client";
 import { LANGUAGE_NAMES, useLanguage } from "@/lib/i18n";
 import {
@@ -81,10 +84,10 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
     );
 
     return (
-        <section className={styles.card}>
+        <Card as="section">
             <h2 className={styles.h2}>{t.replyVoice}</h2>
             <div className={styles.row} role="radiogroup" aria-label={t.engine}>
-                <label className={styles.check}>
+                <Check>
                     <input
                         type="radio"
                         name="engine"
@@ -92,8 +95,8 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                         onChange={() => set("AEHUB_TTS_ENGINE", "piper")}
                     />
                     {t.piper}
-                </label>
-                <label className={styles.check}>
+                </Check>
+                <Check>
                     <input
                         type="radio"
                         name="engine"
@@ -101,8 +104,8 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                         onChange={() => set("AEHUB_TTS_ENGINE", "elevenlabs")}
                     />
                     {t.elevenlabs}
-                </label>
-                <label className={styles.check}>
+                </Check>
+                <Check>
                     <input
                         type="radio"
                         name="engine"
@@ -110,11 +113,11 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                         onChange={() => set("AEHUB_TTS_ENGINE", "spacexai")}
                     />
                     {t.spacexai}
-                </label>
+                </Check>
             </div>
 
             <div className={styles.filters}>
-                <label className={`${styles.field} ${styles.grow}`}>
+                <Field className={styles.grow}>
                     {cloud ? t.piperFallback : t.piperVoice}
                     <input
                         list="piper-voices"
@@ -127,7 +130,7 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                             <option key={name} value={name} />
                         ))}
                     </datalist>
-                </label>
+                </Field>
             </div>
             {!cloud && (
                 <p className={styles.muted}>
@@ -145,7 +148,7 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                     </p>
                     {keyField("XAI_API_KEY", t.spacexaiKey, Boolean(status?.tts.spacexai_key))}
                     <div className={styles.filters}>
-                        <label className={`${styles.field} ${styles.grow}`}>
+                        <Field className={styles.grow}>
                             {t.spacexaiVoice}
                             <select
                                 value={form.AEHUB_SPACEXAI_VOICE || "eve"}
@@ -159,8 +162,8 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                                     </option>
                                 ))}
                             </select>
-                        </label>
-                        <label className={styles.field}>
+                        </Field>
+                        <Field>
                             {t.spacexaiLanguage}
                             <select
                                 value={form.AEHUB_SPACEXAI_LANGUAGE || "it"}
@@ -174,7 +177,7 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                                     </option>
                                 ))}
                             </select>
-                        </label>
+                        </Field>
                     </div>
                     <p className={styles.muted}>
                         {t.speaks(
@@ -201,7 +204,7 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                     {keyField("ELEVENLABS_API_KEY", t.apiKey, Boolean(status?.tts.elevenlabs_key))}
 
                     <div className={styles.filters}>
-                        <label className={`${styles.field} ${styles.grow}`}>
+                        <Field className={styles.grow}>
                             {t.cloudVoice}
                             {cloudVoices ? (
                                 <select
@@ -228,16 +231,11 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                                     spellCheck={false}
                                 />
                             )}
-                        </label>
-                        <button
-                            type="button"
-                            className={styles.btn}
-                            onClick={loadCloudVoices}
-                            disabled={!status?.tts.elevenlabs_key}
-                        >
+                        </Field>
+                        <Button onClick={loadCloudVoices} disabled={!status?.tts.elevenlabs_key}>
                             {t.loadVoices}
-                        </button>
-                        <label className={styles.field}>
+                        </Button>
+                        <Field>
                             {t.model}
                             <select
                                 value={form.AEHUB_ELEVENLABS_MODEL}
@@ -256,13 +254,13 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                                     </option>
                                 )}
                             </select>
-                        </label>
+                        </Field>
                     </div>
                     {cloudError && <p className={styles.error}>{cloudError}</p>}
                     <FieldError errors={errors} name="AEHUB_ELEVENLABS_VOICE" />
                     <FieldError errors={errors} name="AEHUB_ELEVENLABS_MODEL" />
                 </div>
             )}
-        </section>
+        </Card>
     );
 }

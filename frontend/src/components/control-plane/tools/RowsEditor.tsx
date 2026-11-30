@@ -10,6 +10,7 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
 
 interface Props {
     rows: string[];
@@ -67,21 +68,16 @@ export default function RowsEditor(props: Props) {
                 ))}
             </ul>
             <div className={styles.row}>
-                <button
-                    type="button"
-                    className={styles.linkBtn}
-                    onClick={() => onRows([...rows, ""])}
-                >
+                <Button variant="link" onClick={() => onRows([...rows, ""])}>
                     {props.addLabel}
-                </button>
-                <button
-                    type="button"
-                    className={`${styles.btn} ${styles.go}`}
+                </Button>
+                <Button
+                    variant="go"
                     disabled={props.busy || !props.dirty || !allValid}
                     onClick={props.onSave}
                 >
                     {props.saveLabel}
-                </button>
+                </Button>
                 {!allValid && (
                     <span className={styles.error} role="alert">
                         {props.invalidText}

@@ -16,9 +16,12 @@
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
+import styles from "@/components/control-plane/control.module.css";
 import LiveBadge from "@/components/control-plane/LiveBadge";
 import type { AuditEntry } from "@/components/control-plane/runDetailTypes";
-import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
+import { Check, Field } from "@/components/ui/Field";
 import { getJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
@@ -200,15 +203,12 @@ export default function SecurityPage() {
             )}
 
             {chain && (
-                <section
-                    className={`${styles.card} ${chain.valid ? "" : styles.amber}`}
-                    aria-label={t.chain}
-                >
+                <Card as="section" amber={!chain.valid} aria-label={t.chain}>
                     <h2 className={styles.h2}>{t.chain}</h2>
                     <p role="status" className={styles.row}>
-                        <span className={styles.badge} data-tone={chain.valid ? "ok" : "bad"}>
+                        <Badge tone={chain.valid ? "ok" : "bad"}>
                             {chain.valid ? t.intact : t.broken}
-                        </span>
+                        </Badge>
                         <span className={chain.valid ? styles.muted : styles.error}>
                             {chain.valid
                                 ? t.verified(chain.checked)
@@ -216,10 +216,10 @@ export default function SecurityPage() {
                         </span>
                     </p>
                     <p className={styles.help}>{t.chainHelp}</p>
-                </section>
+                </Card>
             )}
 
-            <section className={styles.card} aria-label={t.provenance}>
+            <Card as="section" aria-label={t.provenance}>
                 <h2 className={styles.h2}>{t.untrusted}</h2>
                 <p className={styles.help}>
                     {t.untrustedHelp}{" "}
@@ -228,14 +228,14 @@ export default function SecurityPage() {
                     </Link>
                     .
                 </p>
-            </section>
+            </Card>
 
             <section className={styles.section} aria-label={t.log}>
                 <h2 className={styles.h2}>
                     {t.log} <span>{entries.length}</span>
                 </h2>
                 <div className={styles.filters}>
-                    <label className={styles.field}>
+                    <Field>
                         {t.decision}
                         <select
                             value={decision}
@@ -249,8 +249,8 @@ export default function SecurityPage() {
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.tool}
                         <select value={tool} onChange={(event) => setTool(event.target.value)}>
                             <option value="">{t.allTools}</option>
@@ -260,15 +260,15 @@ export default function SecurityPage() {
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className={styles.check}>
+                    </Field>
+                    <Check>
                         <input
                             type="checkbox"
                             checked={externalOnly}
                             onChange={(event) => setExternalOnly(event.target.checked)}
                         />
                         {t.externalOnly}
-                    </label>
+                    </Check>
                 </div>
 
                 {view && entries.length === 0 ? (
@@ -314,23 +314,17 @@ export default function SecurityPage() {
                                             </td>
                                             <td>
                                                 {risk ? (
-                                                    <span
-                                                        className={styles.badge}
-                                                        data-tone={risk.tone}
-                                                    >
+                                                    <Badge tone={risk.tone}>
                                                         {t.short[level] ?? level}
-                                                    </span>
+                                                    </Badge>
                                                 ) : (
                                                     entry.risk
                                                 )}
                                             </td>
                                             <td>
-                                                <span
-                                                    className={styles.badge}
-                                                    data-tone={verdict?.tone}
-                                                >
+                                                <Badge tone={verdict?.tone}>
                                                     {verdict?.label ?? entry.decision ?? "-"}
-                                                </span>
+                                                </Badge>
                                             </td>
                                             <td className={`${styles.task} ${styles.outcome}`}>
                                                 {entry.success ? (

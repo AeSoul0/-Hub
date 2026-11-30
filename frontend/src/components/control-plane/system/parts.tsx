@@ -8,13 +8,10 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
 
 export function Health({ ok, label }: { ok: boolean; label: string }) {
-    return (
-        <span className={styles.badge} data-tone={ok ? "ok" : "bad"}>
-            {label}
-        </span>
-    );
+    return <Badge tone={ok ? "ok" : "bad"}>{label}</Badge>;
 }
 
 export function Section({

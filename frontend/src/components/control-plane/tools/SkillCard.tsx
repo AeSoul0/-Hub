@@ -10,6 +10,10 @@ import Link from "next/link";
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
+import { Toggle } from "@/components/ui/Field";
 import type { Risk, SkillGroup, ToolInfo } from "@/lib/api/tools";
 import { useLanguage } from "@/lib/i18n";
 import { RISK_LABELS, SKILL_TEXT, SOURCE_TEXT, TOOL_TEXT, skillTitle } from "@/lib/nucleo/tools";
@@ -34,42 +38,27 @@ function ToolRow({
 
     return (
         <li className={styles.tool} data-enabled={tool.enabled}>
-            <label className={styles.switch}>
-                <input
-                    type="checkbox"
-                    role="switch"
-                    checked={tool.enabled}
-                    disabled={busy}
-                    onChange={(event) => onToggle(tool, event.target.checked)}
-                    aria-label={t.toolState(tool.name, tool.enabled)}
-                />
-                <span aria-hidden="true" />
-            </label>
+            <Toggle
+                checked={tool.enabled}
+                disabled={busy}
+                onChange={(event) => onToggle(tool, event.target.checked)}
+                aria-label={t.toolState(tool.name, tool.enabled)}
+            />
             <div className={styles.toolBody}>
                 <span className={styles.toolName}>{tool.name}</span>
                 <span className={styles.help}>
                     {TOOL_TEXT[lang][tool.name] ?? tool.description}
                 </span>
                 <span className={styles.row}>
-                    <span className={styles.badge} data-tone={risk.tone}>
-                        {risk.label}
-                    </span>
-                    {tool.requires_approval && (
-                        <span className={styles.badge} data-tone="warn">
-                            {t.alwaysAsks}
-                        </span>
-                    )}
-                    {tool.network && <span className={styles.badge}>{t.network}</span>}
-                    {tool.filesystem && <span className={styles.badge}>{t.file}</span>}
-                    {tool.modifies_files && <span className={styles.badge}>{t.modifiesFiles}</span>}
-                    {tool.untrusted_output && (
-                        <span className={styles.badge} data-tone="live">
-                            {t.external}
-                        </span>
-                    )}
+                    <Badge tone={risk.tone}>{risk.label}</Badge>
+                    {tool.requires_approval && <Badge tone="warn">{t.alwaysAsks}</Badge>}
+                    {tool.network && <Badge>{t.network}</Badge>}
+                    {tool.filesystem && <Badge>{t.file}</Badge>}
+                    {tool.modifies_files && <Badge>{t.modifiesFiles}</Badge>}
+                    {tool.untrusted_output && <Badge tone="live">{t.external}</Badge>}
                 </span>
                 {onRisk && (
-                    <label className={styles.field}>
+                    <Field>
                         {t.risk}
                         <select
                             value={tool.risk}
@@ -83,7 +72,7 @@ function ToolRow({
                                 </option>
                             ))}
                         </select>
-                    </label>
+                    </Field>
                 )}
             </div>
         </li>
@@ -107,7 +96,7 @@ export default function SkillCard({
     const title = skillTitle(skill.name, lang);
 
     return (
-        <section className={styles.card} aria-label={title}>
+        <Card as="section" aria-label={title}>
             <div className={styles.settingHead}>
                 <h3 className={styles.settingLabel}>{title}</h3>
                 <span className={styles.source}>
@@ -146,6 +135,6 @@ export default function SkillCard({
                     )}
                 </p>
             )}
-        </section>
+        </Card>
     );
 }

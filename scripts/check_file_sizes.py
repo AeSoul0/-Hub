@@ -26,7 +26,7 @@ LIMIT = 400
 
 # Still to split (Roadmap 3, Z2): the most lines each may have until then.
 LARGER = {
-    "frontend/src/components/control-plane/control.module.css": 1103,
+    "frontend/src/components/control-plane/control.module.css": 878,
     "frontend/src/components/nucleo/nucleo.module.css": 1060,
 }
 
