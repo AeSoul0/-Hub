@@ -10,6 +10,7 @@ import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/runs/runsText";
+import Card from "@/components/ui/Card";
 import { useText } from "@/lib/i18n";
 import { usd } from "@/lib/nucleo/runMeters";
 
@@ -29,7 +30,7 @@ export default function RunsSpend({ stats }: { stats: RunStats }) {
                         [t.byModel, stats.cost_by_model],
                     ] as const
                 ).map(([title, costs]) => (
-                    <div key={title} className={styles.card}>
+                    <Card key={title}>
                         <h3 className={styles.h2}>{title}</h3>
                         {Object.keys(costs).length === 0 ? (
                             <p className={styles.muted}>{t.noSpend}</p>
@@ -42,9 +43,9 @@ export default function RunsSpend({ stats }: { stats: RunStats }) {
                                 ))}
                             </ul>
                         )}
-                    </div>
+                    </Card>
                 ))}
-                <div className={styles.card}>
+                <Card>
                     <h3 className={styles.h2}>
                         {t.failedTitle} <span>{stats.failed_tool_calls.total}</span>
                     </h3>
@@ -61,8 +62,8 @@ export default function RunsSpend({ stats }: { stats: RunStats }) {
                             )}
                         </ul>
                     )}
-                </div>
-                <div className={styles.card}>
+                </Card>
+                <Card>
                     <h3 className={styles.h2}>{t.inferences}</h3>
                     {Object.keys(stats.inferences_per_day).length === 0 ? (
                         <p className={styles.muted}>{t.noInferences}</p>
@@ -80,7 +81,7 @@ export default function RunsSpend({ stats }: { stats: RunStats }) {
                             ))}
                         </ul>
                     )}
-                </div>
+                </Card>
             </div>
         </section>
     );

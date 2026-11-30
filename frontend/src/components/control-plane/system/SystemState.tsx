@@ -9,6 +9,8 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
 import { API_BASE_URL } from "@/lib/api/client";
 import {
     apiPages,
@@ -33,10 +35,10 @@ export function StatusCards({ view }: { view: SystemView }) {
     const { app, database, event_bus: bus } = view;
     return (
         <div className={styles.grid}>
-            <article className={styles.card} aria-label={t.application}>
+            <Card as="article" aria-label={t.application}>
                 <div className={styles.row}>
                     <b>ÆHub</b>
-                    <span className={styles.badge}>{app.desktop ? t.desktopApp : t.server}</span>
+                    <Badge>{app.desktop ? t.desktopApp : t.server}</Badge>
                 </div>
                 <dl className={styles.facts}>
                     <dt>{t.version}</dt>
@@ -46,8 +48,8 @@ export function StatusCards({ view }: { view: SystemView }) {
                     <dt>Python</dt>
                     <dd className={styles.mono}>{app.python}</dd>
                 </dl>
-            </article>
-            <article className={styles.card} aria-label="Database">
+            </Card>
+            <Card as="article" aria-label="Database">
                 <div className={styles.row}>
                     <b>Database</b>
                     <Health ok={database.ok} label={database.ok ? t.reachable : t.notAnswering} />
@@ -65,15 +67,15 @@ export function StatusCards({ view }: { view: SystemView }) {
                     </dd>
                 </dl>
                 {database.error && <p className={styles.error}>{database.error}</p>}
-            </article>
-            <article className={styles.card} aria-label={t.eventBus}>
+            </Card>
+            <Card as="article" aria-label={t.eventBus}>
                 <div className={styles.row}>
                     <b>{t.eventBus}</b>
                     <Health ok={bus.ok} label={bus.ok ? t.busOn : t.notAnswering} />
                 </div>
                 <p className={styles.muted}>{bus.kind === "memory" ? t.busMemory : t.busRedis}</p>
                 {bus.error && <p className={styles.error}>{bus.error}</p>}
-            </article>
+            </Card>
         </div>
     );
 }
@@ -83,7 +85,7 @@ export function Memory({ view }: { view: SystemView }) {
     const t = TEXT[lang];
     const { memory } = view;
     return (
-        <div className={styles.card}>
+        <Card>
             <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label={t.processMemory}>
                     <thead>
@@ -131,7 +133,7 @@ export function Memory({ view }: { view: SystemView }) {
                       )}{" "}
                 {t.voiceIdle}
             </p>
-        </div>
+        </Card>
     );
 }
 
@@ -139,7 +141,7 @@ export function Startup({ view }: { view: SystemView }) {
     const lang = useLanguage();
     const t = TEXT[lang];
     return (
-        <div className={styles.card}>
+        <Card>
             <p className={styles.muted}>{t.startupHelp}</p>
             <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label={t.startupParameters}>
@@ -168,7 +170,7 @@ export function Startup({ view }: { view: SystemView }) {
                     </tbody>
                 </table>
             </div>
-        </div>
+        </Card>
     );
 }
 
@@ -176,7 +178,7 @@ export function ApiPages() {
     const lang = useLanguage();
     const t = TEXT[lang];
     return (
-        <div className={styles.card}>
+        <Card>
             <p className={styles.muted}>{t.apiHelp}</p>
             <ul className={styles.lines} aria-label={t.apiPages}>
                 {apiPages(lang).map((page) => (
@@ -194,6 +196,6 @@ export function ApiPages() {
                     </li>
                 ))}
             </ul>
-        </div>
+        </Card>
     );
 }

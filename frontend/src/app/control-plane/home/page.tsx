@@ -18,6 +18,10 @@ import styles from "@/components/control-plane/control.module.css";
 import DeviceForm from "@/components/control-plane/home/DeviceForm";
 import { TEXT } from "@/components/control-plane/home/homeText";
 import HomeDeviceCard from "@/components/control-plane/HomeDeviceCard";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
 import { getJson, postJson, putJson } from "@/lib/api/client";
 import {
     ownDevices,
@@ -227,10 +231,10 @@ export default function HomePage() {
         <main className={styles.page}>
             <div className={styles.head}>
                 <h1 className={styles.title}>{t.title}</h1>
-                <span className={styles.badge} data-tone={offline ? "warn" : "ok"}>
+                <Badge tone={offline ? "warn" : "ok"}>
                     {offline ? t.brokerMissing : t.brokerSet}
-                </span>
-                <span className={styles.badge}>{t.devices(home.devices.length)}</span>
+                </Badge>
+                <Badge>{t.devices(home.devices.length)}</Badge>
             </div>
 
             {deviceError && (
@@ -239,7 +243,7 @@ export default function HomePage() {
                 </p>
             )}
 
-            <section className={styles.card}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.devicesTitle}</h2>
                 {home.devices.length ? (
                     <ul className={styles.devices}>
@@ -276,9 +280,9 @@ export default function HomePage() {
                         {t.file} <code className={styles.mono}>{home.file}</code>
                     </p>
                 )}
-            </section>
+            </Card>
 
-            <section className={styles.card}>
+            <Card as="section">
                 <h2 className={styles.h2}>{editing ? t.edit(editing.name) : t.addDevice}</h2>
                 <DeviceForm
                     key={formKey}
@@ -288,13 +292,13 @@ export default function HomePage() {
                     onSave={saveDevice}
                     onCancel={resetForm}
                 />
-            </section>
+            </Card>
 
-            <section className={styles.card}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.broker}</h2>
                 <form onSubmit={saveBroker} className={styles.stack} aria-label={t.broker}>
                     <div className={styles.filters}>
-                        <label className={`${styles.field} ${styles.grow}`}>
+                        <Field className={styles.grow}>
                             {t.address}
                             <input
                                 value={urlValue}
@@ -305,8 +309,8 @@ export default function HomePage() {
                                     setNote(null);
                                 }}
                             />
-                        </label>
-                        <label className={styles.field}>
+                        </Field>
+                        <Field>
                             {t.user}
                             <input
                                 value={usernameValue}
@@ -317,26 +321,17 @@ export default function HomePage() {
                                     setNote(null);
                                 }}
                             />
-                        </label>
+                        </Field>
                     </div>
                     {fieldError("AEHUB_MQTT_URL")}
                     {fieldError("AEHUB_MQTT_USERNAME")}
                     <div className={styles.row}>
-                        <button
-                            type="submit"
-                            className={`${styles.btn} ${styles.go}`}
-                            disabled={busy || !dirty}
-                        >
+                        <Button type="submit" variant="go" disabled={busy || !dirty}>
                             {t.save}
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.btn}
-                            disabled={busy || dirty || offline}
-                            onClick={checkBroker}
-                        >
+                        </Button>
+                        <Button disabled={busy || dirty || offline} onClick={checkBroker}>
                             {t.test}
-                        </button>
+                        </Button>
                         {note && (
                             <span className={styles.muted} role="status">
                                 {note}
@@ -351,15 +346,12 @@ export default function HomePage() {
                 </form>
 
                 <div className={styles.row}>
-                    <span
-                        className={styles.badge}
-                        data-tone={home.broker.password_set ? "ok" : undefined}
-                    >
+                    <Badge tone={home.broker.password_set ? "ok" : undefined}>
                         {home.broker.password_set ? t.passwordSet : t.noPassword}
-                    </span>
+                    </Badge>
                     {home.desktop ? (
                         <>
-                            <label className={styles.field}>
+                            <Field>
                                 {t.password}
                                 <input
                                     type="password"
@@ -367,15 +359,10 @@ export default function HomePage() {
                                     value={password}
                                     onChange={(event) => setPassword(event.target.value)}
                                 />
-                            </label>
-                            <button
-                                type="button"
-                                className={styles.btn}
-                                onClick={savePassword}
-                                disabled={busy || !password}
-                            >
+                            </Field>
+                            <Button onClick={savePassword} disabled={busy || !password}>
                                 {t.savePassword}
-                            </button>
+                            </Button>
                         </>
                     ) : (
                         <span className={styles.muted}>
@@ -386,7 +373,7 @@ export default function HomePage() {
                     )}
                 </div>
                 <p className={styles.help}>{t.passwordHelp}</p>
-            </section>
+            </Card>
         </main>
     );
 }

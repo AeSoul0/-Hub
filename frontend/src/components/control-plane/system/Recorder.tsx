@@ -8,6 +8,9 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
 import { fetchApi, getJson } from "@/lib/api/client";
 import {
     bytesText,
@@ -64,20 +67,20 @@ export function Recorder() {
     };
 
     return (
-        <div className={styles.card}>
+        <Card>
             <form
                 className={styles.filters}
                 onSubmit={(event) => void search(event)}
                 aria-label={t.searchRecorder}
             >
-                <label className={styles.field}>
+                <Field>
                     {t.text}
                     <input
                         value={filters.q}
                         onChange={(event) => setFilters({ ...filters, q: event.target.value })}
                     />
-                </label>
-                <label className={styles.field}>
+                </Field>
+                <Field>
                     {t.eventType}
                     <input
                         placeholder="tool, checker.rejected…"
@@ -86,25 +89,21 @@ export function Recorder() {
                             setFilters({ ...filters, event_type: event.target.value })
                         }
                     />
-                </label>
-                <label className={styles.field}>
+                </Field>
+                <Field>
                     {t.run}
                     <input
                         value={filters.run_id}
                         onChange={(event) => setFilters({ ...filters, run_id: event.target.value })}
                     />
-                </label>
+                </Field>
                 <div className={styles.row}>
-                    <button type="submit" className={styles.btn} disabled={busy}>
+                    <Button type="submit" disabled={busy}>
                         {t.search}
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.linkBtn}
-                        onClick={() => void exportFile()}
-                    >
+                    </Button>
+                    <Button variant="link" onClick={() => void exportFile()}>
                         {t.export}
-                    </button>
+                    </Button>
                 </div>
             </form>
             {error && <p className={styles.error}>{error}</p>}
@@ -141,6 +140,6 @@ export function Recorder() {
                     )}
                 </>
             )}
-        </div>
+        </Card>
     );
 }

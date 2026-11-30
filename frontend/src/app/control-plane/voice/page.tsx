@@ -15,13 +15,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
-import { useDesktopMode } from "@/components/control-plane/DesktopKeys";
 import styles from "@/components/control-plane/control.module.css";
+import { useDesktopMode } from "@/components/control-plane/DesktopKeys";
 import ReplyVoice from "@/components/control-plane/voice/ReplyVoice";
 import { DownloadedCard, PreviewCard } from "@/components/control-plane/voice/VoiceExtras";
 import { StatusBadge } from "@/components/control-plane/voice/VoiceParts";
 import VoiceSettings from "@/components/control-plane/voice/VoiceSettings";
 import { TEXT } from "@/components/control-plane/voice/voiceText";
+import Button from "@/components/ui/Button";
 import { getJson } from "@/lib/api/client";
 import { useSettings } from "@/lib/api/settings";
 import { useLanguage } from "@/lib/i18n";
@@ -152,22 +153,10 @@ export default function VoicePage() {
                 />
 
                 <div className={styles.row}>
-                    <button
-                        type="submit"
-                        className={`${styles.btn} ${styles.go}`}
-                        disabled={busy || !dirty}
-                    >
+                    <Button type="submit" variant="go" disabled={busy || !dirty}>
                         {t.save}
-                    </button>
-                    {dirty && (
-                        <button
-                            type="button"
-                            className={styles.btn}
-                            onClick={() => saved && setForm(saved)}
-                        >
-                            {t.cancel}
-                        </button>
-                    )}
+                    </Button>
+                    {dirty && <Button onClick={() => saved && setForm(saved)}>{t.cancel}</Button>}
                     {note && (
                         <span className={styles.muted} role="status">
                             {note}

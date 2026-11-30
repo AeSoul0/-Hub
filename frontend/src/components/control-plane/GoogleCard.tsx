@@ -13,6 +13,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import { catalog, useLanguage } from "@/lib/i18n";
 
@@ -196,7 +198,7 @@ export default function GoogleCard() {
     };
 
     return (
-        <section className={styles.card} aria-label={t.title}>
+        <Card as="section" aria-label={t.title}>
             <h2 className={styles.h2}>{t.title}</h2>
             <p className={styles.help}>{t.help}</p>
             {status && !status.client_configured && (
@@ -209,13 +211,12 @@ export default function GoogleCard() {
                                 {index === 2 && (
                                     <span className={styles.row}>
                                         <code className={styles.mono}>{status.redirect_uri}</code>
-                                        <button
-                                            type="button"
-                                            className={styles.linkBtn}
+                                        <Button
+                                            variant="link"
                                             onClick={() => void copy("uri", status.redirect_uri)}
                                         >
                                             {copied === "uri" ? t.copied : t.copy}
-                                        </button>
+                                        </Button>
                                     </span>
                                 )}
                             </li>
@@ -226,14 +227,9 @@ export default function GoogleCard() {
             )}
             {status?.client_configured && !status.connected && (
                 <div className={styles.row}>
-                    <button
-                        type="button"
-                        className={`${styles.btn} ${styles.go}`}
-                        disabled={busy}
-                        onClick={() => void connect()}
-                    >
+                    <Button variant="go" disabled={busy} onClick={() => void connect()}>
                         {t.connect}
-                    </button>
+                    </Button>
                     <span className={styles.help}>
                         <code className={styles.mono}>{status.redirect_uri}</code>
                     </span>
@@ -252,23 +248,13 @@ export default function GoogleCard() {
                     )}
                     <div className={styles.row}>
                         {status.problem && (
-                            <button
-                                type="button"
-                                className={`${styles.btn} ${styles.go}`}
-                                disabled={busy}
-                                onClick={() => void connect()}
-                            >
+                            <Button variant="go" disabled={busy} onClick={() => void connect()}>
                                 {t.reconnect}
-                            </button>
+                            </Button>
                         )}
-                        <button
-                            type="button"
-                            className={styles.btn}
-                            disabled={busy}
-                            onClick={() => void disconnect()}
-                        >
+                        <Button disabled={busy} onClick={() => void disconnect()}>
                             {confirm ? t.confirm : t.disconnect}
-                        </button>
+                        </Button>
                     </div>
                     <p className={styles.help}>{t.testing}</p>
                 </div>
@@ -285,13 +271,9 @@ export default function GoogleCard() {
                             aria-label="GOOGLE_REFRESH_TOKEN"
                             spellCheck={false}
                         />
-                        <button
-                            type="button"
-                            className={styles.linkBtn}
-                            onClick={() => void copy("token", toSave)}
-                        >
+                        <Button variant="link" onClick={() => void copy("token", toSave)}>
                             {copied === "token" ? t.copied : t.copy}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}
@@ -300,6 +282,6 @@ export default function GoogleCard() {
                     {note}
                 </p>
             )}
-        </section>
+        </Card>
     );
 }

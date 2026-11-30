@@ -11,6 +11,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { getJson } from "@/lib/api/client";
 import { seconds } from "@/lib/duration";
 import { catalog, useText } from "@/lib/i18n";
@@ -116,14 +119,14 @@ export default function CommandTimings() {
         median === null ? t.dash : `${seconds(median, t.dash)} / ${seconds(p95, t.dash)}`;
 
     return (
-        <div className={styles.card}>
+        <Card>
             <div className={styles.row}>
                 <p className={styles.muted}>
                     {t.help.replace("{kept}", String(view?.kept ?? 500))}
                 </p>
-                <button type="button" className={styles.linkBtn} onClick={() => void load()}>
+                <Button variant="link" onClick={() => void load()}>
                     {t.refresh}
-                </button>
+                </Button>
             </div>
             {error && <p className={styles.error}>{error}</p>}
             {view?.classes && view.commands === 0 && <p className={styles.muted}>{t.none}</p>}
@@ -192,13 +195,13 @@ export default function CommandTimings() {
                                         </td>
                                         <td>{promise}</td>
                                         <td>
-                                            <span className={styles.badge} data-tone={tone}>
+                                            <Badge tone={tone}>
                                                 {row.within === null
                                                     ? t.noData
                                                     : row.within
                                                       ? t.within
                                                       : t.outside}
-                                            </span>
+                                            </Badge>
                                         </td>
                                     </tr>
                                 );
@@ -207,6 +210,6 @@ export default function CommandTimings() {
                     </table>
                 </div>
             )}
-        </div>
+        </Card>
     );
 }

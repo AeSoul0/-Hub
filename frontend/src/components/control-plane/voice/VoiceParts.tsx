@@ -10,6 +10,9 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { ApiError, putJson } from "@/lib/api/client";
 import { useText } from "@/lib/i18n";
 import type { VoiceStatus } from "@/lib/nucleo/voice";
@@ -22,20 +25,12 @@ export function StatusBadge({ status }: { status: VoiceStatus | null }) {
         return null;
     }
     if (!status.enabled) {
-        return <span className={styles.badge}>{t.off}</span>;
+        return <Badge>{t.off}</Badge>;
     }
     if (status.missing.length) {
-        return (
-            <span className={styles.badge} data-tone="warn">
-                {t.missing(status.missing.join(", "))}
-            </span>
-        );
+        return <Badge tone="warn">{t.missing(status.missing.join(", "))}</Badge>;
     }
-    return (
-        <span className={styles.badge} data-tone="ok">
-            {t.on}
-        </span>
-    );
+    return <Badge tone="ok">{t.on}</Badge>;
 }
 
 /** What the backend said about one setting, if anything. */
@@ -84,12 +79,10 @@ export function KeyField(props: KeyProps) {
 
     return (
         <div className={styles.row}>
-            <span className={styles.badge} data-tone={isSet ? "ok" : "warn"}>
-                {isSet ? t.keySet : t.keyMissing}
-            </span>
+            <Badge tone={isSet ? "ok" : "warn"}>{isSet ? t.keySet : t.keyMissing}</Badge>
             {desktop ? (
                 <>
-                    <label className={styles.field}>
+                    <Field>
                         {label}
                         <input
                             type="password"
@@ -97,15 +90,10 @@ export function KeyField(props: KeyProps) {
                             value={key}
                             onChange={(event) => setKey(event.target.value)}
                         />
-                    </label>
-                    <button
-                        type="button"
-                        className={styles.btn}
-                        onClick={() => void save()}
-                        disabled={busy || !key.trim()}
-                    >
+                    </Field>
+                    <Button onClick={() => void save()} disabled={busy || !key.trim()}>
                         {t.saveKey}
-                    </button>
+                    </Button>
                 </>
             ) : (
                 !isSet && (

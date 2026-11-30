@@ -8,6 +8,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { getJson } from "@/lib/api/client";
 import { type LogEntry } from "@/lib/api/system";
 import { useLanguage } from "@/lib/i18n";
@@ -36,12 +38,12 @@ export function Logs() {
     }, [load]);
 
     return (
-        <div className={styles.card}>
+        <Card>
             <div className={styles.row}>
                 <p className={styles.muted}>{t.logsHelp}</p>
-                <button type="button" className={styles.linkBtn} onClick={() => void load()}>
+                <Button variant="link" onClick={() => void load()}>
                     {t.refresh}
-                </button>
+                </Button>
             </div>
             {error && <p className={styles.error}>{error}</p>}
             {logs && logs.length === 0 && <p className={styles.muted}>{t.noLogs}</p>}
@@ -60,6 +62,6 @@ export function Logs() {
                     ))}
                 </ul>
             )}
-        </div>
+        </Card>
     );
 }

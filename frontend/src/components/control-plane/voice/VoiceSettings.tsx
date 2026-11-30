@@ -9,6 +9,8 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
 import { useLanguage } from "@/lib/i18n";
 import {
     LANGUAGES,
@@ -36,10 +38,10 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
     const sttInfo = models[form.AEHUB_STT_MODEL];
     return (
         <>
-            <section className={styles.card}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.power}</h2>
                 <div className={styles.filters}>
-                    <label className={styles.field}>
+                    <Field>
                         {t.voice}
                         <select
                             value={form.AEHUB_VOICE || "local"}
@@ -48,8 +50,8 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                             <option value="local">{t.voiceOn}</option>
                             <option value="off">{t.voiceOff}</option>
                         </select>
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.idle}
                         <input
                             type="number"
@@ -60,17 +62,17 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                                 set("AEHUB_VOICE_IDLE_MINUTES", event.target.value)
                             }
                         />
-                    </label>
+                    </Field>
                 </div>
                 <p className={styles.help}>{t.idleHelp}</p>
                 <FieldError errors={errors} name="AEHUB_VOICE" />
                 <FieldError errors={errors} name="AEHUB_VOICE_IDLE_MINUTES" />
-            </section>
+            </Card>
 
-            <section className={styles.card}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.wake}</h2>
                 <div className={styles.filters}>
-                    <label className={styles.field}>
+                    <Field>
                         {t.wakeWord}
                         <select
                             value={form.AEHUB_WAKE_WORD || "off"}
@@ -86,8 +88,8 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.sensitivity}
                         <select
                             value={form.AEHUB_WAKE_SENSITIVITY || "medium"}
@@ -100,7 +102,7 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                                 </option>
                             ))}
                         </select>
-                    </label>
+                    </Field>
                 </div>
                 <p className={styles.help}>{t.wakeHelp}</p>
                 {form.AEHUB_WAKE_WORD === "aurora" && status?.wake && (
@@ -114,12 +116,12 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                 )}
                 <FieldError errors={errors} name="AEHUB_WAKE_WORD" />
                 <FieldError errors={errors} name="AEHUB_WAKE_SENSITIVITY" />
-            </section>
+            </Card>
 
-            <section className={styles.card}>
+            <Card as="section">
                 <h2 className={styles.h2}>{t.recognition}</h2>
                 <div className={styles.filters}>
-                    <label className={styles.field}>
+                    <Field>
                         {t.model}
                         <select
                             value={form.AEHUB_STT_MODEL}
@@ -131,8 +133,8 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.language}
                         <select
                             value={form.AEHUB_STT_LANGUAGE}
@@ -144,14 +146,14 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                                 </option>
                             ))}
                         </select>
-                    </label>
+                    </Field>
                 </div>
                 {sttInfo && (
                     <p className={styles.muted}>{t.sttInfo(sttInfo.download, sttInfo.ram)}</p>
                 )}
                 <FieldError errors={errors} name="AEHUB_STT_MODEL" />
                 <FieldError errors={errors} name="AEHUB_STT_LANGUAGE" />
-            </section>
+            </Card>
         </>
     );
 }

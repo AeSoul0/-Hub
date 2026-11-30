@@ -10,6 +10,9 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import type { SettingChanges } from "@/lib/api/settings";
 import {
     disabledValue,
@@ -67,9 +70,8 @@ export default function ToolCatalog({ view, busy, apply }: Props) {
                     <span>
                         {t.stale} <span className={styles.mono}>{stale.join(", ")}</span>
                     </span>
-                    <button
-                        type="button"
-                        className={styles.linkBtn}
+                    <Button
+                        variant="link"
                         disabled={busy}
                         onClick={() =>
                             apply(
@@ -83,7 +85,7 @@ export default function ToolCatalog({ view, busy, apply }: Props) {
                         }
                     >
                         {t.removeFromList}
-                    </button>
+                    </Button>
                 </div>
             )}
         </section>
@@ -94,14 +96,14 @@ export default function ToolCatalog({ view, busy, apply }: Props) {
 export function SandboxCard({ view }: { view: ToolsView }) {
     const t = useText(TEXT);
     return (
-        <section className={styles.card} aria-label={t.sandbox}>
+        <Card as="section" aria-label={t.sandbox}>
             <h2 className={styles.h2}>{t.sandbox}</h2>
             <dl className={styles.facts}>
                 <dt>Docker</dt>
                 <dd>
-                    <span className={styles.badge} data-tone={view.sandbox.docker ? "ok" : "warn"}>
+                    <Badge tone={view.sandbox.docker ? "ok" : "warn"}>
                         {view.sandbox.docker ? t.dockerOk : t.dockerMissing}
-                    </span>
+                    </Badge>
                 </dd>
                 <dt>{t.image}</dt>
                 <dd className={styles.mono}>{view.sandbox.image}</dd>
@@ -110,6 +112,6 @@ export function SandboxCard({ view }: { view: ToolsView }) {
                 <dt>{t.net}</dt>
                 <dd>{view.sandbox.network ? t.netOn : t.netOff}</dd>
             </dl>
-        </section>
+        </Card>
     );
 }

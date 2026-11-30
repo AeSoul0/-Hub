@@ -9,6 +9,9 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Check, Field } from "@/components/ui/Field";
 import type { SettingChanges } from "@/lib/api/settings";
 import type { ToolsView } from "@/lib/api/tools";
 import { useText } from "@/lib/i18n";
@@ -36,12 +39,12 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
         selection.topK !== String(view.selection.top_k);
     const topKValid = Number.isInteger(topK) && topK >= 1 && topK <= 50;
     return (
-        <section className={styles.card} aria-label={t.index}>
+        <Card as="section" aria-label={t.index}>
             <h2 className={styles.h2}>{t.index}</h2>
             <p className={styles.help}>{t.indexHelp}</p>
             <div className={styles.filters}>
                 <div className={styles.row} role="radiogroup" aria-label={t.index}>
-                    <label className={styles.check}>
+                    <Check>
                         <input
                             type="radio"
                             name="selection"
@@ -49,8 +52,8 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
                             onChange={() => onSelection({ ...selection, enabled: true })}
                         />
                         {t.on}
-                    </label>
-                    <label className={styles.check}>
+                    </Check>
+                    <Check>
                         <input
                             type="radio"
                             name="selection"
@@ -58,9 +61,9 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
                             onChange={() => onSelection({ ...selection, enabled: false })}
                         />
                         {t.off}
-                    </label>
+                    </Check>
                 </div>
-                <label className={styles.field}>
+                <Field>
                     {t.perRun}
                     <input
                         type="number"
@@ -73,10 +76,9 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
                             onSelection({ ...selection, topK: event.target.value })
                         }
                     />
-                </label>
-                <button
-                    type="button"
-                    className={`${styles.btn} ${styles.go}`}
+                </Field>
+                <Button
+                    variant="go"
                     disabled={busy || !dirty || !topKValid}
                     onClick={() =>
                         apply(
@@ -89,7 +91,7 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
                     }
                 >
                     {t.save}
-                </button>
+                </Button>
             </div>
             <p className={styles.muted}>
                 {!view.selection.enabled
@@ -98,6 +100,6 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
                       ? t.indexActive(view.selection.top_k, view.selection.tools)
                       : t.indexAll(view.selection.tools, view.selection.top_k)}
             </p>
-        </section>
+        </Card>
     );
 }

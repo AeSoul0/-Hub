@@ -20,6 +20,11 @@ import RoleEditor from "@/components/control-plane/RoleEditor";
 import SettingsForm from "@/components/control-plane/SettingsForm";
 import { IssueList, SecretList } from "@/components/control-plane/SettingsPanels";
 import { TEXT } from "@/components/control-plane/setup/setupText";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import button from "@/components/ui/button.module.css";
+import Card from "@/components/ui/Card";
+import { Check } from "@/components/ui/Field";
 import { useSettings, type SettingChanges, type SettingField } from "@/lib/api/settings";
 import { absolutePath, foldersValue } from "@/lib/api/tools";
 import { LANGS, chooseLanguage, useLanguage, type Lang } from "@/lib/i18n";
@@ -134,7 +139,7 @@ export default function SetupPage() {
                 <h1 className={styles.title}>{t.doneTitle}</h1>
                 <p className={styles.muted}>{t.done}</p>
                 <div className={styles.row}>
-                    <Link href="/" className={`${styles.btn} ${styles.go}`}>
+                    <Link href="/" className={`${button.btn} ${button.go}`}>
                         {t.openNucleo}
                     </Link>
                     <Link href="/control-plane/approvals" className={styles.link}>
@@ -182,13 +187,13 @@ export default function SetupPage() {
 
             {step === 0 && (
                 <section className={styles.stack}>
-                    <div className={`${styles.card} ${styles.section}`}>
+                    <Card>
                         <h2 className={styles.h2}>{t.language}</h2>
                         <div className={styles.row} role="radiogroup" aria-label={t.language}>
                             {LANGS.map((option) => (
-                                <label
+                                <Check
                                     key={option.value}
-                                    className={styles.check}
+
                                     lang={option.value}
                                 >
                                     <input
@@ -199,12 +204,12 @@ export default function SetupPage() {
                                         onChange={() => switchLanguage(option.value)}
                                     />
                                     {option.label}
-                                </label>
+                                </Check>
                             ))}
                         </div>
                         <p className={styles.help}>{t.languageHelp}</p>
-                    </div>
-                    <div className={`${styles.card} ${styles.section}`}>
+                    </Card>
+                    <Card>
                         <h2 className={styles.h2}>{t.keys}</h2>
                         <SecretList secrets={view.secrets} desktop={desktop} />
                         {desktop && (
@@ -212,16 +217,10 @@ export default function SetupPage() {
                         )}
                         {!hasModelKey && <p className={styles.warn}>{t.noModelKey}</p>}
                         <div className={styles.row}>
-                            <button
-                                type="button"
-                                onClick={() => void refresh()}
-                                className={styles.btn}
-                            >
-                                {t.recheck}
-                            </button>
+                            <Button onClick={() => void refresh()}>{t.recheck}</Button>
                         </div>
-                    </div>
-                    <div className={`${styles.card} ${styles.section}`}>
+                    </Card>
+                    <Card>
                         <h2 className={styles.h2}>{t.models}</h2>
                         <p className={styles.help}>{t.modelsHelp}</p>
                         <SettingsForm
@@ -232,8 +231,8 @@ export default function SetupPage() {
                             onSave={(changes) => void saveAndContinue(changes)}
                             submitLabel={t.saveContinue}
                         />
-                    </div>
-                    <details className={`${styles.card} ${styles.details}`}>
+                    </Card>
+                    <Card as="details" className={styles.details}>
                         <summary>{t.perRole}</summary>
                         <RoleEditor
                             key={version}
@@ -241,36 +240,29 @@ export default function SetupPage() {
                             busy={busy}
                             onSave={(changes) => void saveOnly(changes)}
                         />
-                    </details>
+                    </Card>
                     <div className={styles.row}>
-                        <button
-                            type="button"
-                            onClick={next}
-                            className={`${styles.btn} ${styles.go}`}
-                        >
+                        <Button onClick={next} variant="go">
                             {t.continue}
-                        </button>
+                        </Button>
                     </div>
                 </section>
             )}
 
             {step === 1 && (
                 <section className={styles.stack}>
-                    <div className={`${styles.card} ${styles.section}`}>
+                    <Card>
                         <h2 className={styles.h2}>{t.workspace}</h2>
                         <p className={styles.muted}>
                             <span className={styles.mono}>{view.workspace.path}</span>{" "}
-                            <span
-                                className={styles.badge}
-                                data-tone={view.workspace.exists ? "ok" : "bad"}
-                            >
+                            <Badge tone={view.workspace.exists ? "ok" : "bad"}>
                                 {view.workspace.exists ? t.exists : t.missing}
-                            </span>
+                            </Badge>
                         </p>
                         <p className={styles.help}>{t.workspaceHelp}</p>
-                    </div>
-                    <form
-                        className={`${styles.card} ${styles.section}`}
+                    </Card>
+                    <Card
+                        as="form"
                         onSubmit={(event) => {
                             event.preventDefault();
                             if (!folderValid) {
@@ -310,30 +302,26 @@ export default function SetupPage() {
                             <p className={styles.error}>{errors.AEHUB_AGENT_FOLDERS}</p>
                         )}
                         <div className={styles.row}>
-                            <button
-                                type="submit"
-                                disabled={busy || !folderValid}
-                                className={`${styles.btn} ${styles.go}`}
-                            >
+                            <Button type="submit" disabled={busy || !folderValid} variant="go">
                                 {folderText.trim() === savedFolder.trim()
                                     ? t.continue
                                     : t.saveContinue}
-                            </button>
+                            </Button>
                         </div>
-                    </form>
+                    </Card>
                 </section>
             )}
 
             {step === 2 && (
                 <section className={styles.stack}>
-                    <div className={`${styles.card} ${styles.section}`}>
+                    <Card>
                         <h2 className={styles.h2}>{t.voice}</h2>
                         <div className={styles.row} role="radiogroup" aria-label={t.voice}>
                             {[
                                 { value: "local", label: t.voiceOn, on: true },
                                 { value: "off", label: t.voiceOff, on: false },
                             ].map((option) => (
-                                <label key={option.value} className={styles.check}>
+                                <Check key={option.value}>
                                     <input
                                         type="radio"
                                         name="setup-voice"
@@ -344,7 +332,7 @@ export default function SetupPage() {
                                         }
                                     />
                                     {option.label}
-                                </label>
+                                </Check>
                             ))}
                         </div>
                         <p className={styles.help}>{t.voiceHelp}</p>
@@ -353,25 +341,24 @@ export default function SetupPage() {
                                 {t.voicePage}
                             </Link>
                         </div>
-                    </div>
-                    <div className={`${styles.card} ${styles.section}`}>
+                    </Card>
+                    <Card>
                         <h2 className={styles.h2}>{t.check}</h2>
                         <IssueList issues={view.issues} />
                         <div className={styles.row}>
-                            <button
-                                type="button"
+                            <Button
                                 onClick={() => void finish()}
                                 disabled={busy || !view.ready}
-                                className={`${styles.btn} ${styles.go}`}
+                                variant="go"
                             >
                                 {t.finish}
-                            </button>
+                            </Button>
                             {!view.ready && <span className={styles.muted}>{t.solveFirst}</span>}
                             <Link href="/control-plane/settings" className={styles.link}>
                                 {t.settings}
                             </Link>
                         </div>
-                    </div>
+                    </Card>
                 </section>
             )}
         </main>

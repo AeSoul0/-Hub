@@ -16,6 +16,9 @@ import React, { useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/roleEditorText";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import {
     type ProviderModel,
     type ProviderName,
@@ -141,9 +144,11 @@ export default function RoleEditor({
                     const editable = custom[role];
                     const chain = chains[role];
                     return (
-                        <section
+                        <Card
                             key={role}
-                            className={`${styles.card} ${styles.role} ${role === "critic" ? styles.amber : ""}`}
+                            as="section"
+                            amber={role === "critic"}
+                            className={styles.role}
                             data-custom={editable}
                             aria-label={roleInfo[role].title}
                         >
@@ -151,12 +156,9 @@ export default function RoleEditor({
                                 <h3 className={styles.h2} style={{ margin: 0 }}>
                                     {roleInfo[role].title}
                                 </h3>
-                                <span
-                                    className={styles.badge}
-                                    data-tone={editable ? "live" : undefined}
-                                >
+                                <Badge tone={editable ? "live" : undefined}>
                                     {editable ? t.custom : t.default}
-                                </span>
+                                </Badge>
                             </div>
                             <p className={styles.help}>{roleInfo[role].job}</p>
                             <ol className={styles.chain}>
@@ -263,9 +265,7 @@ export default function RoleEditor({
                             <div className={styles.row}>
                                 {editable ? (
                                     <>
-                                        <button
-                                            type="button"
-                                            className={styles.btn}
+                                        <Button
                                             onClick={() =>
                                                 edit(role, (current) => [
                                                     ...current,
@@ -279,10 +279,9 @@ export default function RoleEditor({
                                             }
                                         >
                                             {t.addFallback}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={styles.linkBtn}
+                                        </Button>
+                                        <Button
+                                            variant="link"
                                             onClick={() => {
                                                 setCustom((current) => ({
                                                     ...current,
@@ -295,21 +294,19 @@ export default function RoleEditor({
                                             }}
                                         >
                                             {t.backToDefault}
-                                        </button>
+                                        </Button>
                                     </>
                                 ) : (
-                                    <button
-                                        type="button"
-                                        className={styles.btn}
+                                    <Button
                                         onClick={() =>
                                             setCustom((current) => ({ ...current, [role]: true }))
                                         }
                                     >
                                         {t.customize}
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
-                        </section>
+                        </Card>
                     );
                 })}
             </div>
@@ -335,25 +332,22 @@ export default function RoleEditor({
             )}
 
             <div className={styles.row}>
-                <button
-                    type="button"
-                    className={`${styles.btn} ${styles.go}`}
+                <Button
+                    variant="go"
                     disabled={busy || !dirty || conflicts.length > 0 || empty.length > 0}
                     onClick={() => onSave({ AEHUB_MODEL_ROLES: json || null })}
                 >
                     {t.save}
-                </button>
+                </Button>
                 {dirty && (
-                    <button
-                        type="button"
-                        className={styles.btn}
+                    <Button
                         onClick={() => {
                             setChains(initialChains(view));
                             setCustom(initialCustom(view));
                         }}
                     >
                         {t.cancel}
-                    </button>
+                    </Button>
                 )}
             </div>
 

@@ -11,6 +11,9 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import {
     ACTION_TOOL,
     knownState,
@@ -115,9 +118,7 @@ export default function HomeDeviceCard({
         <li className={styles.device} aria-label={device.name}>
             <div className={styles.deviceHead}>
                 <span className={styles.deviceName}>{device.name}</span>
-                <span className={styles.badge} data-tone={stateTone(known.state)}>
-                    {stateLabel(known, lang)}
-                </span>
+                <Badge tone={stateTone(known.state)}>{stateLabel(known, lang)}</Badge>
             </div>
 
             <p className={styles.muted}>
@@ -130,9 +131,7 @@ export default function HomeDeviceCard({
             {device.type === "light" ? (
                 <>
                     <div className={styles.row}>
-                        <button
-                            type="button"
-                            className={styles.btn}
+                        <Button
                             disabled={blocked("on")}
                             aria-label={t.turnOnLabel(device.name)}
                             onClick={() =>
@@ -144,19 +143,17 @@ export default function HomeDeviceCard({
                             }
                         >
                             {t.turnOn}
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.btn}
+                        </Button>
+                        <Button
                             disabled={blocked("off")}
                             aria-label={t.turnOffLabel(device.name)}
                             onClick={() => onCommand(device, "off")}
                         >
                             {t.turnOff}
-                        </button>
+                        </Button>
                     </div>
                     {device.format === "zigbee2mqtt" && (
-                        <label className={styles.field}>
+                        <Field>
                             {t.brightness}
                             {level === null ? "" : ` ${level}%`}
                             <input
@@ -166,16 +163,15 @@ export default function HomeDeviceCard({
                                 value={level ?? known.brightness ?? 100}
                                 onChange={(event) => setLevel(Number(event.target.value))}
                             />
-                        </label>
+                        </Field>
                     )}
                 </>
             ) : confirmingOpen ? (
                 <div className={styles.stack}>
                     <p className={styles.warn}>{t.reallyOpen(device.name)}</p>
                     <div className={styles.row}>
-                        <button
-                            type="button"
-                            className={`${styles.btn} ${styles.danger}`}
+                        <Button
+                            variant="danger"
                             disabled={blocked("unlock")}
                             onClick={() => {
                                 setConfirmingOpen(false);
@@ -183,90 +179,75 @@ export default function HomeDeviceCard({
                             }}
                         >
                             {t.confirmOpen}
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.linkBtn}
-                            onClick={() => setConfirmingOpen(false)}
-                        >
+                        </Button>
+                        <Button variant="link" onClick={() => setConfirmingOpen(false)}>
                             {t.cancel}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             ) : (
                 <div className={styles.row}>
-                    <button
-                        type="button"
-                        className={styles.btn}
+                    <Button
                         disabled={blocked("lock")}
                         aria-label={t.lockLabel(device.name)}
                         onClick={() => onCommand(device, "lock")}
                     >
                         {t.lock}
-                    </button>
-                    <button
-                        type="button"
-                        className={`${styles.btn} ${styles.danger}`}
+                    </Button>
+                    <Button
+                        variant="danger"
                         disabled={blocked("unlock")}
                         aria-label={t.openLabel(device.name)}
                         onClick={() => setConfirmingOpen(true)}
                     >
                         {t.open}
-                    </button>
+                    </Button>
                 </div>
             )}
 
             {actions.some(off) && <p className={styles.warn}>{t.toolOff}</p>}
 
             <div className={styles.row}>
-                <button
-                    type="button"
-                    className={styles.linkBtn}
+                <Button
+                    variant="link"
                     disabled={busy || offline}
                     aria-label={t.readLabel(device.name)}
                     onClick={() => onRead(device)}
                 >
                     {t.read}
-                </button>
+                </Button>
                 {device.source === "app" &&
                     (confirmingRemove ? (
                         <>
-                            <button
-                                type="button"
-                                className={`${styles.btn} ${styles.danger}`}
+                            <Button
+                                variant="danger"
                                 disabled={busy}
                                 onClick={() => onRemove(device)}
                             >
                                 {t.confirmRemove}
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.linkBtn}
-                                onClick={() => setConfirmingRemove(false)}
-                            >
+                            </Button>
+                            <Button variant="link" onClick={() => setConfirmingRemove(false)}>
                                 {t.cancel}
-                            </button>
+                            </Button>
                         </>
                     ) : (
                         <>
-                            <button
-                                type="button"
-                                className={styles.linkBtn}
+                            <Button
+                                variant="link"
                                 disabled={busy}
                                 aria-label={t.editLabel(device.name)}
                                 onClick={() => onEdit(device)}
                             >
                                 {t.edit}
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.linkBtn}
+                            </Button>
+                            <Button
+                                variant="link"
                                 disabled={busy}
                                 aria-label={t.removeLabel(device.name)}
                                 onClick={() => setConfirmingRemove(true)}
                             >
                                 {t.remove}
-                            </button>
+                            </Button>
                         </>
                     ))}
             </div>

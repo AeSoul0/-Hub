@@ -10,6 +10,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import { catalog, useLanguage } from "@/lib/i18n";
 
@@ -105,7 +107,7 @@ export default function TrashCard() {
 
     const items = view?.items ?? [];
     return (
-        <section className={styles.card} aria-label={t.title}>
+        <Card as="section" aria-label={t.title}>
             <h2 className={styles.h2}>{t.title}</h2>
             <p className={styles.help}>{t.help(view?.days ?? 30)}</p>
             {items.length === 0 ? (
@@ -123,9 +125,8 @@ export default function TrashCard() {
                                 {t.deleted(new Date(item.deleted_at).toLocaleString(lang))}
                             </b>
                             <span className={styles.row}>
-                                <button
-                                    type="button"
-                                    className={`${styles.btn} ${styles.go}`}
+                                <Button
+                                    variant="go"
                                     disabled={busy}
                                     onClick={() =>
                                         void act(async () => {
@@ -138,10 +139,8 @@ export default function TrashCard() {
                                     }
                                 >
                                     {t.restore}
-                                </button>
-                                <button
-                                    type="button"
-                                    className={styles.btn}
+                                </Button>
+                                <Button
                                     disabled={busy}
                                     onClick={() =>
                                         void act(async () => {
@@ -153,16 +152,14 @@ export default function TrashCard() {
                                     }
                                 >
                                     {t.remove}
-                                </button>
+                                </Button>
                             </span>
                         </li>
                     ))}
                 </ul>
             )}
             {items.length > 0 && (
-                <button
-                    type="button"
-                    className={styles.btn}
+                <Button
                     disabled={busy}
                     onClick={() => {
                         if (!confirm) {
@@ -177,13 +174,13 @@ export default function TrashCard() {
                     }}
                 >
                     {confirm ? t.confirmAll : t.emptyAll}
-                </button>
+                </Button>
             )}
             {note && (
                 <p className={styles.help} role="status">
                     {note}
                 </p>
             )}
-        </section>
+        </Card>
     );
 }

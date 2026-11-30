@@ -20,6 +20,9 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { APPROVAL_EVENTS, useApprovalNotices } from "@/components/interface/ApprovalNotifier";
+import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
+import { Check } from "@/components/ui/Field";
 import { getJson, putJson } from "@/lib/api/client";
 import { useWorkspaceEvents } from "@/lib/api/events";
 import {
@@ -114,50 +117,38 @@ export function VoiceLanguageNotice() {
     };
 
     return (
-        <div className={styles.backdrop}>
-            <div
-                className={`${styles.card} ${styles.dialog}`}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="voice-notice-title"
-            >
-                <h2 id="voice-notice-title" className={styles.h2}>
-                    {t.title}
-                </h2>
-                <p>
-                    {t.body(
-                        names[state.language] ?? state.language,
-                        names[voice] ?? voice,
-                        state.voice.name
-                    )}
-                </p>
-                <p className={styles.help}>{t.change}</p>
-                <label className={styles.check}>
-                    <input
-                        type="checkbox"
-                        checked={never}
-                        onChange={(event) => setNever(event.target.checked)}
-                    />
-                    {t.never}
-                </label>
-                <p className={styles.help}>{t.later}</p>
-                {error && (
-                    <p className={styles.error} role="alert">
-                        {error}
-                    </p>
+        <Dialog aria-labelledby="voice-notice-title">
+            <h2 id="voice-notice-title" className={styles.h2}>
+                {t.title}
+            </h2>
+            <p>
+                {t.body(
+                    names[state.language] ?? state.language,
+                    names[voice] ?? voice,
+                    state.voice.name
                 )}
-                <div className={styles.row}>
-                    <button
-                        type="button"
-                        className={`${styles.btn} ${styles.go}`}
-                        onClick={close}
-                        autoFocus
-                    >
-                        {t.ok}
-                    </button>
-                </div>
+            </p>
+            <p className={styles.help}>{t.change}</p>
+            <Check>
+                <input
+                    type="checkbox"
+                    checked={never}
+                    onChange={(event) => setNever(event.target.checked)}
+                />
+                {t.never}
+            </Check>
+            <p className={styles.help}>{t.later}</p>
+            {error && (
+                <p className={styles.error} role="alert">
+                    {error}
+                </p>
+            )}
+            <div className={styles.row}>
+                <Button variant="go" onClick={close} autoFocus>
+                    {t.ok}
+                </Button>
             </div>
-        </div>
+        </Dialog>
     );
 }
 

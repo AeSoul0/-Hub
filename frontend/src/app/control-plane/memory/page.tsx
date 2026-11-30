@@ -20,6 +20,10 @@ import styles from "@/components/control-plane/control.module.css";
 import MemorySettings from "@/components/control-plane/memory/MemorySettings";
 import { TEXT } from "@/components/control-plane/memory/memoryText";
 import MemoryList from "@/components/control-plane/MemoryList";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api/client";
 import {
     type Memory,
@@ -134,17 +138,12 @@ export default function MemoryPage() {
                 <h1 className={styles.title}>{t.title}</h1>
                 {status && (
                     <>
-                        <span
-                            className={styles.badge}
-                            data-tone={status.enabled ? "ok" : undefined}
-                        >
+                        <Badge tone={status.enabled ? "ok" : undefined}>
                             {status.enabled ? t.on : t.off}
-                        </span>
-                        <span className={styles.badge}>{t.count(status.total)}</span>
+                        </Badge>
+                        <Badge>{t.count(status.total)}</Badge>
                         {status.untrusted > 0 && (
-                            <span className={styles.badge} data-tone="warn">
-                                {t.untrusted(status.untrusted)}
-                            </span>
+                            <Badge tone="warn">{t.untrusted(status.untrusted)}</Badge>
                         )}
                     </>
                 )}
@@ -170,10 +169,10 @@ export default function MemoryPage() {
                 status={status}
             />
 
-            <form className={styles.card} onSubmit={add} aria-label={t.add}>
+            <Card as="form" onSubmit={add} aria-label={t.add}>
                 <h2 className={styles.h2}>{t.add}</h2>
                 <div className={styles.filters}>
-                    <label className={styles.field}>
+                    <Field>
                         {t.kind}
                         <select
                             value={draftKind}
@@ -185,8 +184,8 @@ export default function MemoryPage() {
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className={`${styles.field} ${styles.grow}`}>
+                    </Field>
+                    <Field className={styles.grow}>
                         {t.text}
                         <input
                             value={draft}
@@ -194,19 +193,15 @@ export default function MemoryPage() {
                             placeholder={draftKind === "fact" ? t.factExample : t.ruleExample}
                             onChange={(event) => setDraft(event.target.value)}
                         />
-                    </label>
-                    <button
-                        type="submit"
-                        className={`${styles.btn} ${styles.go}`}
-                        disabled={busy || !draft.trim()}
-                    >
+                    </Field>
+                    <Button type="submit" variant="go" disabled={busy || !draft.trim()}>
                         {t.save}
-                    </button>
+                    </Button>
                 </div>
                 <p className={styles.help}>
                     {KIND_TEXT[lang][draftKind].help} {t.written}
                 </p>
-            </form>
+            </Card>
 
             <section className={styles.section} aria-label={t.memories}>
                 <h2 className={styles.h2}>
@@ -219,7 +214,7 @@ export default function MemoryPage() {
                         setSearch(query.trim());
                     }}
                 >
-                    <label className={`${styles.field} ${styles.grow}`}>
+                    <Field className={styles.grow}>
                         {t.search}
                         <input
                             type="search"
@@ -232,8 +227,8 @@ export default function MemoryPage() {
                                 }
                             }}
                         />
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.kind}
                         <select
                             value={kind}
@@ -248,8 +243,8 @@ export default function MemoryPage() {
                                 )
                             )}
                         </select>
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.source}
                         <select
                             value={trust}
@@ -259,10 +254,8 @@ export default function MemoryPage() {
                             <option value="trusted">{t.trusted}</option>
                             <option value="untrusted">{t.untrustedOption}</option>
                         </select>
-                    </label>
-                    <button type="submit" className={styles.btn}>
-                        {t.search}
-                    </button>
+                    </Field>
+                    <Button type="submit">{t.search}</Button>
                 </form>
 
                 {status && status.untrusted > 0 && (
@@ -270,30 +263,17 @@ export default function MemoryPage() {
                         <span>{t.untrustedHelp}</span>
                         {confirmPurge ? (
                             <>
-                                <button
-                                    type="button"
-                                    className={`${styles.btn} ${styles.danger}`}
-                                    disabled={busy}
-                                    onClick={purge}
-                                >
+                                <Button variant="danger" disabled={busy} onClick={purge}>
                                     {t.confirmPurge(status.untrusted)}
-                                </button>
-                                <button
-                                    type="button"
-                                    className={styles.linkBtn}
-                                    onClick={() => setConfirmPurge(false)}
-                                >
+                                </Button>
+                                <Button variant="link" onClick={() => setConfirmPurge(false)}>
                                     {t.cancel}
-                                </button>
+                                </Button>
                             </>
                         ) : (
-                            <button
-                                type="button"
-                                className={styles.linkBtn}
-                                onClick={() => setConfirmPurge(true)}
-                            >
+                            <Button variant="link" onClick={() => setConfirmPurge(true)}>
                                 {t.purge}
-                            </button>
+                            </Button>
                         )}
                     </div>
                 )}

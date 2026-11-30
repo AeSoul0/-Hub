@@ -20,6 +20,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import styles from "@/components/control-plane/control.module.css";
 import SkillDetail, { StateBadge } from "@/components/control-plane/skills/SkillDetail";
 import { TEXT } from "@/components/control-plane/skills/skillsText";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Check, Field } from "@/components/ui/Field";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api/client";
 import type { ImportedSkill, ImportedSkillDetail } from "@/lib/api/tools";
 import { useLanguage } from "@/lib/i18n";
@@ -158,9 +162,9 @@ export default function SkillsPage() {
             <div className={styles.head}>
                 <h1 className={styles.title}>{t.title}</h1>
                 {skills && (
-                    <span className={styles.badge} data-tone={enabled ? "ok" : undefined}>
+                    <Badge tone={enabled ? "ok" : undefined}>
                         {t.count(enabled, skills.length)}
-                    </span>
+                    </Badge>
                 )}
                 {note && (
                     <span className={styles.muted} role="status">
@@ -169,11 +173,11 @@ export default function SkillsPage() {
                 )}
             </div>
 
-            <form className={styles.card} onSubmit={submit} aria-label={t.importSkill}>
+            <Card as="form" onSubmit={submit} aria-label={t.importSkill}>
                 <h2 className={styles.h2}>{t.importSkill}</h2>
                 <p className={styles.help}>{t.importHelp}</p>
                 <div className={styles.row} role="radiogroup" aria-label={t.from}>
-                    <label className={styles.check}>
+                    <Check>
                         <input
                             type="radio"
                             name="mode"
@@ -181,8 +185,8 @@ export default function SkillsPage() {
                             onChange={() => setMode("url")}
                         />
                         {t.fromLink}
-                    </label>
-                    <label className={styles.check}>
+                    </Check>
+                    <Check>
                         <input
                             type="radio"
                             name="mode"
@@ -190,11 +194,11 @@ export default function SkillsPage() {
                             onChange={() => setMode("file")}
                         />
                         {t.fromFile}
-                    </label>
+                    </Check>
                 </div>
                 <div className={styles.filters}>
                     {mode === "url" ? (
-                        <label className={`${styles.field} ${styles.grow}`}>
+                        <Field className={styles.grow}>
                             {t.link}
                             <input
                                 value={url}
@@ -202,31 +206,27 @@ export default function SkillsPage() {
                                 spellCheck={false}
                                 onChange={(event) => setUrl(event.target.value)}
                             />
-                        </label>
+                        </Field>
                     ) : (
-                        <label className={`${styles.field} ${styles.grow}`}>
+                        <Field className={styles.grow}>
                             {t.file}
                             <input
                                 type="file"
                                 accept=".md,text/markdown,text/plain"
                                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                             />
-                        </label>
+                        </Field>
                     )}
-                    <button
-                        type="submit"
-                        className={`${styles.btn} ${styles.go}`}
-                        disabled={busy || !ready}
-                    >
+                    <Button type="submit" variant="go" disabled={busy || !ready}>
                         {busy ? t.importing : t.import}
-                    </button>
+                    </Button>
                 </div>
                 {importError && (
                     <p className={styles.error} role="alert">
                         {importError}
                     </p>
                 )}
-            </form>
+            </Card>
 
             {error && (
                 <p className={styles.error}>
@@ -256,9 +256,9 @@ export default function SkillsPage() {
                                                 <span className={styles.mono}>{skill.name}</span>
                                                 <StateBadge skill={skill} />
                                                 {skill.warnings.length > 0 && (
-                                                    <span className={styles.badge} data-tone="warn">
+                                                    <Badge tone="warn">
                                                         {t.warnings(skill.warnings.length)}
-                                                    </span>
+                                                    </Badge>
                                                 )}
                                             </span>
                                             <span className={styles.help}>{skill.description}</span>

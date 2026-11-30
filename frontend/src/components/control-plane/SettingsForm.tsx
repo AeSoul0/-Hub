@@ -7,6 +7,7 @@
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Button from "@/components/ui/Button";
 import type { SettingChanges, SettingField } from "@/lib/api/settings";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { SOURCE_LABELS } from "@/lib/nucleo/models";
@@ -87,15 +88,14 @@ export default function SettingsForm({
                                 {SOURCE_LABELS[lang][field.source]}
                             </span>
                             {field.source === "database" && (
-                                <button
-                                    type="button"
+                                <Button
                                     onClick={() => onSave({ [field.name]: null })}
                                     disabled={busy}
-                                    className={styles.linkBtn}
+                                    variant="link"
                                     aria-label={t.resetLabel(label)}
                                 >
                                     {t.reset}
-                                </button>
+                                </Button>
                             )}
                         </div>
                         {field.kind === "choice" ? (
@@ -143,13 +143,13 @@ export default function SettingsForm({
                 );
             })}
             <div className={styles.row}>
-                <button
+                <Button
                     type="submit"
                     disabled={busy || Object.keys(changes).length === 0}
-                    className={`${styles.btn} ${styles.go}`}
+                    variant="go"
                 >
                     {submitLabel ?? t.save}
-                </button>
+                </Button>
             </div>
         </form>
     );

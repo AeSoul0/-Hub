@@ -4,10 +4,9 @@
  */
 import React from "react";
 
+import Badge from "@/components/ui/Badge";
 import type { ConnectionState } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
-
-import styles from "./control.module.css";
 
 const TONES: Record<ConnectionState, string> = { connecting: "", live: "ok", offline: "bad" };
 
@@ -20,8 +19,8 @@ export default function LiveBadge({ state }: { state: ConnectionState }) {
     const labels = useText(LABELS);
 
     return (
-        <span className={styles.badge} data-tone={TONES[state] || undefined} role="status">
+        <Badge tone={TONES[state] || undefined} role="status">
             {labels[state]}
-        </span>
+        </Badge>
     );
 }

@@ -10,6 +10,8 @@
 
 import React, { useState } from "react";
 
+import Button from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { catalog, useText } from "@/lib/i18n";
 
 import styles from "./control.module.css";
@@ -139,37 +141,36 @@ export default function AppListEditor({
                     role="group"
                     aria-label={row.name || t.add}
                 >
-                    <label className={styles.field}>
+                    <Field>
                         {t.name}
                         <input
                             value={row.name}
                             onChange={(event) => change(index, "name", event.target.value)}
                             maxLength={40}
                         />
-                    </label>
-                    <label className={`${styles.field} ${styles.grow}`}>
+                    </Field>
+                    <Field className={styles.grow}>
                         {t.program}
                         <input
                             value={row.program}
                             onChange={(event) => change(index, "program", event.target.value)}
                         />
-                    </label>
-                    <label className={styles.field}>
+                    </Field>
+                    <Field>
                         {t.args}
                         <input
                             value={row.args}
                             onChange={(event) => change(index, "args", event.target.value)}
                         />
-                    </label>
-                    <button
-                        type="button"
-                        className={`${styles.btn} ${styles.danger}`}
+                    </Field>
+                    <Button
+                        variant="danger"
                         onClick={() =>
                             setRows((current) => current.filter((_, at) => at !== index))
                         }
                     >
                         {t.remove}
-                    </button>
+                    </Button>
                 </div>
             ))}
             {(problem || error) && (
@@ -178,18 +179,16 @@ export default function AppListEditor({
                 </p>
             )}
             <div className={styles.row}>
-                <button
-                    type="button"
-                    className={styles.btn}
+                <Button
                     onClick={() =>
                         setRows((current) => [...current, { name: "", program: "", args: "" }])
                     }
                 >
                     {t.add}
-                </button>
-                <button type="submit" className={`${styles.btn} ${styles.ok}`} disabled={busy}>
+                </Button>
+                <Button type="submit" variant="ok" disabled={busy}>
                     {t.save}
-                </button>
+                </Button>
             </div>
         </form>
     );

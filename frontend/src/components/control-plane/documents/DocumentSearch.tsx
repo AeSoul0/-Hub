@@ -10,6 +10,10 @@ import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/documents/documentsText";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
 import { getJson } from "@/lib/api/client";
 import { locatorLabel, type DocumentHit } from "@/lib/api/memory";
 import { useLanguage } from "@/lib/i18n";
@@ -40,10 +44,10 @@ export default function DocumentSearch() {
     };
 
     return (
-        <section className={styles.card} aria-label={t.searchTitle}>
+        <Card as="section" aria-label={t.searchTitle}>
             <h2 className={styles.h2}>{t.searchTitle}</h2>
             <form className={styles.filters} onSubmit={searchIndex}>
-                <label className={`${styles.field} ${styles.grow}`}>
+                <Field className={styles.grow}>
                     {t.search}
                     <input
                         type="search"
@@ -51,10 +55,10 @@ export default function DocumentSearch() {
                         placeholder={t.searchPlaceholder}
                         onChange={(event) => setQuery(event.target.value)}
                     />
-                </label>
-                <button type="submit" className={styles.btn} disabled={!query.trim()}>
+                </Field>
+                <Button type="submit" disabled={!query.trim()}>
                     {t.search}
-                </button>
+                </Button>
             </form>
             {searchError && <p className={styles.error}>{searchError}</p>}
             {hits &&
@@ -64,9 +68,7 @@ export default function DocumentSearch() {
                             <li key={hit.citation} className={styles.memory}>
                                 <span className={styles.row}>
                                     <span className={styles.mono}>{hit.path}</span>
-                                    <span className={styles.badge}>
-                                        {locatorLabel(hit.locator, lang)}
-                                    </span>
+                                    <Badge>{locatorLabel(hit.locator, lang)}</Badge>
                                 </span>
                                 <pre className={styles.pre}>{hit.content}</pre>
                             </li>
@@ -75,6 +77,6 @@ export default function DocumentSearch() {
                 ) : (
                     <p className={styles.muted}>{t.noHits}</p>
                 ))}
-        </section>
+        </Card>
     );
 }

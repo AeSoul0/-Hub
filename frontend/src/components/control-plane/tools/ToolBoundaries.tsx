@@ -10,6 +10,9 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import type { SettingChanges } from "@/lib/api/settings";
 import {
     absolutePath,
@@ -40,7 +43,7 @@ export default function ToolBoundaries(props: Props) {
     const t = useText(TEXT);
     const { view, busy, folders, servers, apply } = props;
     return (
-        <section className={styles.card} aria-label={t.boundaries}>
+        <Card as="section" aria-label={t.boundaries}>
             <h2 className={styles.h2}>{t.boundaries}</h2>
 
             <div className={styles.setting}>
@@ -130,17 +133,12 @@ export default function ToolBoundaries(props: Props) {
                                         )}
                                     </span>
                                     <span className={styles.row}>
-                                        <span
-                                            className={styles.badge}
-                                            data-tone={MCP_TONES[server.state] ?? "warn"}
-                                        >
+                                        <Badge tone={MCP_TONES[server.state] ?? "warn"}>
                                             {server.state === "connected"
                                                 ? t.connectedTools(label, server.tools.length)
                                                 : label}
-                                        </span>
-                                        <span className={styles.badge}>
-                                            {server.token ? t.tokenSet : t.noToken}
-                                        </span>
+                                        </Badge>
+                                        <Badge>{server.token ? t.tokenSet : t.noToken}</Badge>
                                     </span>
                                 </li>
                             );
@@ -150,16 +148,11 @@ export default function ToolBoundaries(props: Props) {
                     <p className={styles.muted}>{t.noServers}</p>
                 )}
                 <div className={styles.row}>
-                    <button
-                        type="button"
-                        className={styles.btn}
-                        disabled={busy || !view.mcp.servers.length}
-                        onClick={props.onReconnect}
-                    >
+                    <Button disabled={busy || !view.mcp.servers.length} onClick={props.onReconnect}>
                         {t.reconnect}
-                    </button>
+                    </Button>
                 </div>
             </div>
-        </section>
+        </Card>
     );
 }

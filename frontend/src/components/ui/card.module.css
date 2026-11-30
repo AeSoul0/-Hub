@@ -1,0 +1,23 @@
+/*
+ * @file frontend/src/components/ui/card.module.css
+ * @description A surface of the Control Plane (Z2): a squircle panel; amber
+ * when it needs attention; indented under its parent for a subagent.
+ */
+@layer ui {
+    .card {
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 16px 18px;
+        background: rgba(7, 16, 42, 0.55);
+        display: grid;
+        gap: 10px;
+        min-width: 0;
+    }
+    .amber {
+        border-color: rgba(242, 181, 76, 0.55);
+    }
+    .card[data-depth="1"] {
+        margin-left: 18px;
+        border-left: 2px solid rgba(143, 184, 255, 0.45);
+    }
+}

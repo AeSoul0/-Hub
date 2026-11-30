@@ -22,6 +22,10 @@ import styles from "@/components/control-plane/control.module.css";
 import DocumentSearch from "@/components/control-plane/documents/DocumentSearch";
 import { TEXT } from "@/components/control-plane/documents/documentsText";
 import IndexedFiles from "@/components/control-plane/documents/IndexedFiles";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Check, Field } from "@/components/ui/Field";
 import { getJson, postForm, postJson } from "@/lib/api/client";
 import { type DocumentsView, type SyncReport } from "@/lib/api/memory";
 import { useSettings } from "@/lib/api/settings";
@@ -151,14 +155,12 @@ export default function DocumentsPage() {
             <div className={styles.head}>
                 <h1 className={styles.title}>{t.title}</h1>
                 {view && (
-                    <span className={styles.badge} data-tone={view.totals.files ? "ok" : undefined}>
+                    <Badge tone={view.totals.files ? "ok" : undefined}>
                         {t.totals(view.totals.files, view.totals.chunks)}
-                    </span>
+                    </Badge>
                 )}
                 {view && view.totals.errors > 0 && (
-                    <span className={styles.badge} data-tone="warn">
-                        {t.unreadable(view.totals.errors)}
-                    </span>
+                    <Badge tone="warn">{t.unreadable(view.totals.errors)}</Badge>
                 )}
                 {note && (
                     <span className={styles.muted} role="status">
@@ -176,19 +178,16 @@ export default function DocumentsPage() {
             )}
 
             {view && (
-                <section className={styles.card} aria-label={t.folder}>
+                <Card as="section" aria-label={t.folder}>
                     <h2 className={styles.h2}>{t.folder}</h2>
                     <dl className={styles.facts}>
                         <dt>{t.path}</dt>
                         <dd className={styles.mono}>{view.root}</dd>
                         <dt>{t.state}</dt>
                         <dd>
-                            <span
-                                className={styles.badge}
-                                data-tone={view.root_exists ? "ok" : "bad"}
-                            >
+                            <Badge tone={view.root_exists ? "ok" : "bad"}>
                                 {view.root_exists ? t.exists : t.missing}
-                            </span>
+                            </Badge>
                         </dd>
                         {(view.folders ?? []).length > 0 && (
                             <>
@@ -198,12 +197,9 @@ export default function DocumentsPage() {
                                         {(view.folders ?? []).map((folder) => (
                                             <li key={folder.path}>
                                                 {folder.path}{" "}
-                                                <span
-                                                    className={styles.badge}
-                                                    data-tone={folder.exists ? "ok" : "bad"}
-                                                >
+                                                <Badge tone={folder.exists ? "ok" : "bad"}>
                                                     {folder.exists ? t.exists : t.missing}
-                                                </span>
+                                                </Badge>
                                             </li>
                                         ))}
                                     </ul>
@@ -216,15 +212,10 @@ export default function DocumentsPage() {
                     </dl>
                     <p className={styles.help}>{t.folderHelp}</p>
                     <div className={styles.filters}>
-                        <button
-                            type="button"
-                            className={`${styles.btn} ${styles.go}`}
-                            disabled={busy}
-                            onClick={sync}
-                        >
+                        <Button variant="go" disabled={busy} onClick={sync}>
                             {t.syncNow}
-                        </button>
-                        <label className={styles.field}>
+                        </Button>
+                        <Field>
                             {t.maxSize}
                             <input
                                 type="number"
@@ -236,48 +227,42 @@ export default function DocumentsPage() {
                                 aria-invalid={!maxValid}
                                 onChange={(event) => setMaxMb(event.target.value)}
                             />
-                        </label>
-                        <button
-                            type="button"
-                            className={styles.btn}
+                        </Field>
+                        <Button
                             disabled={busy || !maxValid || maxMb === (savedMb || "5")}
                             onClick={saveMax}
                         >
                             {t.save}
-                        </button>
+                        </Button>
                     </div>
                     {view.stale_vectors > 0 && (
                         <p className={styles.warn}>{t.stale(view.stale_vectors)}</p>
                     )}
-                </section>
+                </Card>
             )}
 
-            <form className={styles.card} onSubmit={upload} aria-label={t.upload}>
+            <Card as="form" onSubmit={upload} aria-label={t.upload}>
                 <h2 className={styles.h2}>{t.upload}</h2>
                 <div className={styles.filters}>
-                    <label className={`${styles.field} ${styles.grow}`}>
+                    <Field className={styles.grow}>
                         {t.file}
                         <input
                             type="file"
                             accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
                             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                         />
-                    </label>
-                    <label className={styles.check}>
+                    </Field>
+                    <Check>
                         <input
                             type="checkbox"
                             checked={replace}
                             onChange={(event) => setReplace(event.target.checked)}
                         />
                         {t.replace}
-                    </label>
-                    <button
-                        type="submit"
-                        className={`${styles.btn} ${styles.go}`}
-                        disabled={busy || !file || tooBig}
-                    >
+                    </Check>
+                    <Button type="submit" variant="go" disabled={busy || !file || tooBig}>
                         {t.send}
-                    </button>
+                    </Button>
                 </div>
                 <p className={styles.help}>
                     {t.uploadHelp}
@@ -289,7 +274,7 @@ export default function DocumentsPage() {
                         {uploadError}
                     </p>
                 )}
-            </form>
+            </Card>
 
             <DocumentSearch />
 

@@ -10,8 +10,11 @@
  */
 import React, { useState } from "react";
 
-import { TrustBadge } from "@/components/control-plane/RunDetailView";
 import styles from "@/components/control-plane/control.module.css";
+import { TrustBadge } from "@/components/control-plane/RunDetailView";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import type { Memory, MemoryChanges, MemoryKind } from "@/lib/api/memory";
 import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
 import { KIND_TEXT, kindLabel, sourceText } from "@/lib/nucleo/memory";
@@ -98,7 +101,7 @@ function MemoryItem({
     return (
         <li className={styles.memory} data-trusted={memory.trusted}>
             <div className={styles.row}>
-                <span className={styles.badge}>{kindLabel(memory.kind, lang)}</span>
+                <Badge>{kindLabel(memory.kind, lang)}</Badge>
                 <TrustBadge trusted={memory.trusted} />
                 <span className={styles.source}>
                     {[sourceText(memory.source, lang), date(memory.created_at, lang)]
@@ -118,7 +121,7 @@ function MemoryItem({
                         onChange={(event) => setText(event.target.value)}
                     />
                     <div className={styles.row}>
-                        <label className={styles.field}>
+                        <Field>
                             {t.kind}
                             <select
                                 value={kind}
@@ -130,18 +133,11 @@ function MemoryItem({
                                     </option>
                                 ))}
                             </select>
-                        </label>
-                        <button
-                            type="button"
-                            className={`${styles.btn} ${styles.go}`}
-                            disabled={busy || !text.trim()}
-                            onClick={save}
-                        >
+                        </Field>
+                        <Button variant="go" disabled={busy || !text.trim()} onClick={save}>
                             {t.save}
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.btn}
+                        </Button>
+                        <Button
                             onClick={() => {
                                 setEditing(false);
                                 setText(memory.content);
@@ -149,7 +145,7 @@ function MemoryItem({
                             }}
                         >
                             {t.cancel}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             ) : (
@@ -158,53 +154,41 @@ function MemoryItem({
 
             {!editing && (
                 <div className={styles.row}>
-                    <button
-                        type="button"
-                        className={styles.linkBtn}
-                        disabled={busy}
-                        onClick={() => setEditing(true)}
-                    >
+                    <Button variant="link" disabled={busy} onClick={() => setEditing(true)}>
                         {t.edit}
-                    </button>
+                    </Button>
                     {!memory.trusted && (
-                        <button
-                            type="button"
-                            className={styles.linkBtn}
+                        <Button
+                            variant="link"
                             disabled={busy}
                             title={t.trustTitle}
                             onClick={() => void onSave(memory, { trusted: true })}
                         >
                             {t.trust}
-                        </button>
+                        </Button>
                     )}
                     {confirming ? (
                         <>
-                            <button
-                                type="button"
-                                className={`${styles.btn} ${styles.danger}`}
+                            <Button
+                                variant="danger"
                                 disabled={busy}
                                 onClick={() => onForget(memory)}
                             >
                                 {t.confirmForget}
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.linkBtn}
-                                onClick={() => setConfirming(false)}
-                            >
+                            </Button>
+                            <Button variant="link" onClick={() => setConfirming(false)}>
                                 {t.cancel}
-                            </button>
+                            </Button>
                         </>
                     ) : (
-                        <button
-                            type="button"
-                            className={styles.linkBtn}
+                        <Button
+                            variant="link"
                             disabled={busy}
                             aria-label={t.forgetLabel(kindLabel(memory.kind, lang), memory.id)}
                             onClick={() => setConfirming(true)}
                         >
                             {t.forget}
-                        </button>
+                        </Button>
                     )}
                 </div>
             )}
