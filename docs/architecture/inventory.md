@@ -65,7 +65,8 @@ Guscio Tauri dell'app Windows (ADR-020): `src-tauri/` (Rust), `scripts/` (bundle
 - `scripts/`:
   - `aehub.py`, il launcher con le chiavi nel keyring;
   - `demo.py`;
-  - `check_headers.py`, che controlla l'intestazione `@file` / `@description` dei sorgenti.
+  - `check_headers.py`, che controlla l'intestazione `@file` / `@description` dei sorgenti;
+  - `check_file_sizes.py`, che tiene ogni file del frontend entro le 400 righe (Z2).
   - `codespace.sh`, che installa e avvia ÆHub in GitHub Codespaces (`.devcontainer/devcontainer.json`): PostgreSQL con pgvector, il backend e le pagine servite dal backend su una sola porta.
 - `docs/`: la guida d'uso (`guida.md`), installazione, uso dall'API, sviluppo, configurazione, ADR, architettura (`architecture/overview.md`, spostata dal README in N10), copertura del frontend, design, sicurezza.
 
@@ -92,9 +93,10 @@ Guscio Tauri dell'app Windows (ADR-020): `src-tauri/` (Rust), `scripts/` (bundle
 In CI, a ogni push e pull request:
 - `ruff check` con BLE001: un `except Exception` deve avere un motivo e una riga di log;
 - `scripts/check_headers.py`;
+- `scripts/check_file_sizes.py`;
 - la suite pytest, che comprende la copertura del frontend e il controllo che ogni indirizzo chiamato dal frontend sia una route vera;
 - il gate di prompt injection e il gate delle eval;
-- ESLint, Vitest e le due build del frontend;
+- ESLint, Prettier, Vitest e le due build del frontend;
 - lo smoke test nel browser;
 - la migrazione dall'immagine Docker.
 

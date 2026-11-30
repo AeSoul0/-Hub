@@ -1,0 +1,80 @@
+/**
+ * @file frontend/src/components/nucleo/useConversation.ts
+ * @description The conversation of the Nucleo: its lines (at most the last
+ * CHAT_LIMIT), the conversation the next command goes on in, and (N6) the
+ * tab on the left, the conversation or the past ones. A past conversation
+ * opens with its turns back on screen; a new one starts empty.
+ */
+import { useCallback, useRef, useState } from "react";
+
+import { getJson } from "@/lib/api/client";
+import {
+    currentConversation,
+    newCommandId,
+    recallNucleo,
+    rememberConversation,
+    type ChatLine,
+} from "@/lib/nucleo/keep";
+import { useText } from "@/lib/i18n";
+
+import { conversationPath, type ConversationTurn } from "./HistoryPanel";
+import { CHAT_LIMIT, errorOf, TEXT, type Say } from "./nucleoText";
+
+export function useConversation() {
+    const t = useText(TEXT);
+    // Back from another page: what was here is here again (keep.ts).
+    const [chat, setChat] = useState<ChatLine[]>(() => recallNucleo()?.chat ?? []);
+    const chatId = useRef(chat.reduce((top, entry) => Math.max(top, entry.id), 0));
+    const [conversation, setConversation] = useState(currentConversation);
+    const [leftTab, setLeftTab] = useState<"chat" | "history">(
+        () => recallNucleo()?.leftTab ?? "chat"
+    );
+
+    const say: Say = useCallback((who, line, channel, note) => {
+        chatId.current += 1;
+        const entry = { id: chatId.current, who, text: line, channel, note };
+        setChat((current) => [...current.slice(-(CHAT_LIMIT - 1)), entry]);
+    }, []);
+
+    /** Go on in a past conversation: its turns come back on screen (N6). */
+    const openConversation = async (id: string) => {
+        try {
+            const view = await getJson<{ turns: ConversationTurn[] }>(conversationPath(id));
+            const lines: ChatLine[] = [];
+            for (const turn of view.turns) {
+                lines.push({
+                    id: lines.length + 1,
+                    who: "me",
+                    text: turn.task,
+                    channel: turn.channel,
+                });
+                if (turn.answer) {
+                    lines.push({
+                        id: lines.length + 1,
+                        who: turn.status === "completed" ? "aehub" : "system",
+                        text: turn.answer,
+                    });
+                }
+            }
+            const kept = lines.slice(-CHAT_LIMIT);
+            chatId.current = lines.length;
+            setChat(kept);
+            setConversation(id);
+            rememberConversation(id);
+            setLeftTab("chat");
+        } catch (error) {
+            say("system", `${t.openFailed} ${errorOf(error)}`);
+            setLeftTab("chat");
+        }
+    };
+
+    const newConversation = () => {
+        const id = newCommandId();
+        setChat([]);
+        setConversation(id);
+        rememberConversation(id);
+        setLeftTab("chat");
+    };
+
+    return { chat, say, conversation, leftTab, setLeftTab, openConversation, newConversation };
+}

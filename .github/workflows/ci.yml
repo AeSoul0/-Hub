@@ -139,6 +139,9 @@ jobs:
       - name: Source Headers (R1)
         run: python scripts/check_headers.py
 
+      - name: Frontend File Sizes (Z2)
+        run: python scripts/check_file_sizes.py
+
       # =========================================================================
       # BACKEND TEST SUITE
       # =========================================================================
