@@ -57,7 +57,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_DEFAULT_MODEL_PRICE` | Fallback price `input,output` | `15,60` |
 | `AEHUB_RUN_MAX_COST` / `AEHUB_MONTHLY_BUDGET` | Per-run hard stop and monthly cap, in USD (warning at `AEHUB_BUDGET_WARNING_RATIO`). `AEHUB_RUN_MAX_COST=0` removes the per-run cap; the monthly budget still applies | `2` / `30` (`0.8`) |
 | `AEHUB_RUN_TIMEOUT_SECONDS` | Limit on a run's active execution time; waiting for an approval does not count. `0` disables it | `900` |
-| `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long the Nucleo waits for a command's answer before giving up (900 in a codespace with Ollama) | `45` |
+| `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long the request of a Nucleo command waits for its answer. The run is not stopped then: it goes on up to `AEHUB_RUN_TIMEOUT_SECONDS`, and the answer arrives as an event (900 in a codespace with Ollama) | `45` |
 | `AEHUB_RUN_MAX_FAILED_TOOL_CALLS` | Failed tool calls after which a run stops (`LIMIT_EXCEEDED`), e.g. a loop on a failing tool or test. `0` disables it | `10` |
 | `AEHUB_RUN_MAX_SUBAGENTS` | Subagents one run may start with `delegate_task`; their cost counts toward the run. `0` turns delegation off (also in Settings) | `3` |
 | `AEHUB_RUN_MAX_FILES_MODIFIED` | Distinct files a run may change through tools flagged `modifies_files`; a call on one more file is refused. `0` disables it | `20` |

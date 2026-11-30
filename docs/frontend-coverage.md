@@ -318,7 +318,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_CONFIRM_DELETIONS` | `off` toglie il «sì, elimina» a voce o scritto per eliminare e sovrascrivere (di default acceso) | 62 |
 | `AEHUB_TRASH_DAYS` | giorni in cui il cestino tiene quello che è stato eliminato (30 di default) | 62 |
 | `AEHUB_LOCAL_TIMEOUT_SECONDS` | attesa massima di una risposta del server locale (600 nel Codespace con Ollama, dallo script) | 24 |
-| `AEHUB_ANSWER_TIMEOUT_SECONDS` | attesa massima della risposta a un comando nel Nucleo (900 nel Codespace con Ollama, dallo script) | 24 |
+| `AEHUB_ANSWER_TIMEOUT_SECONDS` | quanto aspetta la richiesta di un comando del Nucleo; poi la run continua fino al suo limite e la risposta arriva come evento (900 nel Codespace con Ollama, dallo script) | 24 |
 | `AEHUB_MQTT_PASSWORD` | password del broker, nel keyring | 40 |
 | `AEHUB_MCP_TOKENS` | token dei server MCP con login (`host=token`), nel keyring | 52 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | client OAuth di Google creato dal proprietario, nel keyring o come secret del Codespace | 64 |

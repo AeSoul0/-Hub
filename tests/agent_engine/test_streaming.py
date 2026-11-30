@@ -263,3 +263,95 @@ async def test_commands_running_together_are_told_apart(monkeypatch, published):
     published.clear()
     await orchestrator.generate_ai_response("ciao", "", "", "s", principal=OWNER, delivery="live", command_id="<x>")
     assert all("command_id" not in data for kind, data, _ in published if kind.startswith("answer."))
+
+
+# ==============================================================================
+# A LONG COMMAND IS NOT STOPPED BY ITS REQUEST (Z1)
+# ==============================================================================
+
+
+async def test_a_long_live_command_goes_on_after_its_request(monkeypatch, published):
+    """The request waits AEHUB_ANSWER_TIMEOUT_SECONDS; the run goes on and its answer follows as an event."""
+    import asyncio
+
+    monkeypatch.setenv("AEHUB_ANSWER_TIMEOUT_SECONDS", "0.05")
+    release = asyncio.Event()
+    finished = asyncio.Event()
+
+    class Slow:
+        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+            await release.wait()
+            # The command's draft is still open after its request returned.
+            assert current_draft() is not None
+            finished.set()
+            return {"messages": [{"content": "Il report è pronto."}]}
+
+    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Slow()))
+    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+
+    reply = await orchestrator.generate_ai_response(
+        "scrivi il report", "", "", "s", principal=OWNER, delivery="live", command_id="cmd-1"
+    )
+    assert reply == orchestrator.STILL_WORKING and reply is not orchestrator.STILL_WORKING
+    assert [event for event in published if event[0].startswith("answer.")] == []
+
+    # Not cancelled: it finishes, and the end carries the command's id.
+    release.set()
+    await asyncio.wait_for(finished.wait(), 2)
+    for _ in range(50):
+        if any(event[0] == "answer.final" for event in published):
+            break
+        await asyncio.sleep(0.01)
+    assert [event for event in published if event[0] == "answer.final"] == [
+        (
+            "answer.final",
+            {"reply": {"transcription": "Il report è pronto.", "speak": "sentences"}, "command_id": "cmd-1"},
+            "workspace-n1",
+        )
+    ]
+
+
+async def test_a_long_command_that_fails_later_says_so(monkeypatch, published):
+    import asyncio
+
+    monkeypatch.setenv("AEHUB_ANSWER_TIMEOUT_SECONDS", "0.05")
+
+    class Late:
+        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+            await asyncio.sleep(0.2)
+            raise RuntimeError("no provider")
+
+    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Late()))
+    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+
+    reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
+    assert reply["working"] is True
+    for _ in range(100):
+        if any(event[0] == "answer.failed" for event in published):
+            break
+        await asyncio.sleep(0.01)
+    assert [event for event in published if event[0].startswith("answer.")] == [
+        ("answer.failed", {"detail": "no provider"}, "workspace-n1")
+    ]
+
+
+async def test_a_command_that_is_not_live_waits_for_its_run(monkeypatch, published):
+    """Without live delivery nobody follows the events: the request lasts as long as the run."""
+    import asyncio
+
+    monkeypatch.setenv("AEHUB_ANSWER_TIMEOUT_SECONDS", "0.05")
+    monkeypatch.setattr(orchestrator, "speak", AsyncMock(return_value=("", "")))
+
+    class Slower:
+        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+            await asyncio.sleep(0.2)
+            return {"messages": [{"content": "Fatto."}]}
+
+    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Slower()))
+    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+
+    reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER)
+    assert reply["transcription"] == "Fatto." and "working" not in reply

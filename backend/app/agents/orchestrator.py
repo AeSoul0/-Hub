@@ -106,9 +106,16 @@ AESOUL_SYSTEM_PROMPT = (
 logger = logging.getLogger(__name__)
 
 
-# How long a command may take before the answer gives up: models on a CPU
-# (Ollama in a codespace) need minutes, so it can be raised.
+# How long the request of a live command waits for its answer (Z1). The run
+# is not stopped then: it goes on up to its own limit
+# (AEHUB_RUN_TIMEOUT_SECONDS), the reply says it is still working, and the
+# answer reaches the Nucleo as the answer.final event. A command that is not
+# live has no such wait: its request lasts as long as the run.
 ANSWER_TIMEOUT_SECONDS = 45.0
+
+# The live commands that outlived their request, until they end: a task
+# nobody holds can be collected before it finishes.
+_FOLLOWED: set = set()
 
 
 def _answer_timeout() -> float:
@@ -371,6 +378,43 @@ async def _publish_outcome(args: tuple, kwargs: dict, event_type: str, data: dic
         logger.warning("The %s event of a live command was not published.", event_type)
 
 
+async def _publish_reply(args: tuple, kwargs: dict, reply: dict[str, Any]) -> None:
+    """The answer of a live command on the workspace channel, without the audio: the Nucleo speaks it."""
+    reply["speak"] = "sentences"
+    await _publish_outcome(
+        args,
+        kwargs,
+        "answer.final",
+        {"reply": {key: value for key, value in reply.items() if key not in ("audio_base64", "audio_mime")}},
+    )
+
+
+async def _finish_later(work: "asyncio.Future[dict[str, Any]]", args: tuple, kwargs: dict) -> None:
+    """A live command whose request stopped waiting: its end still reaches the Nucleo."""
+    try:
+        reply = await work
+    except asyncio.CancelledError:
+        await _publish_outcome(args, kwargs, "answer.failed", {"detail": "cancelled"})
+        raise
+    except Exception as exc:  # noqa: BLE001 - reported to the Nucleo as answer.failed
+        logger.warning("A live command failed after its request: %s", exc)
+        await _publish_outcome(args, kwargs, "answer.failed", {"detail": str(exc)})
+        return
+    await _publish_reply(args, kwargs, reply)
+
+
+def _follow(work: "asyncio.Future[dict[str, Any]]", args: tuple, kwargs: dict) -> None:
+    # Created while the command's context (draft, command id) is set: the
+    # task keeps a copy of it.
+    follower = asyncio.ensure_future(_finish_later(work, args, kwargs))
+    _FOLLOWED.add(follower)
+    follower.add_done_callback(_FOLLOWED.discard)
+
+
+# The reply of a live command still running when its request stops waiting.
+STILL_WORKING: dict[str, Any] = {"transcription": "", "audio_base64": "", "audio_mime": "", "working": True}
+
+
 async def generate_ai_response(
     *args: Any, delivery: str = "full", command_id: str = "", **kwargs: Any
 ) -> dict[str, Any]:
@@ -378,6 +422,11 @@ async def generate_ai_response(
     See _generate_ai_response; "live" delivery opens the draft and leaves
     the voice to the Nucleo. command_id is the page's id of a live command:
     its drafts and its end carry it.
+
+    A live command still running after AEHUB_ANSWER_TIMEOUT_SECONDS is not
+    stopped (Z1): the reply is STILL_WORKING and the answer follows as an
+    event, also when the request itself is cut. The run's own time limit
+    still applies.
     """
     if delivery not in DELIVERIES:
         raise ValueError(f"Unknown delivery '{delivery}'.")
@@ -385,21 +434,29 @@ async def generate_ai_response(
     token = _live.set(live)
     command_token = _command.set(command_id_of(command_id) if live else "")
     try:
+        work = asyncio.ensure_future(_generate_ai_response(*args, delivery=delivery, **kwargs))
         try:
-            reply = await _generate_ai_response(*args, delivery=delivery, **kwargs)
+            done, _ = await asyncio.wait({work}, timeout=_answer_timeout() if live else None)
+        except asyncio.CancelledError:
+            # The request went away (the page closed, a proxy cut it).
+            if live:
+                _follow(work, args, kwargs)
+            else:
+                work.cancel()
+            raise
+
+        if not done:
+            _follow(work, args, kwargs)
+            return dict(STILL_WORKING)
+
+        try:
+            reply = work.result()
         except Exception as exc:
             if live:
                 await _publish_outcome(args, kwargs, "answer.failed", {"detail": str(exc)})
             raise
         if live:
-            reply["speak"] = "sentences"
-            # Without the audio: the Nucleo speaks the text itself.
-            await _publish_outcome(
-                args,
-                kwargs,
-                "answer.final",
-                {"reply": {key: value for key, value in reply.items() if key not in ("audio_base64", "audio_mime")}},
-            )
+            await _publish_reply(args, kwargs, reply)
         return reply
     finally:
         _live.reset(token)
@@ -525,17 +582,14 @@ async def _generate_ai_response(
         app_instance = await get_aurora_app()
 
         with streaming_answer(draft):
-            final_state = await asyncio.wait_for(
-                app_instance.ainvoke(
-                    initial_state,
-                    config={
-                        "configurable": {
-                            "thread_id": session_id,
-                        },
-                        "recursion_limit": 15,
+            final_state = await app_instance.ainvoke(
+                initial_state,
+                config={
+                    "configurable": {
+                        "thread_id": session_id,
                     },
-                ),
-                timeout=_answer_timeout(),
+                    "recursion_limit": 15,
+                },
             )
 
         messages = final_state.get(
@@ -792,6 +846,7 @@ async def process_orchestration_text(
 
 __all__ = [
     "AESOUL_SYSTEM_PROMPT",
+    "STILL_WORKING",
     "execute_slash_command",
     "generate_ai_response",
     "process_orchestration_text",
