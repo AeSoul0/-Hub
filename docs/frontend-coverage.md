@@ -8,8 +8,8 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 - ◐ vuol dire parziale e conta mezzo: per esempio si vede ma non si cambia, o si cambia solo scrivendo JSON.
 - ⏸ vuol dire **sospesa**: riguarda solo l'app desktop (Tauri), sospesa dal 2026-11-24. Non conta né tra le coperte né tra le mancanti.
 
-**Ultimo aggiornamento:** N2, parola di attivazione (2026-11-26): una riga nuova, la 61.
-**Copertura:** 66 righe su 66, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
+**Ultimo aggiornamento:** Z3 (2026-12-02): tolta la riga 3, la WebSocket `/ws/orchestrator` (ADR-050).
+**Copertura:** 65 righe su 65, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
 
 ## Conversazione e voce
 
@@ -17,7 +17,6 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 |---|---|---|---|---|
 | 1 | Comando scritto (`POST /api/orchestrator/ask`) | Nucleo, campo comando | ✓ | F1 |
 | 2 | Comando a voce (`POST /api/orchestrator/listen`) | Nucleo, microfono | ✓ | F1 |
-| 3 | Voce e testo via WebSocket (`/ws/orchestrator`) | stesso controllo di 1 e 2, per altri client (i Canali C1 e C2) | ✓ | F1 |
 | 4 | Modello e lingua del riconoscimento vocale | Control Plane → VOCE | ✓ | F3 |
 | 5 | Motore della voce (Piper, ElevenLabs o SpaceXAI), voce, modello o lingua, chiave | Control Plane → VOCE | ✓ | F3 |
 | 6 | Anteprima della voce | Control Plane → VOCE | ✓ | F3 |
@@ -141,6 +140,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | ADR-037 (approvazioni in una parola e notifiche del sistema) | 59 su 59 | 100% |
 | ADR-038 (voce SpaceXAI nella riga 5) | 59 su 59 | 100% |
 | N1 (risposte in streaming e voce frase per frase) | 60 su 60 | 100% |
+| Z3 (tolta la riga 3, la WebSocket `/ws/orchestrator`: nessun client la usava; i comandi entrano solo da `/ask` e `/listen`, ADR-050) | 65 su 65 | 100% |
 
 ## Indice: ogni route e ogni impostazione
 
@@ -227,7 +227,6 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `MOUNT /metrics` | 51 |
 | `GET /openapi.json` | 51 |
 | `GET /redoc` | 51 |
-| `WS /ws/orchestrator` | 3 |
 
 ### Impostazioni senza riavvio (IMPOSTAZIONI, VOCE, MEMORIA, CASA, STRUMENTI)
 
