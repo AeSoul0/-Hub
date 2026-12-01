@@ -85,37 +85,3 @@ export function stateSource(known: KnownState, lang: Lang = "en"): string {
     }
     return t.lastCommand(clock(known.at, lang), known.by === "agent" ? t.byAgent : t.byHere);
 }
-
-const ERRORS: [RegExp, string][] = [
-    [/^The device did not answer/, "Il dispositivo non ha risposto."],
-    [/^No MQTT broker/, "Manca l'indirizzo del broker MQTT."],
-    [
-        /must look like mqtt/,
-        "L'indirizzo del broker deve essere come mqtt://host:1883 o mqtts://host:8883.",
-    ],
-    [/^Broker unreachable/, "Il broker non si raggiunge: controlla indirizzo e porta."],
-    [/^The broker refused/, "Il broker ha rifiutato il collegamento: controlla utente e password."],
-    [/^The broker did not answer/, "Il broker non ha risposto in tempo."],
-    [
-        /has no known shape/,
-        "Il topic non ha una forma nota: ÆHub non sa come chiedere lo stato a questo dispositivo.",
-    ],
-    [/^Already in the device file/, "Questo id è già nel file dei dispositivi."],
-    [/^Unauthorized/, "Lo strumento è spento o non è permesso: controlla STRUMENTI."],
-    [/needs your confirmation/, "Questa azione va confermata."],
-    [/^Unknown device/, "Dispositivo non trovato."],
-    [/^The home tools are not available/, "Gli strumenti della casa non sono disponibili."],
-];
-
-/** A home error in the interface language; English is the backend's own text. */
-export function homeError(message: string, lang: Lang = "en"): string {
-    if (lang === "en") {
-        return message;
-    }
-    for (const [pattern, text] of ERRORS) {
-        if (pattern.test(message)) {
-            return text;
-        }
-    }
-    return message;
-}

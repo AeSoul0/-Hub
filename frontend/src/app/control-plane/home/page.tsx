@@ -35,11 +35,11 @@ import {
     type HomeView,
 } from "@/lib/api/home";
 import { useSettings } from "@/lib/api/settings";
-import { useLanguage, type Lang } from "@/lib/i18n";
-import { homeError } from "@/lib/nucleo/home";
+import { useLanguage } from "@/lib/i18n";
 
-function message(err: unknown, lang: Lang): string {
-    return homeError(err instanceof Error ? err.message : String(err), lang);
+/** The backend's error, already in the language of the interface (Z2). */
+function message(err: unknown): string {
+    return err instanceof Error ? err.message : String(err);
 }
 
 export default function HomePage() {
@@ -65,14 +65,15 @@ export default function HomePage() {
             setHome(await getJson<HomeView>("/api/home"));
             setLoadError(null);
         } catch (err) {
-            setLoadError(message(err, lang));
+            setLoadError(message(err));
         }
-    }, [lang]);
+    }, []);
 
+    // Read again in a new language: the backend's errors come in it.
     useEffect(() => {
         const first = setTimeout(refresh, 0);
         return () => clearTimeout(first);
-    }, [refresh]);
+    }, [refresh, lang]);
 
     const saved = useMemo(() => {
         const value = (name: string) =>
@@ -94,7 +95,7 @@ export default function HomePage() {
         setBusy(false);
         setErrors(outcome.errors);
         setCheck(null);
-        setNote(outcome.ok ? t.saved : homeError(outcome.message ?? t.notSaved, lang));
+        setNote(outcome.ok ? t.saved : (outcome.message ?? t.notSaved));
         if (outcome.ok) {
             setUrl(null);
             setUsername(null);
@@ -114,7 +115,7 @@ export default function HomePage() {
             setNote(t.passwordSaved);
             await refresh();
         } catch (err) {
-            setNote(message(err, lang));
+            setNote(message(err));
         } finally {
             setBusy(false);
         }
@@ -130,10 +131,10 @@ export default function HomePage() {
             );
             setCheck({
                 ok: result.ok,
-                text: result.ok ? t.brokerOk : homeError(result.error ?? t.brokerDown, lang),
+                text: result.ok ? t.brokerOk : (result.error ?? t.brokerDown),
             });
         } catch (err) {
-            setCheck({ ok: false, text: message(err, lang) });
+            setCheck({ ok: false, text: message(err) });
         } finally {
             setBusy(false);
         }
@@ -155,7 +156,7 @@ export default function HomePage() {
                     : current
             );
         } catch (err) {
-            setProblem({ id: device.id, text: message(err, lang) });
+            setProblem({ id: device.id, text: message(err) });
         } finally {
             setBusy(false);
         }
@@ -177,7 +178,7 @@ export default function HomePage() {
             setHome(await putJson<HomeView>("/api/home/devices", { devices: entries }));
             return true;
         } catch (err) {
-            setFormError(message(err, lang));
+            setFormError(message(err));
             return false;
         } finally {
             setBusy(false);
@@ -244,7 +245,7 @@ export default function HomePage() {
 
             {deviceError && (
                 <p className={styles.error} role="alert">
-                    {t.stopped} {homeError(deviceError, lang)}
+                    {t.stopped} {deviceError}
                 </p>
             )}
 

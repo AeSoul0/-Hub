@@ -26,6 +26,7 @@ from typing import Literal
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from app.core.messages import translate
 from app.core.event_bus import event_bus
 from app.voice.engines import VoiceUnavailable
 from app.voice.pipeline import AudioTooLarge, transcribe_audio
@@ -121,7 +122,7 @@ async def get_events_stream(
         return JSONResponse(
             status_code=401,
             content={
-                "detail": "Unauthorized",
+                "detail": translate("Unauthorized"),
             },
         )
 
@@ -130,7 +131,7 @@ async def get_events_stream(
             return JSONResponse(
                 status_code=403,
                 content={
-                    "detail": "The session has no workspace.",
+                    "detail": translate("The session has no workspace."),
                 },
             )
 

@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.home import mqtt
@@ -111,20 +112,20 @@ def _view() -> Dict[str, Any]:
         try:
             loaded = load()
         except DeviceConfigError as exc:
-            errors[source] = str(exc)
+            errors[source] = translate(str(exc))
             continue
         devices.extend({**device.to_dict(), **activity(device.id)} for device in loaded.values())
 
     try:
         load_devices()
     except DeviceConfigError as exc:
-        errors.setdefault("all", str(exc))
+        errors.setdefault("all", translate(str(exc)))
 
     try:
         mqtt.broker()
         broker_error = None
     except mqtt.MqttNotConfigured as exc:
-        broker_error = str(exc)
+        broker_error = translate(str(exc))
 
     off = disabled_tools()
 
@@ -245,8 +246,9 @@ async def command(
 
     if not result.success:
         error = result.error or "The command failed."
-        status = 403 if error.startswith("Unauthorized") else 502
-        raise HTTPException(status_code=status, detail=error)
+        if error.startswith("Unauthorized"):
+            raise HTTPException(status_code=403, detail="The tool is off or not allowed: check STRUMENTI.")
+        raise HTTPException(status_code=502, detail=error)
 
     state = {"on": "on", "off": "off", "lock": "locked", "unlock": "unlocked"}[body.action]
     record_command(device.id, state, arguments.get("brightness"), by="control-plane")
@@ -299,6 +301,6 @@ async def check_broker(
     try:
         await asyncio.to_thread(mqtt.check_broker)
     except (mqtt.MqttNotConfigured, mqtt.MqttError) as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": translate(str(exc))}
 
     return {"ok": True, "error": None}

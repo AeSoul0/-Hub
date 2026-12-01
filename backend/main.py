@@ -25,7 +25,9 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agents import orchestrator
 from app.api import (
@@ -48,6 +50,7 @@ from app.api import (
     voice as voice_api,
 )
 from app.core import log_buffer
+from app.core.messages import translate, translate_detail
 from app.core.telemetry import (
     setup_telemetry,
     shutdown_telemetry,
@@ -206,6 +209,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+@app.exception_handler(StarletteHTTPException)
+async def translated_http_error(request: Request, exc: StarletteHTTPException):
+    """
+    Every HTTP error in the language of the interface (Z2): the backend
+    writes its messages in English, the user reads them in the chosen one.
+    """
+    exc.detail = translate_detail(exc.detail)
+    return await http_exception_handler(request, exc)
+
 setup_telemetry(
     app
 )
@@ -274,7 +287,7 @@ async def verify_api_key(
                 return JSONResponse(
                     status_code=401,
                     content={
-                        "detail": (
+                        "detail": translate(
                             "Unauthorized access. "
                             "Invalid or missing session."
                         )
@@ -318,7 +331,7 @@ async def verify_api_key(
                 return JSONResponse(
                     status_code=429,
                     content={
-                        "detail": (
+                        "detail": translate(
                             "Too Many Requests. "
                             "Rate limit exceeded."
                         )
@@ -399,7 +412,7 @@ async def check_host_and_origin(
         return JSONResponse(
             status_code=400,
             content={
-                "detail": (
+                "detail": translate(
                     "Host not allowed. Add it to AEHUB_ALLOWED_HOSTS "
                     "to serve the API under that name."
                 )
@@ -413,7 +426,7 @@ async def check_host_and_origin(
         return JSONResponse(
             status_code=403,
             content={
-                "detail": "Cross-origin request refused."
+                "detail": translate("Cross-origin request refused.")
             },
         )
 

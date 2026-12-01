@@ -62,58 +62,16 @@ export const EMBEDDERS = catalog<Record<string, { label: string; help: string }>
 });
 
 /** Italian text of the memory and documents errors the backend returns (in English). */
-const ERRORS: [RegExp, string | ((match: RegExpMatchArray) => string)][] = [
-    [
-        /must not contain credentials or secrets/,
-        "Un ricordo non può contenere password, chiavi o token.",
-    ],
-    [/already exists/, "Lo stesso ricordo c'è già."],
-    [
-        /can be at most (\d+) characters/,
-        (match) => `Un ricordo può avere al massimo ${match[1]} caratteri.`,
-    ],
-    [/cannot be empty/, "Un ricordo non può essere vuoto."],
-    [/No memory with this id/, "Questo ricordo non c'è più."],
-    [
-        /embedder is not available/,
-        "Il modello degli embedding non è disponibile: controlla le impostazioni.",
-    ],
-    [
-        /Use a plain file name/,
-        "Usa un nome di file semplice, senza cartelle né caratteri speciali.",
-    ],
-    [
-        /Only \.txt, \.md, \.markdown and \.pdf/,
-        "Si indicizzano solo file .txt, .md, .markdown e .pdf.",
-    ],
-    [/larger than the document size limit/, "Il file supera la dimensione massima dei documenti."],
-    [
-        /already in the working folder/,
-        'C\'è già un file con questo nome: spunta "sostituisci" per rimpiazzarlo.',
-    ],
-    [/working folder does not exist/, "La cartella di lavoro non esiste."],
-    [/needs file access/, "Serve il permesso di accesso ai file."],
-    [/Only an admin/, "Solo un amministratore può aggiungere file."],
-    [/not in the document index/, "Questa citazione non è nell'indice dei documenti."],
-];
-
 const GUARDRAIL = catalog({
     en: "The text looks like an attempt to change the agent's instructions: it is not saved.",
     it: "Il testo sembra un tentativo di cambiare le istruzioni dell'agente: non viene salvato.",
 });
 
-/** A memory or documents error in the interface language; English is the backend's own text. */
+/**
+ * A memory or documents error: the backend's own text, already in the
+ * language of the interface (Z2). A guardrail refusal gets a plain sentence.
+ */
 export function errorText(message: string, lang: Lang = "en"): string {
-    // Guardrail refusals ("Input rejected: ...") get a plain sentence in any language.
-    const refused = /Input rejected|jailbreak|injection/i.test(message);
-    if (lang === "en") {
-        return refused ? GUARDRAIL.en : message;
-    }
-    for (const [pattern, text] of ERRORS) {
-        const match = message.match(pattern);
-        if (match) {
-            return typeof text === "string" ? text : text(match);
-        }
-    }
-    return refused ? GUARDRAIL.it : message;
+    const refused = /Input rejected|respinto da una protezione|jailbreak|injection/i.test(message);
+    return refused ? GUARDRAIL[lang] : message;
 }

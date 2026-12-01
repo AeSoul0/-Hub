@@ -82,7 +82,13 @@ class ConfigIssue:
     params: Dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        from app.core.messages import translate
+
+        view = asdict(self)
+        # An error inside a value ("Device file x not found.") in the
+        # language of the interface, like every other message (Z2).
+        view["params"] = {name: translate(value) for name, value in self.params.items()}
+        return view
 
 
 # ==============================================================================

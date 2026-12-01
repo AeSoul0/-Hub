@@ -18,6 +18,7 @@ from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 
 
@@ -53,7 +54,7 @@ def audit_entry(row: Any) -> Dict[str, Any]:
         "decision": row.decision,
         "success": bool(row.success),
         "duration": row.duration,
-        "error": _preview(row.error),
+        "error": _preview(translate(row.error)),
         "result_preview": _preview(row.execution_result),
     }
 

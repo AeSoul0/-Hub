@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request, Response, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.core.messages import translate
 from app.core.db import get_db
 from app.core.security import IdentityService, Principal, resolve_principal
 from app.domain.models.identity import User, Workspace, WorkspaceMembership, RoleEnum
@@ -65,7 +66,7 @@ async def login(request: Request, response: Response, db: Session = Depends(get_
         window_seconds=300
     )
     if not is_allowed:
-        return JSONResponse(status_code=429, content={"detail": "Too Many Requests. Login rate limit exceeded."})
+        return JSONResponse(status_code=429, content={"detail": translate("Too Many Requests. Login rate limit exceeded.")})
         
     data = await request.json()
     key = data.get("key") if isinstance(data, dict) else None
@@ -77,7 +78,7 @@ async def login(request: Request, response: Response, db: Session = Depends(get_
         response_obj = JSONResponse(content={"status": "ok"})
         set_session_cookie(response_obj, open_admin_session(db))
         return response_obj
-    return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+    return JSONResponse(status_code=401, content={"detail": translate("Unauthorized")})
 
 @router.post("/logout")
 async def logout(request: Request, response: Response, db: Session = Depends(get_db)):

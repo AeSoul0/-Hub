@@ -5,6 +5,7 @@
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
+from app.core.messages import translate
 from app.agent_engine.guardrails import contains_secret
 import urllib.parse
 
@@ -34,7 +35,7 @@ class AdvancedSecurityMiddleware(BaseHTTPMiddleware):
         # 1. Path Traversal Defense
         raw_path = urllib.parse.unquote(request.url.path)
         if ".." in raw_path or "//" in raw_path:
-            return JSONResponse(status_code=400, content={"detail": "Path Traversal detected and blocked."})
+            return JSONResponse(status_code=400, content={"detail": translate("Path Traversal detected and blocked.")})
 
         # 2. SSRF is enforced where URLs are actually fetched: the ToolGateway
         # validates every network-tool URL with SSRFProtector (DNS-resolved,
@@ -44,7 +45,7 @@ class AdvancedSecurityMiddleware(BaseHTTPMiddleware):
         # 3. Secrets must travel in headers, never in URLs (they end up in logs).
         query_str = urllib.parse.unquote(str(request.query_params))
         if contains_secret(query_str):
-            return JSONResponse(status_code=400, content={"detail": "Secret Redaction: Tokens must be passed in Auth headers, not URLs."})
+            return JSONResponse(status_code=400, content={"detail": translate("Secret Redaction: Tokens must be passed in Auth headers, not URLs.")})
 
         # Execute Request
         response = await call_next(request)
