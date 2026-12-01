@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import List
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -129,6 +130,38 @@ def test_a_conversation_shows_what_was_said_and_points_to_the_run(rows):
         ("Sono Aurora.", False),
         ("An answer saved without a spoken one.", False),
     ]
+
+
+def test_only_the_runs_of_the_conversations_are_read(rows, monkeypatch):
+    """The database picks the sessions: other runs' snapshots are never decoded."""
+    from app.api import runs
+
+    rows("owner", "Che ore sono?", "Le 9.")
+    rows("owner~trip", "Organizza il viaggio", "Ecco il piano.")
+    rows("owner~notes", "Riassumi le note", "Fatto.")
+    # Not conversations of the owner: a scheduled task, another principal.
+    rows("scheduler-daily", "Daily summary", "x")
+    rows("guest~trip", "not mine", "x", principal="guest")
+
+    decoded: List[str] = []
+    snapshot = runs._snapshot
+
+    def counting(row):
+        decoded.append(row.session_id)
+        return snapshot(row)
+
+    monkeypatch.setattr(runs, "_snapshot", counting)
+
+    assert len(_list()["conversations"]) == 3
+    assert sorted(decoded) == ["owner", "owner~notes", "owner~trip"]
+
+    decoded.clear()
+    assert _get("trip")["turns"][0]["answer"] == "Ecco il piano."
+    assert decoded == ["owner~trip"]
+
+    decoded.clear()
+    assert _get("_")["turns"][0]["answer"] == "Le 9."
+    assert decoded == ["owner"]
 
 
 def test_a_command_goes_on_in_its_conversation(monkeypatch):

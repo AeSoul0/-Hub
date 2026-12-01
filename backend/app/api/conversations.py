@@ -79,17 +79,36 @@ def _answer(row: Any) -> str:
     return ""
 
 
-def _turns(principal: Principal) -> Dict[str, List[Dict[str, Any]]]:
-    """The principal's top-level runs by conversation, oldest first."""
+def _turns(principal: Principal, only: Optional[str] = None) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    The principal's top-level runs by conversation, oldest first; with
+    `only`, the runs of that conversation alone.
+
+    The database picks the rows by session (an indexed column): only the
+    sessions of the principal's conversations, or the one asked for, so the
+    snapshots of other runs (with their tool results) are never read.
+    """
+    from sqlalchemy import or_
+
     from app.api.runs import _snapshot
     from app.core.db import SessionLocal
     from app.domain.models.runtime_state import AgentRun as DbAgentRun
+
+    if only is None:
+        sessions = or_(
+            DbAgentRun.session_id == principal.id,
+            DbAgentRun.session_id.startswith(principal.id + CONVERSATION_SEPARATOR, autoescape=True),
+        )
+    else:
+        sessions = DbAgentRun.session_id == (
+            f"{principal.id}{CONVERSATION_SEPARATOR}{only}" if only else principal.id
+        )
 
     grouped: Dict[str, List[Dict[str, Any]]] = {}
     with SessionLocal() as db:
         rows = (
             db.query(DbAgentRun)
-            .filter(DbAgentRun.principal_id == principal.id)
+            .filter(DbAgentRun.principal_id == principal.id, sessions)
             .order_by(DbAgentRun.created_at.asc())
             .all()
         )
@@ -172,7 +191,7 @@ async def get_conversation(
     wanted = "" if conversation_id == OWN_SESSION else command_id_of(conversation_id)
     if conversation_id != OWN_SESSION and not wanted:
         raise HTTPException(status_code=404, detail="No such conversation.")
-    turns = _turns(principal).get(wanted)
+    turns = _turns(principal, only=wanted).get(wanted)
     if not turns:
         raise HTTPException(status_code=404, detail="No such conversation.")
     return {"id": wanted, "turns": turns[-MAX_TURNS:], "total": len(turns)}
