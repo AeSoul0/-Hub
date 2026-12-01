@@ -17,7 +17,7 @@ import {
     type HomeDevice,
     type HomeView,
 } from "@/lib/api/home";
-import { homeError, stateLabel, stateSource } from "@/lib/nucleo/home";
+import { stateLabel, stateSource } from "@/lib/nucleo/home";
 
 import { stubFetch } from "./helpers";
 
@@ -138,13 +138,6 @@ describe("the plain logic of the home", () => {
         expect(stateLabel({ state: "on", brightness: 40, at: null, read: false }, "it")).toBe(
             "accesa al 40%"
         );
-    });
-
-    it("translates the backend's errors and keeps the others", () => {
-        expect(homeError("The device did not answer.", "it")).toBe(
-            "Il dispositivo non ha risposto."
-        );
-        expect(homeError("device 'x': declared twice.", "it")).toBe("device 'x': declared twice.");
     });
 });
 
@@ -275,11 +268,12 @@ describe("CASA", () => {
         expect(screen.getByText("broker mancante")).toBeTruthy();
     });
 
-    it("reports a device that does not answer, in Italian", async () => {
+    it("reports a device that does not answer, as the backend says it", async () => {
         routes(view(), {
             "POST /api/home/devices/living_light/state": () => ({
                 status: 504,
-                body: { detail: "The device did not answer." },
+                // The backend writes its errors in the language of the interface (Z2).
+                body: { detail: "Il dispositivo non ha risposto." },
             }),
         });
         render(<HomePage />);
@@ -346,7 +340,7 @@ describe("CASA", () => {
         routes(view(), {
             "PUT /api/home/devices": () => ({
                 status: 422,
-                body: { detail: "Already in the device file: a." },
+                body: { detail: "Già nel file dei dispositivi: a." },
             }),
         });
         render(<HomePage />);
@@ -358,7 +352,7 @@ describe("CASA", () => {
         });
         fireEvent.click(within(form).getByRole("button", { name: "Aggiungi" }));
 
-        expect(await screen.findByText("Questo id è già nel file dei dispositivi.")).toBeTruthy();
+        expect(await screen.findByText("Già nel file dei dispositivi: a.")).toBeTruthy();
     });
 
     it("removes a device after a confirmation", async () => {
@@ -381,14 +375,17 @@ describe("CASA", () => {
         routes(view(), {
             "POST /api/home/broker/check": () => ({
                 status: 200,
-                body: { ok: false, error: "The broker refused the connection." },
+                body: {
+                    ok: false,
+                    error: "Il broker ha rifiutato la connessione: utente o password.",
+                },
             }),
         });
         render(<HomePage />);
 
         fireEvent.click(await screen.findByRole("button", { name: "Prova il collegamento" }));
 
-        expect(await screen.findByText(/controlla utente e password/)).toBeTruthy();
+        expect(await screen.findByText(/rifiutato la connessione: utente o password/)).toBeTruthy();
     });
 
     it("asks for the password only where it can be saved, and never shows it", async () => {

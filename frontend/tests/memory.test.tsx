@@ -105,12 +105,14 @@ describe("memory helpers", () => {
         expect(memoryOn("1")).toBe(true);
         expect(memoryOn("on")).toBe(true);
         expect(formatSize(2048)).toBe("2.0 KB");
-        expect(errorText("The same memory already exists.", "it")).toBe(
-            "Lo stesso ricordo c'è già."
-        );
+        // The backend's own text, already in the language of the interface (Z2).
+        expect(errorText("Lo stesso ricordo c'è già.", "it")).toBe("Lo stesso ricordo c'è già.");
         expect(errorText("Input rejected: jailbreak pattern", "it")).toMatch(
             /cambiare le istruzioni/
         );
+        expect(
+            errorText("Testo respinto da una protezione: corrisponde allo schema x", "it")
+        ).toMatch(/cambiare le istruzioni/);
     });
 });
 
@@ -138,11 +140,12 @@ describe("CitedText", () => {
         expect(screen.queryByRole("note")).not.toBeInTheDocument();
     });
 
-    it("says when a citation is not in the index", async () => {
+    it("says when a citation is not in the index, as the backend says it", async () => {
         stubFetch({
             "GET /api/documents/passage": () => ({
                 status: 404,
-                body: { detail: "This citation is not in the document index." },
+                // The backend writes its errors in the language of the interface (Z2).
+                body: { detail: "Questa citazione non è nell'indice dei documenti." },
             }),
         });
 
@@ -446,13 +449,15 @@ describe("Documenti", () => {
         );
     });
 
-    it("explains a refused upload in Italian", async () => {
+    it("shows why an upload is refused, as the backend says it", async () => {
         stubFetch({
             "GET /api/settings": () => ({ status: 200, body: settingsBody() }),
             "GET /api/documents": () => ({ status: 200, body: DOCUMENTS }),
             "POST /api/documents/upload": () => ({
                 status: 409,
-                body: { detail: "A file with this name is already in the working folder." },
+                body: {
+                    detail: "C'è già un file con questo nome: spunta «sostituisci se esiste» per rimpiazzarlo.",
+                },
             }),
         });
 

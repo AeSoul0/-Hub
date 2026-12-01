@@ -37,6 +37,7 @@ from fastapi import (
 
 from app.agent_engine.timings import CommandTiming, command_guess, current_timing, estimate, timing_command
 from app.core.event_bus import event_bus
+from app.core.messages import translate
 from app.runtime.aurora import get_aurora_app
 from app.voice.engines import VoiceUnavailable
 from app.voice.pipeline import AudioTooLarge, MAX_AUDIO_BYTES, speak, transcribe_audio
@@ -375,7 +376,8 @@ def _stopped_note(content: Any) -> Optional[str]:
     reason = str(content.get("reason") or "")
     if status == "CANCELLED" and "kill switch" in reason.lower():
         return texts["KILL"]
-    return texts[status].format(reason=reason)
+    # "(Budget esaurito: 30 USD su 30 USD)": the sentence ends after the bracket.
+    return texts[status].format(reason=translate(reason).rstrip("."))
 
 
 async def _publish_outcome(args: tuple, kwargs: dict, event_type: str, data: dict) -> None:
@@ -389,6 +391,9 @@ async def _publish_outcome(args: tuple, kwargs: dict, event_type: str, data: dic
     principal = kwargs.get("principal", args[4] if len(args) > 4 else None)
     if _command.get():
         data = {**data, "command_id": _command.get()}
+    if event_type == "answer.failed":
+        # Shown in the conversation, in the language of the interface.
+        data = {**data, "detail": translate(data.get("detail"))}
     if event_type == "answer.final" and kwargs.get("input_channel") == "voice" and args:
         # What was heard, for a voice command whose request was cut.
         data = {**data, "heard": str(args[0])}
@@ -439,7 +444,7 @@ async def _finish_later(work: "asyncio.Future[dict[str, Any]]", args: tuple, kwa
     try:
         reply = await work
     except asyncio.CancelledError:
-        await _publish_outcome(args, kwargs, "answer.failed", {"detail": "cancelled"})
+        await _publish_outcome(args, kwargs, "answer.failed", {"detail": "The command was cancelled."})
         raise
     except Exception as exc:  # noqa: BLE001 - reported to the Nucleo as answer.failed
         logger.warning("A live command failed after its request: %s", exc)

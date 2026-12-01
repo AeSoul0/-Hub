@@ -732,6 +732,32 @@ async def test_stop_everything_closes_a_run_waiting_for_approval(
     assert records_skill.calls == []
 
 
+async def test_the_run_page_says_why_a_run_stopped_in_the_chosen_language(
+    agent_infrastructure,
+    records_skill,
+    db_session_factory,
+    make_engine,
+    owner,
+    monkeypatch,
+):
+    """Z2: the stop reason is stored in English and read in the interface's language."""
+    from app.core import interface
+    from app.core.messages import translate
+
+    engine = make_engine(after_tool=[], checker=[])
+    parked = await start_parked_run(engine, owner)
+    try:
+        with patch.object(approvals_api, "get_agent_engine", return_value=engine):
+            await runs_api.stop_all_runs(principal=owner)
+    finally:
+        run_registry.resume()
+
+    stored = run_row(db_session_factory, parked["run_id"]).error
+    monkeypatch.setattr(interface, "interface_language", lambda: "it")
+    shown = runs_api.run_detail(parked["run_id"], WORKSPACE_ID)["error"]
+    assert stored and shown == translate(stored, "it") and shown != stored, (stored, shown)
+
+
 async def test_stopping_one_waiting_run_denies_its_approval(
     agent_infrastructure,
     records_skill,

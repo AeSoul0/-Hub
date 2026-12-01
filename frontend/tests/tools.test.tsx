@@ -20,7 +20,6 @@ import {
     type ToolInfo,
     type ToolsView,
 } from "@/lib/api/tools";
-import { importErrorText } from "@/lib/nucleo/tools";
 
 import { stubFetch } from "./helpers";
 
@@ -172,12 +171,6 @@ describe("tool settings helpers", () => {
             "mcp_a_y=medium,mcp_b_x=low"
         );
         expect(riskValue({ mcp_b_x: "low" }, "mcp_b_x", "high")).toBeNull();
-    });
-
-    it("translates the import errors", () => {
-        expect(importErrorText("The front matter has no name.")).toBe("Manca il campo name.");
-        expect(importErrorText("The link answered 404.")).toBe("Il link ha risposto 404.");
-        expect(importErrorText("Something new.")).toBe("Something new.");
     });
 });
 
@@ -462,13 +455,14 @@ describe("Skill", () => {
         ).not.toBeInTheDocument();
     });
 
-    it("imports a file and explains a refusal in Italian", async () => {
+    it("imports a file and shows why it is refused", async () => {
         let calls = 0;
         const fetchMock = stubFetch({
             "GET /api/skills": () => ({ status: 200, body: { skills: [], max_chars: 100000 } }),
             "POST /api/skills/import": () => {
                 calls += 1;
-                return { status: 422, body: { detail: "The front matter has no name." } };
+                // The backend writes its errors in the language of the interface (Z2).
+                return { status: 422, body: { detail: "Manca il campo name." } };
             },
         });
 

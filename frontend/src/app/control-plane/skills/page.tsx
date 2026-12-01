@@ -29,7 +29,6 @@ import { LoadError, Loading } from "@/components/ui/LoadState";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api/client";
 import type { ImportedSkill, ImportedSkillDetail } from "@/lib/api/tools";
 import { useLanguage } from "@/lib/i18n";
-import { importErrorText } from "@/lib/nucleo/tools";
 
 function message(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
@@ -113,7 +112,7 @@ export default function SkillsPage() {
             );
             await refresh();
         } catch (err) {
-            setImportError(importErrorText(message(err), lang));
+            setImportError(message(err));
         } finally {
             setBusy(false);
         }

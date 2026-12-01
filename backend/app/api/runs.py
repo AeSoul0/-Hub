@@ -37,6 +37,7 @@ from app.agent_engine.control import (
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.models import AgentRunStatus
 from app.api.approvals import record_decision
+from app.core.messages import translate, translate_detail
 from app.core.security import Principal, RoleEnum, resolve_principal
 
 
@@ -554,7 +555,7 @@ def run_history(
                     "task": task,
                     "created_at": row.created_at.isoformat() if row.created_at else None,
                     "updated_at": row.updated_at.isoformat() if row.updated_at else None,
-                    "error": row.error,
+                    "error": translate(row.error),
                     "usage": usage_view(usage, float(usage.get("active_seconds") or 0.0)),
                 }
             )
@@ -656,8 +657,8 @@ def run_detail(run_id: str, workspace_id: str) -> Dict[str, Any] | None:
             "attempts": snapshot.get("task_attempts", 0),
             "turn": state.get("turn"),
             "result": result,
-            "error": row.error,
-            "errors": snapshot.get("errors") or [],
+            "error": translate(row.error),
+            "errors": translate_detail(snapshot.get("errors") or []),
             "usage": snapshot.get("usage") or {},
             "untrusted_context": bool(context.get("untrusted_context")),
             # The tools the skill index picked for the run; None: all (F5).

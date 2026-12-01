@@ -33,6 +33,7 @@ from app.agent_engine.application import get_agent_engine
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
 from app.core.event_bus import event_bus
+from app.core.messages import translate
 from app.core.security import Principal, RoleEnum, resolve_principal
 
 
@@ -111,7 +112,8 @@ async def resume_after_decision(
         logger.exception("Resume of run %s failed", run_id)
         payload = {
             "run_id": run_id,
-            "error": f"Resume failed: {exc}",
+            # Shown in the conversation, in the language of the interface.
+            "error": translate(f"Resume failed: {exc}"),
         }
 
     try:
