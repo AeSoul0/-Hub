@@ -82,3 +82,5 @@ def test_the_container_runs_as_nobody_without_network_or_capabilities():
     for flag in ("--read-only", "--cap-drop=ALL", "no-new-privileges", "--rm"):
         assert flag in cmd
     assert cmd[-3:] == ["sh", "-c", "id"]
+    # Docker's seccomp filter stays on (ADR-065).
+    assert "unconfined" not in joined and "--privileged" not in joined

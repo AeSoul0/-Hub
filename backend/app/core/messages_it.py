@@ -86,6 +86,7 @@ ITALIAN: Dict[str, str] = {
         "Una protezione ha respinto un argomento di {tool_name}: {label}."
     ),
     "SSRF protection rejected '{key}': {exc}": "La protezione degli indirizzi ha respinto '{key}': {exc}",
+    "A network call may not carry a secret ('{key}'): blocked to keep it from leaving the computer.": "Una chiamata in rete non può portare con sé un segreto ('{key}'): bloccata perché non esca dal computer.",
     # --- Models and routing -----------------------------------------------
     "{url} answered {status_code}.": "{url} ha risposto {status_code}.",
     "{url} is not reachable: {__name__}": "{url} non è raggiungibile: {__name__}",

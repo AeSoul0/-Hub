@@ -418,9 +418,10 @@ jobs:
           run() { curl --silent --output /tmp/answer.json --write-out '%{http_code}' -H "Authorization: Bearer $1" \
             -H 'Content-Type: application/json' --data "$2" http://127.0.0.1:8090/run; }
           test "$(run wrong '{"kind":"shell","code":"id -u"}')" = 401
-          test "$(run "$token" '{"kind":"shell","code":"id -u; getent hosts example.com || echo no-network"}')" = 200
+          test "$(run "$token" '{"kind":"shell","code":"id -u; getent hosts example.com || echo no-network; grep ^Seccomp: /proc/self/status; grep ^CapEff: /proc/self/status"}')" = 200
           cat /tmp/answer.json
-          python3 -c "import json; r = json.load(open('/tmp/answer.json')); assert r['stdout'].split() == ['65534', 'no-network'], r"
+          # nobody, no network, Docker's seccomp filter on (2 = filter), no capabilities (ADR-065).
+          python3 -c "import json; r = json.load(open('/tmp/answer.json')); assert r['stdout'].split() == ['65534', 'no-network', 'Seccomp:', '2', 'CapEff:', '0000000000000000'], r"
           test "$(run "$token" '{"kind":"python","code":"while True: print(\"x\" * 4096)","timeout":20}')" = 200
           python3 -c "import json; r = json.load(open('/tmp/answer.json')); assert r['exit_code'] == 137 and 'Output stopped' in r['stderr'], r['stderr'][-200:]"
           docker rm -f aehub-sandbox-ci
