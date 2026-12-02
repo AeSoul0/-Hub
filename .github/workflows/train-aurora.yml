@@ -1,0 +1,53 @@
+# ==============================================================================
+# TRAIN AURORA (Z6, ADR-067): the «Aurora» wake word, trained on synthetic
+# Piper voices and measured (share recognized, false alarms per hour).
+# Run by hand from the Actions tab; the model and its report are kept as an
+# artifact. The model goes to <AEHUB_VOICE_MODELS_DIR>/wake/aurora.onnx.
+# ==============================================================================
+
+name: Train Aurora
+
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "Few samples: try the steps, not a model to use"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the backend and the ONNX writer
+        run: |
+          pip install -r backend/requirements.txt "onnx>=1.17.0"
+
+      - name: Train and measure
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python scripts/train_aurora.py --out aurora-out ${{ inputs.quick && '--quick' || '' }}
+          cat aurora-out/report.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the model and its report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurora-wake-word
+          path: |
+            aurora-out/aurora.onnx
+            aurora-out/report.json
+          retention-days: 30

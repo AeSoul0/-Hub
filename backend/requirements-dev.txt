@@ -7,3 +7,5 @@ pytest>=7.4.3
 pytest-asyncio>=0.21.1
 ruff>=0.1.5
 schemathesis>=4.34.4
+# Export of the trained Aurora wake word to ONNX (scripts/aurora_wake.py, ADR-067).
+onnx>=1.17.0
