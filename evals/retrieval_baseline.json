@@ -1,0 +1,168 @@
+{
+  "embedder": "hash",
+  "metrics": {
+    "questions": 39,
+    "recall_at_5": 1.0,
+    "recall_at_1": 0.9744,
+    "mrr": 0.9829,
+    "citation_accuracy": 1.0
+  },
+  "questions": [
+    {
+      "id": "caldaia-pressione",
+      "found": true
+    },
+    {
+      "id": "caldaia-f22",
+      "found": true
+    },
+    {
+      "id": "caldaia-revisione",
+      "found": true
+    },
+    {
+      "id": "caldaia-sera",
+      "found": true
+    },
+    {
+      "id": "auto-assicurazione",
+      "found": true
+    },
+    {
+      "id": "auto-olio",
+      "found": true
+    },
+    {
+      "id": "auto-gomme",
+      "found": true
+    },
+    {
+      "id": "auto-pressione",
+      "found": true
+    },
+    {
+      "id": "ricette-ragu",
+      "found": true
+    },
+    {
+      "id": "ricette-pane",
+      "found": true
+    },
+    {
+      "id": "ricette-tiramisu",
+      "found": true
+    },
+    {
+      "id": "contratto-ferie",
+      "found": true
+    },
+    {
+      "id": "contratto-rol",
+      "found": true
+    },
+    {
+      "id": "contratto-preavviso",
+      "found": true
+    },
+    {
+      "id": "contratto-smart",
+      "found": true
+    },
+    {
+      "id": "contratto-buoni",
+      "found": true
+    },
+    {
+      "id": "orione-responsabile",
+      "found": true
+    },
+    {
+      "id": "orione-produzione",
+      "found": true
+    },
+    {
+      "id": "orione-budget",
+      "found": true
+    },
+    {
+      "id": "orione-rischio",
+      "found": true
+    },
+    {
+      "id": "meeting-release",
+      "found": true
+    },
+    {
+      "id": "meeting-churn",
+      "found": true
+    },
+    {
+      "id": "meeting-next",
+      "found": true
+    },
+    {
+      "id": "lisbona-volo",
+      "found": true
+    },
+    {
+      "id": "lisbona-sintra",
+      "found": true
+    },
+    {
+      "id": "lisbona-card",
+      "found": true
+    },
+    {
+      "id": "backup-cloud",
+      "found": true
+    },
+    {
+      "id": "backup-restore",
+      "found": true
+    },
+    {
+      "id": "backup-spare",
+      "found": true
+    },
+    {
+      "id": "caldaia-acqua",
+      "found": true
+    },
+    {
+      "id": "auto-inverno",
+      "found": true
+    },
+    {
+      "id": "auto-consumo",
+      "found": true
+    },
+    {
+      "id": "contratto-casa",
+      "found": true
+    },
+    {
+      "id": "contratto-dentista",
+      "found": true
+    },
+    {
+      "id": "orione-ritardo",
+      "found": true
+    },
+    {
+      "id": "meeting-users",
+      "found": true
+    },
+    {
+      "id": "lisbona-casa",
+      "found": true
+    },
+    {
+      "id": "backup-password",
+      "found": true
+    },
+    {
+      "id": "ricette-dolce",
+      "found": true
+    }
+  ]
+}

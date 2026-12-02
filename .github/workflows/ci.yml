@@ -308,12 +308,22 @@ jobs:
         run: |
           python evals/run_evals.py --baseline evals/baseline.json --report eval-report.json
 
+      # Z7 (ADR-068): the document search must keep finding the known
+      # answers (recall in the first 5) and citing the right place.
+      - name: Retrieval Benchmark Gate
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python evals/run_retrieval.py --baseline evals/retrieval_baseline.json --report retrieval-report.json
+
       - name: Upload Evaluation Report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eval-report
-          path: eval-report.json
+          path: |
+            eval-report.json
+            retrieval-report.json
           if-no-files-found: ignore
 
   docker-images:
