@@ -18,6 +18,7 @@ import { ApiError, getJson, putJson } from "@/lib/api/client";
 import type { SecretStatus } from "@/lib/api/settings";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { SECRET_TEXT } from "@/lib/nucleo/models";
+import type { Schemas } from "@/lib/api/types";
 
 const TEXT = catalog({
     en: {
@@ -40,7 +41,7 @@ export function useDesktopMode(): boolean {
 
     useEffect(() => {
         let active = true;
-        getJson<{ desktop: boolean }>("/api/desktop")
+        getJson<Schemas["DesktopStatus"]>("/api/desktop")
             .then((status) => active && setDesktop(Boolean(status.desktop)))
             .catch(() => active && setDesktop(false));
         return () => {

@@ -14,10 +14,11 @@ to it.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from app.api.shapes import Shape
 from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 
@@ -29,6 +30,41 @@ router = APIRouter(
 
 # Tool results can be long; the page shows a preview.
 RESULT_PREVIEW_CHARS = 500
+
+
+class AuditEntry(Shape):
+    """One tool call the Tool Gateway recorded."""
+
+    id: str
+    timestamp: Optional[str]
+    session_id: str
+    run_id: Optional[str]
+    tool_call_id: Optional[str]
+    principal_id: str
+    tool_name: str
+    risk: str
+    decision: Optional[str]
+    success: bool
+    duration: Optional[str]
+    error: Optional[str]
+    result_preview: Optional[str]
+
+
+class AuditRow(AuditEntry):
+    # Whether the tool's output is untrusted; None for a tool no longer loaded.
+    untrusted_output: Optional[bool]
+
+
+class AuditChain(Shape):
+    valid: bool
+    checked: int
+    broken_at_seq: Optional[int]
+    reason: Optional[str]
+
+
+class AuditView(Shape):
+    entries: List[AuditRow]
+    chain: AuditChain
 
 
 def _preview(text: Optional[str]) -> Optional[str]:
@@ -59,7 +95,7 @@ def audit_entry(row: Any) -> Dict[str, Any]:
     }
 
 
-@router.get("")
+@router.get("", response_model=AuditView)
 async def recent_audit(
     limit: int = Query(default=100, ge=1, le=500),
     decision: Optional[str] = Query(default=None, max_length=32),

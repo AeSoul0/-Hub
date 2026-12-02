@@ -25,11 +25,12 @@ runs a tool or reaches a model.
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.agents.orchestrator import CONVERSATION_SEPARATOR, command_id_of
+from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 
 router = APIRouter(
@@ -146,7 +147,39 @@ def _turns(principal: Principal, only: Optional[str] = None) -> Dict[str, List[D
     return grouped
 
 
-@router.get("")
+class ConversationSummary(Shape):
+    id: str
+    title: str
+    turns: int
+    started_at: Optional[str]
+    updated_at: Optional[str]
+    # The turn that matched the search, to show why it is listed.
+    match: Optional[str]
+
+
+class ConversationList(Shape):
+    conversations: List[ConversationSummary]
+    total: int
+
+
+class ConversationTurn(Shape):
+    run_id: str
+    task: str
+    answer: str
+    # The run's history says more than the answer (Z2b).
+    full_in_run: bool
+    status: str
+    channel: Literal["voice", "text"]
+    created_at: Optional[str]
+
+
+class Conversation(Shape):
+    id: str
+    turns: List[ConversationTurn]
+    total: int
+
+
+@router.get("", response_model=ConversationList)
 async def list_conversations(
     q: Optional[str] = Query(default=None, max_length=200),
     limit: int = Query(default=50, ge=1, le=200),
@@ -182,7 +215,7 @@ async def list_conversations(
     return {"conversations": found[:limit], "total": len(found)}
 
 
-@router.get("/{conversation_id}")
+@router.get("/{conversation_id}", response_model=Conversation)
 async def get_conversation(
     conversation_id: str,
     principal: Principal = Depends(resolve_principal),

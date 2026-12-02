@@ -3,6 +3,9 @@
  * @description What the details of a run are (GET /api/runs/{id}): its tool
  * calls, its observations, its audit entries and its subagents.
  */
+
+import type { Schemas } from "@/lib/api/types";
+
 export interface ToolCall {
     tool_call_id: string;
     tool_name: string;
@@ -20,21 +23,8 @@ export interface Observation {
     content: string;
 }
 
-export interface AuditEntry {
-    id: string;
-    timestamp: string | null;
-    session_id: string;
-    run_id: string | null;
-    tool_call_id: string | null;
-    principal_id: string;
-    tool_name: string;
-    risk: string;
-    decision: string | null;
-    success: boolean;
-    duration: string | null;
-    error: string | null;
-    result_preview: string | null;
-}
+/** One audit entry of the run: the audit row without what only the SECURITY list adds. */
+export type AuditEntry = Omit<Schemas["AuditRow"], "untrusted_output">;
 
 /** A subagent of the run (the run tree, F8). */
 export interface SubagentSummary {

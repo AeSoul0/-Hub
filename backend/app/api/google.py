@@ -22,12 +22,13 @@ import html
 import json
 import logging
 import os
-from typing import Any, Dict
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
+from app.api.shapes import Shape
 from app.core.security import Principal, RoleEnum, resolve_principal
 from app.google import oauth
 
@@ -74,7 +75,30 @@ def _audit(owner_id: str, workspace_id: str, action: str, detail: Dict[str, Any]
         )
 
 
-@router.get("")
+class GoogleStatus(Shape):
+    client_configured: bool
+    connected: bool
+    account: Optional[str]
+    token_source: Optional[Literal["keyring", "environment", "memory"]]
+    problem: Optional[str]
+    redirect_uri: str
+    scopes: List[str]
+    # Only once, and only where no keyring keeps it: to save as GOOGLE_REFRESH_TOKEN.
+    token_to_save: Optional[str]
+
+
+class GoogleSignIn(Shape):
+    # Google's consent page, where the browser goes next.
+    url: str
+
+
+class GoogleDisconnected(Shape):
+    disconnected: bool
+    # A codespace or launcher secret comes back at the next start: remove it there too.
+    remove_secret: Optional[str]
+
+
+@router.get("", response_model=GoogleStatus)
 async def google_status(request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _owner(principal)
     connected = bool(oauth.client_configured() and oauth.refresh_token())
@@ -106,7 +130,7 @@ class ConnectRequest(BaseModel):
     origin: str = ""
 
 
-@router.post("/connect")
+@router.post("/connect", response_model=GoogleSignIn)
 async def google_connect(body: ConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, str]:
     _owner(principal)
     # The page's own origin (checked by the origin guard for this POST).
@@ -158,7 +182,7 @@ async def google_callback(
     return RedirectResponse(target, status_code=303)
 
 
-@router.delete("")
+@router.delete("", response_model=GoogleDisconnected)
 async def google_disconnect(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _owner(principal)
     account = oauth.account()

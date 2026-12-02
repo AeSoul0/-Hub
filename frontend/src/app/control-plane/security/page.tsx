@@ -18,7 +18,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import LiveBadge from "@/components/control-plane/LiveBadge";
-import type { AuditEntry } from "@/components/control-plane/runDetailTypes";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Check, Field } from "@/components/ui/Field";
@@ -28,18 +27,9 @@ import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
 import { ACTION_TEXT, DECISION_TEXT, RISK_LABELS } from "@/lib/nucleo/tools";
 import { runHref } from "@/lib/routes";
+import type { Schemas } from "@/lib/api/types";
 
-type AuditRow = AuditEntry & { untrusted_output?: boolean | null };
-
-interface AuditView {
-    entries: AuditRow[];
-    chain: {
-        valid: boolean;
-        checked: number;
-        broken_at_seq: number | null;
-        reason: string | null;
-    };
-}
+type AuditView = Schemas["AuditView"];
 
 // Decisions the Tool Gateway records (EXECUTING is written before the tool
 // runs: audit is fail-closed).

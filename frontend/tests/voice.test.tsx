@@ -121,12 +121,21 @@ function status(overrides: Partial<VoiceStatus["tts"]> = {}): VoiceStatus {
             piper_voice: "it_IT-paola-medium",
             elevenlabs_voice: "",
             elevenlabs_key: false,
+            spacexai_key: false,
+            spacexai_usd_per_million_chars: 15,
             max_cloud_chars: 2500,
             ...overrides,
         },
         downloaded: {
             whisper: [{ name: "base", bytes: 145 * 1024 ** 2 }],
             piper: [{ name: "it_IT-paola-medium", bytes: 63 * 1024 ** 2 }],
+        },
+        wake: {
+            word: "off",
+            label: "",
+            threshold: 0.5,
+            own_model_path: "/home/me/.cache/aehub/voice/wake/aurora.onnx",
+            downloaded: { aurora: false },
         },
     };
 }

@@ -182,6 +182,7 @@ const LIMITS = {
 function iface(word: string, voiceOn = true) {
     return {
         language: "it" as const,
+        languages: ["en" as const, "it" as const],
         voice_language_warning: false,
         voice: { enabled: voiceOn, engine: "piper", name: "it_IT-paola-medium", language: "it" },
         wake: { word, label: word === "off" ? "" : "Hey Jarvis", threshold: 0.35 },

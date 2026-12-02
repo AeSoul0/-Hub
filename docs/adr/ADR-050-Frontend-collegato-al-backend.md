@@ -1,7 +1,7 @@
 # ADR-050: Frontend collegato a tutto il backend (Z3)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z3). Prima parte: la WebSocket `/ws/orchestrator` (punto 1). Seconda parte: l'inventario nei due sensi, gli eventi mostrati, le impostazioni con l'errore accanto al campo e i ripieghi nascosti (punti 2, 4, 5 e 6). Le altre parti di Z3 si aggiungono qui quando arrivano.
+**Accepted** (2026-12-02; Roadmap 3, punto Z3). Prima parte: la WebSocket `/ws/orchestrator` (punto 1). Seconda parte: l'inventario nei due sensi, gli eventi mostrati, le impostazioni con l'errore accanto al campo e i ripieghi nascosti (punti 2, 4, 5 e 6). Terza parte, in corso: i tipi generati dallo schema OpenAPI (punto 3).
 
 ## Context
 - Z3 chiede che il frontend usi tutto il backend dove serve, e che il backend non abbia parti che nessuno chiama.
@@ -23,6 +23,13 @@
 6. **Ogni evento ha la sua resa** (`tests/unit/test_event_renderings.py`): il test legge dal backend i tipi di evento pubblicati (bus, dispatcher, `_notify` del motore, `LIVE_EVENT_TYPE`) e dal frontend quelli gestiti. Un evento senza resa fallisce, e così un gestore di un evento che non esiste più. Oggi l'elenco delle eccezioni (`NOT_SHOWN`) è vuoto.
 7. **Ogni impostazione si cambia dalla sua pagina, con l'errore accanto al campo** (`tests/unit/test_settings_pages.py`). Il test legge `SPECS` del backend e le pagine del frontend. Un'impostazione va bene se SettingsForm la disegna nella pagina IMPOSTAZIONI (un gruppo intero o un elenco con `pick`), oppure se una pagina la nomina e mostra il suo errore con `FieldError`. In DOCUMENTI, MEMORIA e STRUMENTI l'errore finiva in una nota in cima o in fondo: ora sta accanto al campo, come in VOCE e CASA. Lo stesso vale per la lingua, l'avviso della voce e il motore della voce. `FieldError` è un componente unico in `components/control-plane/FieldError.tsx`.
 8. **Niente dati finti.** Se il backend non risponde l'interfaccia lo dice, con il motivo e «Riprova». Il controllo dei blocchi `catch` del frontend ha trovato un solo ripiego nascosto: la pagina VOCE, senza `/api/voice`, nascondeva lo stato e diceva che non c'erano modelli scaricati. Ora mostra l'errore e scrive che i modelli non si conoscono. Restano best-effort, per scelta: il conteggio delle approvazioni (il Nucleo mostra già «offline»), la lettura di `sessionStorage` e le frasi lette ad alta voce, il cui testo resta comunque sullo schermo.
+9. **I tipi del frontend vengono dallo schema OpenAPI del backend.**
+   - Ogni risposta JSON dichiara il suo corpo con modelli `Shape` (`backend/app/api/shapes.py`, `extra="forbid"`). Un campo mandato e non dichiarato fa fallire la risposta, così lo schema non resta indietro: i test che chiamano la route lo trovano.
+   - `scripts/export_openapi.py` scrive lo schema in `frontend/openapi.json`. `npm run api:types` genera da lì `frontend/src/lib/api/gen/schema.ts` (openapi-typescript). Le pagine nominano un corpo come `Schemas["VoiceStatus"]` (`lib/api/types.ts`), mai a mano.
+   - In CI: se lo schema o i tipi generati differiscono da quelli nel repository, il passo «API Schema and Generated Types» fallisce. Se il frontend usa un campo che il backend non manda più, fallisce il controllo dei tipi.
+   - `tests/security/test_api_types.py`: ogni route JSON dichiara il suo corpo. Le route ancora da fare stanno in `UNTYPED`, e l'elenco può solo accorciarsi.
+   - `fastapi` e `pydantic` hanno versione fissa, perché lo schema dipende da loro: aggiornarle vuol dire rigenerare lo schema.
+   - Prima parte: voce, interfaccia, app desktop, Google, conversazioni, audit e `/health`. Generare i tipi ha già trovato le fixture dei test che non corrispondevano al backend (campi mancanti in VOCE e nell'interfaccia).
 
 ## Consequences
 - Una strada sola per i comandi: ogni miglioramento di `/ask` (streaming, attese, risposta parlata) vale per tutti.

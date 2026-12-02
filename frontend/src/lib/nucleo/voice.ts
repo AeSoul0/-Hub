@@ -6,46 +6,18 @@
  */
 
 import type { SettingChanges, SettingField } from "@/lib/api/settings";
+import type { Schemas } from "@/lib/api/types";
 import { catalog, type Lang } from "@/lib/i18n";
 
-export interface DownloadedModel {
-    name: string;
-    bytes: number;
-}
-
-export interface VoiceStatus {
-    enabled: boolean;
-    missing: string[];
-    stt: { model: string; language: string };
-    tts: {
-        engine: "piper" | "elevenlabs" | "spacexai";
-        piper_voice: string;
-        elevenlabs_voice: string;
-        elevenlabs_key: boolean;
-        spacexai_key?: boolean;
-        spacexai_usd_per_million_chars?: number;
-        max_cloud_chars: number;
-    };
-    downloaded: { whisper: DownloadedModel[]; piper: DownloadedModel[] };
-    /** The wake word (N2, ADR-041). */
-    wake?: {
-        word: string;
-        label: string;
-        threshold: number;
-        own_model_path: string;
-        downloaded: Record<string, boolean>;
-    };
-}
+/** What GET /api/voice says: generated from the backend's schema (Z3). */
+export type VoiceStatus = Schemas["VoiceStatus"];
+export type DownloadedModel = Schemas["DownloadedModel"];
 
 /** The wake words: three ready-made, and your own "aurora" model. */
 export const WAKE_WORDS = ["off", "hey_jarvis", "alexa", "hey_mycroft", "aurora"] as const;
 export const WAKE_SENSITIVITIES = ["low", "medium", "high"] as const;
 
-export interface CloudVoice {
-    id: string;
-    name: string;
-    labels: string;
-}
+export type CloudVoice = Schemas["CloudVoice"];
 
 /** The voice settings, in the order the page shows them. */
 export const VOICE_SETTINGS = [
@@ -299,10 +271,7 @@ export function splitSentences(text: string): string[] {
     return pieces;
 }
 
-export interface SpokenPiece {
-    audio_base64: string;
-    audio_mime: string;
-}
+export type SpokenPiece = Schemas["SpokenPiece"];
 
 /**
  * Speak the pieces in order: the next one is synthesized while the current
