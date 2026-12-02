@@ -10,7 +10,9 @@
  * cut it (502/504), it took longer than the request waits (Z1), or the page
  * was left (the reply then goes to the memory, for when you come back).
  * While it runs, its draft (answer.delta) and what it looks like
- * (answer.class, Z1-B) show in the conversation.
+ * (answer.class, Z1-B) show in the conversation. A request lost on the
+ * network waits for the stream to come back: after a restart of ÆHub the
+ * command ends saying so (Z4).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -162,6 +164,42 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
         await handleReply(reply);
     };
 
+    /** The request failed on the network: the stream says, when it is back, whether ÆHub restarted. */
+    const lostOnTheWay = (id: string, error: unknown) => {
+        const command = liveCommands.get(id);
+        if (!(error instanceof TypeError) || !command) {
+            return false;
+        }
+        command.lost = true;
+        adrift(id, t.connectionLost);
+        return true;
+    };
+
+    /**
+     * The event stream is back (Z4). After a restart of ÆHub every command
+     * waiting stopped with it; on the same start, those whose request was
+     * lost on the network will not bring their end, which is in the history.
+     */
+    const streamBack = useCallback(
+        (restarted: boolean) => {
+            for (const [id, command] of [...liveCommands]) {
+                if (!restarted && !command.lost) {
+                    continue;
+                }
+                if (!finish(id)) {
+                    continue;
+                }
+                const line = restarted ? t.restarted : t.connectionBack;
+                if (mounted.current) {
+                    say("system", line);
+                } else {
+                    keepLine({ who: "system", text: line });
+                }
+            }
+        },
+        [finish, say, t.restarted, t.connectionBack]
+    );
+
     const failed = (id: string, line: string) => {
         if (!finish(id)) {
             return;
@@ -216,7 +254,9 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
             }
             await deliver(id, reply);
         } catch (error) {
-            failed(id, `${t.commandFailed} ${errorOf(error)}`);
+            if (!lostOnTheWay(id, error)) {
+                failed(id, `${t.commandFailed} ${errorOf(error)}`);
+            }
         }
     };
 
@@ -246,7 +286,9 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
             }
             await deliver(id, reply, reply.heard);
         } catch (error) {
-            failed(id, `${t.voiceFailed} ${errorOf(error)}`);
+            if (!lostOnTheWay(id, error)) {
+                failed(id, `${t.voiceFailed} ${errorOf(error)}`);
+            }
         }
     };
 
@@ -255,6 +297,7 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
         drafts,
         announced,
         finish,
+        streamBack,
         handleReply,
         announce,
         draft,

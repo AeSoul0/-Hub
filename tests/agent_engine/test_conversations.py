@@ -194,3 +194,35 @@ def test_a_command_goes_on_in_its_conversation(monkeypatch):
     asyncio.run(ask("no way/../"))
     assert seen == ["owner~trip", "owner", "owner"]
 
+
+
+def test_a_run_a_restart_interrupted_says_so_in_the_conversation(rows, db_session_factory):
+    # Z4: the backend stopped while these ran; at startup they are closed.
+    from app.agent_engine.restart import close_interrupted_runs
+
+    rows("owner~work", "Riassumi i documenti", None, status="running")
+    rows("owner~work", "Aspetta la mia decisione", None, status="waiting_approval")
+    rows("owner~work", "Già finito", "Fatto.")
+    rows("owner~work", "In coda", None, status="queued")
+
+    closed = close_interrupted_runs(db_session_factory)
+    assert len(closed) == 2
+    # Nothing is left to close the second time.
+    assert close_interrupted_runs(db_session_factory) == []
+
+    with db_session_factory() as db:
+        states = {row.id: (row.status, row.error) for row in db.query(DbAgentRun).all()}
+    assert {states[run_id] for run_id in closed} == {
+        ("failed", "Interrupted: ÆHub restarted while the run was working.")
+    }
+    # A run parked on an approval keeps its state: the approval still resumes it.
+    assert sorted(status for status, _ in states.values()) == ["completed", "failed", "failed", "waiting_approval"]
+
+    answers = [(turn["task"], turn["answer"], turn["status"]) for turn in _get("work")["turns"]]
+    interrupted = "Command interrupted: ÆHub restarted while working on it. Ask again if you still need it."
+    assert answers == [
+        ("Riassumi i documenti", interrupted, "failed"),
+        ("Aspetta la mia decisione", "", "waiting_approval"),
+        ("Già finito", "Fatto.", "completed"),
+        ("In coda", interrupted, "failed"),
+    ]

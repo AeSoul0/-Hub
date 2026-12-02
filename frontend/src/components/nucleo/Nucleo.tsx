@@ -93,6 +93,7 @@ export default function Nucleo() {
         runsDispatch,
         setNow,
         finish: commands.finish,
+        streamBack: commands.streamBack,
         handleReply: commands.handleReply,
         announce: commands.announce,
         draft: commands.draft,

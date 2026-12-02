@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -292,7 +293,8 @@ async def test_event_stream_scopes(identity_db, login, scope):
         patch("app.api.realtime.event_bus", bus),
     ):
         response = await realtime.get_events_stream(request, scope=scope)
-        assert [chunk async for chunk in response.body_iterator] == []
+        # Only the first event, the start of the backend (Z4): then the client left.
+        assert [chunk async for chunk in response.body_iterator] == [f"data: {realtime.stream_open()}\n\n"]
 
     if scope == "workspace":
         # The workspace comes from the session, never from the request.
@@ -339,7 +341,10 @@ async def test_event_stream_sends_keepalives(monkeypatch):
         )
     ]
 
-    assert chunks == ['data: {"type": "run.state"}\n\n', ": keepalive\n\n"]
+    # First the id of this start of the backend (Z4), then the events.
+    opened = json.loads(chunks[0].removeprefix("data: "))
+    assert opened == {"type": "stream.open", "data": {"boot": realtime.BOOT_ID}}
+    assert chunks[1:] == ['data: {"type": "run.state"}\n\n', ": keepalive\n\n"]
     assert released == [True]
 
 

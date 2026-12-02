@@ -18,6 +18,8 @@ from __future__ import annotations
 import logging
 
 import asyncio
+import json
+import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -42,6 +44,16 @@ logger = logging.getLogger(__name__)
 # lets the server notice a closed tab without waiting for the next event.
 SSE_KEEPALIVE_SECONDS = 15.0
 
+# The first event of every stream, with the id of this start of the backend
+# (Z4, ADR-053). A page that sees it change knows ÆHub restarted, and that the
+# commands it was waiting for stopped with the previous process.
+STREAM_OPEN_EVENT_TYPE = "stream.open"
+BOOT_ID = uuid.uuid4().hex
+
+
+def stream_open() -> str:
+    return json.dumps({"type": STREAM_OPEN_EVENT_TYPE, "data": {"boot": BOOT_ID}})
+
 
 async def sse_event_generator(
     queue: asyncio.Queue,
@@ -55,6 +67,8 @@ async def sse_event_generator(
     state remains owned by the Agent Engine persistence layer.
     """
     try:
+        yield f"data: {stream_open()}\n\n"
+
         while True:
             if await request.is_disconnected():
                 break
