@@ -34,6 +34,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
+from app.documents.office import OFFICE_SUFFIXES, office_text
 from app.agent_engine.guardrails import GuardrailException, allowed_directories, validate_path
 from app.core.stopping import check_stop, run_stoppable
 
@@ -193,6 +194,21 @@ def _read_pdf(file: Path) -> str:
     return text
 
 
+def _read_office(file: Path) -> str:
+    """Word, Excel and PowerPoint as text (Z7, ADR-070)."""
+    try:
+        text = office_text(file.suffix.lower(), _read_bytes(file, MAX_PDF_BYTES))
+    except GuardrailException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - a broken file is reported, not raised
+        return f"{file} is an Office file that could not be read ({exc.__class__.__name__})."
+    if not text.strip():
+        return f"{file} has no text."
+    if len(text) > MAX_READ_BYTES:
+        text = text[:MAX_READ_BYTES] + f"\n\n[Only the first {MAX_READ_BYTES // 1000} KB of text]"
+    return text
+
+
 def _read(path: str) -> str:
     file = _checked(path)
     if not file.is_file():
@@ -200,6 +216,8 @@ def _read(path: str) -> str:
     suffix = file.suffix.lower()
     if suffix == ".pdf":
         return _read_pdf(file)
+    if suffix in OFFICE_SUFFIXES:
+        return _read_office(file)
     if suffix in IMAGES:
         return (
             f"{file} is a {IMAGES[suffix]} image ({_size(file.stat().st_size)}), not text. "

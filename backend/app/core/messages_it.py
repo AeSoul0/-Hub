@@ -257,7 +257,7 @@ ITALIAN: Dict[str, str] = {
     "workspace_id is required.": "Serve workspace_id.",
     "principal_id is required.": "Serve principal_id.",
     "Use a plain file name.": "Usa un nome di file semplice, senza cartelle né caratteri speciali.",
-    "Only .txt, .md, .markdown and .pdf files are indexed.": "Si indicizzano solo file .txt, .md, .markdown e .pdf.",
+    "Only .txt, .md, .markdown, .pdf, .docx, .xlsx and .pptx files are indexed.": "Si indicizzano solo file .txt, .md, .markdown, .pdf, .docx, .xlsx e .pptx.",
     "The working folder does not exist.": "La cartella di lavoro non esiste.",
     "{path} is not in an allowed folder.": "{path} non è in una cartella consentita.",
     "{path} is one of the allowed folders: it cannot be deleted.": (

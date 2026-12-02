@@ -2,7 +2,8 @@
 @file backend/app/documents/index.py
 @description Index and search the user's documents in the working folder (roadmap M13).
 
-- Sources: text, Markdown and PDF files under the working folder (the first
+- Sources: text, Markdown, PDF, Word, Excel and PowerPoint files (Z7,
+  ADR-070) under the working folder (the first
   root of AEHUB_ALLOWED_DIRS, ./workspace by default) and under the folders
   chosen for the agents (AEHUB_AGENT_FOLDERS, F11; N3). A file of the
   working folder is named by its path inside it, as before; a file of an
@@ -38,6 +39,7 @@ from app.core import db as core_db
 from app.core.runtime_config import config_value
 from app.domain.models.documents import DocumentFile
 from app.domain.models.memory import MemoryChunk
+from app.documents.office import OFFICE_SUFFIXES, docx_lines, pptx_slides, xlsx_sheets
 from app.memory.embeddings import Embedder
 from app.memory.store import CHUNK_MAX_CHARS, CHUNK_OVERLAP, MemoryStore, chunk_text, content_hash
 from app.core.clock import utc_now
@@ -52,7 +54,7 @@ DOCUMENT_KIND = "document"
 DOCUMENTS_PRINCIPAL = "_documents"
 SOURCE_PREFIX = "document:"
 
-SUPPORTED_SUFFIXES = frozenset({".txt", ".md", ".markdown", ".pdf"})
+SUPPORTED_SUFFIXES = frozenset({".txt", ".md", ".markdown", ".pdf"}) | OFFICE_SUFFIXES
 SKIPPED_DIRS = frozenset({"node_modules", "__pycache__", "venv"})
 # Raised from 2000 with background indexing (Z7, ADR-069): a walk of 10000
 # files is a stat each, under a second; the indexing itself runs in the
@@ -219,7 +221,19 @@ def extract_chunks(path: str, data: bytes) -> List[Tuple[str, str]]:
 
         return pieces
 
-    text = data.decode("utf-8-sig", errors="replace").replace("\x00", "")
+    suffix = Path(path).suffix.lower()
+
+    # Word, Excel and PowerPoint (Z7, ADR-070): a document by its lines, a
+    # slide or a sheet as a page.
+    if suffix == ".docx":
+        text = "\n".join(docx_lines(data))
+    elif suffix in (".pptx", ".xlsx"):
+        pages = pptx_slides(data) if suffix == ".pptx" else [
+            f"{name}\n{rows}" if name else rows for name, rows in xlsx_sheets(data)
+        ]
+        return [(f"p{number}", chunk) for number, page in enumerate(pages, start=1) for chunk in chunk_text(page) if page.strip()]
+    else:
+        text = data.decode("utf-8-sig", errors="replace").replace("\x00", "")
 
     return [(f"L{first}-{last}", chunk) for first, last, chunk in chunk_lines(text)]
 
@@ -669,7 +683,7 @@ class DocumentIndex:
             raise ValueError("Use a plain file name.")
 
         if Path(name).suffix.lower() not in SUPPORTED_SUFFIXES:
-            raise ValueError("Only .txt, .md, .markdown and .pdf files are indexed.")
+            raise ValueError("Only .txt, .md, .markdown, .pdf, .docx, .xlsx and .pptx files are indexed.")
 
         if size > _max_file_bytes():
             raise ValueError("The file is larger than the document size limit.")

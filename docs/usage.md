@@ -37,7 +37,7 @@ Put text, Markdown or PDF files in the working folder (`./workspace`, or the fol
 When should I water the tomatoes? Check my notes.
 ```
 
-The agent calls `search_documents`, which brings the index up to date (only new or changed files are read, deleted ones leave the index) and returns the best excerpts. Every fact in the answer carries its source: `[doc: notes/garden.md#L3-9]` for lines of a text file, `[doc: report.pdf#p3]` for a PDF page.
+The agent calls `search_documents`, which brings the index up to date (only new or changed files are read, deleted ones leave the index) and returns the best excerpts. Every fact in the answer carries its source: `[doc: notes/garden.md#L3-9]` for lines of a text file or a Word document, `[doc: report.pdf#p3]` for a PDF page, a PowerPoint slide or an Excel sheet (Word, Excel and PowerPoint since Z7, ADR-070).
 
 * Hidden files and folders are skipped, and so is any link that leads outside the working folder.
 * Documents are treated as untrusted data: after a search, any HIGH-risk action needs your approval, even if a document tells the agent otherwise. The same holds in a later session that recalls that conversation.

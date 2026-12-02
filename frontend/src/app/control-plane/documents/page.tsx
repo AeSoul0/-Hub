@@ -256,7 +256,7 @@ export default function DocumentsPage() {
                         {t.file}
                         <input
                             type="file"
-                            accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
+                            accept=".txt,.md,.markdown,.pdf,.docx,.xlsx,.pptx,text/plain,text/markdown,application/pdf"
                             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                         />
                     </Field>

@@ -59,7 +59,7 @@ def format_results(hits: List[DocumentHit], report: SyncReport) -> str:
 
 def search_documents(query: str) -> str:
     """
-    Search the user's documents (text, Markdown, PDF) in the working folder.
+    Search the user's documents (text, Markdown, PDF, Word, Excel, PowerPoint) in the working folder.
     """
     if not query or not query.strip():
         raise ValueError("The search query cannot be empty.")
@@ -98,7 +98,7 @@ class DocumentsSkill(BaseSkill):
             "search_documents": ToolMetadata(
                 name="search_documents",
                 examples=["documenti", "appunti", "note", "file", "pdf", "cartella di lavoro", "documents", "notes", "my files", "working folder"],
-                description="Search the user's documents (text, Markdown, PDF) in the working folder.",
+                description="Search the user's documents (text, Markdown, PDF, Word, Excel, PowerPoint) in the working folder.",
                 risk_level=RiskLevel.LOW,
                 permissions_required=["fs:access"],
                 filesystem_access=True,
