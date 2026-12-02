@@ -26,7 +26,8 @@ import {
     type CloudVoice,
 } from "@/lib/nucleo/voice";
 
-import { FieldError, KeyField } from "./VoiceParts";
+import { FieldError } from "@/components/control-plane/FieldError";
+import { KeyField } from "./VoiceParts";
 import type { SectionProps } from "./VoiceSettings";
 import { message, TEXT } from "./voiceText";
 
@@ -115,6 +116,7 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
                     {t.spacexai}
                 </Check>
             </div>
+            <FieldError errors={errors} name="AEHUB_TTS_ENGINE" />
 
             <div className={styles.filters}>
                 <Field className={styles.grow}>

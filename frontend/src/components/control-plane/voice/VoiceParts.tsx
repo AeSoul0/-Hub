@@ -33,15 +33,6 @@ export function StatusBadge({ status }: { status: VoiceStatus | null }) {
     return <Badge tone="ok">{t.on}</Badge>;
 }
 
-/** What the backend said about one setting, if anything. */
-export function FieldError({ errors, name }: { errors: Record<string, string>; name: string }) {
-    return errors[name] ? (
-        <span className={styles.error} role="alert">
-            {errors[name]}
-        </span>
-    ) : null;
-}
-
 interface KeyProps {
     name: "ELEVENLABS_API_KEY" | "XAI_API_KEY";
     label: string;

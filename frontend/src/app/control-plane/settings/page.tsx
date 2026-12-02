@@ -14,6 +14,7 @@ import React, { useMemo, useState } from "react";
 
 import AppListEditor from "@/components/control-plane/AppListEditor";
 import styles from "@/components/control-plane/control.module.css";
+import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useDesktopMode } from "@/components/control-plane/DesktopKeys";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SettingsForm from "@/components/control-plane/SettingsForm";
@@ -236,6 +237,7 @@ export default function SettingsPage() {
                         </Check>
                     ))}
                 </div>
+                <FieldError errors={errors} name="AEHUB_UI_LANGUAGE" />
                 <Check>
                     <input
                         type="checkbox"
@@ -245,6 +247,7 @@ export default function SettingsPage() {
                     />
                     {t.voiceNotice}
                 </Check>
+                <FieldError errors={errors} name="AEHUB_VOICE_LANGUAGE_WARNING" />
                 <p className={styles.help}>{t.voiceNoticeHelp}</p>
             </Card>
 

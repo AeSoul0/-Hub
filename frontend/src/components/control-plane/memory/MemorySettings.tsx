@@ -10,6 +10,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import { FieldError } from "@/components/control-plane/FieldError";
 import { TEXT } from "@/components/control-plane/memory/memoryText";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -42,6 +43,7 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
     const t = TEXT[lang];
     const { view: settings, save } = useSettings();
     const [form, setForm] = useState<MemoryForm | null>(null);
+    const [errors, setErrors] = useState<Record<string, string>>({});
 
     const saved = useMemo<MemoryForm | null>(() => {
         if (!settings) {
@@ -100,11 +102,8 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
         onBusy(true);
         const outcome = await save(changes);
         onBusy(false);
-        onNote(
-            outcome.ok
-                ? t.settingsSaved
-                : `${outcome.message ?? t.notSaved} ${Object.values(outcome.errors).join(" ")}`.trim()
-        );
+        setErrors(outcome.errors);
+        onNote(outcome.ok ? t.settingsSaved : (outcome.message ?? t.notSaved));
         if (outcome.ok) {
             await refresh();
         }
@@ -126,6 +125,7 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
                         onChange={(event) => setForm({ ...form, enabled: event.target.checked })}
                     />
                     {form.enabled ? t.on : t.off}
+                    <FieldError errors={errors} name="AEHUB_MEMORY_ENABLED" />
                 </Check>
                 <Field>
                     {t.similarity}
@@ -136,9 +136,12 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
                         step={0.05}
                         className={styles.narrow}
                         value={form.similarity}
-                        aria-invalid={!similarityValid}
+                        aria-invalid={
+                            !similarityValid || Boolean(errors.AEHUB_MEMORY_MIN_SIMILARITY)
+                        }
                         onChange={(event) => setForm({ ...form, similarity: event.target.value })}
                     />
+                    <FieldError errors={errors} name="AEHUB_MEMORY_MIN_SIMILARITY" />
                 </Field>
             </div>
             <p className={styles.help}>{t.help}</p>
@@ -156,6 +159,7 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
                     </Check>
                 ))}
             </div>
+            <FieldError errors={errors} name="AEHUB_EMBEDDER" />
             <p className={styles.help}>{EMBEDDERS[lang][form.embedder]?.help}</p>
             {form.embedder === "sentence-transformers" && (
                 <Field className={styles.grow} style={{ maxWidth: 420 }}>
@@ -164,9 +168,10 @@ export default function MemorySettings({ busy, onBusy, onNote, refresh, reembed,
                         value={form.model}
                         spellCheck={false}
                         list="embedding-models"
-                        aria-invalid={!modelValid}
+                        aria-invalid={!modelValid || Boolean(errors.AEHUB_EMBEDDING_MODEL)}
                         onChange={(event) => setForm({ ...form, model: event.target.value })}
                     />
+                    <FieldError errors={errors} name="AEHUB_EMBEDDING_MODEL" />
                     <datalist id="embedding-models">
                         <option value="all-MiniLM-L6-v2" />
                         <option value="paraphrase-multilingual-MiniLM-L12-v2" />

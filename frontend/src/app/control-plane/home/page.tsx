@@ -15,6 +15,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import { FieldError } from "@/components/control-plane/FieldError";
 import lists from "@/components/control-plane/lists.module.css";
 import DeviceForm from "@/components/control-plane/home/DeviceForm";
 import { TEXT } from "@/components/control-plane/home/homeText";
@@ -226,12 +227,6 @@ export default function HomePage() {
 
     const offline = home.broker.error !== null;
     const deviceError = home.errors.file ?? home.errors.all ?? home.errors.app;
-    const fieldError = (name: string) =>
-        errors[name] ? (
-            <span className={styles.error} role="alert">
-                {errors[name]}
-            </span>
-        ) : null;
 
     return (
         <main className={styles.page}>
@@ -315,6 +310,7 @@ export default function HomePage() {
                                     setNote(null);
                                 }}
                             />
+                            <FieldError errors={errors} name="AEHUB_MQTT_URL" />
                         </Field>
                         <Field>
                             {t.user}
@@ -327,10 +323,9 @@ export default function HomePage() {
                                     setNote(null);
                                 }}
                             />
+                            <FieldError errors={errors} name="AEHUB_MQTT_USERNAME" />
                         </Field>
                     </div>
-                    {fieldError("AEHUB_MQTT_URL")}
-                    {fieldError("AEHUB_MQTT_USERNAME")}
                     <div className={styles.row}>
                         <Button type="submit" variant="go" disabled={busy || !dirty}>
                             {t.save}

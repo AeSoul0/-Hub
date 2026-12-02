@@ -10,6 +10,7 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import { FieldError } from "@/components/control-plane/FieldError";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -29,10 +30,12 @@ import { TEXT } from "./toolsText";
 interface Props {
     view: ToolsView;
     busy: boolean;
+    /** What the backend said about each setting. */
+    errors: Record<string, string>;
     apply: (changes: SettingChanges, done: string) => void;
 }
 
-export default function ToolCatalog({ view, busy, apply }: Props) {
+export default function ToolCatalog({ view, busy, errors, apply }: Props) {
     const t = useText(TEXT);
     const known = new Set(view.skills.flatMap((skill) => skill.tools).map((tool) => tool.name));
     const stale = view.disabled.filter((name) => !known.has(name));
@@ -54,6 +57,8 @@ export default function ToolCatalog({ view, busy, apply }: Props) {
             <h2 className={styles.h2}>
                 {t.catalog} <span>{t.skills(view.skills.length)}</span>
             </h2>
+            <FieldError errors={errors} name="AEHUB_DISABLED_TOOLS" />
+            <FieldError errors={errors} name="AEHUB_MCP_TOOL_RISK" />
             <div className={styles.grid}>
                 {view.skills.map((skill) => (
                     <SkillCard

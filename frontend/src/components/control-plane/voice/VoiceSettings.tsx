@@ -21,7 +21,7 @@ import {
     type VoiceStatus,
 } from "@/lib/nucleo/voice";
 
-import { FieldError } from "./VoiceParts";
+import { FieldError } from "@/components/control-plane/FieldError";
 import { TEXT, WAKE_LABELS } from "./voiceText";
 
 export interface SectionProps {

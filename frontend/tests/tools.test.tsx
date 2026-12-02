@@ -258,6 +258,37 @@ describe("Strumenti", () => {
     });
 });
 
+describe("Strumenti, errori del backend (Z3)", () => {
+    it("shows the backend's error beside the field it is about", async () => {
+        stubFetch({
+            "GET /api/tools": () => ({ status: 200, body: toolsView() }),
+            "GET /api/settings": () => ({ status: 200, body: {} }),
+            "PUT /api/settings": () => ({
+                status: 422,
+                body: {
+                    detail: {
+                        message: "Impostazioni non salvate.",
+                        errors: { AEHUB_TOOL_TOP_K: "Scrivi un numero intero da 1 a 50." },
+                    },
+                },
+            }),
+        });
+
+        render(<ToolsPage />);
+
+        const perRun = await screen.findByLabelText("Tool per run");
+        fireEvent.change(perRun, { target: { value: "8" } });
+        const index = screen.getByRole("region", { name: "Indice delle skill" });
+        fireEvent.click(within(index).getByRole("button", { name: "Salva" }));
+
+        const error = await within(index).findByRole("alert");
+        expect(error).toHaveTextContent("Scrivi un numero intero da 1 a 50.");
+        expect(perRun.closest("label")).toContainElement(error);
+        expect(perRun).toHaveAttribute("aria-invalid", "true");
+        expect(screen.getByText("Impostazioni non salvate.")).toHaveAttribute("role", "status");
+    });
+});
+
 describe("Strumenti, cartelle degli agenti (F11)", () => {
     it("shows the working folder, adds a folder of yours and removes it", async () => {
         const view = toolsView();

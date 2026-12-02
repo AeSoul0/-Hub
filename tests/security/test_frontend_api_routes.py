@@ -1,6 +1,12 @@
 """
 @file tests/security/test_frontend_api_routes.py
-@description R1: every backend address the frontend calls is a real route.
+@description R1 and Z3: the frontend and the backend agree on their routes,
+both ways.
+
+- every address the frontend calls is a real route (R1);
+- every route, with each of its methods, has a caller in the frontend, or a
+  written reason not to: it is internal, or used only by the launcher, the
+  desktop app, Google or a developer (Z3, ADR-050).
 
 The test reads the frontend sources and collects each `/api/...` address
 written in them (string or template literal). An interpolated path segment,
@@ -10,7 +16,8 @@ address must match a route of the backend, and when the call is a direct
 `getJson`, `postJson`, `postForm`, `putJson`, `deleteJson` or `fetchApi`
 with the address written inline, the method must match too.
 
-So a route renamed or removed on one side fails here, not in the browser.
+So a route renamed or removed on one side fails here, not in the browser,
+and a route the interface cannot reach does not stay unnoticed.
 """
 
 from __future__ import annotations
@@ -26,6 +33,17 @@ import main
 REPO = Path(__file__).resolve().parents[2]
 SOURCES = REPO / "frontend" / "src"
 
+# Routes the frontend does not call, and why. Anything else must have a caller.
+NOT_FROM_THE_FRONTEND = {
+    "/api/google/callback": "Google sends the browser here at the end of the sign-in (OAuth redirect).",
+    "/desktop/launch/{token}": "The desktop app opens it once, to set the session cookie (suspended).",
+    "/health": "The launcher, Docker and the CI wait on it before the app is used.",
+    "/docs": "FastAPI's API reference, for a developer.",
+    "/docs/oauth2-redirect": "Part of FastAPI's API reference.",
+    "/openapi.json": "The API schema, read by the API reference and by the type check of the frontend.",
+    "/redoc": "FastAPI's API reference, for a developer.",
+}
+
 HELPER_METHODS = {
     "getJson": "GET",
     "postJson": "POST",
@@ -36,11 +54,12 @@ HELPER_METHODS = {
 
 # An address starts with /api/, or with a constant of the file (`${path}/events`).
 _START = r"(?:/api/|\$\{\w+\}/)"
-_LITERAL = re.compile(r"""(["`])(""" + _START + r"""[^"`]*)\1""")
+# A string ends at its quote; a template at its backtick, so a quote inside
+# one of its ${...} ("_") does not end it.
+_TEXT = r"""(?:"(?P<string>""" + _START + r"""[^"]*)"|`(?P<template>""" + _START + r"""[^`]*)`)"""
+_LITERAL = re.compile(_TEXT)
 _CALL = re.compile(
-    r"""\b(getJson|postJson|postForm|putJson|deleteJson|fetchApi)\s*(?:<[^()]*?>)?\(\s*(["`])("""
-    + _START
-    + r"""[^"`]*)\2"""
+    r"""\b(?P<helper>getJson|postJson|postForm|putJson|deleteJson|fetchApi)\s*(?:<[^()]*?>)?\(\s*""" + _TEXT
 )
 _METHOD_OPTION = re.compile(r"""method:\s*["']([A-Z]+)["']""")
 _CONSTANT = re.compile(r"""\bconst\s+(\w+)\s*=\s*(["`])(/api/[^"`]*)\2""")
@@ -123,6 +142,11 @@ def _matching(address: str, routes: Dict[str, Set[str]]) -> Optional[Set[str]]:
     return methods if found else None
 
 
+def _address(match: re.Match) -> str:
+    """The group that holds the address: a string or a template."""
+    return "string" if match.group("string") is not None else "template"
+
+
 def _addresses() -> List[Tuple[str, str, Optional[str]]]:
     """(file, normalized address, method or None) for each address written."""
     found: List[Tuple[str, str, Optional[str]]] = []
@@ -133,7 +157,7 @@ def _addresses() -> List[Tuple[str, str, Optional[str]]]:
         inline: Set[int] = set()
 
         for match in _CALL.finditer(text):
-            helper = match.group(1)
+            helper = match.group("helper")
             method = HELPER_METHODS.get(helper)
 
             if helper == "fetchApi":
@@ -141,12 +165,14 @@ def _addresses() -> List[Tuple[str, str, Optional[str]]]:
                 option = _METHOD_OPTION.search(window.split(");", 1)[0])
                 method = option.group(1) if option else "GET"
 
-            inline.add(match.start(3))
-            found.append((name, _normalize(match.group(3), constants), method))
+            address = _address(match)
+            inline.add(match.start(address))
+            found.append((name, _normalize(match.group(address), constants), method))
 
         for match in _LITERAL.finditer(text):
-            if match.start(2) not in inline:
-                found.append((name, _normalize(match.group(2), constants), None))
+            address = _address(match)
+            if match.start(address) not in inline:
+                found.append((name, _normalize(match.group(address), constants), None))
 
     # A template that starts with something other than a known constant.
     found = [entry for entry in found if entry[1].startswith("/api/")]
@@ -187,3 +213,45 @@ def test_the_normalization():
     assert _normalize("/api/system/events${recorderQuery(filters)}", {}) == "/api/system/events"
     assert _normalize("/api/events?scope=workspace", {}) == "/api/events"
     assert _normalize("${path}/events", {"path": "/api/runs/${id}"}) == "/api/runs/{}/events"
+
+
+# ==============================================================================
+# THE OTHER WAY: EVERY ROUTE HAS A CALLER (Z3)
+# ==============================================================================
+
+
+def _callers(route: str, addresses) -> List[Tuple[str, Optional[str]]]:
+    pattern = _pattern(route)
+    return [(address, method) for _, address, method in addresses if pattern.match(address.replace("{}", "x"))]
+
+
+def test_every_route_has_a_caller_in_the_frontend_or_a_reason():
+    addresses = _addresses()
+    unused: List[str] = []
+
+    for route, methods in sorted(_routes().items()):
+        if route in NOT_FROM_THE_FRONTEND:
+            continue
+        callers = _callers(route, addresses)
+        if not callers:
+            unused.append(f"{sorted(methods)} {route}")
+            continue
+        # With one method, any address of the route calls it; with more, each
+        # method needs a call that says it.
+        used = {method for _, method in callers if method}
+        if len(methods) > 1:
+            unused += [f"{method} {route}" for method in sorted(methods - used)]
+
+    assert not unused, (
+        "Routes the frontend never calls: give each a caller, or a reason in NOT_FROM_THE_FRONTEND: "
+        f"{unused}"
+    )
+
+
+def test_the_reasons_are_for_real_routes_the_frontend_does_not_call():
+    routes = _routes()
+    addresses = _addresses()
+    for route in NOT_FROM_THE_FRONTEND:
+        assert route in routes, f"{route} is not a route any more"
+        assert not _callers(route, addresses), f"{route} has a caller now: remove its reason"
+

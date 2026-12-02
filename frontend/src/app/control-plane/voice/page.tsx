@@ -21,7 +21,7 @@ import ReplyVoice from "@/components/control-plane/voice/ReplyVoice";
 import { DownloadedCard, PreviewCard } from "@/components/control-plane/voice/VoiceExtras";
 import { StatusBadge } from "@/components/control-plane/voice/VoiceParts";
 import VoiceSettings from "@/components/control-plane/voice/VoiceSettings";
-import { TEXT } from "@/components/control-plane/voice/voiceText";
+import { message, TEXT } from "@/components/control-plane/voice/voiceText";
 import Button from "@/components/ui/Button";
 import { LoadError, Loading } from "@/components/ui/LoadState";
 import { getJson } from "@/lib/api/client";
@@ -43,6 +43,8 @@ export default function VoicePage() {
     const { view, error, refresh, save } = useSettings();
     const desktop = useDesktopMode();
     const [status, setStatus] = useState<VoiceStatus | null>(null);
+    // Why the state of the voice could not be read: said, never hidden.
+    const [statusError, setStatusError] = useState<string | null>(null);
     const [form, setForm] = useState<VoiceForm | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [note, setNote] = useState<string | null>(null);
@@ -55,8 +57,10 @@ export default function VoicePage() {
     const refreshStatus = useCallback(async () => {
         try {
             setStatus(await getJson<VoiceStatus>("/api/voice"));
-        } catch {
+            setStatusError(null);
+        } catch (err) {
             setStatus(null);
+            setStatusError(message(err));
         }
     }, []);
 
@@ -132,6 +136,12 @@ export default function VoicePage() {
                 <StatusBadge status={status} />
             </div>
 
+            {statusError && (
+                <LoadError error={statusError} onRetry={() => void refreshStatus()}>
+                    {t.statusUnavailable}
+                </LoadError>
+            )}
+
             {voiceIssues.map((issue) => (
                 <p
                     key={issue.code}
@@ -173,7 +183,7 @@ export default function VoicePage() {
                 refreshStatus={refreshStatus}
             />
 
-            <DownloadedCard status={status} />
+            <DownloadedCard status={status} failed={statusError !== null} />
         </main>
     );
 }

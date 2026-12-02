@@ -91,6 +91,8 @@ export const TEXT = catalog({
         recognitionModel: "recognition",
         piperModel: "Piper voice",
         none: "None yet: they are downloaded the first time you use the microphone and the voice.",
+        notKnown: "Not known: the state of the voice could not be read.",
+        statusUnavailable: "State of the voice not available:",
     },
     it: {
         off: "spenta",
@@ -167,5 +169,7 @@ export const TEXT = catalog({
         recognitionModel: "riconoscimento",
         piperModel: "voce Piper",
         none: "Nessuno ancora: si scaricano al primo uso del microfono e della voce.",
+        notKnown: "Non si sa: lo stato della voce non è stato letto.",
+        statusUnavailable: "Stato della voce non disponibile:",
     },
 });

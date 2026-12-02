@@ -19,6 +19,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import { FieldError } from "@/components/control-plane/FieldError";
 import DocumentSearch from "@/components/control-plane/documents/DocumentSearch";
 import { TEXT } from "@/components/control-plane/documents/documentsText";
 import IndexedFiles from "@/components/control-plane/documents/IndexedFiles";
@@ -64,6 +65,7 @@ export default function DocumentsPage() {
     const [replace, setReplace] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [maxMb, setMaxMb] = useState<string | null>(null);
+    const [errors, setErrors] = useState<Record<string, string>>({});
 
     const refresh = useCallback(async () => {
         try {
@@ -137,11 +139,8 @@ export default function DocumentsPage() {
         setBusy(true);
         const outcome = await save({ AEHUB_DOCUMENTS_MAX_FILE_MB: maxMb.trim() });
         setBusy(false);
-        setNote(
-            outcome.ok
-                ? t.maxSaved
-                : `${outcome.message ?? t.notSaved} ${Object.values(outcome.errors).join(" ")}`.trim()
-        );
+        setErrors(outcome.errors);
+        setNote(outcome.ok ? t.maxSaved : (outcome.message ?? t.notSaved));
         if (outcome.ok) {
             await refresh();
         }
@@ -226,9 +225,12 @@ export default function DocumentsPage() {
                                 step={0.5}
                                 className={styles.narrow}
                                 value={maxMb ?? ""}
-                                aria-invalid={!maxValid}
+                                aria-invalid={
+                                    !maxValid || Boolean(errors.AEHUB_DOCUMENTS_MAX_FILE_MB)
+                                }
                                 onChange={(event) => setMaxMb(event.target.value)}
                             />
+                            <FieldError errors={errors} name="AEHUB_DOCUMENTS_MAX_FILE_MB" />
                         </Field>
                         <Button
                             disabled={busy || !maxValid || maxMb === (savedMb || "5")}
