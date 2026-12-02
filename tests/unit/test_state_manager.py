@@ -11,11 +11,11 @@ The suite verifies:
 """
 
 import json
-from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.core.clock import utc_now
 from app.agent_engine.models import (
     AgentRun,
     AgentRunStatus,
@@ -41,7 +41,7 @@ def make_run(
     """
     Create a complete native AgentRun test object.
     """
-    now = datetime.utcnow()
+    now = utc_now()
 
     return AgentRun(
         run_id=run_id,

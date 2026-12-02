@@ -6,11 +6,12 @@ The tests mock the shared SQLAlchemy session boundary and verify tenant,
 principal, run, and argument isolation without requiring PostgreSQL.
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.core.clock import utc_now
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.state.idempotency import IdempotencyManager
 from app.domain.models.audit import ApprovalRecord
@@ -92,7 +93,7 @@ async def test_approved_execution_requires_exact_context() -> None:
             {"value": 1}
         ),
         risk="high",
-        expires_at=datetime.utcnow() + timedelta(hours=1),
+        expires_at=utc_now() + timedelta(hours=1),
         decision="ALLOW",
     )
 
@@ -137,7 +138,7 @@ async def test_expired_approval_is_not_authorized() -> None:
             {"value": 1}
         ),
         risk="high",
-        expires_at=datetime.utcnow() - timedelta(minutes=1),
+        expires_at=utc_now() - timedelta(minutes=1),
         decision="ALLOW",
     )
 
@@ -201,7 +202,7 @@ def test_idempotency_expiry_is_a_cache_miss() -> None:
     expired = IdempotencyKey(
         key="idem-expired",
         result='{"status":"ok"}',
-        expires_at=datetime.utcnow() - timedelta(seconds=1),
+        expires_at=utc_now() - timedelta(seconds=1),
     )
 
     db.query.return_value.filter.return_value.first.return_value = expired
@@ -228,7 +229,7 @@ def test_idempotency_returns_json_result() -> None:
     valid = IdempotencyKey(
         key="idem-valid",
         result='{"status":"ok","value":42}',
-        expires_at=datetime.utcnow() + timedelta(hours=1),
+        expires_at=utc_now() + timedelta(hours=1),
     )
 
     db.query.return_value.filter.return_value.first.return_value = valid

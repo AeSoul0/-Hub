@@ -42,7 +42,6 @@ import dataclasses
 import logging
 import time
 import uuid
-from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.agent_engine.context import ContextManager
@@ -95,6 +94,7 @@ from app.agent_engine.runtime_resume import ResumeMixin
 from app.agent_engine.runtime_state import StateMixin
 from app.agent_engine.runtime_subagents import SubagentsMixin
 from app.agent_engine.runtime_tools import ToolsMixin
+from app.core.clock import utc_now
 
 
 logger = logging.getLogger(__name__)
@@ -1484,7 +1484,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         announced. Returns the loop's starting state.
         """
 
-        start_time = datetime.utcnow()
+        start_time = utc_now()
         current_attempt = 1
         turn = 0
 

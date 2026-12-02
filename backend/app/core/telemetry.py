@@ -8,7 +8,6 @@ import json
 import logging
 import os
 import sys
-from datetime import datetime
 from typing import Optional
 
 from fastapi import FastAPI
@@ -20,6 +19,7 @@ from opentelemetry.sdk.trace.export import (
     ConsoleSpanExporter,
 )
 from prometheus_client import make_asgi_app
+from app.core.clock import utc_now
 
 
 _telemetry_provider: Optional[TracerProvider] = None
@@ -42,7 +42,7 @@ class JSONLogFormatter(logging.Formatter):
         )
 
         log_obj = {
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": utc_now().isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

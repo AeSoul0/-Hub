@@ -3,10 +3,10 @@
 @description Audit models: the audit log, its hash chain and the approval records of HIGH tool calls.
 """
 import uuid
-from datetime import datetime
-from sqlalchemy import Column, String, Boolean, DateTime, Integer, Text
+from sqlalchemy import Column, String, Boolean, Integer, Text
 
 from app.domain.models.identity import Base
+from app.core.clock import UTCDateTime, utc_now
 
 class AuditLog(Base):
     """
@@ -16,7 +16,7 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
     
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    timestamp = Column(DateTime, default=datetime.utcnow, nullable=False)
+    timestamp = Column(UTCDateTime, default=utc_now, nullable=False)
     session_id = Column(String, nullable=False, index=True)
     run_id = Column(String, nullable=True)
     tool_call_id = Column(String, nullable=True)
@@ -59,8 +59,8 @@ class ApprovalRecord(Base):
     arguments_hash = Column(String, nullable=False)
     risk = Column(String, nullable=False, default="low")
     requested_by = Column(String, nullable=False)
-    requested_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    expires_at = Column(DateTime, nullable=False)
+    requested_at = Column(UTCDateTime, default=utc_now, nullable=False)
+    expires_at = Column(UTCDateTime, nullable=False)
     decision = Column(String, nullable=True)
     decided_by = Column(String, nullable=True)
-    decided_at = Column(DateTime, nullable=True)
+    decided_at = Column(UTCDateTime, nullable=True)

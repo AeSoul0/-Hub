@@ -4,12 +4,13 @@
 """
 import threading
 import uuid
-from datetime import datetime, timedelta
-from sqlalchemy import DDL, Boolean, Column, String, DateTime, Text, event, func, literal_column
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import DDL, Boolean, Column, String, Text, event, func, literal_column
 from pgvector.sqlalchemy import Vector
 from app.domain.models.identity import Base
+from app.core.clock import UTCDateTime, utc_now
 
-_last_stamp = datetime.min
+_last_stamp = datetime.min.replace(tzinfo=timezone.utc)
 _stamp_lock = threading.Lock()
 
 
@@ -22,7 +23,7 @@ def created_now() -> datetime:
     """
     global _last_stamp
     with _stamp_lock:
-        now = datetime.utcnow()
+        now = utc_now()
         _last_stamp = now if now > _last_stamp else _last_stamp + timedelta(microseconds=1)
         return _last_stamp
 
@@ -57,7 +58,7 @@ class MemoryChunk(Base):
     embedder = Column(String, nullable=True)
     trusted = Column(Boolean, nullable=False, default=True)
     source = Column(String, nullable=True)
-    created_at = Column(DateTime, default=created_now, index=True)
+    created_at = Column(UTCDateTime, default=created_now, index=True)
 
 
 def memory_tsvector(content_column):

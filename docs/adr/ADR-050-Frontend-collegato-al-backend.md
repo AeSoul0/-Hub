@@ -1,7 +1,7 @@
 # ADR-050: Frontend collegato a tutto il backend (Z3)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z3). Prima parte: la WebSocket `/ws/orchestrator` (punto 1). Seconda parte: l'inventario nei due sensi, gli eventi mostrati, le impostazioni con l'errore accanto al campo e i ripieghi nascosti (punti 2, 4, 5 e 6). Terza parte, in corso: i tipi generati dallo schema OpenAPI (punto 3).
+**Accepted** (2026-12-02; Roadmap 3, punto Z3). Prima parte: la WebSocket `/ws/orchestrator` (punto 1). Seconda parte: l'inventario nei due sensi, gli eventi mostrati, le impostazioni con l'errore accanto al campo e i ripieghi nascosti (punti 2, 4, 5 e 6). Terza parte: i tipi generati dallo schema OpenAPI (punto 3). Z3 è completo.
 
 ## Context
 - Z3 chiede che il frontend usi tutto il backend dove serve, e che il backend non abbia parti che nessuno chiama.

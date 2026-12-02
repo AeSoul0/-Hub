@@ -6,6 +6,7 @@
 
 import type { DeviceFormat, DeviceState, DeviceType, KnownState } from "@/lib/api/home";
 import { catalog, localeOf, type Lang } from "@/lib/i18n";
+import { timeOf } from "@/lib/time";
 
 export const TYPE_LABEL = catalog<Record<DeviceType, string>>({
     en: { light: "Light", lock: "Lock" },
@@ -70,7 +71,7 @@ export function stateLabel(known: KnownState, lang: Lang = "en"): string {
 }
 
 function clock(at: string, lang: Lang): string {
-    return new Date(at).toLocaleTimeString(localeOf(lang), { hour: "2-digit", minute: "2-digit" });
+    return timeOf(at).toLocaleTimeString(localeOf(lang), { hour: "2-digit", minute: "2-digit" });
 }
 
 /** Where a state comes from: a command sent is not proof the device obeyed. */

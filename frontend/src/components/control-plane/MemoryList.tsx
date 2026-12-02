@@ -20,6 +20,7 @@ import { Field } from "@/components/ui/Field";
 import type { Memory, MemoryChanges, MemoryKind } from "@/lib/api/memory";
 import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
 import { KIND_TEXT, kindLabel, sourceText } from "@/lib/nucleo/memory";
+import { timeOf } from "@/lib/time";
 
 const TEXT = catalog({
     en: {
@@ -57,7 +58,7 @@ function date(value: string | null, lang: Lang): string {
     if (!value) {
         return "";
     }
-    const parsed = new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
+    const parsed = timeOf(value);
     return Number.isNaN(parsed.getTime())
         ? value
         : parsed.toLocaleString(localeOf(lang), {

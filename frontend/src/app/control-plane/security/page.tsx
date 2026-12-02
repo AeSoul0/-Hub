@@ -28,6 +28,7 @@ import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
 import { ACTION_TEXT, DECISION_TEXT, RISK_LABELS } from "@/lib/nucleo/tools";
 import { runHref } from "@/lib/routes";
 import type { Schemas } from "@/lib/api/types";
+import { timeOf } from "@/lib/time";
 
 type AuditView = Schemas["AuditView"];
 
@@ -107,7 +108,7 @@ function time(value: string | null, lang: Lang): string {
     if (!value) {
         return "-";
     }
-    const date = new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
+    const date = timeOf(value);
     return Number.isNaN(date.getTime())
         ? value
         : date.toLocaleString(localeOf(lang), {

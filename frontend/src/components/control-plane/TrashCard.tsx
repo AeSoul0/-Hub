@@ -15,6 +15,7 @@ import Card from "@/components/ui/Card";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
+import { timeOf } from "@/lib/time";
 
 export type TrashItem = Schemas["TrashItem"];
 
@@ -112,7 +113,7 @@ export default function TrashCard() {
                             </span>
                             <b>
                                 {size(item.size)} ·{" "}
-                                {t.deleted(new Date(item.deleted_at).toLocaleString(lang))}
+                                {t.deleted(timeOf(item.deleted_at).toLocaleString(lang))}
                             </b>
                             <span className={styles.row}>
                                 <Button

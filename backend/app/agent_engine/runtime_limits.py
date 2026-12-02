@@ -10,7 +10,6 @@ from __future__ import annotations
 import dataclasses
 import logging
 import time
-from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 
 from app.agent_engine.control import (
@@ -34,6 +33,7 @@ from app.agent_engine.models import (
 from app.core.security import (
     SubagentCapabilitySet,
 )
+from app.core.clock import utc_now
 
 
 logger = logging.getLogger(__name__)
@@ -319,7 +319,7 @@ class LimitsMixin:
 
         totals.setdefault("calls", []).append(
             {
-                "at": datetime.utcnow().isoformat(),
+                "at": utc_now().isoformat(),
                 "role": role,
                 "model": model,
                 "total_tokens": tokens,

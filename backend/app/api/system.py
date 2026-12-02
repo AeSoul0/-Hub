@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -28,6 +27,7 @@ from app.core.log_buffer import recent_logs
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.system import access_key, evals, recorder, status
+from app.core.clock import utc_now
 
 router = APIRouter(
     prefix="/api/system",
@@ -126,7 +126,7 @@ async def export_events(
 ) -> StreamingResponse:
     _require_admin(principal)
     query = _query(principal, q, event_type, run_id, since, until)
-    name = f"aehub-flight-recorder-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.jsonl"
+    name = f"aehub-flight-recorder-{utc_now().strftime('%Y%m%d-%H%M%S')}.jsonl"
 
     return StreamingResponse(
         recorder.export_lines(query),

@@ -24,6 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
 
 from app.domain.models.audit import AuditChainLink, AuditLog
+from app.core.clock import as_utc, utc_now
 
 
 GENESIS_HASH = "0" * 64
@@ -58,7 +59,10 @@ def _canonical(record: AuditLog) -> str:
     for field in _HASHED_FIELDS:
         value = getattr(record, field)
         if isinstance(value, datetime):
-            value = value.isoformat()
+            # Always the form the chain began with, UTC without zone: the
+            # records written before the dates carried their zone (Z4) keep
+            # their hash.
+            value = as_utc(value).replace(tzinfo=None).isoformat()
         payload[field] = value
 
     return json.dumps(
@@ -87,7 +91,7 @@ def append_audit_record(db: DBSession, **fields: Any) -> str:
         for attempt in range(_MAX_APPEND_ATTEMPTS):
             record = AuditLog(
                 id=str(uuid.uuid4()),
-                timestamp=datetime.utcnow(),
+                timestamp=utc_now(),
                 **fields,
             )
 

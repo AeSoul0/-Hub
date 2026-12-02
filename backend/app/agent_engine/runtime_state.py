@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.agent_engine.models import (
@@ -19,6 +18,7 @@ from app.agent_engine.models import (
 from app.agent_engine.state.manager import AgentStateManager
 from app.memory.store import MemoryKind, MemoryStore, memory_enabled
 from app.agent_engine.runtime_limits import _active_seconds
+from app.core.clock import utc_now
 
 
 logger = logging.getLogger(__name__)
@@ -273,7 +273,7 @@ class StateMixin:
         }
 
         agent_run.task_attempts = current_attempt
-        agent_run.updated_at = datetime.utcnow()
+        agent_run.updated_at = utc_now()
         agent_run.usage["active_seconds"] = round(
             _active_seconds(agent_run),
             3,

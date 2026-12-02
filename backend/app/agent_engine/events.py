@@ -7,10 +7,10 @@ import asyncio
 import json
 import os
 from typing import Dict, Any, List, Optional
-from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.agent_engine.timings import note_event
+from app.core.clock import utc_now
 
 # Every dispatched event is also pushed live (F1): the Nucleo shows the
 # engine at work. Delivery is best effort and never slows a run.
@@ -66,7 +66,7 @@ class RunEvent(BaseModel):
     workspace_id: str
     task_id: Optional[str] = None
     attempt: Optional[int] = None
-    timestamp: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+    timestamp: str = Field(default_factory=lambda: utc_now().isoformat())
     latency: Optional[float] = None
     tokens: Optional[int] = None
     cost: Optional[float] = None

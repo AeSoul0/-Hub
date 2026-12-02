@@ -27,6 +27,7 @@ import {
 } from "@/lib/nucleo/runTypes";
 import type { EngineEvent } from "./engine";
 import { describe } from "./engineLog";
+import { parseTime } from "@/lib/time";
 
 // Finished runs stay on screen for their timeline, up to this many runs.
 export const RUNS_KEPT = 8;
@@ -72,7 +73,7 @@ function timeOf(timestamp: string | undefined, fallback: number): number {
     if (!timestamp) {
         return fallback;
     }
-    const parsed = Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`);
+    const parsed = parseTime(timestamp);
     return Number.isNaN(parsed) ? fallback : parsed;
 }
 

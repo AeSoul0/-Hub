@@ -30,7 +30,6 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -41,6 +40,7 @@ from app.domain.models.documents import DocumentFile
 from app.domain.models.memory import MemoryChunk
 from app.memory.embeddings import Embedder
 from app.memory.store import CHUNK_MAX_CHARS, CHUNK_OVERLAP, MemoryStore, chunk_text, content_hash
+from app.core.clock import utc_now
 
 
 logger = logging.getLogger(__name__)
@@ -475,7 +475,7 @@ class DocumentIndex:
                 error = f"only the first {MAX_CHUNKS_PER_FILE} parts are searchable"
 
         self._drop_chunks(db, path)
-        now = datetime.utcnow()
+        now = utc_now()
 
         for locator, text in pieces:
             source = _source(path, locator)

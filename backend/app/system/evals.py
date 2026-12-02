@@ -26,9 +26,10 @@ import sys
 import tempfile
 import threading
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from app.core.clock import utc_now
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 BASELINE_PATH = BACKEND_DIR.parent / "evals" / "baseline.json"
@@ -169,7 +170,7 @@ def _finish(outcome: EvalRun, started: EvalRun) -> None:
 
     outcome.started_at = started.started_at
     outcome.started_by = started.started_by
-    outcome.finished_at = datetime.utcnow().isoformat()
+    outcome.finished_at = utc_now().isoformat()
 
     with _lock:
         _state = outcome
@@ -187,7 +188,7 @@ async def start(principal_id: str) -> Dict[str, Any]:
 
         _state = EvalRun(
             status="running",
-            started_at=datetime.utcnow().isoformat(),
+            started_at=utc_now().isoformat(),
             started_by=principal_id,
             gate=BASELINE_PATH.is_file(),
         )

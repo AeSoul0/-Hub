@@ -16,7 +16,7 @@ an approval only covers the exact arguments it was requested for.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Dict, List
 from unittest.mock import patch
 
@@ -24,6 +24,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
+from app.core.clock import utc_now
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.approval.manager import (
     TIMEOUT_DECIDER,
@@ -386,7 +387,7 @@ async def test_timeout_is_deny(
             .filter(ApprovalRecord.id == parked["approval_id"])
             .one()
         )
-        request.expires_at = datetime.utcnow() - timedelta(seconds=1)
+        request.expires_at = utc_now() - timedelta(seconds=1)
         db.commit()
 
     # A late decision is refused: the request is denied by timeout.
@@ -534,7 +535,7 @@ def test_approvals_http_contract(
             arguments_hash=ApprovalManager.argument_hash({"record_id": "r1"}),
             risk="high",
             requested_by="admin-owner",
-            expires_at=datetime.utcnow() + timedelta(minutes=5),
+            expires_at=utc_now() + timedelta(minutes=5),
         )
         db.add(record)
         db.commit()

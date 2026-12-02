@@ -1,0 +1,19 @@
+/**
+ * @file frontend/src/lib/time.ts
+ * @description The times the backend sends (Z4): ISO 8601 in UTC, with their
+ * offset ("+00:00" or "Z"). A time without one, from an older backend or an
+ * older file, is UTC too, never the browser's local time.
+ */
+
+const ZONE = /([zZ]|[+-]\d{2}:?\d{2})$/;
+
+/** Milliseconds since 1970 of a time from the backend; NaN when it is not a time. */
+export function parseTime(value: string): number {
+    const text = value.trim();
+    return Date.parse(ZONE.test(text) ? text : `${text}Z`);
+}
+
+/** The same time as a Date (Invalid Date when it is not a time). */
+export function timeOf(value: string): Date {
+    return new Date(parseTime(value));
+}
