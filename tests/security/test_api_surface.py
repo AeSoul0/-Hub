@@ -21,7 +21,6 @@ import main
 AGENT_ENTRYPOINTS = {
     ("POST", "/api/orchestrator/ask"),
     ("POST", "/api/orchestrator/listen"),
-    ("WS", "/ws/orchestrator"),
 }
 
 # Session, control-plane and observability routes: they never run a tool.
@@ -166,8 +165,9 @@ def test_api_surface_is_exactly_the_reviewed_one():
 def test_removed_capabilities_stay_removed():
     paths = {path for _, path in _surface()}
 
-    # ADR-019 removed the second audio input /api/voice/stream: speech still
-    # comes in only through /api/orchestrator/listen and the WebSocket. The
-    # F3 /api/voice routes take no audio and start no run (ADR-024).
-    for prefix in ("/api/media", "/api/academic", "/api/voice/stream"):
+    # ADR-019 removed the second audio input /api/voice/stream: speech comes
+    # in only through /api/orchestrator/listen. The F3 /api/voice routes take
+    # no audio and start no run (ADR-024). Z3 removed the WebSocket
+    # /ws/orchestrator, which no client used (ADR-050).
+    for prefix in ("/api/media", "/api/academic", "/api/voice/stream", "/ws/"):
         assert not any(path.startswith(prefix) for path in paths), prefix

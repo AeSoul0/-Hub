@@ -1,11 +1,11 @@
 """
 @file tests/security/test_boundary_hardening.py
-@description Session, WebSocket and MCP boundary hardening (roadmap M3).
+@description Session, origin and MCP boundary hardening (roadmap M3).
 
 - session tokens are stored hashed, and the stored hash is not a credential;
 - the X-Session-ID header is no longer accepted as a credential;
-- the WebSocket rejects foreign or missing Origins and scopes its runs to
-  the login session, not to the user id;
+- only the app's own origins are allowed (the WebSocket that checked them
+  was removed in Z3, ADR-050);
 - the MCP bridge only connects to allowlisted servers and marks every MCP
   tool output as untrusted.
 """
@@ -23,7 +23,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-from starlette.websockets import WebSocketDisconnect
 
 from app.api import realtime
 from app.core.db import get_db
@@ -206,58 +205,6 @@ def test_origin_allowlist(monkeypatch):
     assert not is_origin_allowed("https://evil.example")
     assert not is_origin_allowed("null")
     assert not is_origin_allowed(None)
-
-
-def _ws_client() -> TestClient:
-    app = FastAPI()
-    app.include_router(realtime.router)
-    return TestClient(app)
-
-
-@pytest.mark.parametrize("origin", ["https://evil.example", None])
-def test_websocket_rejects_foreign_or_missing_origin(identity_db, login, origin):
-    headers = {"cookie": f"{SESSION_COOKIE}={login['token']}"}
-    if origin:
-        headers["origin"] = origin
-
-    with patch("app.core.db.SessionLocal", identity_db):
-        with pytest.raises(WebSocketDisconnect) as closed:
-            with _ws_client().websocket_connect("/ws/orchestrator", headers=headers) as ws:
-                ws.receive_text()
-
-    assert closed.value.code == 1008
-
-
-def test_websocket_scopes_runs_to_the_login_session(identity_db, login):
-    respond = AsyncMock(return_value={"transcription": "ok"})
-
-    # The real event bus starts a Redis listener inside the TestClient loop,
-    # which can hang its shutdown; this test is about session scoping.
-    bus = SimpleNamespace(
-        subscribe=lambda session_id: asyncio.Queue(),
-        unsubscribe=lambda session_id, queue: None,
-    )
-
-    with (
-        patch("app.core.db.SessionLocal", identity_db),
-        patch("app.agents.orchestrator.generate_ai_response", respond),
-        patch("app.api.realtime.event_bus", bus),
-    ):
-        headers = {
-            "origin": FRONTEND,
-            "cookie": f"{SESSION_COOKIE}={login['token']}",
-        }
-
-        with _ws_client().websocket_connect("/ws/orchestrator", headers=headers) as ws:
-            ws.send_json({"type": "text_input", "data": "hello"})
-            assert ws.receive_json() == {"type": "status", "data": "thinking"}
-            assert ws.receive_json()["type"] == "stream_end"
-
-    session_id = respond.await_args.args[3]
-
-    assert session_id == hash_session_token(login["token"])
-    assert session_id != login["user_id"]
-    assert respond.await_args.kwargs["principal"].id == login["user_id"]
 
 
 # ==============================================================================

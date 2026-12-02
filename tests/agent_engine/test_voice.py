@@ -25,7 +25,6 @@ from fastapi.testclient import TestClient
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.runtime import AgentRuntime
 from app.api import approvals as approvals_api
-from app.api.realtime import decode_audio_payload
 from app.core.security import (
     BudgetState,
     PolicyEngine,
@@ -191,17 +190,6 @@ async def test_speech_is_best_effort(voice_on, monkeypatch):
 
     monkeypatch.setenv("AEHUB_VOICE", "off")
     assert await speak("Luce accesa.") == ("", "")
-
-
-def test_websocket_audio_payload():
-    raw = b"\x1aE\xdf\xa3webm"
-    encoded = base64.b64encode(raw).decode()
-
-    assert decode_audio_payload(encoded) == raw
-    assert decode_audio_payload(f"data:audio/webm;base64,{encoded}") == raw
-
-    with pytest.raises(ValueError):
-        decode_audio_payload("not base64 !!")
 
 
 # ==============================================================================

@@ -73,7 +73,7 @@ The frontend development server is configured to run on port `2003`.
 
 #### FastAPI backend
 
-`backend/main.py` builds the application: routers, the session check on every `/api/` route, the host and origin checks, rate limits, telemetry and, in the desktop app, the static frontend. The API speaks REST, Server-Sent Events (`/api/events`) and a WebSocket (`/ws/orchestrator`) for text and voice commands. The exact list of routes is in `tests/security/test_api_surface.py`.
+`backend/main.py` builds the application: routers, the session check on every `/api/` route, the host and origin checks, rate limits, telemetry and, in the desktop app, the static frontend. The API speaks REST and Server-Sent Events (`/api/events`): commands enter through `POST /api/orchestrator/ask` (text) and `/listen` (voice), and their progress and answers come back as events (the WebSocket `/ws/orchestrator`, which no client used, was removed in Z3, ADR-050). The exact list of routes is in `tests/security/test_api_surface.py`.
 
 #### A.U.R.O.R.A. engine
 
