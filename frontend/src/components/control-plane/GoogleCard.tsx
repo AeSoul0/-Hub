@@ -152,7 +152,7 @@ export default function GoogleCard() {
     const connect = async () => {
         setBusy(true);
         try {
-            const { url } = await postJson<{ url: string }>("/api/google/connect", {
+            const { url } = await postJson<Schemas["GoogleSignIn"]>("/api/google/connect", {
                 origin: window.location.origin,
             });
             window.location.assign(url);
@@ -169,7 +169,7 @@ export default function GoogleCard() {
         }
         setBusy(true);
         try {
-            const done = await deleteJson<{ remove_secret: string | null }>("/api/google");
+            const done = await deleteJson<Schemas["GoogleDisconnected"]>("/api/google");
             setNote(done.remove_secret ? t.removeSecret(done.remove_secret) : t.disconnected);
             setToSave(null);
         } catch (error) {

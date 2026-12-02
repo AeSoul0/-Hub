@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.api.shapes import Shape
 from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
@@ -80,6 +81,85 @@ class Command(BaseModel):
     brightness: Optional[int] = Field(default=None, ge=0, le=100)
     # Required for a HIGH action: the user confirmed it on screen.
     confirm: bool = False
+
+
+DeviceState = Literal["on", "off", "locked", "unlocked"]
+
+
+class DeviceCommand(Shape):
+    """The last command ÆHub sent to a device."""
+
+    state: DeviceState
+    brightness: Optional[int] = None
+    at: str
+    # "control-plane" for a click on CASA, "agent" for a run.
+    by: str
+
+
+class DeviceReading(Shape):
+    """What the device last said; state is None when it was unreadable."""
+
+    state: Optional[DeviceState]
+    brightness: Optional[int] = None
+    at: str
+
+
+class HomeDevice(Shape):
+    id: str
+    name: str
+    type: Literal["light", "lock"]
+    topic: str
+    format: Literal["zigbee2mqtt", "tasmota"]
+    source: Literal["file", "app"]
+    command: Optional[DeviceCommand] = None
+    reading: Optional[DeviceReading] = None
+
+
+class Broker(Shape):
+    """The MQTT broker; its password only as set or not."""
+
+    url: str
+    username: str
+    password_set: bool
+    error: Optional[str]
+
+
+class HomeToolStatus(Shape):
+    registered: bool
+    disabled: bool
+
+
+class HomeLimits(Shape):
+    max_devices: int
+    types: List[Literal["light", "lock"]]
+    formats: List[Literal["zigbee2mqtt", "tasmota"]]
+
+
+class HomeView(Shape):
+    devices: List[HomeDevice]
+    # Problems by origin: "file", "app" or "all".
+    errors: Dict[str, str]
+    file: Optional[str]
+    broker: Broker
+    tools: Dict[str, HomeToolStatus]
+    desktop: bool
+    limits: HomeLimits
+
+
+class DeviceCommanded(Shape):
+    device: HomeDevice
+    # What the tool answered, as the tool gives it.
+    output: Any
+    audit_id: Optional[str]
+
+
+class DeviceRead(Shape):
+    device: HomeDevice
+
+
+class BrokerCheck(Shape):
+    ok: bool
+    error: Optional[str]
 
 
 def _require_admin(principal: Principal) -> None:
@@ -151,7 +231,7 @@ def _view() -> Dict[str, Any]:
     }
 
 
-@router.get("")
+@router.get("", response_model=HomeView)
 async def home_status(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -159,7 +239,7 @@ async def home_status(
     return _view()
 
 
-@router.put("/devices")
+@router.put("/devices", response_model=HomeView)
 async def update_devices(
     body: DevicesIn,
     principal: Principal = Depends(resolve_principal),
@@ -179,7 +259,7 @@ async def update_devices(
     return _view()
 
 
-@router.post("/devices/{device_id}/command")
+@router.post("/devices/{device_id}/command", response_model=DeviceCommanded)
 async def command(
     device_id: str,
     body: Command,
@@ -260,7 +340,7 @@ async def command(
     }
 
 
-@router.post("/devices/{device_id}/state")
+@router.post("/devices/{device_id}/state", response_model=DeviceRead)
 async def read_state(
     device_id: str,
     principal: Principal = Depends(resolve_principal),
@@ -292,7 +372,7 @@ async def read_state(
     return {"device": {**device.to_dict(), **activity(device.id)}}
 
 
-@router.post("/broker/check")
+@router.post("/broker/check", response_model=BrokerCheck)
 async def check_broker(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:

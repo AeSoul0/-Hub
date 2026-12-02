@@ -16,28 +16,14 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { getJson } from "@/lib/api/client";
 import { seconds } from "@/lib/duration";
+import type { Schemas } from "@/lib/api/types";
 import { catalog, useText } from "@/lib/i18n";
 
-export type RequestClass = "instant" | "simple" | "tools" | "agentic";
+export type RequestClass = keyof Schemas["ClassesTimings"];
 
-export interface ClassTimings {
-    count: number;
-    failed: number;
-    total_median: number | null;
-    total_p95: number | null;
-    visible_median: number | null;
-    visible_p95: number | null;
-    word_median: number | null;
-    phases_median: { model: number | null; critic: number | null; tools: number | null };
-    target: { visible: number | null; total: number | null };
-    within: boolean | null;
-}
+export type ClassTimings = Schemas["ClassTimings"];
 
-export interface TimingsView {
-    classes: Record<RequestClass, ClassTimings>;
-    commands: number;
-    kept: number;
-}
+export type TimingsView = Schemas["TimingsView"];
 
 const ORDER: RequestClass[] = ["instant", "simple", "tools", "agentic"];
 

@@ -7,58 +7,18 @@
  * whether it is set.
  */
 
-export type DeviceType = "light" | "lock";
-export type DeviceFormat = "zigbee2mqtt" | "tasmota";
-export type DeviceSource = "file" | "app";
-export type DeviceState = "on" | "off" | "locked" | "unlocked";
+import type { Schemas } from "@/lib/api/types";
+
+export type HomeDevice = Schemas["HomeDevice"];
+export type DeviceType = HomeDevice["type"];
+export type DeviceFormat = HomeDevice["format"];
+export type DeviceSource = HomeDevice["source"];
+export type DeviceCommand = Schemas["DeviceCommand"];
+export type DeviceReading = Schemas["DeviceReading"];
+export type DeviceState = DeviceCommand["state"];
 export type HomeAction = "on" | "off" | "lock" | "unlock";
-
-export interface DeviceCommand {
-    state: DeviceState;
-    brightness?: number;
-    at: string;
-    /** "control-plane" for a click here, "agent" for a run. */
-    by: string;
-}
-
-export interface DeviceReading {
-    /** null when the device answered something unreadable. */
-    state: DeviceState | null;
-    brightness?: number;
-    at: string;
-}
-
-export interface HomeDevice {
-    id: string;
-    name: string;
-    type: DeviceType;
-    topic: string;
-    format: DeviceFormat;
-    source: DeviceSource;
-    command?: DeviceCommand;
-    reading?: DeviceReading;
-}
-
-export interface HomeToolStatus {
-    registered: boolean;
-    disabled: boolean;
-}
-
-export interface HomeView {
-    devices: HomeDevice[];
-    /** Problems by origin: "file", "app" or "all". */
-    errors: Record<string, string>;
-    file: string | null;
-    broker: {
-        url: string;
-        username: string;
-        password_set: boolean;
-        error: string | null;
-    };
-    tools: Record<string, HomeToolStatus>;
-    desktop: boolean;
-    limits: { max_devices: number; types: DeviceType[]; formats: DeviceFormat[] };
-}
+export type HomeToolStatus = Schemas["HomeToolStatus"];
+export type HomeView = Schemas["HomeView"];
 
 /** What can be sent to PUT /api/home/devices. */
 export interface DeviceEntry {
@@ -113,7 +73,7 @@ export function topicHint(format: DeviceFormat, id: string): string {
 
 export interface KnownState {
     state: DeviceState | null;
-    brightness?: number;
+    brightness?: number | null;
     at: string | null;
     /** True for what the device said, false for the last command sent. */
     read: boolean;

@@ -13,7 +13,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { chime, startRecording, type Recording } from "@/lib/nucleo/audio";
-import { startWakeListener, type WakeListener, type WakeStatus } from "@/lib/nucleo/wakeListener";
+import {
+    startWakeListener,
+    type WakeListener,
+    type ListenerStatus,
+} from "@/lib/nucleo/wakeListener";
 import { askNotifyPermissionOnce } from "@/lib/notify";
 import { useInterface, useText } from "@/lib/i18n";
 
@@ -40,7 +44,7 @@ export function useMicrophone({ say, sendVoice, setLevel, busyElsewhere }: Optio
     const wake = iface?.voice.enabled && iface.wake.word !== "off" ? iface.wake : null;
     const wakeWord = wake?.word ?? "";
     const wakeThreshold = wake?.threshold ?? 0;
-    const [wakeStatus, setWakeStatus] = useState<{ status: WakeStatus; detail: string } | null>(
+    const [wakeStatus, setWakeStatus] = useState<{ status: ListenerStatus; detail: string } | null>(
         null
     );
     const wakeListener = useRef<WakeListener | null>(null);

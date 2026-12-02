@@ -13,20 +13,10 @@ import styles from "@/components/control-plane/control.module.css";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
 
-export interface TrashItem {
-    id: string;
-    original: string;
-    deleted_at: string;
-    kind: "file" | "folder";
-    size: number;
-}
-
-interface TrashView {
-    days: number;
-    items: TrashItem[];
-}
+export type TrashItem = Schemas["TrashItem"];
 
 const TEXT = catalog({
     en: {
@@ -72,14 +62,14 @@ function size(bytes: number): string {
 export default function TrashCard() {
     const lang = useLanguage();
     const t = TEXT[lang];
-    const [view, setView] = useState<TrashView | null>(null);
+    const [view, setView] = useState<Schemas["Trash"] | null>(null);
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(false);
 
     const load = useCallback(async () => {
         try {
-            setView(await getJson<TrashView>("/api/tools/trash"));
+            setView(await getJson<Schemas["Trash"]>("/api/tools/trash"));
         } catch (error) {
             setNote(
                 `${TEXT[lang].failed} ${error instanceof Error ? error.message : String(error)}`
@@ -130,7 +120,7 @@ export default function TrashCard() {
                                     disabled={busy}
                                     onClick={() =>
                                         void act(async () => {
-                                            const done = await postJson<{ restored: string }>(
+                                            const done = await postJson<Schemas["Restored"]>(
                                                 `/api/tools/trash/${encodeURIComponent(item.id)}/restore`,
                                                 {}
                                             );
@@ -168,7 +158,8 @@ export default function TrashCard() {
                         }
                         void act(async () =>
                             t.emptied(
-                                (await deleteJson<{ removed: number }>("/api/tools/trash")).removed
+                                (await deleteJson<Schemas["TrashEmptied"]>("/api/tools/trash"))
+                                    .removed
                             )
                         );
                     }}

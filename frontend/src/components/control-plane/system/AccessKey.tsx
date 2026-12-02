@@ -12,6 +12,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { postJson } from "@/lib/api/client";
 import { type SystemView } from "@/lib/api/system";
+import type { Schemas } from "@/lib/api/types";
 import { useText } from "@/lib/i18n";
 
 import { TEXT, message } from "./systemText";
@@ -19,7 +20,7 @@ import { TEXT, message } from "./systemText";
 export function AccessKey({ view }: { view: SystemView }) {
     const t = useText(TEXT);
     const [confirming, setConfirming] = useState(false);
-    const [rotated, setRotated] = useState<{ key: string; sessions_closed: number } | null>(null);
+    const [rotated, setRotated] = useState<Schemas["RotatedKey"] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const rotate = async () => {
@@ -27,12 +28,9 @@ export function AccessKey({ view }: { view: SystemView }) {
         setError(null);
         try {
             setRotated(
-                await postJson<{ key: string; sessions_closed: number }>(
-                    "/api/system/access-key/rotate",
-                    {
-                        confirm: true,
-                    }
-                )
+                await postJson<Schemas["RotatedKey"]>("/api/system/access-key/rotate", {
+                    confirm: true,
+                })
             );
         } catch (err) {
             setError(message(err));

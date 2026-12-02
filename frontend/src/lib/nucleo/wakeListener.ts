@@ -16,7 +16,7 @@ import { fetchApi } from "@/lib/api/client";
 
 import { Resampler, WakePipeline, WakeTrigger, type WakeModels } from "./wake";
 
-export type WakeStatus = "loading" | "listening" | "paused" | "blocked" | "error";
+export type ListenerStatus = "loading" | "listening" | "paused" | "blocked" | "error";
 
 export interface WakeListener {
     /** Stop scoring (while a command is recorded, sent or spoken). */
@@ -32,7 +32,7 @@ export interface WakeOptions {
     word: string;
     threshold: number;
     onWake: () => void;
-    onStatus: (status: WakeStatus, detail?: string) => void;
+    onStatus: (status: ListenerStatus, detail?: string) => void;
 }
 
 type Ort = typeof import("onnxruntime-web");

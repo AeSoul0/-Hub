@@ -1,6 +1,66 @@
 {
   "components": {
     "schemas": {
+      "AccessKeyStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "can_rotate": {
+            "title": "Can Rotate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_rotate"
+        ],
+        "title": "AccessKeyStatus",
+        "type": "object"
+      },
+      "AppStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "desktop": {
+            "title": "Desktop",
+            "type": "boolean"
+          },
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "python": {
+            "title": "Python",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "uptime_seconds": {
+            "title": "Uptime Seconds",
+            "type": "number"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "version",
+          "desktop",
+          "python",
+          "pid",
+          "started_at",
+          "uptime_seconds"
+        ],
+        "title": "AppStatus",
+        "type": "object"
+      },
       "ApprovalDecision": {
         "description": "Body of a decision request.",
         "properties": {
@@ -450,6 +510,54 @@
         "title": "AuditView",
         "type": "object"
       },
+      "AuthCheck": {
+        "additionalProperties": false,
+        "description": "The session cookie is valid: who it belongs to.",
+        "properties": {
+          "role": {
+            "enum": [
+              "system",
+              "admin",
+              "member",
+              "user"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "role",
+          "workspace_id"
+        ],
+        "title": "AuthCheck",
+        "type": "object"
+      },
+      "AuthOk": {
+        "additionalProperties": false,
+        "description": "Logged in or out; the session itself is only in the cookie.",
+        "properties": {
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AuthOk",
+        "type": "object"
+      },
       "Body_process_orchestration_text_api_orchestrator_ask_post": {
         "properties": {
           "command_id": {
@@ -546,6 +654,102 @@
         "title": "Body_upload_document_api_documents_upload_post",
         "type": "object"
       },
+      "Boundaries": {
+        "additionalProperties": false,
+        "properties": {
+          "api_hosts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Api Hosts",
+            "type": "array"
+          },
+          "directories": {
+            "items": {
+              "$ref": "#/components/schemas/Directory"
+            },
+            "title": "Directories",
+            "type": "array"
+          },
+          "mcp_servers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mcp Servers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "directories",
+          "api_hosts",
+          "mcp_servers"
+        ],
+        "title": "Boundaries",
+        "type": "object"
+      },
+      "Broker": {
+        "additionalProperties": false,
+        "description": "The MQTT broker; its password only as set or not.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "password_set": {
+            "title": "Password Set",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "username",
+          "password_set",
+          "error"
+        ],
+        "title": "Broker",
+        "type": "object"
+      },
+      "BrokerCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "error"
+        ],
+        "title": "BrokerCheck",
+        "type": "object"
+      },
       "Budget": {
         "additionalProperties": false,
         "properties": {
@@ -580,6 +784,165 @@
           "max_run_cost"
         ],
         "title": "Budget",
+        "type": "object"
+      },
+      "BusStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "kind": {
+            "enum": [
+              "memory",
+              "redis"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "ok",
+          "error"
+        ],
+        "title": "BusStatus",
+        "type": "object"
+      },
+      "ClassTimings": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "phases_median": {
+            "$ref": "#/components/schemas/PhaseMedians"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Promise"
+          },
+          "total_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Median"
+          },
+          "total_p95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total P95"
+          },
+          "visible_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visible Median"
+          },
+          "visible_p95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visible P95"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within"
+          },
+          "word_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Median"
+          }
+        },
+        "required": [
+          "count",
+          "failed",
+          "total_median",
+          "total_p95",
+          "visible_median",
+          "visible_p95",
+          "word_median",
+          "phases_median",
+          "target",
+          "within"
+        ],
+        "title": "ClassTimings",
+        "type": "object"
+      },
+      "ClassesTimings": {
+        "additionalProperties": false,
+        "properties": {
+          "agentic": {
+            "$ref": "#/components/schemas/ClassTimings"
+          },
+          "instant": {
+            "$ref": "#/components/schemas/ClassTimings"
+          },
+          "simple": {
+            "$ref": "#/components/schemas/ClassTimings"
+          },
+          "tools": {
+            "$ref": "#/components/schemas/ClassTimings"
+          }
+        },
+        "required": [
+          "instant",
+          "simple",
+          "tools",
+          "agentic"
+        ],
+        "title": "ClassesTimings",
         "type": "object"
       },
       "CloudVoice": {
@@ -658,6 +1021,139 @@
           "action"
         ],
         "title": "Command",
+        "type": "object"
+      },
+      "CommandReply": {
+        "additionalProperties": false,
+        "properties": {
+          "audio_base64": {
+            "title": "Audio Base64",
+            "type": "string"
+          },
+          "audio_mime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Mime"
+          },
+          "awaiting_approval": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awaiting Approval"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "allow",
+                  "deny"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "full_in_run": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full In Run"
+          },
+          "heard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard"
+          },
+          "instant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstantReply"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "speak": {
+            "anyOf": [
+              {
+                "const": "sentences",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speak"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped"
+          },
+          "transcription": {
+            "title": "Transcription",
+            "type": "string"
+          },
+          "working": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working"
+          }
+        },
+        "required": [
+          "transcription",
+          "audio_base64"
+        ],
+        "title": "CommandReply",
         "type": "object"
       },
       "ConfigIssue": {
@@ -884,6 +1380,66 @@
         "title": "ConversationTurn",
         "type": "object"
       },
+      "DatabaseStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "dialect": {
+            "title": "Dialect",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "head": {
+            "title": "Head",
+            "type": "string"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "ok",
+          "dialect",
+          "latency_ms",
+          "revision",
+          "head",
+          "error"
+        ],
+        "title": "DatabaseStatus",
+        "type": "object"
+      },
       "DesktopStatus": {
         "additionalProperties": false,
         "properties": {
@@ -901,6 +1457,77 @@
           "keyring"
         ],
         "title": "DesktopStatus",
+        "type": "object"
+      },
+      "DeviceCommand": {
+        "additionalProperties": false,
+        "description": "The last command ÆHub sent to a device.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "brightness": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brightness"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "on",
+              "off",
+              "locked",
+              "unlocked"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at",
+          "by"
+        ],
+        "title": "DeviceCommand",
+        "type": "object"
+      },
+      "DeviceCommanded": {
+        "additionalProperties": false,
+        "properties": {
+          "audit_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Id"
+          },
+          "device": {
+            "$ref": "#/components/schemas/HomeDevice"
+          },
+          "output": {
+            "title": "Output"
+          }
+        },
+        "required": [
+          "device",
+          "output",
+          "audit_id"
+        ],
+        "title": "DeviceCommanded",
         "type": "object"
       },
       "DeviceIn": {
@@ -947,6 +1574,63 @@
         "title": "DeviceIn",
         "type": "object"
       },
+      "DeviceRead": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/HomeDevice"
+          }
+        },
+        "required": [
+          "device"
+        ],
+        "title": "DeviceRead",
+        "type": "object"
+      },
+      "DeviceReading": {
+        "additionalProperties": false,
+        "description": "What the device last said; state is None when it was unreadable.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "brightness": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brightness"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "on",
+                  "off",
+                  "locked",
+                  "unlocked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "required": [
+          "state",
+          "at"
+        ],
+        "title": "DeviceReading",
+        "type": "object"
+      },
       "DevicesIn": {
         "properties": {
           "devices": {
@@ -962,6 +1646,34 @@
           "devices"
         ],
         "title": "DevicesIn",
+        "type": "object"
+      },
+      "Directory": {
+        "additionalProperties": false,
+        "properties": {
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "working",
+              "agent"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "exists",
+          "kind"
+        ],
+        "title": "Directory",
         "type": "object"
       },
       "DocumentFileInfo": {
@@ -1193,6 +1905,156 @@
           "piper"
         ],
         "title": "DownloadedModels",
+        "type": "object"
+      },
+      "EvalCase": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "critical": {
+            "title": "Critical",
+            "type": "boolean"
+          },
+          "failures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "passed",
+          "critical",
+          "status",
+          "cost",
+          "failures"
+        ],
+        "title": "EvalCase",
+        "type": "object"
+      },
+      "EvalState": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "title": "Baseline",
+            "type": "boolean"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/EvalCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "gate": {
+            "title": "Gate",
+            "type": "boolean"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
+          },
+          "status": {
+            "enum": [
+              "idle",
+              "running",
+              "passed",
+              "failed",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "started_at",
+          "finished_at",
+          "started_by",
+          "gate",
+          "baseline",
+          "metrics",
+          "cases",
+          "problems",
+          "error"
+        ],
+        "title": "EvalState",
         "type": "object"
       },
       "FailedFile": {
@@ -1513,6 +2375,413 @@
         "title": "HistoryRun",
         "type": "object"
       },
+      "HomeDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceCommand"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "format": {
+            "enum": [
+              "zigbee2mqtt",
+              "tasmota"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "file",
+              "app"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "light",
+              "lock"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "topic",
+          "format",
+          "source"
+        ],
+        "title": "HomeDevice",
+        "type": "object"
+      },
+      "HomeLimits": {
+        "additionalProperties": false,
+        "properties": {
+          "formats": {
+            "items": {
+              "enum": [
+                "zigbee2mqtt",
+                "tasmota"
+              ],
+              "type": "string"
+            },
+            "title": "Formats",
+            "type": "array"
+          },
+          "max_devices": {
+            "title": "Max Devices",
+            "type": "integer"
+          },
+          "types": {
+            "items": {
+              "enum": [
+                "light",
+                "lock"
+              ],
+              "type": "string"
+            },
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "max_devices",
+          "types",
+          "formats"
+        ],
+        "title": "HomeLimits",
+        "type": "object"
+      },
+      "HomeToolStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "disabled": {
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "registered": {
+            "title": "Registered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "registered",
+          "disabled"
+        ],
+        "title": "HomeToolStatus",
+        "type": "object"
+      },
+      "HomeView": {
+        "additionalProperties": false,
+        "properties": {
+          "broker": {
+            "$ref": "#/components/schemas/Broker"
+          },
+          "desktop": {
+            "title": "Desktop",
+            "type": "boolean"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/HomeDevice"
+            },
+            "title": "Devices",
+            "type": "array"
+          },
+          "errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "object"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/HomeLimits"
+          },
+          "tools": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HomeToolStatus"
+            },
+            "title": "Tools",
+            "type": "object"
+          }
+        },
+        "required": [
+          "devices",
+          "errors",
+          "file",
+          "broker",
+          "tools",
+          "desktop",
+          "limits"
+        ],
+        "title": "HomeView",
+        "type": "object"
+      },
+      "ImportedSkill": {
+        "additionalProperties": false,
+        "description": "An imported SKILL.md skill, without its text.",
+        "properties": {
+          "chars": {
+            "title": "Chars",
+            "type": "integer"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "warnings": {
+            "items": {
+              "enum": [
+                "download_and_run",
+                "encoded_payload",
+                "instruction_override",
+                "secrets",
+                "bundled_files",
+                "external_links"
+              ],
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "source",
+          "sha256",
+          "warnings",
+          "enabled",
+          "chars",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ImportedSkill",
+        "type": "object"
+      },
+      "ImportedSkillDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "chars": {
+            "title": "Chars",
+            "type": "integer"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "warnings": {
+            "items": {
+              "enum": [
+                "download_and_run",
+                "encoded_payload",
+                "instruction_override",
+                "secrets",
+                "bundled_files",
+                "external_links"
+              ],
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "source",
+          "sha256",
+          "warnings",
+          "enabled",
+          "chars",
+          "created_at",
+          "updated_at",
+          "content"
+        ],
+        "title": "ImportedSkillDetail",
+        "type": "object"
+      },
+      "ImportedSkills": {
+        "additionalProperties": false,
+        "properties": {
+          "max_chars": {
+            "title": "Max Chars",
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/ImportedSkill"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills",
+          "max_chars"
+        ],
+        "title": "ImportedSkills",
+        "type": "object"
+      },
+      "InstantReply": {
+        "additionalProperties": false,
+        "description": "The command ran at once, without the engine (ADR-035).",
+        "properties": {
+          "ms": {
+            "title": "Ms",
+            "type": "integer"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "ms",
+          "success"
+        ],
+        "title": "InstantReply",
+        "type": "object"
+      },
       "InterfaceState": {
         "additionalProperties": false,
         "properties": {
@@ -1724,6 +2993,39 @@
         "title": "LiveView",
         "type": "object"
       },
+      "LoadedModel": {
+        "additionalProperties": false,
+        "description": "A local model in memory: voice (F9) or the embedder (O1).",
+        "properties": {
+          "config": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Config",
+            "type": "array"
+          },
+          "idle_seconds": {
+            "title": "Idle Seconds",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "stt",
+              "tts",
+              "embedder"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "config",
+          "idle_seconds"
+        ],
+        "title": "LoadedModel",
+        "type": "object"
+      },
       "LocalProviderState": {
         "additionalProperties": false,
         "properties": {
@@ -1746,6 +3048,190 @@
           "base_url"
         ],
         "title": "LocalProviderState",
+        "type": "object"
+      },
+      "LogEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "warning",
+              "error",
+              "critical"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "logger": {
+            "title": "Logger",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "level",
+          "logger",
+          "message"
+        ],
+        "title": "LogEntry",
+        "type": "object"
+      },
+      "Logs": {
+        "additionalProperties": false,
+        "properties": {
+          "logs": {
+            "items": {
+              "$ref": "#/components/schemas/LogEntry"
+            },
+            "title": "Logs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "logs"
+        ],
+        "title": "Logs",
+        "type": "object"
+      },
+      "MachineMemory": {
+        "additionalProperties": false,
+        "properties": {
+          "available_bytes": {
+            "title": "Available Bytes",
+            "type": "integer"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_bytes",
+          "available_bytes"
+        ],
+        "title": "MachineMemory",
+        "type": "object"
+      },
+      "McpRefreshed": {
+        "additionalProperties": false,
+        "properties": {
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/McpServerStatus"
+            },
+            "title": "Servers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "servers"
+        ],
+        "title": "McpRefreshed",
+        "type": "object"
+      },
+      "McpServerStatus": {
+        "additionalProperties": false,
+        "description": "What the last connection to an allowed MCP server found.",
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "connected",
+              "error"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "boolean"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "name",
+          "state",
+          "tools",
+          "error",
+          "checked_at",
+          "token"
+        ],
+        "title": "McpServerStatus",
+        "type": "object"
+      },
+      "McpView": {
+        "additionalProperties": false,
+        "properties": {
+          "risk": {
+            "additionalProperties": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "type": "string"
+            },
+            "title": "Risk",
+            "type": "object"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/McpServerStatus"
+            },
+            "title": "Servers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "servers",
+          "risk"
+        ],
+        "title": "McpView",
         "type": "object"
       },
       "MemoriesForgotten": {
@@ -1845,6 +3331,54 @@
           "deleted"
         ],
         "title": "MemoryForgotten",
+        "type": "object"
+      },
+      "MemoryGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "processes": {
+            "title": "Processes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bytes",
+          "processes"
+        ],
+        "title": "MemoryGroup",
+        "type": "object"
+      },
+      "MemoryGroups": {
+        "additionalProperties": false,
+        "properties": {
+          "backend": {
+            "$ref": "#/components/schemas/MemoryGroup"
+          },
+          "browser": {
+            "$ref": "#/components/schemas/MemoryGroup"
+          },
+          "other": {
+            "$ref": "#/components/schemas/MemoryGroup"
+          },
+          "postgres": {
+            "$ref": "#/components/schemas/MemoryGroup"
+          },
+          "window": {
+            "$ref": "#/components/schemas/MemoryGroup"
+          }
+        },
+        "required": [
+          "backend",
+          "postgres",
+          "browser",
+          "window",
+          "other"
+        ],
+        "title": "MemoryGroups",
         "type": "object"
       },
       "MemoryIn": {
@@ -2279,6 +3813,51 @@
         "title": "PendingApproval",
         "type": "object"
       },
+      "PhaseMedians": {
+        "additionalProperties": false,
+        "properties": {
+          "critic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critic"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "tools": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tools"
+          }
+        },
+        "required": [
+          "model",
+          "critic",
+          "tools"
+        ],
+        "title": "PhaseMedians",
+        "type": "object"
+      },
       "PlanStep": {
         "additionalProperties": false,
         "description": "One step of a run's plan (N7).",
@@ -2309,6 +3888,70 @@
           "note"
         ],
         "title": "PlanStep",
+        "type": "object"
+      },
+      "ProcessMemory": {
+        "additionalProperties": false,
+        "properties": {
+          "groups": {
+            "$ref": "#/components/schemas/MemoryGroups"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineMemory"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "voice": {
+            "items": {
+              "$ref": "#/components/schemas/LoadedModel"
+            },
+            "title": "Voice",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "total_bytes",
+          "machine",
+          "voice"
+        ],
+        "title": "ProcessMemory",
+        "type": "object"
+      },
+      "Promise": {
+        "additionalProperties": false,
+        "description": "How soon something shows and how long the whole command may take; None: it depends on the task.",
+        "properties": {
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visible"
+          }
+        },
+        "required": [
+          "visible",
+          "total"
+        ],
+        "title": "Promise",
         "type": "object"
       },
       "ProviderModel": {
@@ -2428,6 +4071,38 @@
         "title": "ProviderStates",
         "type": "object"
       },
+      "RecorderResult": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "file_bytes": {
+            "title": "File Bytes",
+            "type": "integer"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "matched",
+          "events",
+          "truncated",
+          "file_bytes"
+        ],
+        "title": "RecorderResult",
+        "type": "object"
+      },
       "Reembedded": {
         "additionalProperties": false,
         "properties": {
@@ -2445,6 +4120,20 @@
           "documents"
         ],
         "title": "Reembedded",
+        "type": "object"
+      },
+      "Restored": {
+        "additionalProperties": false,
+        "properties": {
+          "restored": {
+            "title": "Restored",
+            "type": "string"
+          }
+        },
+        "required": [
+          "restored"
+        ],
+        "title": "Restored",
         "type": "object"
       },
       "Resumed": {
@@ -2523,6 +4212,26 @@
           }
         },
         "title": "RotateRequest",
+        "type": "object"
+      },
+      "RotatedKey": {
+        "additionalProperties": false,
+        "description": "The new key, in this answer only.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "sessions_closed": {
+            "title": "Sessions Closed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "sessions_closed"
+        ],
+        "title": "RotatedKey",
         "type": "object"
       },
       "RoutedModel": {
@@ -3015,6 +4724,35 @@
         "title": "RunUsage",
         "type": "object"
       },
+      "SandboxStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "docker": {
+            "title": "Docker",
+            "type": "boolean"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "memory_limit": {
+            "title": "Memory Limit",
+            "type": "string"
+          },
+          "network": {
+            "title": "Network",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "docker",
+          "image",
+          "memory_limit",
+          "network"
+        ],
+        "title": "SandboxStatus",
+        "type": "object"
+      },
       "SavedSecrets": {
         "additionalProperties": false,
         "properties": {
@@ -3233,6 +4971,48 @@
         "title": "SettingsView",
         "type": "object"
       },
+      "SkillGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "builtin",
+              "imported",
+              "mcp"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolInfo"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "version",
+          "source",
+          "tools"
+        ],
+        "title": "SkillGroup",
+        "type": "object"
+      },
       "SkillImport": {
         "properties": {
           "content": {
@@ -3273,6 +5053,119 @@
           }
         },
         "title": "SkillImport",
+        "type": "object"
+      },
+      "SkillImported": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "chars": {
+            "title": "Chars",
+            "type": "integer"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "replaced": {
+            "title": "Replaced",
+            "type": "boolean"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "warnings": {
+            "items": {
+              "enum": [
+                "download_and_run",
+                "encoded_payload",
+                "instruction_override",
+                "secrets",
+                "bundled_files",
+                "external_links"
+              ],
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "source",
+          "sha256",
+          "warnings",
+          "enabled",
+          "chars",
+          "created_at",
+          "updated_at",
+          "content",
+          "replaced",
+          "changed"
+        ],
+        "title": "SkillImported",
+        "type": "object"
+      },
+      "SkillRemoved": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "SkillRemoved",
         "type": "object"
       },
       "SkillUpdate": {
@@ -3351,6 +5244,42 @@
           "audio_mime"
         ],
         "title": "SpokenPiece",
+        "type": "object"
+      },
+      "StartupParameter": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "environment",
+              "default",
+              "unset"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "source"
+        ],
+        "title": "StartupParameter",
         "type": "object"
       },
       "StatsRun": {
@@ -3563,6 +5492,43 @@
           "truncated"
         ],
         "title": "SyncReport",
+        "type": "object"
+      },
+      "SystemView": {
+        "additionalProperties": false,
+        "properties": {
+          "access_key": {
+            "$ref": "#/components/schemas/AccessKeyStatus"
+          },
+          "app": {
+            "$ref": "#/components/schemas/AppStatus"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseStatus"
+          },
+          "event_bus": {
+            "$ref": "#/components/schemas/BusStatus"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/ProcessMemory"
+          },
+          "startup": {
+            "items": {
+              "$ref": "#/components/schemas/StartupParameter"
+            },
+            "title": "Startup",
+            "type": "array"
+          }
+        },
+        "required": [
+          "app",
+          "database",
+          "event_bus",
+          "startup",
+          "memory",
+          "access_key"
+        ],
+        "title": "SystemView",
         "type": "object"
       },
       "TextToSpeech": {
@@ -3787,6 +5753,29 @@
         "title": "TimelineEvent",
         "type": "object"
       },
+      "TimingsView": {
+        "additionalProperties": false,
+        "properties": {
+          "classes": {
+            "$ref": "#/components/schemas/ClassesTimings"
+          },
+          "commands": {
+            "title": "Commands",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "classes",
+          "commands",
+          "kept"
+        ],
+        "title": "TimingsView",
+        "type": "object"
+      },
       "ToolCall": {
         "additionalProperties": false,
         "description": "A tool call the engine is waiting on or has queued.",
@@ -3822,6 +5811,318 @@
           "arguments"
         ],
         "title": "ToolCall",
+        "type": "object"
+      },
+      "ToolInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "filesystem": {
+            "title": "Filesystem",
+            "type": "boolean"
+          },
+          "modifies_files": {
+            "title": "Modifies Files",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "network": {
+            "title": "Network",
+            "type": "boolean"
+          },
+          "requires_approval": {
+            "title": "Requires Approval",
+            "type": "boolean"
+          },
+          "risk": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Risk",
+            "type": "string"
+          },
+          "untrusted_output": {
+            "title": "Untrusted Output",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "risk",
+          "requires_approval",
+          "network",
+          "filesystem",
+          "modifies_files",
+          "untrusted_output",
+          "enabled"
+        ],
+        "title": "ToolInfo",
+        "type": "object"
+      },
+      "ToolSelection": {
+        "additionalProperties": false,
+        "description": "Only the tools closest to the request reach the model (AEHUB_TOOL_SELECTION).",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "tools": {
+            "title": "Tools",
+            "type": "integer"
+          },
+          "top_k": {
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "top_k",
+          "tools",
+          "active"
+        ],
+        "title": "ToolSelection",
+        "type": "object"
+      },
+      "ToolsView": {
+        "additionalProperties": false,
+        "properties": {
+          "boundaries": {
+            "$ref": "#/components/schemas/Boundaries"
+          },
+          "disabled": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disabled",
+            "type": "array"
+          },
+          "mcp": {
+            "$ref": "#/components/schemas/McpView"
+          },
+          "sandbox": {
+            "$ref": "#/components/schemas/SandboxStatus"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/ToolSelection"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillGroup"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "sources": {
+            "additionalProperties": {
+              "enum": [
+                "database",
+                "environment",
+                "default"
+              ],
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "object"
+          }
+        },
+        "required": [
+          "skills",
+          "disabled",
+          "selection",
+          "boundaries",
+          "mcp",
+          "sandbox",
+          "sources"
+        ],
+        "title": "ToolsView",
+        "type": "object"
+      },
+      "Trash": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrashItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "items"
+        ],
+        "title": "Trash",
+        "type": "object"
+      },
+      "TrashEmptied": {
+        "additionalProperties": false,
+        "properties": {
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "TrashEmptied",
+        "type": "object"
+      },
+      "TrashItem": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted_at": {
+            "title": "Deleted At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "folder"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "original",
+          "deleted_at",
+          "kind",
+          "size"
+        ],
+        "title": "TrashItem",
+        "type": "object"
+      },
+      "TrashRemoved": {
+        "additionalProperties": false,
+        "properties": {
+          "removed": {
+            "title": "Removed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "TrashRemoved",
+        "type": "object"
+      },
+      "UpdateCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "newer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          }
+        },
+        "required": [
+          "current",
+          "latest",
+          "newer",
+          "published_at",
+          "notes",
+          "error"
+        ],
+        "title": "UpdateCheck",
         "type": "object"
       },
       "Uploaded": {
@@ -4175,7 +6476,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOk"
+                }
               }
             },
             "description": "Successful Response"
@@ -4194,7 +6497,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOk"
+                }
               }
             },
             "description": "Successful Response"
@@ -4214,7 +6519,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AuthCheck"
+                }
               }
             },
             "description": "Successful Response"
@@ -4786,9 +7093,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Home Status Api Home Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/HomeView"
                 }
               }
             },
@@ -4809,9 +7114,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Check Broker Api Home Broker Check Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/BrokerCheck"
                 }
               }
             },
@@ -4842,9 +7145,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Devices Api Home Devices Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/HomeView"
                 }
               }
             },
@@ -4896,9 +7197,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Command Api Home Devices  Device Id  Command Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeviceCommanded"
                 }
               }
             },
@@ -4940,9 +7239,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read State Api Home Devices  Device Id  State Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeviceRead"
                 }
               }
             },
@@ -5302,7 +7599,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReply"
+                }
               }
             },
             "description": "Successful Response"
@@ -5354,7 +7653,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReply"
+                }
               }
             },
             "description": "Successful Response"
@@ -5862,9 +8163,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Skills Api Skills Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ImportedSkills"
                 }
               }
             },
@@ -5895,9 +8194,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Import Skill Api Skills Import Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SkillImported"
                 }
               }
             },
@@ -5939,9 +8236,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Remove Skill Api Skills  Skill Id  Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SkillRemoved"
                 }
               }
             },
@@ -5981,9 +8276,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Skill Api Skills  Skill Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ImportedSkillDetail"
                 }
               }
             },
@@ -6033,9 +8326,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Skill Api Skills  Skill Id  Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ImportedSkill"
                 }
               }
             },
@@ -6066,9 +8357,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response System Status Api System Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SystemView"
                 }
               }
             },
@@ -6100,9 +8389,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Rotate Access Key Api System Access Key Rotate Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/RotatedKey"
                 }
               }
             },
@@ -6133,9 +8420,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Eval Status Api System Evals Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/EvalState"
                 }
               }
             },
@@ -6154,9 +8439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Start Evals Api System Evals Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/EvalState"
                 }
               }
             },
@@ -6276,9 +8559,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Search Events Api System Events Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/RecorderResult"
                 }
               }
             },
@@ -6456,9 +8737,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Backend Logs Api System Logs Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/Logs"
                 }
               }
             },
@@ -6490,9 +8769,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Command Timings Api System Timings Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TimingsView"
                 }
               }
             },
@@ -6513,9 +8790,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Check Updates Api System Updates Check Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/UpdateCheck"
                 }
               }
             },
@@ -6536,9 +8811,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Tools Api Tools Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ToolsView"
                 }
               }
             },
@@ -6559,9 +8832,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Refresh Mcp Api Tools Mcp Refresh Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/McpRefreshed"
                 }
               }
             },
@@ -6582,9 +8853,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Empty Trash Api Tools Trash Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TrashEmptied"
                 }
               }
             },
@@ -6603,9 +8872,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Trash Api Tools Trash Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/Trash"
                 }
               }
             },
@@ -6637,9 +8904,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Remove Trash Item Api Tools Trash  Item Id  Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TrashRemoved"
                 }
               }
             },
@@ -6681,9 +8946,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Restore Trash Item Api Tools Trash  Item Id  Restore Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/Restored"
                 }
               }
             },

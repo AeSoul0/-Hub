@@ -30,6 +30,7 @@ from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.api.tool_shapes import McpRefreshed, Restored, ToolsView, Trash, TrashEmptied, TrashRemoved
 from app.core.security import Principal, RoleEnum, resolve_principal
 
 
@@ -118,7 +119,7 @@ def sandbox_status() -> Dict[str, Any]:
     }
 
 
-@router.get("")
+@router.get("", response_model=ToolsView)
 async def list_tools(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -160,7 +161,7 @@ async def list_tools(
     }
 
 
-@router.post("/mcp/refresh")
+@router.post("/mcp/refresh", response_model=McpRefreshed)
 async def refresh_mcp(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -182,7 +183,7 @@ def _owner(principal: Principal, action: str) -> None:
         raise HTTPException(status_code=403, detail=f"Only the owner can {action}.")
 
 
-@router.get("/trash")
+@router.get("/trash", response_model=Trash)
 async def list_trash(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -195,7 +196,7 @@ async def list_trash(
     return {"days": trash.keep_days(), "items": [item.to_dict() for item in items]}
 
 
-@router.post("/trash/{item_id}/restore")
+@router.post("/trash/{item_id}/restore", response_model=Restored)
 async def restore_trash_item(
     item_id: str,
     principal: Principal = Depends(resolve_principal),
@@ -212,7 +213,7 @@ async def restore_trash_item(
     return {"restored": path}
 
 
-@router.delete("/trash/{item_id}")
+@router.delete("/trash/{item_id}", response_model=TrashRemoved)
 async def remove_trash_item(
     item_id: str,
     principal: Principal = Depends(resolve_principal),
@@ -229,7 +230,7 @@ async def remove_trash_item(
     return {"removed": item_id}
 
 
-@router.delete("/trash")
+@router.delete("/trash", response_model=TrashEmptied)
 async def empty_trash(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
