@@ -63,7 +63,9 @@ class _Package:
         if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
             raise OfficeFileError("an XML part declares a DOCTYPE")
         try:
-            return ElementTree.fromstring(raw)
+            # A part with a DOCTYPE or an entity was refused above, so there is
+            # nothing to expand; expat resolves no external entity.
+            return ElementTree.fromstring(raw)  # nosec B314
         except ElementTree.ParseError as error:
             raise OfficeFileError(f"unreadable part {name}") from error
 
