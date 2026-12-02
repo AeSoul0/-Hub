@@ -8,7 +8,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 - ◐ vuol dire parziale e conta mezzo: per esempio si vede ma non si cambia, o si cambia solo scrivendo JSON.
 - ⏸ vuol dire **sospesa**: riguarda solo l'app desktop (Tauri), sospesa dal 2026-11-24. Non conta né tra le coperte né tra le mancanti.
 
-**Ultimo aggiornamento:** Z3 (2026-12-02): tolta la riga 3, la WebSocket `/ws/orchestrator` (ADR-050).
+**Ultimo aggiornamento:** Z4 (2026-12-02): nella riga 22 le soglie del preventivo dei compiti lunghi (ADR-054).
 **Copertura:** 65 righe su 65, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
 
 ## Conversazione e voce
@@ -47,7 +47,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | 19 | Modelli per ruolo con failover (`AEHUB_MODEL_ROLES`), sui provider OpenAI, OpenRouter, server locale e, da P1, Groq, Anthropic e Google Gemini | IMPOSTAZIONI → Modelli per ruolo (editor, con l'elenco dei modelli di ogni provider; i provider nuovi compaiono quando hanno la chiave) | ✓ | F4, P1 |
 | 20 | Modello del Critic | IMPOSTAZIONI → Modelli per ruolo e Modelli predefiniti | ✓ | M12, F4 |
 | 21 | Prezzi dei modelli | IMPOSTAZIONI → Prezzi, anche dal listino di OpenRouter | ✓ | M12, F4 |
-| 22 | Budget mensile, soglia di avviso, limiti per run | IMPOSTAZIONI | ✓ | M12 |
+| 22 | Budget mensile, soglia di avviso, limiti per run, soglie del preventivo dei compiti lunghi | IMPOSTAZIONI | ✓ | M12, Z4 |
 | 23 | Chiavi dei provider nel portachiavi del sistema (anche Groq, Anthropic e Gemini da P1) | Primo avvio e IMPOSTAZIONI → Chiavi (app desktop); launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
 | 24 | Server locale compatibile OpenAI (`AEHUB_LOCAL_BASE_URL`, chiave) | IMPOSTAZIONI → Modelli predefiniti; Chiavi | ✓ | F4 |
 | 25 | Circuit breaker dei provider | IMPOSTAZIONI → Motore | ✓ | F4 |
@@ -141,6 +141,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | ADR-038 (voce SpaceXAI nella riga 5) | 59 su 59 | 100% |
 | N1 (risposte in streaming e voce frase per frase) | 60 su 60 | 100% |
 | Z3 (tolta la riga 3, la WebSocket `/ws/orchestrator`: nessun client la usava; i comandi entrano solo da `/ask` e `/listen`, ADR-050) | 65 su 65 | 100% |
+| Z4 (soglie del preventivo dei compiti lunghi nella riga 22, ADR-054) | 65 su 65 | 100% |
 
 ## Indice: ogni route e ogni impostazione
 
@@ -259,6 +260,8 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_MONTHLY_BUDGET` | 22 |
 | `AEHUB_MQTT_URL` | 40 |
 | `AEHUB_MQTT_USERNAME` | 40 |
+| `AEHUB_PLAN_CONFIRM_COST` | 22 |
+| `AEHUB_PLAN_CONFIRM_MINUTES` | 22 |
 | `AEHUB_RUN_MAX_COST` | 22 |
 | `AEHUB_RUN_MAX_FAILED_TOOL_CALLS` | 22 |
 | `AEHUB_RUN_MAX_FILES_MODIFIED` | 22 |

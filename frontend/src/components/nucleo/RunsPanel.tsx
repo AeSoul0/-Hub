@@ -10,6 +10,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 
 import { runHref } from "@/lib/routes";
+import { estimateLine } from "@/lib/nucleo/estimate";
 import { meters, offset, usd } from "@/lib/nucleo/runMeters";
 import { type RunsState } from "@/lib/nucleo/runTypes";
 import { canStop, isEnded, ordered, STATUS_LABELS } from "@/lib/nucleo/runs";
@@ -140,6 +141,11 @@ export default function RunsPanel({
                                         (run.plan ?? []).length
                                     )}
                                 </span>
+                                {run.estimate && (
+                                    <span className={styles.planHead} data-testid="plan-estimate">
+                                        {estimateLine(run.estimate, lang)}
+                                    </span>
+                                )}
                                 <ol aria-label={t.plan(short(run.id))}>
                                     {(run.plan ?? []).map((step, number) => (
                                         <li key={number} data-status={step.status}>

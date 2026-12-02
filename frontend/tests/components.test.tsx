@@ -42,6 +42,7 @@ function approval(overrides: Partial<ApprovalRequest> = {}): ApprovalRequest {
 
 function run(overrides: Partial<RunDetail> = {}): RunDetail {
     return {
+        estimate: null,
         run_id: "run-1",
         parent_run_id: null,
         session_id: "s1",
@@ -100,6 +101,31 @@ describe("ApprovalCard", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Nega" }));
         expect(onDecide).toHaveBeenCalledWith("a1", "deny");
+    });
+
+    it("shows the estimate of a plan waiting for the yes (Z4)", () => {
+        render(
+            <ApprovalCard
+                item={approval({
+                    tool: "plan_steps",
+                    risk: "low",
+                    arguments: { steps: ["A", "B"] },
+                    estimate: { cost_usd: 1.234, seconds: 30, steps: 2 },
+                })}
+                now={NOW}
+                busy={false}
+                onDecide={vi.fn()}
+            />
+        );
+
+        expect(screen.getByTestId("approval-estimate")).toHaveTextContent(
+            "Questo compito supera le soglie scelte in IMPOSTAZIONI. Stima: circa 1,23 USD · circa 1 min"
+        );
+    });
+
+    it("shows no estimate for an ordinary tool", () => {
+        render(<ApprovalCard item={approval()} now={NOW} busy={false} onDecide={vi.fn()} />);
+        expect(screen.queryByTestId("approval-estimate")).toBeNull();
     });
 
     it("warns when the arguments cannot be shown", () => {

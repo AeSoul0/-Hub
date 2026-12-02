@@ -21,6 +21,7 @@ import {
     type RunStatus,
     type RunUsage,
     type Step,
+    toEstimate,
     toPlan,
     toUsage,
     type TrackedRun,
@@ -215,6 +216,7 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                         parentId: seen.parent_run_id ?? run.parentId,
                         task: seen.task ?? run.task,
                         plan: seen.plan?.length ? seen.plan : (run.plan ?? []),
+                        estimate: seen.estimate ?? run.estimate ?? null,
                         usage: seen.usage,
                         usageAt: now,
                         status: seen.cancelling ? "cancelling" : "running",
@@ -237,6 +239,7 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                         ...newRun(seen.run_id, startedAt, seen.parent_run_id ?? null),
                         task: seen.task ?? null,
                         plan: seen.plan ?? [],
+                        estimate: seen.estimate ?? null,
                         usage: seen.usage,
                         usageAt: now,
                         status: seen.cancelling ? "cancelling" : "running",
@@ -280,6 +283,10 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                     const ended = ENDED.has(status) && !ENDED.has(run.status);
                     const plan =
                         event.event_type === "plan.updated" ? toPlan(event.details?.steps) : null;
+                    const estimate =
+                        event.event_type === "plan.updated"
+                            ? toEstimate(event.details?.estimate)
+                            : null;
                     return withStep(
                         {
                             ...run,
@@ -293,6 +300,7 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                             usageAt: usage ? now : run.usageAt,
                             endedAt: ended ? at : run.endedAt,
                             plan: plan ?? run.plan ?? [],
+                            estimate: estimate ?? run.estimate ?? null,
                         },
                         step()
                     );

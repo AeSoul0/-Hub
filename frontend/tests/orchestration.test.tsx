@@ -53,6 +53,7 @@ function tracked(extra: Partial<TrackedRun> = {}): TrackedRun {
 
 function detail(extra: Partial<RunDetail> = {}): RunDetail {
     return {
+        estimate: null,
         run_id: "run-parent",
         parent_run_id: null,
         session_id: "s1",

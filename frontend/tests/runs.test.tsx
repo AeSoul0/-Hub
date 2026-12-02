@@ -135,6 +135,7 @@ describe("runs the Nucleo follows", () => {
                         task: "Accendi la luce",
                         started_at: "2026-10-25T09:59:50",
                         cancelling: false,
+                        estimate: null,
                         usage: { ...EMPTY_USAGE, active_seconds: 10 },
                     },
                 ],
@@ -313,6 +314,7 @@ describe("RunsPanel", () => {
                         plan: [],
                         started_at: "2026-10-25T10:00:00",
                         cancelling: false,
+                        estimate: null,
                         usage: EMPTY_USAGE,
                     },
                 ],
@@ -329,6 +331,48 @@ describe("RunsPanel", () => {
         expect(screen.getByText(/— 3 file/)).toBeInTheDocument();
         // The timeline line (the reducer describes in English unless told).
         expect(screen.getByText("plan: 1 of 3 steps done")).toBeInTheDocument();
+    });
+
+    it("shows the estimate of a long task with its plan (Z4)", () => {
+        const state = apply(
+            on(event("run.started", {}, 0)),
+            on(
+                event(
+                    "plan.updated",
+                    {
+                        details: {
+                            steps: [
+                                { text: "Passo 1", status: "pending", note: "" },
+                                { text: "Passo 2", status: "pending", note: "" },
+                            ],
+                            estimate: { cost_usd: 0.8, seconds: 720, steps: 2 },
+                        },
+                    },
+                    1
+                )
+            ),
+            // A later update without the estimate keeps it.
+            on(
+                event(
+                    "plan.updated",
+                    {
+                        details: {
+                            steps: [
+                                { text: "Passo 1", status: "done", note: "" },
+                                { text: "Passo 2", status: "pending", note: "" },
+                            ],
+                        },
+                    },
+                    2
+                )
+            )
+        );
+        expect(state.runs[0].estimate).toEqual({ cost_usd: 0.8, seconds: 720, steps: 2 });
+
+        render(<RunsPanel state={{ ...state, limits: LIMITS }} onStop={vi.fn()} />);
+        expect(screen.getByTestId("plan-estimate")).toHaveTextContent(
+            "Stima: circa 0,80 USD · circa 12 min"
+        );
     });
 
     it("says where runs come from when there is none", () => {

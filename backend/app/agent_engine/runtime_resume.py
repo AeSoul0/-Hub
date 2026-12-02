@@ -12,8 +12,10 @@ from typing import Any, Dict, List, Optional
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.errors import (
     ApprovalRequiredError,
+    RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
+from app.agent_engine.plan_estimate import PLAN_TOOL, not_confirmed
 from app.agent_engine.models import (
     AgentRun,
     AgentRunStatus,
@@ -222,6 +224,9 @@ class ResumeMixin:
             agent_run.error = (
                 f"Approval for tool '{pending['tool_name']}' was denied."
             )
+            if pending["tool_name"] == PLAN_TOOL and (worker_context.get("plan") or {}).get("estimate"):
+                # A "no" to the estimate of a long task (Z4, ADR-054).
+                agent_run.error = str(not_confirmed())
             agent_run.errors.append(
                 agent_run.error
             )
@@ -314,7 +319,19 @@ class ResumeMixin:
                         principal,
                         limits,
                         capability_set,
+                        plan=worker_context.setdefault("plan", {}),
                     ),
+                )
+
+            except RunInterrupted as exc:
+                # A "no" to the estimate of the plan (Z4) ends the run here.
+                return self._stop_run(
+                    agent_run,
+                    exc,
+                    current_attempt,
+                    turn,
+                    worker_context,
+                    last_feedback,
                 )
 
             except ApprovalRequiredError as exc:

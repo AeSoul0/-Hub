@@ -52,6 +52,14 @@ class PlanStep(Shape):
     note: str
 
 
+class PlanEstimate(Shape):
+    """What a long task will cost and take, the part already spent included (Z4)."""
+
+    cost_usd: float
+    seconds: float
+    steps: int
+
+
 class LiveRun(Shape):
     run_id: str
     parent_run_id: Optional[str]
@@ -61,6 +69,8 @@ class LiveRun(Shape):
     status: Optional[str]
     task: Optional[str]
     plan: List[PlanStep]
+    # Written with the first plan of a long task (Z4).
+    estimate: Optional[PlanEstimate]
     started_at: str
     cancelling: bool
     usage: RunUsage
@@ -187,6 +197,7 @@ class RunDetail(Shape):
     # The engine's task: a description and, for a subagent, its role.
     task: Any
     plan: List[PlanStep]
+    estimate: Optional[PlanEstimate]
     attempts: int
     turn: Optional[int]
     result: Any
@@ -255,12 +266,15 @@ class ApprovalRequest(Shape):
 class PendingApproval(ApprovalRequest):
     # The parked call's arguments, when they can be read; None otherwise.
     arguments: Optional[Dict[str, Any]]
+    # For a plan waiting for the yes: its estimate.
+    estimate: Optional[PlanEstimate] = None
 
 
 __all__ = [
     "ApprovalRequest",
     "LiveView",
     "PendingApproval",
+    "PlanEstimate",
     "Resumed",
     "RunCancelled",
     "RunDetail",

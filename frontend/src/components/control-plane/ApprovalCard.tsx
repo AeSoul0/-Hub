@@ -1,7 +1,8 @@
 /**
  * @file frontend/src/components/control-plane/ApprovalCard.tsx
  * @description One pending approval: the exact call, its arguments, the
- * time left, and the two decisions.
+ * time left, and the two decisions. A plan waiting for the yes shows the
+ * estimate of the task first (Z4).
  */
 import Link from "next/link";
 import React from "react";
@@ -9,7 +10,8 @@ import React from "react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { catalog, useText } from "@/lib/i18n";
+import { catalog, useLanguage, useText } from "@/lib/i18n";
+import { estimateLine } from "@/lib/nucleo/estimate";
 import { runHref } from "@/lib/routes";
 
 import styles from "./control.module.css";
@@ -25,6 +27,7 @@ const TEXT = catalog({
             `Arguments not available (hash ${hash}…): open the run before allowing.`,
         allow: "Allow once",
         deny: "Deny",
+        overLimit: "This task goes over the limits set in Settings.",
     },
     it: {
         approvalFor: (tool: string) => `Approvazione per ${tool}`,
@@ -34,6 +37,7 @@ const TEXT = catalog({
             `Argomenti non disponibili (hash ${hash}…): apri la run prima di consentire.`,
         allow: "Consenti una volta",
         deny: "Nega",
+        overLimit: "Questo compito supera le soglie scelte in IMPOSTAZIONI.",
     },
 });
 
@@ -59,6 +63,7 @@ export default function ApprovalCard({
     onDecide: (id: string, decision: Decision) => void;
 }) {
     const t = useText(TEXT);
+    const lang = useLanguage();
     const remaining = secondsLeft(item.expires_at, now);
     const disabled = busy || remaining === 0;
     const high = item.risk.toUpperCase() === "HIGH";
@@ -81,6 +86,12 @@ export default function ApprovalCard({
                     </Link>
                 )}
             </div>
+
+            {item.estimate && (
+                <p className={styles.warn} data-testid="approval-estimate">
+                    {t.overLimit} {estimateLine(item.estimate, lang)}
+                </p>
+            )}
 
             {item.arguments ? (
                 <pre className={styles.pre}>{JSON.stringify(item.arguments, null, 2)}</pre>

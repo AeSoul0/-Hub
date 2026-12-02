@@ -209,6 +209,9 @@ ITALIAN: Dict[str, str] = {
     "Unknown run status: {unknown}.": "Stato della run sconosciuto: {unknown}.",
     # --- Settings -----------------------------------------------------------
     "Settings not saved.": "Impostazioni non salvate.",
+    "The plan was not confirmed: its estimate is over the limits set in Settings.": (
+        "Il piano non è stato confermato: la stima supera le soglie scelte in IMPOSTAZIONI."
+    ),
     "Fix the configuration errors first.": "Correggi prima gli errori di configurazione.",
     "The value is too long.": "Il valore è troppo lungo.",
     "Choose one of: {options}.": "Scegli tra: {options}.",

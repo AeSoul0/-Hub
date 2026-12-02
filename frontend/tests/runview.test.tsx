@@ -27,6 +27,7 @@ beforeEach(() => {
 
 function run(overrides: Partial<RunDetail> = {}): RunDetail {
     return {
+        estimate: null,
         run_id: "run-1",
         parent_run_id: null,
         session_id: "s1",

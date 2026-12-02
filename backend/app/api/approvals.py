@@ -147,14 +147,22 @@ def _schedule_resume(
 def _parked_arguments(
     approval: Dict[str, Any],
 ) -> Dict[str, Any] | None:
-    """
-    Arguments of the call parked on this approval, read from the run's
-    durable state.
+    """Arguments of the call parked on this approval (see _parked_call)."""
+    parked = _parked_call(approval)
+    return parked["arguments"] if parked else None
 
-    The request itself stores only their hash. They are returned only when
-    the run is in the same workspace, is parked on this very approval and
-    the arguments still hash to what was approved: the user decides on what
-    will actually run.
+
+def _parked_call(
+    approval: Dict[str, Any],
+) -> Dict[str, Any] | None:
+    """
+    The call parked on this approval, read from the run's durable state:
+    its arguments and, for a plan (Z4), the estimate of the task.
+
+    The request itself stores only the arguments' hash. They are returned
+    only when the run is in the same workspace, is parked on this very
+    approval and the arguments still hash to what was approved: the user
+    decides on what will actually run.
     """
     from app.core.db import SessionLocal
     from app.domain.models.runtime_state import AgentRun as DbAgentRun
@@ -180,11 +188,8 @@ def _parked_arguments(
     if snapshot.get("workspace_id") != approval.get("workspace_id"):
         return None
 
-    pending = (
-        (snapshot.get("current_state") or {})
-        .get("worker_context", {})
-        .get("pending_tool_call")
-    ) or {}
+    worker_context = (snapshot.get("current_state") or {}).get("worker_context") or {}
+    pending = worker_context.get("pending_tool_call") or {}
 
     arguments = pending.get("arguments")
 
@@ -195,7 +200,10 @@ def _parked_arguments(
     ):
         return None
 
-    return arguments
+    plan = worker_context.get("plan") or {}
+    estimate = plan.get("estimate") if approval.get("tool") == "plan_steps" else None
+
+    return {"arguments": arguments, "estimate": estimate if isinstance(estimate, dict) else None}
 
 
 @router.get("", response_model=List[PendingApproval])
@@ -213,10 +221,14 @@ async def list_pending_approvals(
         approval.setdefault("workspace_id", principal.workspace_id)
 
         try:
-            approval["arguments"] = _parked_arguments(approval)
+            parked = _parked_call(approval) or {}
         except Exception as exc:  # noqa: BLE001 - arguments are shown only when the parked call can be read
             logger.debug("Arguments of approval %s not shown: %s", approval.get("id"), exc)
-            approval["arguments"] = None
+            parked = {}
+
+        approval["arguments"] = parked.get("arguments")
+        # The estimate of a plan waiting for the yes (Z4).
+        approval["estimate"] = parked.get("estimate")
 
     return pending
 
