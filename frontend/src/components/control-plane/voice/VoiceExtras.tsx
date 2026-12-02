@@ -83,7 +83,14 @@ export function PreviewCard({ sample, dirty, status, refreshStatus }: PreviewPro
     );
 }
 
-export function DownloadedCard({ status }: { status: VoiceStatus | null }) {
+/** The models on disk; `failed` when the backend did not say, so «none» is not claimed. */
+export function DownloadedCard({
+    status,
+    failed = false,
+}: {
+    status: VoiceStatus | null;
+    failed?: boolean;
+}) {
     const lang = useLanguage();
     const t = TEXT[lang];
     return (
@@ -109,7 +116,7 @@ export function DownloadedCard({ status }: { status: VoiceStatus | null }) {
                     ))}
                 </ul>
             ) : (
-                <p className={styles.muted}>{t.none}</p>
+                <p className={styles.muted}>{failed ? t.notKnown : t.none}</p>
             )}
         </Card>
     );

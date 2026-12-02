@@ -1,7 +1,7 @@
 # ADR-050: Frontend collegato a tutto il backend (Z3)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z3). Prima parte: la WebSocket `/ws/orchestrator` (punto 1). Le altre parti di Z3 si aggiungono qui quando arrivano.
+**Accepted** (2026-12-02; Roadmap 3, punto Z3). Prima parte: la WebSocket `/ws/orchestrator` (punto 1). Seconda parte: l'inventario nei due sensi, gli eventi mostrati e i ripieghi nascosti (punti 2, 4 e 6). Le altre parti di Z3 si aggiungono qui quando arrivano.
 
 ## Context
 - Z3 chiede che il frontend usi tutto il backend dove serve, e che il backend non abbia parti che nessuno chiama.
@@ -19,9 +19,13 @@
 2. **I comandi entrano solo da `/ask` e `/listen`.** Il loro avanzamento e le risposte tornano come eventi su `GET /api/events` (SSE), come già fa il Nucleo.
 3. **I canali C1 e C2**, quando arriveranno, useranno le stesse due route, oppure un adattatore lato server con il proprio ADR. Non si riapre una terza strada che resta indietro.
 4. `tests/security/test_api_surface.py` controlla che nessuna route `/ws/` torni senza revisione.
+5. **Inventario nei due sensi** (`tests/security/test_frontend_api_routes.py`): ogni indirizzo che il frontend chiama è una route (R1), e ogni route, con ciascuno dei suoi metodi, ha un chiamante nel frontend oppure una ragione scritta in `NOT_FROM_THE_FRONTEND` (il ritorno da Google, il lancio dell'app desktop, `/health` e la documentazione dell'API). Una route nuova senza interfaccia fa fallire la CI.
+6. **Ogni evento ha la sua resa** (`tests/unit/test_event_renderings.py`): il test legge dal backend i tipi di evento pubblicati (bus, dispatcher, `_notify` del motore, `LIVE_EVENT_TYPE`) e dal frontend quelli gestiti. Un evento senza resa fallisce, e così un gestore di un evento che non esiste più. Oggi l'elenco delle eccezioni (`NOT_SHOWN`) è vuoto.
+7. **Niente dati finti.** Se il backend non risponde l'interfaccia lo dice, con il motivo e «Riprova». Il controllo dei blocchi `catch` del frontend ha trovato un solo ripiego nascosto: la pagina VOCE, senza `/api/voice`, nascondeva lo stato e diceva che non c'erano modelli scaricati. Ora mostra l'errore e scrive che i modelli non si conoscono. Restano best-effort, per scelta: il conteggio delle approvazioni (il Nucleo mostra già «offline»), la lettura di `sessionStorage` e le frasi lette ad alta voce, il cui testo resta comunque sullo schermo.
 
 ## Consequences
 - Una strada sola per i comandi: ogni miglioramento di `/ask` (streaming, attese, risposta parlata) vale per tutti.
 - Una superficie in meno: un ingresso audio e un controllo dell'Origin in meno da mantenere.
 - La copertura dell'interfaccia passa da 66 a 65 righe, sempre al 100% (`docs/frontend-coverage.md`).
+- Due test in più in CI tengono il frontend e il backend allineati: le route e gli eventi non possono più restare senza interfaccia.
 - Gli ADR-019 e ADR-021 nominano ancora la WebSocket: sono storia, e restano come sono.

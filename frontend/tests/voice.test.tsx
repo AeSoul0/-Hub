@@ -197,6 +197,33 @@ describe("VoicePage", () => {
         });
     });
 
+    it("says the state of the voice is not known when the backend does not answer", async () => {
+        let up = false;
+        stubFetch({
+            "GET /api/settings": () => ({ status: 200, body: settingsView() }),
+            "GET /api/voice": () =>
+                up
+                    ? { status: 200, body: status() }
+                    : { status: 503, body: { detail: "Il backend non risponde." } },
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+        });
+
+        render(<VoicePage />);
+
+        const alert = await screen.findByText(/Stato della voce non disponibile:/);
+        expect(alert).toHaveTextContent("Il backend non risponde.");
+        expect(
+            screen.getByText("Non si sa: lo stato della voce non è stato letto.")
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Nessuno ancora/)).not.toBeInTheDocument();
+
+        up = true;
+        fireEvent.click(screen.getByRole("button", { name: "Riprova" }));
+        expect(await screen.findByText("attiva")).toBeInTheDocument();
+        expect(screen.queryByText(/Stato della voce non disponibile/)).not.toBeInTheDocument();
+        expect(screen.getByText("riconoscimento · base")).toBeInTheDocument();
+    });
+
     it("chooses an ElevenLabs voice and shows why the preview fails", async () => {
         let current = settingsView({}, [
             {
