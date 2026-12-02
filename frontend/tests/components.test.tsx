@@ -174,6 +174,23 @@ describe("LoginForm and AuthGate", () => {
         expect(onSignedIn).not.toHaveBeenCalled();
     });
 
+    it("says how long the key is blocked after too many wrong keys", async () => {
+        stubFetch({
+            "POST /api/auth/login": () => ({
+                status: 429,
+                body: { detail: "Too many wrong access keys: try again in 5 min." },
+            }),
+        });
+        render(<LoginForm onSignedIn={vi.fn()} />);
+
+        fireEvent.change(screen.getByLabelText("Access key"), { target: { value: "nope" } });
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "Too many wrong access keys: try again in 5 min."
+        );
+    });
+
     it("signs in with the key and never keeps a token", async () => {
         const fetch = stubFetch({
             "POST /api/auth/login": () => ({ status: 200, body: { status: "ok" } }),

@@ -161,7 +161,9 @@ ITALIAN: Dict[str, str] = {
     "Unauthorized access. Invalid or missing session.": "Accesso non autorizzato: sessione mancante o non valida.",
     "The session has no workspace.": "La sessione non ha uno spazio di lavoro.",
     "Too Many Requests. Rate limit exceeded.": "Troppe richieste: limite superato.",
-    "Too Many Requests. Login rate limit exceeded.": "Troppi tentativi di accesso: limite superato.",
+    "Too many wrong access keys: try again in {minutes} min.": (
+        "Troppe chiavi di accesso sbagliate: riprova tra {minutes} min."
+    ),
     "Host not allowed. Add it to AEHUB_ALLOWED_HOSTS to serve the API under that name.": (
         "Host non ammesso. Aggiungilo ad AEHUB_ALLOWED_HOSTS per servire l'API con quel nome."
     ),

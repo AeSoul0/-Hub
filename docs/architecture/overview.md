@@ -241,8 +241,8 @@ The model is treated as untrusted; the engine and the Tool Gateway hold the auth
 
 | Layer | What it does |
 | --- | --- |
-| Login | One owner, one access key (`AEHUB_SECRET_KEY`); an HttpOnly session cookie is the only credential. The key can be rotated from SISTEMA, which closes every other session. |
-| Network | Every port on `127.0.0.1`; loopback host names only; state-changing requests only from the frontend's origin; rate limits per user (API, model calls, uploads). |
+| Login | One owner, one access key (`AEHUB_SECRET_KEY`); an HttpOnly session cookie is the only credential. The key can be rotated from SISTEMA, which closes every other session. After 5 wrong keys the address is blocked for 5 minutes, doubling with each new block up to one hour (ADR-055). |
+| Network | Every port on `127.0.0.1`; loopback host names only; state-changing requests only from the frontend's origin; rate limits per user (API, model calls, uploads) |
 | Tool Gateway | Policy, argument guardrails (SSRF, paths, dangerous commands), schema, idempotency, budget, approval and audit before every call; secrets redacted from the output. |
 | Approvals | HIGH-risk calls wait for the owner, in the Nucleo or on the Approvals page; undecided ones are denied after `AEHUB_APPROVAL_TTL_SECONDS`. After untrusted content, and for voice commands, every HIGH-risk call needs one. |
 | Untrusted content | Web pages, files, MCP output and imported skills reach the model inside an `<untrusted_tool_output>` fence. Memories written after reading them are untrusted and never become preferences or rules. |

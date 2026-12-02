@@ -33,7 +33,7 @@ class AuthCheck(Shape):
     role: Literal["system", "admin", "member", "user"]
     workspace_id: str
 
-from app.core.cache import CacheService
+from app.core import login_guard
 
 
 def open_admin_session(db: Session) -> str:
@@ -77,14 +77,11 @@ def set_session_cookie(response: Response, session_token: str) -> None:
 async def login(request: Request, response: Response, db: Session = Depends(get_db)):
 
     client_ip = request.client.host if request.client else "unknown"
-    is_allowed = await CacheService.check_rate_limit(
-        identifier=f"login:{client_ip}",
-        limit=5,
-        window_seconds=300
-    )
-    if not is_allowed:
-        return JSONResponse(status_code=429, content={"detail": translate("Too Many Requests. Login rate limit exceeded.")})
-        
+    # Z5 (ADR-055): while the address is blocked the key is not even checked.
+    wait = await login_guard.blocked_for(client_ip)
+    if wait:
+        return _blocked(wait)
+
     data = await request.json()
     key = data.get("key") if isinstance(data, dict) else None
     # Constant-time comparison: the response time must not reveal how much
@@ -92,10 +89,29 @@ async def login(request: Request, response: Response, db: Session = Depends(get_
     if isinstance(key, str) and hmac.compare_digest(
         key.encode(), settings.AEHUB_SECRET_KEY.encode()
     ):
+        await login_guard.record_success(client_ip)
         response_obj = JSONResponse(content={"status": "ok"})
         set_session_cookie(response_obj, open_admin_session(db))
         return response_obj
+
+    wait = await login_guard.record_failure(client_ip)
+    if wait:
+        return _blocked(wait)
     return JSONResponse(status_code=401, content={"detail": translate("Unauthorized")})
+
+
+def _blocked(seconds: int) -> JSONResponse:
+    """429 with the time to wait, in the body and in Retry-After."""
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": str(seconds)},
+        content={
+            "detail": translate(
+                f"Too many wrong access keys: try again in {login_guard.minutes(seconds)} min."
+            )
+        },
+    )
+
 
 @router.post("/logout", response_model=AuthOk)
 async def logout(request: Request, response: Response, db: Session = Depends(get_db)):
