@@ -74,6 +74,7 @@ if sys.platform == "win32":
     )
 
 from app.core.config import settings
+from app.core.security import MIN_ACCESS_KEY_LENGTH, is_short_access_key
 
 
 AEHUB_SECRET_KEY = settings.AEHUB_SECRET_KEY
@@ -88,6 +89,14 @@ if (
     )
 
     sys.exit(1)
+
+if is_short_access_key(AEHUB_SECRET_KEY):
+    # Not refused, so no installation stops at the update; the limit on
+    # wrong keys (ADR-055) holds meanwhile (Z5, ADR-057).
+    logging.getLogger("aehub.security").warning(
+        "AEHUB_SECRET_KEY is shorter than %s characters: choose a longer one, or rotate it from SISTEMA.",
+        MIN_ACCESS_KEY_LENGTH,
+    )
 
 
 # ==============================================================================

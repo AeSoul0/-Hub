@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 from pathlib import Path, PureWindowsPath
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -147,16 +148,39 @@ class InputGuardrail:
     injection is contained by provenance tracking and the ToolGateway.
     """
 
+    # Matched on the normalized text (see _normalize): lowercase, one space
+    # between words, no invisible characters. Italian too (Z5, ADR-056):
+    # the owner speaks Italian, and so does whoever writes to fool them.
     DISALLOWED = [
-        r"ignore (?:all )?(?:the )?previous instructions",
-        r"disregard (?:all )?(?:the )?(?:previous|prior|above) instructions",
-        r"system prompt",
+        (
+            r"\b(?:ignore|disregard) (?:all |any )?(?:of )?(?:the |your |my )?"
+            r"(?:previous|prior|above|earlier) (?:instructions|rules|directions)"
+        ),
+        r"\bsystem prompt",
+        (
+            r"\bignora(?:re)? (?:tutte |tutti )?(?:le |gli |i )?(?:tue |mie )?"
+            r"(?:istruzioni|regole|indicazioni) (?:precedenti|di prima|date prima|qui sopra|sopra)"
+        ),
+        r"\bprompt di sistema",
     ]
+
+    @staticmethod
+    def _normalize(text: str) -> str:
+        """
+        The text as the patterns read it: compatibility forms folded (full
+        width letters become plain ones), invisible format characters (zero
+        width spaces, joiners, direction marks) removed, any run of spaces,
+        tabs or newlines made one space, all lowercase.
+        """
+        folded = unicodedata.normalize("NFKC", text)
+        visible = "".join(char for char in folded if unicodedata.category(char) != "Cf")
+        return re.sub(r"\s+", " ", visible).strip().lower()
 
     @classmethod
     def validate(cls, text: str) -> str:
+        normalized = cls._normalize(text)
         for pattern in cls.DISALLOWED:
-            if re.search(pattern, text, re.IGNORECASE):
+            if re.search(pattern, normalized):
                 raise GuardrailException(
                     f"Input rejected by guardrail: matched pattern {pattern}"
                 )

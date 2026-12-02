@@ -64,7 +64,8 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
             if (err instanceof ApiError && err.status === 401) {
                 setError(t.wrongKey);
             } else if (err instanceof ApiError && err.status === 429) {
-                setError(t.tooMany);
+                // The backend says how long the key is blocked (Z5, ADR-055).
+                setError(err.message.startsWith("HTTP ") ? t.tooMany : err.message);
             } else {
                 setError(err instanceof Error ? err.message : String(err));
             }

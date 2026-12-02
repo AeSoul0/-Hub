@@ -33,6 +33,14 @@ from app.core.clock import utc_now
 
 SESSION_COOKIE = "aehub_session_token"
 
+# An access key shorter than this is warned about at startup (ADR-057): a
+# rotated key is 43 characters (secrets.token_urlsafe(32)).
+MIN_ACCESS_KEY_LENGTH = 16
+
+
+def is_short_access_key(key: Optional[str]) -> bool:
+    return len(key or "") < MIN_ACCESS_KEY_LENGTH
+
 
 def hash_session_token(session_token: str) -> str:
     """

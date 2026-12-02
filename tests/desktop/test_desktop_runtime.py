@@ -79,9 +79,8 @@ def desktop_off():
 
 
 async def test_local_cache_counts_and_expires(monkeypatch):
-    # The calls CacheService.check_rate_limit makes: incr, then expire on the
-    # first hit. (tests/test_auth.py replaces check_rate_limit for the whole
-    # session, so the commands are tested here, not the method.)
+    # The calls CacheService.check_rate_limit and the guard of the access
+    # key make: incr, then expire on the first hit.
     now = [100.0]
     monkeypatch.setattr(cache_module.time, "monotonic", lambda: now[0])
     store = LocalCache()

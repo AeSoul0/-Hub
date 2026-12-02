@@ -8,14 +8,11 @@ import os
 os.environ["GROQ_API_KEY"] = "mock_key"
 os.environ["POSTGRES_URL"] = "sqlite:///./aehub.db"
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 patch("main.startup_db").start()
-patch(
-    "app.core.cache.CacheService.check_rate_limit",
-    return_value=True,
-).start()
 
+import pytest
 from fastapi.testclient import TestClient
 
 from main import AEHUB_SECRET_KEY, app
@@ -49,6 +46,15 @@ def mock_get_db():
 app.dependency_overrides[get_db] = mock_get_db
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def no_login_guard():
+    """The guard of the access key has its own tests (tests/security/test_login_guard.py)."""
+    with patch("app.core.login_guard.blocked_for", AsyncMock(return_value=0)), patch(
+        "app.core.login_guard.record_failure", AsyncMock(return_value=0)
+    ), patch("app.core.login_guard.record_success", AsyncMock(return_value=None)):
+        yield
 
 
 def test_auth_login_success():
