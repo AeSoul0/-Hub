@@ -2109,6 +2109,11 @@ export interface components {
         };
         /** InterfaceVoice */
         InterfaceVoice: {
+            /**
+             * Barge In
+             * @default true
+             */
+            barge_in: boolean;
             /** Enabled */
             enabled: boolean;
             /** Engine */

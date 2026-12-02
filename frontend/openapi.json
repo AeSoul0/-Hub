@@ -2898,6 +2898,11 @@
       "InterfaceVoice": {
         "additionalProperties": false,
         "properties": {
+          "barge_in": {
+            "default": true,
+            "title": "Barge In",
+            "type": "boolean"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"

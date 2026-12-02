@@ -69,7 +69,13 @@ describe("the Nucleo while it works", () => {
                 language: "it",
                 languages: ["en", "it"],
                 voice_language_warning: false,
-                voice: { enabled, engine: "piper", name: "it_IT-paola-medium", language: "it" },
+                voice: {
+                    enabled,
+                    engine: "piper",
+                    name: "it_IT-paola-medium",
+                    language: "it",
+                    barge_in: false,
+                },
                 wake: { word: "off", label: "", threshold: 0.5 },
             })
         );

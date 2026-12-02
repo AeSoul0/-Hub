@@ -87,6 +87,7 @@ function state(
             engine: "piper",
             name: "it_IT-paola-medium",
             language: "it",
+            barge_in: false,
             ...voice,
         },
     };
