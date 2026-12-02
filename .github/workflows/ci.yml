@@ -402,6 +402,29 @@ jobs:
           assert BrowserSkill().tools, 'the browser tool is missing with the browser'
           "
 
+      # ADR-062: the sandbox service, the only container with the Docker
+      # socket. Without the token every run is refused; with it the code runs
+      # in a throwaway container as nobody, with no network, and an endless
+      # print is stopped at the output limit.
+      - name: Run Code Through the Sandbox Service Image
+        run: |
+          docker build --file backend/sandbox.dockerfile --tag aehub-sandbox:ci backend
+          docker pull --quiet python:3.11-slim
+          token="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          docker run -d --name aehub-sandbox-ci -e AEHUB_SANDBOX_TOKEN="$token" \
+            -v /var/run/docker.sock:/var/run/docker.sock -p 127.0.0.1:8090:8090 aehub-sandbox:ci
+          for _ in $(seq 1 30); do curl --silent --fail http://127.0.0.1:8090/health && break; sleep 1; done
+          run() { curl --silent --output /tmp/answer.json --write-out '%{http_code}' -H "Authorization: Bearer $1" \
+            -H 'Content-Type: application/json' --data "$2" http://127.0.0.1:8090/run; }
+          test "$(run wrong '{"kind":"shell","code":"id -u"}')" = 401
+          test "$(run "$token" '{"kind":"shell","code":"id -u; getent hosts example.com || echo no-network"}')" = 200
+          cat /tmp/answer.json
+          python3 -c "import json; r = json.load(open('/tmp/answer.json')); assert r['stdout'].split() == ['65534', 'no-network'], r"
+          test "$(run "$token" '{"kind":"python","code":"while True: print(\"x\" * 4096)","timeout":20}')" = 200
+          python3 -c "import json; r = json.load(open('/tmp/answer.json')); assert r['exit_code'] == 137 and 'Output stopped' in r['stderr'], r['stderr'][-200:]"
+          docker rm -f aehub-sandbox-ci
+          test -z "$(docker ps --quiet --filter name=aehub-sandbox-)" || { docker ps; echo '::error::a sandbox container was left running'; exit 1; }
+
       - name: Build Frontend Image
         run: |
           docker build --file frontend/dockerfile --tag aehub-frontend:ci frontend

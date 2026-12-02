@@ -174,7 +174,7 @@ const CATALOG = {
         status: 503,
         body: { detail: "not reachable" },
     }),
-    "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+    "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
 };
 
 describe("SettingsForm", () => {
@@ -576,6 +576,26 @@ describe("SettingsPage", () => {
         expect(JSON.parse(String(put?.[1]?.body))).toEqual({
             values: { AEHUB_BREAKER_THRESHOLD: "2" },
         });
+    });
+});
+
+describe("Keys with the Windows launcher (Z5, ADR-059)", () => {
+    it("offers the key form when the backend keeps keys in its encrypted vault", async () => {
+        stubFetch({
+            ...CATALOG,
+            "GET /api/settings": () => ({
+                status: 200,
+                body: view({
+                    onboarding: { completed: true, completed_at: "2026-10-26T10:00:00Z" },
+                }),
+            }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: true } }),
+        });
+
+        render(<SettingsPage />);
+
+        expect(await screen.findByRole("form", { name: "Aggiungi chiavi" })).toBeInTheDocument();
+        expect(screen.getByText(/Le chiavi restano al sicuro/)).toBeInTheDocument();
     });
 });
 

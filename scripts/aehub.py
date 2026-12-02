@@ -26,6 +26,7 @@ Only the Python standard library is required, as for `make demo`.
 from __future__ import annotations
 
 import argparse
+import base64
 import getpass
 import os
 import secrets as token_source
@@ -45,6 +46,7 @@ SERVICE = "aehub"
 # Name -> what it is for. AEHUB_SECRET_KEY is the Control Plane login key.
 SECRETS: Dict[str, str] = {
     "AEHUB_SECRET_KEY": "Control Plane login key",
+    "AEHUB_VAULT_KEY": "encrypts the keys changed from the Control Plane (created by setup and up, ADR-059)",
     "OPENAI_API_KEY": "OpenAI models",
     "OPENROUTER_API_KEY": "OpenRouter models",
     "GROQ_API_KEY": "Groq models (optional, ADR-032)",
@@ -357,6 +359,19 @@ def ensure_login_key(store: SecretStore) -> bool:
     return True
 
 
+def ensure_vault_key(store: SecretStore) -> bool:
+    """
+    Create the key of the backend's vault once (ADR-059): 32 random bytes,
+    base64url. Returns True when created. The backend keeps the keys changed
+    from the Control Plane encrypted with it; it lives only here.
+    """
+    if store.get("AEHUB_VAULT_KEY"):
+        return False
+
+    store.set("AEHUB_VAULT_KEY", base64.urlsafe_b64encode(token_source.token_bytes(32)).decode("ascii"))
+    return True
+
+
 def ensure_database_password(path: Path = ROOT_ENV) -> bool:
     # The database runs only on this machine, behind the Compose network; its
     # password stays in .env because the postgres container reads it too.
@@ -367,6 +382,21 @@ def ensure_database_password(path: Path = ROOT_ENV) -> bool:
         path,
         {"POSTGRES_PASSWORD": token_source.token_urlsafe(24)},
         "Created by the ÆHub launcher: password of the local PostgreSQL container.",
+    )
+    return True
+
+
+def ensure_sandbox_token(path: Path = ROOT_ENV) -> bool:
+    # The token between the backend and the sandbox service (ADR-062). Both
+    # containers read it, like the database password, so it stays in .env;
+    # it opens only the sandbox, on a network only those two share.
+    if "AEHUB_SANDBOX_TOKEN" in read_env(path):
+        return False
+
+    append_env(
+        path,
+        {"AEHUB_SANDBOX_TOKEN": token_source.token_urlsafe(32)},
+        "Created by the ÆHub launcher: token between the backend and the sandbox service.",
     )
     return True
 
@@ -394,12 +424,18 @@ def setup(
     if ensure_database_password(root_env):
         print("  created .env with a random database password")
 
+    if ensure_sandbox_token(root_env):
+        print("  created the token of the sandbox service")
+
     moved = migrate_env_secrets(store, backend_env)
     if moved:
         print(f"  moved {', '.join(moved)} from {backend_env.name} into the keyring")
 
     if ensure_login_key(store):
         print("  created the Control Plane login key (show it with: python scripts/aehub.py login-key)")
+
+    if ensure_vault_key(store):
+        print("  created the key that encrypts the keys changed from the Control Plane")
 
     if not has_model_key(store):
         print(
@@ -493,6 +529,14 @@ def up(store: SecretStore, build: bool = True, services: Optional[List[str]] = N
             "Run setup to move them."
         )
 
+    # Installations set up before ADR-062 get their sandbox token here.
+    if ensure_sandbox_token(ROOT_ENV):
+        print("  created the token of the sandbox service")
+
+    # Installations set up before ADR-059 get their vault key here.
+    if ensure_vault_key(store):
+        print("  created the key that encrypts the keys changed from the Control Plane")
+
     env = compose_env(store)
     compose(["up", "-d", *(["--build"] if build else []), *(services or [])], env)
     return env
@@ -541,6 +585,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             if not key:
                 raise LauncherError("No login key yet: run python scripts/aehub.py setup first.")
             print(key)
+            print(
+                "  (If you changed the key from SISTEMA, the new one shown there is the valid one.)",
+                file=sys.stderr,
+            )
 
     except LauncherError as exc:
         print(exc, file=sys.stderr)

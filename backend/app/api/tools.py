@@ -25,6 +25,7 @@ startup parameters: the launcher or the environment sets them.
 
 from __future__ import annotations
 
+import os
 import shutil
 from typing import Any, Dict, List
 
@@ -112,7 +113,8 @@ def sandbox_status() -> Dict[str, Any]:
     from app.workers.sandbox import sandbox_manager
 
     return {
-        "docker": shutil.which("docker") is not None,
+        # In Docker the sandbox service runs the containers (ADR-062).
+        "docker": shutil.which("docker") is not None or bool(os.getenv("AEHUB_SANDBOX_URL", "").strip()),
         "image": sandbox_manager.image,
         "memory_limit": sandbox_manager.memory_limit,
         "network": not sandbox_manager.network_disabled,

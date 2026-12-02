@@ -29,7 +29,7 @@ const TEXT = textCatalog({
         set: "set",
         missing: "missing",
         desktopHelp:
-            "Keys stay in the system keyring and cannot be seen again: write a new one below to replace it.",
+            "Keys stay safe (in the system keyring, or encrypted in the database with a key that lives in the keyring) and cannot be seen again: write a new one below to replace it.",
         keyringHelp:
             "Keys stay in the system keyring, never in the browser or a file. To add or change one:",
         then: ", then",
@@ -53,7 +53,7 @@ const TEXT = textCatalog({
         set: "impostata",
         missing: "mancante",
         desktopHelp:
-            "Le chiavi restano nel portachiavi del sistema e non si rivedono più: scrivine una nuova qui sotto per sostituirla.",
+            "Le chiavi restano al sicuro (nel portachiavi del sistema, o cifrate nel database con una chiave che sta nel portachiavi) e non si rivedono più: scrivine una nuova qui sotto per sostituirla.",
         keyringHelp:
             "Le chiavi restano nel portachiavi del sistema, mai nel browser o in un file. Per aggiungerne o cambiarne una:",
         then: ", poi",

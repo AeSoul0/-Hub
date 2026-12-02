@@ -42,6 +42,9 @@ from .documents import DocumentFile
 # Skills imported as SKILL.md files (F5).
 from .skills import ImportedSkill
 
+# Keys changed from the Control Plane, encrypted (Z5).
+from .vault import VaultSecret
+
 __all__ = [
     "Base",
     "Workspace",
@@ -58,5 +61,6 @@ __all__ = [
     "MonthlySpend",
     "AppSetting",
     "DocumentFile",
+    "VaultSecret",
     "ImportedSkill",
 ]

@@ -1,16 +1,39 @@
 """
 @file backend/app/workers/sandbox.py
 @description Secure ephemeral Docker-based execution sandbox.
+
+Z5 (ADR-061), after the external audit:
+- **Output limit while running**: stdout and stderr are read in chunks. Past
+  MAX_OUTPUT_BYTES on either stream the container is stopped: what the code
+  prints can no longer fill the backend's memory (the container's -m limit
+  bounds the container, not what it prints).
+- **Not root**: the code runs as `nobody` (65534), on top of cap-drop ALL,
+  read-only root, no-new-privileges and no network.
+- **No orphan container**: every container has its own name and is removed
+  with `docker rm -f` after a timeout, an output overflow or a stop. Killing
+  the `docker run` client alone leaves the container running.
+- **Separate service in Docker** (ADR-062): with AEHUB_SANDBOX_URL set (the
+  Compose setup) the backend has no Docker and asks the sandbox service
+  (`sandbox_service.py`), which alone holds the Docker socket and runs this
+  same manager. Without it (desktop) Docker is called directly.
 """
 import logging
 
 import asyncio
-from typing import Dict, Optional, Sequence
+import os
+import secrets
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel
 
 
 logger = logging.getLogger(__name__)
+
+# Per stream: what is kept and returned. More stops the run.
+MAX_OUTPUT_BYTES = 1024 * 1024
+CHUNK = 64 * 1024
+SANDBOX_USER = "65534:65534"
+TRUNCATED = "\n[Output stopped: it went over {limit} KB.]"
 
 
 class SandboxResult(BaseModel):
@@ -24,6 +47,31 @@ class SandboxResult(BaseModel):
     artifacts: Dict[str, str] = {}
 
 
+class _Outcome(BaseModel):
+    stdout: bytes = b""
+    stderr: bytes = b""
+    exit_code: int = 0
+    timed_out: bool = False
+    overflowed: bool = False
+
+
+async def _read_capped(stream: Optional[asyncio.StreamReader], limit: int, overflow: asyncio.Event) -> bytes:
+    """Read a stream to its end, keeping up to `limit` bytes; past it, flag the overflow."""
+    if stream is None:
+        return b""
+    kept = bytearray()
+    while True:
+        chunk = await stream.read(CHUNK)
+        if not chunk:
+            return bytes(kept)
+        room = limit - len(kept)
+        kept += chunk[:room]
+        if len(chunk) > room and not overflow.is_set():
+            # The run is stopped; read on, discarding, until the pipe closes
+            # so its transport ends with the process.
+            overflow.set()
+
+
 class EphemeralSandboxManager:
     """
     Manage isolated Python and shell execution through Docker.
@@ -34,27 +82,81 @@ class EphemeralSandboxManager:
         image: str = "python:3.11-slim",
         memory_limit: str = "512m",
         network_disabled: bool = True,
+        max_output_bytes: int = MAX_OUTPUT_BYTES,
     ):
         self.image = image
         self.memory_limit = memory_limit
         self.network_disabled = network_disabled
+        self.max_output_bytes = max_output_bytes
+
+    def _docker_command(self, name: str, entry: List[str], env: Sequence[str] = ()) -> List[str]:
+        cmd = [
+            "docker",
+            "run",
+            "--rm",
+            "-i",
+            "--init",
+            "--name",
+            name,
+            "--user",
+            SANDBOX_USER,
+            "-m",
+            self.memory_limit,
+            "--memory-swap",
+            self.memory_limit,
+            "--cpus",
+            "0.5",
+            "--pids-limit",
+            "50",
+            "--read-only",
+            "--security-opt",
+            "no-new-privileges",
+            "--security-opt",
+            "apparmor=docker-default",
+            "--cap-drop=ALL",
+            "--tmpfs",
+            "/tmp:size=50M,exec,mode=1777",  # nosec B108 - tmpfs inside the container
+        ]
+        if self.network_disabled:
+            cmd += ["--network", "none"]
+        for variable in env:
+            cmd += ["--env", variable]
+        return cmd + [self.image] + entry
+
+    @staticmethod
+    async def _remove_container(name: Optional[str]) -> None:
+        """Remove the container itself: killing `docker run` does not stop it."""
+        if not name:
+            return
+        try:
+            process = await asyncio.create_subprocess_exec(
+                "docker",
+                "rm",
+                "-f",
+                name,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+            await asyncio.wait_for(process.wait(), timeout=15)
+        except Exception as exc:  # noqa: BLE001 - best effort: no docker, or already gone
+            logger.debug("Sandbox container %s not removed: %s", name, exc)
 
     async def _run_process(
         self,
         command: Sequence[str],
         timeout: int,
-    ):
+        container: Optional[str] = None,
+    ) -> _Outcome:
         """
-        Execute a subprocess and deterministically clean up its pipes/process.
-
-        The communication task is shielded from wait_for cancellation so that
-        a timeout does not leave stdout/stderr transports alive after the
-        event loop is closed.
+        Run a command with its output capped while it runs, and clean up its
+        process (and container) whatever happens, cancellation included.
         """
         process: Optional[asyncio.subprocess.Process] = None
-        communication_task: Optional[
-            asyncio.Task
-        ] = None
+        overflow = asyncio.Event()
+        readers: Tuple[asyncio.Task, ...] = ()
+        done_reading: Optional[asyncio.Future] = None
+        outcome = _Outcome()
+        finished = False
 
         try:
             process = await asyncio.create_subprocess_exec(
@@ -62,67 +164,94 @@ class EphemeralSandboxManager:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-
-            communication_task = asyncio.create_task(
-                process.communicate()
+            readers = (
+                asyncio.create_task(_read_capped(process.stdout, self.max_output_bytes, overflow)),
+                asyncio.create_task(_read_capped(process.stderr, self.max_output_bytes, overflow)),
             )
-
+            done_reading = asyncio.gather(*readers)
+            stop = asyncio.create_task(overflow.wait())
             try:
-                stdout, stderr = await asyncio.wait_for(
-                    asyncio.shield(
-                        communication_task
-                    ),
-                    timeout=timeout,
-                )
+                await asyncio.wait({done_reading, stop}, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                stop.cancel()
 
-                return (
-                    stdout,
-                    stderr,
-                    process.returncode,
-                    False,
-                )
-
-            except asyncio.TimeoutError:
-                if process.returncode is None:
-                    try:
-                        process.kill()
-                    except ProcessLookupError:
-                        pass
-
-                stdout, stderr = await communication_task
-
-                return (
-                    stdout,
-                    stderr,
-                    124,
-                    True,
-                )
-
+            if overflow.is_set():
+                outcome.overflowed = True
+            elif not done_reading.done():
+                outcome.timed_out = True
+            else:
+                await asyncio.wait_for(process.wait(), timeout=5)
+                finished = True
         finally:
-            # Kill first: on cancellation (kill switch) waiting for the
-            # output would block until the command ends on its own.
             if process is not None and process.returncode is None:
                 try:
                     process.kill()
                 except ProcessLookupError:
                     pass
+            if not finished:
+                await self._remove_container(container)
 
-            if communication_task is not None:
+            # The readers end once the pipes close (the process is gone).
+            for reader in readers:
                 try:
-                    if not communication_task.done():
-                        await communication_task
-                except BaseException:  # noqa: BLE001 - cleanup after a kill: the output task may end with anything, cancellation included
-                    pass
+                    if not reader.done():
+                        await asyncio.wait_for(reader, timeout=5)
+                except BaseException:  # noqa: BLE001 - cleanup after a kill: cancellation included
+                    reader.cancel()
+            if done_reading is not None:
+                if done_reading.done() and not done_reading.cancelled():
+                    done_reading.exception()  # retrieved: no "never retrieved" warning
+                else:
+                    done_reading.cancel()
 
             if process is not None:
                 try:
-                    await process.wait()
+                    await asyncio.wait_for(process.wait(), timeout=5)
                 except Exception:  # noqa: BLE001 - cleanup after a kill
                     pass
-
-                # Give asyncio one scheduler turn to process the final
-                # subprocess/pipe callbacks before the test event loop closes.
                 await asyncio.sleep(0)
+
+        outcome.stdout = readers[0].result() if readers and readers[0].done() and not readers[0].cancelled() else b""
+        outcome.stderr = readers[1].result() if readers and readers[1].done() and not readers[1].cancelled() else b""
+        outcome.exit_code = 124 if outcome.timed_out else (process.returncode if finished and process else 1)
+        return outcome
+
+    def _result(self, outcome: _Outcome) -> SandboxResult:
+        if outcome.timed_out:
+            return SandboxResult(stdout="", stderr="Execution timed out.", exit_code=124)
+        stdout = outcome.stdout.decode("utf-8", errors="replace")
+        stderr = outcome.stderr.decode("utf-8", errors="replace")
+        if outcome.overflowed:
+            stderr += TRUNCATED.format(limit=self.max_output_bytes // 1024)
+            return SandboxResult(stdout=stdout, stderr=stderr, exit_code=137)
+        return SandboxResult(stdout=stdout, stderr=stderr, exit_code=outcome.exit_code)
+
+    async def _remote(self, url: str, kind: str, code: str, timeout: int) -> SandboxResult:
+        """Run through the sandbox service (ADR-062)."""
+        import httpx
+
+        headers = {"Authorization": f"Bearer {os.getenv('AEHUB_SANDBOX_TOKEN', '').strip()}"}
+        try:
+            async with httpx.AsyncClient(timeout=timeout + 30) as client:
+                answer = await client.post(
+                    url.rstrip("/") + "/run", json={"kind": kind, "code": code, "timeout": timeout}, headers=headers
+                )
+            if answer.status_code != 200:
+                detail = answer.json().get("detail", answer.text[:200]) if answer.content else answer.reason_phrase
+                return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service answered {answer.status_code}: {detail}", exit_code=1)
+            return SandboxResult.model_validate(answer.json())
+        except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
+            logger.warning("Sandbox service failed: %s", exc)
+            return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service did not answer ({type(exc).__name__}).", exit_code=1)
+
+    async def _execute(self, entry: List[str], timeout: int, env: Sequence[str] = ()) -> SandboxResult:
+        name = f"aehub-sandbox-{secrets.token_hex(6)}"
+        try:
+            outcome = await self._run_process(self._docker_command(name, entry, env), timeout, container=name)
+            return self._result(outcome)
+        except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
+            logger.warning("Sandbox command failed: %s", exc)
+            return SandboxResult(stdout="", stderr=f"Sandbox Error: {exc}", exit_code=1)
 
     async def execute_python(
         self,
@@ -132,77 +261,10 @@ class EphemeralSandboxManager:
         """
         Execute Python code inside an isolated Docker container.
         """
-        cmd = [
-            "docker",
-            "run",
-            "--rm",
-            "-i",
-            "--init",
-            "-m",
-            self.memory_limit,
-            "--memory-swap",
-            self.memory_limit,
-            "--cpus",
-            "0.5",
-            "--pids-limit",
-            "50",
-            "--read-only",
-            "--security-opt",
-            "no-new-privileges",
-            "--security-opt",
-            "apparmor=docker-default",
-            "--cap-drop=ALL",
-            "--tmpfs",
-            "/tmp:size=50M,exec,mode=1777",  # nosec B108 - tmpfs inside the container
-            "--env",
-            "PYTHONUNBUFFERED=1",
-            self.image,
-            "python",
-            "-c",
-            code,
-        ]
-
-        if self.network_disabled:
-            cmd.insert(4, "--network")
-            cmd.insert(5, "none")
-
-        try:
-            (
-                stdout,
-                stderr,
-                exit_code,
-                timed_out,
-            ) = await self._run_process(
-                cmd,
-                timeout,
-            )
-
-            if timed_out:
-                return SandboxResult(
-                    stdout="",
-                    stderr="Execution timed out.",
-                    exit_code=124,
-                )
-
-            return SandboxResult(
-                stdout=stdout.decode(
-                    "utf-8",
-                    errors="replace",
-                ),
-                stderr=stderr.decode(
-                    "utf-8",
-                    errors="replace",
-                ),
-                exit_code=exit_code,
-            )
-
-        except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
-            logger.warning("Sandbox command failed: %s", exc)
-            return SandboxResult(
-                stdout="",
-                stderr=f"Sandbox Error: {exc}",
-                exit_code=1,
-            )
+        service = os.getenv("AEHUB_SANDBOX_URL", "").strip()
+        if service:
+            return await self._remote(service, "python", code, timeout)
+        return await self._execute(["python", "-c", code], timeout, env=["PYTHONUNBUFFERED=1"])
 
     async def execute_shell(
         self,
@@ -212,75 +274,10 @@ class EphemeralSandboxManager:
         """
         Execute a shell command inside an isolated Docker container.
         """
-        cmd = [
-            "docker",
-            "run",
-            "--rm",
-            "-i",
-            "--init",
-            "-m",
-            self.memory_limit,
-            "--memory-swap",
-            self.memory_limit,
-            "--cpus",
-            "0.5",
-            "--pids-limit",
-            "50",
-            "--read-only",
-            "--security-opt",
-            "no-new-privileges",
-            "--security-opt",
-            "apparmor=docker-default",
-            "--cap-drop=ALL",
-            "--tmpfs",
-            "/tmp:size=50M,exec,mode=1777",  # nosec B108 - tmpfs inside the container
-            self.image,
-            "sh",
-            "-c",
-            command,
-        ]
-
-        if self.network_disabled:
-            cmd.insert(4, "--network")
-            cmd.insert(5, "none")
-
-        try:
-            (
-                stdout,
-                stderr,
-                exit_code,
-                timed_out,
-            ) = await self._run_process(
-                cmd,
-                timeout,
-            )
-
-            if timed_out:
-                return SandboxResult(
-                    stdout="",
-                    stderr="Execution timed out.",
-                    exit_code=124,
-                )
-
-            return SandboxResult(
-                stdout=stdout.decode(
-                    "utf-8",
-                    errors="replace",
-                ),
-                stderr=stderr.decode(
-                    "utf-8",
-                    errors="replace",
-                ),
-                exit_code=exit_code,
-            )
-
-        except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
-            logger.warning("Sandbox command failed: %s", exc)
-            return SandboxResult(
-                stdout="",
-                stderr=f"Sandbox Error: {exc}",
-                exit_code=1,
-            )
+        service = os.getenv("AEHUB_SANDBOX_URL", "").strip()
+        if service:
+            return await self._remote(service, "shell", command, timeout)
+        return await self._execute(["sh", "-c", command], timeout)
 
 
 sandbox_manager = EphemeralSandboxManager()

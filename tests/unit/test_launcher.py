@@ -33,6 +33,12 @@ def load_launcher():
 aehub = load_launcher()
 
 
+@pytest.fixture(autouse=True)
+def _no_real_env_file(tmp_path, monkeypatch):
+    """`up` creates missing values in .env (ADR-062): never the checkout's own."""
+    monkeypatch.setattr(aehub, "ROOT_ENV", tmp_path / "root.env")
+
+
 class MemoryStore:
     name = "memory"
 
@@ -206,3 +212,38 @@ def test_cli_help_runs():
         check=True,
     )
     assert "setup" in result.stdout and "login-key" in result.stdout
+
+
+def test_the_vault_key_is_created_once_and_handed_to_compose(monkeypatch):
+    """ADR-059: setup and up create it; up passes it to the backend."""
+    import base64
+
+    store = MemoryStore({"AEHUB_SECRET_KEY": "k"})
+    assert aehub.ensure_vault_key(store) is True
+    first = store.get("AEHUB_VAULT_KEY")
+    assert len(base64.urlsafe_b64decode(first)) == 32
+    assert aehub.ensure_vault_key(store) is False
+    assert store.get("AEHUB_VAULT_KEY") == first
+
+    # An installation from before ADR-059 gets it at the next start.
+    older = MemoryStore({"AEHUB_SECRET_KEY": "k"})
+    calls = []
+    monkeypatch.setattr(aehub, "compose", lambda args, env, root=aehub.ROOT: calls.append(env))
+    monkeypatch.setattr(aehub, "read_env", lambda path: {})
+    aehub.up(older, build=False)
+    assert calls[0]["AEHUB_VAULT_KEY"] == older.get("AEHUB_VAULT_KEY")
+
+
+def test_the_sandbox_token_is_created_once_in_env(tmp_path, monkeypatch):
+    """ADR-062: setup, up and demo create it; Compose gives it to the backend and the sandbox."""
+    env = tmp_path / ".env"
+    assert aehub.ensure_sandbox_token(env) is True
+    first = aehub.read_env(env)["AEHUB_SANDBOX_TOKEN"]
+    assert len(first) >= 40
+    assert aehub.ensure_sandbox_token(env) is False
+    assert aehub.read_env(env)["AEHUB_SANDBOX_TOKEN"] == first
+
+    # An installation from before ADR-062 gets it at the next start.
+    monkeypatch.setattr(aehub, "compose", lambda args, env, root=aehub.ROOT: None)
+    aehub.up(MemoryStore({"AEHUB_SECRET_KEY": "k"}), build=False)
+    assert "AEHUB_SANDBOX_TOKEN" in aehub.read_env(aehub.ROOT_ENV)

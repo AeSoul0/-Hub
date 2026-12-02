@@ -4,12 +4,14 @@
 
 The key (AEHUB_SECRET_KEY) opens a session from a browser; the desktop app
 signs in with its own one-time launch link and never needs it. A rotation:
-1. writes a new random key to the OS keyring, so a restart keeps it;
+1. writes a new random key where keys are kept (the OS keyring in the
+   desktop app, the encrypted vault with Docker, ADR-059), so a restart
+   keeps it;
 2. makes login check the new key at once;
 3. closes every other session, so whoever signed in with the old key is
    signed out; the caller's own session stays open.
 
-Without the keyring (a server started from the environment) the key cannot
+With neither (a server started from the environment only) the key cannot
 be saved here, and the rotation is refused rather than lost at the next
 restart.
 """
@@ -21,7 +23,7 @@ from typing import Optional, Tuple
 
 from app.core.config import settings
 from app.core.security import hash_session_token
-from app.desktop.launch import desktop_mode, secret_store
+from app.core.vault import key_store
 from app.domain.models.identity import Session as SessionModel
 
 KEY_NAME = "AEHUB_SECRET_KEY"
@@ -32,16 +34,16 @@ class KeyStoreUnavailable(RuntimeError):
 
 
 def can_rotate() -> bool:
-    return desktop_mode() and secret_store() is not None
+    return key_store() is not None
 
 
 def rotate(db, keep_session_token: Optional[str]) -> Tuple[str, int]:
     """
     The new key and how many sessions were closed.
     """
-    store = secret_store()
+    store = key_store()
 
-    if not desktop_mode() or store is None:
+    if store is None:
         raise KeyStoreUnavailable(
             "The key is set in the environment: change AEHUB_SECRET_KEY where it is set and restart."
         )

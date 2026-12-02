@@ -17,7 +17,7 @@ import React, { useState } from "react";
 import styles from "@/components/control-plane/control.module.css";
 import forms from "@/components/control-plane/forms.module.css";
 import runsStyles from "@/components/control-plane/runs.module.css";
-import DesktopKeys, { useDesktopMode } from "@/components/control-plane/DesktopKeys";
+import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SettingsForm from "@/components/control-plane/SettingsForm";
 import { IssueList, SecretList } from "@/components/control-plane/SettingsPanels";
@@ -72,7 +72,7 @@ export default function SetupPage() {
     const [busy, setBusy] = useState(false);
     // The folder typed in step 2; null until it is touched.
     const [folder, setFolder] = useState<string | null>(null);
-    const desktop = useDesktopMode();
+    const desktop = useKeyStore();
 
     if (!view) {
         return (

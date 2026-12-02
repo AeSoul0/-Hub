@@ -103,9 +103,10 @@ def client_configured() -> bool:
 
 
 def _store():
-    from app.desktop.launch import secret_store
+    # The OS keyring in the desktop app, the encrypted vault with Docker (ADR-059).
+    from app.core.vault import key_store
 
-    return secret_store()
+    return key_store()
 
 
 def refresh_token() -> Optional[str]:

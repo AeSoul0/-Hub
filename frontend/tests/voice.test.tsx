@@ -179,7 +179,7 @@ describe("VoicePage", () => {
                 return { status: 200, body: current };
             },
             "GET /api/voice": () => ({ status: 200, body: status() }),
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
         });
 
         render(<VoicePage />);
@@ -213,7 +213,7 @@ describe("VoicePage", () => {
                 up
                     ? { status: 200, body: status() }
                     : { status: 503, body: { detail: "Il backend non risponde." } },
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
         });
 
         render(<VoicePage />);
@@ -252,7 +252,7 @@ describe("VoicePage", () => {
                 return { status: 200, body: current };
             },
             "GET /api/voice": () => ({ status: 200, body: status({ elevenlabs_key: true }) }),
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: true } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: true, keyring: true } }),
             "GET /api/voice/elevenlabs/voices": () => ({
                 status: 200,
                 body: { voices: [{ id: VOICE_ID, name: "Bianca", labels: "female, italian" }] },
@@ -313,7 +313,7 @@ describe("VoicePage", () => {
                 status: 200,
                 body: status({ spacexai_key: false, spacexai_usd_per_million_chars: 15 }),
             }),
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: true } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: true, keyring: true } }),
             "PUT /api/desktop/secrets": () => ({ status: 200, body: { saved: ["XAI_API_KEY"] } }),
             "POST /api/voice/speak": () => ({
                 status: 200,
@@ -411,7 +411,7 @@ describe("VoicePage", () => {
                     },
                 },
             }),
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
         });
 
         render(<VoicePage />);

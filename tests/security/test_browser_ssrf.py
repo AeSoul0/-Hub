@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from app.core.ssrf_protector import SSRFProtector
+from app.core import pinned_proxy
 from app.skills import browser_skill
 
 
@@ -166,6 +167,62 @@ def test_a_public_page_cannot_reach_a_private_address(sites):
     assert "private secret" not in chained
 
     assert {"/page", "/go", "/hop"} <= set(public.hits)
+    assert private.hits == []
+
+
+def test_the_connection_uses_only_the_checked_address(sites, monkeypatch):
+    """
+    DNS rebinding (ADR-061): the guard's check answers "public", as a name
+    that changes its answer would, but the connection is made by the pinned
+    proxy, which checks the address it connects to. The private server must
+    stay unreached, and the public one is reached through the proxy.
+    """
+    _chromium_or_skip()
+    base, public, private = sites
+    private_port = public.private_port
+
+    # Every check before the connection answers "public" (validate_url is
+    # what the tool and the route guard call); the proxy checks on its own.
+    monkeypatch.setattr(SSRFProtector, "validate_url", staticmethod(lambda url: (None, "93.184.215.14")))
+
+    seen = []
+    real_pin = pinned_proxy.pinned_address
+
+    async def counting(host: str) -> str:
+        seen.append(host)
+        return await real_pin(host)
+
+    monkeypatch.setattr(pinned_proxy, "pinned_address", counting)
+
+    text = asyncio.run(browser_skill.browse_and_extract(f"http://127.0.0.2:{private_port}/secret"))
+    assert "private secret" not in text
+    assert private.hits == []
+    assert "127.0.0.2" in seen
+
+    public_text = asyncio.run(browser_skill.browse_and_extract(f"{base}/page"))
+    assert "public page" in public_text
+    assert "127.0.0.1" in seen, "loopback is not bypassed: every connection goes through the proxy"
+
+
+@pytest.mark.anyio
+async def test_the_proxy_refuses_a_private_address_and_forwards_a_public_one(sites):
+    base, public, private = sites
+    async with pinned_proxy.PinnedProxy() as proxy:
+        reader, writer = await asyncio.open_connection("127.0.0.1", proxy.port)
+        writer.write(f"GET http://127.0.0.2:{public.private_port}/secret HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+        await writer.drain()
+        refused = await reader.read()
+        writer.close()
+
+        reader, writer = await asyncio.open_connection("127.0.0.1", proxy.port)
+        writer.write(f"GET {base}/page HTTP/1.1\r\nHost: {base[7:]}\r\nProxy-Connection: keep-alive\r\n\r\n".encode())
+        await writer.drain()
+        forwarded = await reader.read()
+        writer.close()
+
+    assert refused.startswith(b"HTTP/1.1 403")
+    assert proxy.refused == ["127.0.0.2"]
+    assert b"public page" in forwarded
     assert private.hits == []
 
 

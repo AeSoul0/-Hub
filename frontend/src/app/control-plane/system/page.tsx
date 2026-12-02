@@ -17,6 +17,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import CommandTimings from "@/components/control-plane/CommandTimings";
 import styles from "@/components/control-plane/control.module.css";
 import { AccessKey } from "@/components/control-plane/system/AccessKey";
+import { Backup } from "@/components/control-plane/system/Backup";
 import { Evals } from "@/components/control-plane/system/Evals";
 import { Logs } from "@/components/control-plane/system/Logs";
 import { Section } from "@/components/control-plane/system/parts";
@@ -92,6 +93,9 @@ export default function SystemPage() {
                     </Section>
                     <Section id="key-title" title={t.sections.key}>
                         <AccessKey view={view} />
+                    </Section>
+                    <Section id="backup-title" title={t.sections.backup}>
+                        <Backup />
                     </Section>
                     <Section id="logs-title" title={t.sections.logs}>
                         <Logs />

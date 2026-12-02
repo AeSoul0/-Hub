@@ -36,6 +36,7 @@ USER_FACING_ERRORS = {
     "ApprovalRequiredError",
     "AppConfigError",
     "AudioTooLarge",
+    "BackupError",
     "BudgetExceededError",
     "CatalogUnavailable",
     "DeviceConfigError",

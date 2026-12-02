@@ -15,7 +15,7 @@ import React, { useMemo, useState } from "react";
 import AppListEditor from "@/components/control-plane/AppListEditor";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
-import DesktopKeys, { useDesktopMode } from "@/components/control-plane/DesktopKeys";
+import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SettingsForm from "@/components/control-plane/SettingsForm";
 import {
@@ -127,7 +127,7 @@ export default function SettingsPage() {
     const lang = useLanguage();
     const t = TEXT[lang];
     const { view, error, refresh, save } = useSettings();
-    const desktop = useDesktopMode();
+    const desktop = useKeyStore();
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
     const [busy, setBusy] = useState(false);

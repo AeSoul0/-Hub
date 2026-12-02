@@ -8,8 +8,8 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 - ◐ vuol dire parziale e conta mezzo: per esempio si vede ma non si cambia, o si cambia solo scrivendo JSON.
 - ⏸ vuol dire **sospesa**: riguarda solo l'app desktop (Tauri), sospesa dal 2026-11-24. Non conta né tra le coperte né tra le mancanti.
 
-**Ultimo aggiornamento:** Z4 (2026-12-02): nella riga 22 le soglie del preventivo dei compiti lunghi (ADR-054).
-**Copertura:** 65 righe su 65, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
+**Ultimo aggiornamento:** Z5 (2026-12-02): variabili del servizio sandbox (ADR-062); riga 67, backup cifrato e ripristino (ADR-060); riga 47, rotazione anche con Docker (ADR-059).
+**Copertura:** 66 righe su 66, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
 
 ## Conversazione e voce
 
@@ -106,9 +106,10 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | 44 | Parametri di avvio in sola lettura (database, Redis, bus, host e nomi dell'API, origini, cartelle dei dati e dei modelli, ambiente, tracce, indirizzi di OpenAI e OpenRouter) | Control Plane → SISTEMA, Parametri di avvio | ✓ | F9, F10 |
 | 45 | Flight recorder: ricerca ed esportazione | Control Plane → SISTEMA, Flight recorder | ✓ | F9 |
 | 46 | Eval dall'interfaccia | Control Plane → SISTEMA, Eval | ✓ | F9 |
-| 47 | Rotazione della chiave di accesso | Control Plane → SISTEMA, Chiave di accesso (solo con il keyring) | ✓ | F9 |
+| 47 | Rotazione della chiave di accesso | Control Plane → SISTEMA, Chiave di accesso (con il portachiavi o, con Docker, l'archivio cifrato) | ✓ | F9, Z5 |
 | 48 | RAM dei componenti | Control Plane → SISTEMA, Memoria | ✓ | F9 |
 | 50 | Avvisi ed errori recenti del backend (`GET /api/system/logs`) | Control Plane → SISTEMA, Avvisi | ✓ | F9 (riga aggiunta in F10) |
+| 67 | Backup cifrato del database e ripristino | Control Plane → SISTEMA, Backup | ✓ | Z5 |
 | 51 | Pagine dell'API stessa: documentazione (`/docs`, `/redoc`, `/openapi.json`), metriche Prometheus (`/metrics`), controllo di salute (`/health`) | Control Plane → SISTEMA, API: un link per ciascuna | ✓ | F10 |
 
 ## Sospese: solo app desktop (Tauri)
@@ -142,6 +143,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | N1 (risposte in streaming e voce frase per frase) | 60 su 60 | 100% |
 | Z3 (tolta la riga 3, la WebSocket `/ws/orchestrator`: nessun client la usava; i comandi entrano solo da `/ask` e `/listen`, ADR-050) | 65 su 65 | 100% |
 | Z4 (soglie del preventivo dei compiti lunghi nella riga 22, ADR-054) | 65 su 65 | 100% |
+| Z5 (riga 67: backup cifrato e ripristino, ADR-060) | 66 su 66 | 100% |
 
 ## Indice: ogni route e ogni impostazione
 
@@ -204,6 +206,8 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `PUT /api/skills/{skill_id}` | 30 |
 | `GET /api/system` | 43, 44, 48 |
 | `POST /api/system/access-key/rotate` | 47 |
+| `POST /api/system/backup` | 67 |
+| `POST /api/system/backup/restore` | 67 |
 | `GET /api/system/evals` | 46 |
 | `POST /api/system/evals` | 46 |
 | `GET /api/system/events` | 45 |
@@ -318,6 +322,8 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `ELEVENLABS_API_KEY` | chiave della voce cloud, nel keyring | 5 |
 | `XAI_API_KEY` | chiave della voce SpaceXAI, nel keyring | 5 |
 | `AEHUB_LOCAL_API_KEY` | chiave del server locale, nel keyring | 24 |
+| `AEHUB_SANDBOX_URL` | indirizzo del servizio sandbox, impostato da Compose (ADR-062); senza, la sandbox chiama Docker direttamente (app desktop). In STRUMENTI → Confini, «Docker» è vero anche con il servizio | 33 |
+| `AEHUB_SANDBOX_TOKEN` | token tra backend e servizio sandbox, creato dal launcher in `.env` (ADR-062) | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` fa controllare dal Critic anche le richieste semplici senza strumenti che scrivono (di default `skip`: si salta; nel timeline `checker.skipped`) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` toglie il «sì, elimina» a voce o scritto per eliminare e sovrascrivere (di default acceso) | 62 |
 | `AEHUB_TRASH_DAYS` | giorni in cui il cestino tiene quello che è stato eliminato (30 di default) | 62 |
