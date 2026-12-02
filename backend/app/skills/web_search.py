@@ -40,7 +40,7 @@ def perform_web_search(
     """
     if not query.strip():
         raise ValueError(
-            "Search query cannot be empty."
+            "Search query cannot be empty: say what to search for."
         )
 
     try:

@@ -56,7 +56,7 @@ async def delegate_task(
         )
 
     if scope.delegate is None:
-        raise RuntimeError("Delegation is not available in this engine.")
+        raise RuntimeError("Delegation is not available here: do this part of the task in the run itself.")
 
     if scope.max_subagents <= 0:
         raise PermissionError(
@@ -72,7 +72,7 @@ async def delegate_task(
     remaining = scope.remaining()
 
     if remaining <= 0:
-        raise RuntimeError("The run has no budget left for a subagent.")
+        raise RuntimeError("The run has no budget left for a subagent: do the rest in the run itself, or raise the run budget in SETTINGS.")
 
     if budget_usd and budget_usd > 0:
         budget = min(float(budget_usd), remaining)

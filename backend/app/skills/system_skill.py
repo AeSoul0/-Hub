@@ -130,7 +130,7 @@ def _screenshot() -> str:
 
     folder = documents_root()
     if not folder.is_dir():
-        raise SystemCommandError(f"The working folder {folder} does not exist.")
+        raise SystemCommandError(f"The working folder {folder} does not exist: create it, or choose another one when ÆHub starts.")
     target: Path = validate_path(str(folder / f"Screenshot {datetime.now():%Y-%m-%d %H.%M.%S}.png"))
     if sys.platform == "win32":
         quoted = str(target).replace("'", "''")
@@ -149,7 +149,7 @@ def _screenshot() -> str:
         arguments = {"gnome-screenshot": ["-f"], "spectacle": ["-b", "-n", "-o"]}.get(tool, [])
         _run([tool, *arguments, str(target)])
     if not target.is_file():
-        raise SystemCommandError("The screenshot was not saved.")
+        raise SystemCommandError("The screenshot was not saved: check that the working folder can be written.")
     return f"Screenshot saved: {target}"
 
 

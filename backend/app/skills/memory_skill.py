@@ -136,7 +136,7 @@ def _save(
     """
     if not content or not content.strip():
         raise ValueError(
-            f"{label} memory content cannot be empty."
+            f"{label} memory content cannot be empty: say what to remember."
         )
 
     scope = _require_memory_scope()

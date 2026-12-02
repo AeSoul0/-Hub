@@ -72,8 +72,9 @@ ITALIAN: Dict[str, str] = {
     "Path rejected: '{raw_path}' is a Windows absolute path.": (
         "Percorso respinto: '{raw_path}' è un percorso assoluto di Windows."
     ),
-    "Path rejected: '{raw_path}' is outside the allowed directories.": (
-        "Percorso respinto: '{raw_path}' è fuori dalle cartelle consentite."
+    "Path rejected: '{raw_path}' is outside the allowed directories: use a path inside one, or add its folder in TOOLS.": (
+        "Percorso respinto: '{raw_path}' è fuori dalle cartelle consentite: usa un percorso dentro una di loro, "
+        "o aggiungi la sua cartella in STRUMENTI."
     ),
     "Path rejected: '{raw_path}' belongs to ÆHub itself.": "Percorso respinto: '{raw_path}' appartiene a ÆHub.",
     "Path rejected: '{raw_path}' is hidden or holds settings and credentials.": (
@@ -257,9 +258,35 @@ ITALIAN: Dict[str, str] = {
     "workspace_id is required.": "Serve workspace_id.",
     "principal_id is required.": "Serve principal_id.",
     "Use a plain file name.": "Usa un nome di file semplice, senza cartelle né caratteri speciali.",
+    # --- Tool errors (Z8, ADR-074): what went wrong and what to do --------
+    "The search query cannot be empty: say what to look for in the documents.": (
+        "La ricerca non può essere vuota: di' cosa cercare nei documenti."
+    ),
+    "Search query cannot be empty: say what to search for.": "La ricerca non può essere vuota: di' cosa cercare.",
+    "No enabled imported skill is called '{name}': check the name, or turn the skill on in SKILLS.": (
+        "Nessuna skill importata attiva si chiama '{name}': controlla il nome, o attiva la skill in SKILL."
+    ),
+    "The interface is available in: {languages}.": "L'interfaccia è disponibile in: {languages}.",
+    "{label} memory content cannot be empty: say what to remember.": (
+        "Il contenuto da ricordare non può essere vuoto ({label}): di' cosa ricordare."
+    ),
+    "Memory session_id is required.": "La memoria funziona solo dentro una run (manca la sessione).",
+    "Memory workspace_id is required.": "La memoria funziona solo dentro una run (manca lo spazio di lavoro).",
+    "Delegation is not available here: do this part of the task in the run itself.": (
+        "Qui non si può delegare: fai questa parte del compito nella run stessa."
+    ),
+    "The run has no budget left for a subagent: do the rest in the run itself, or raise the run budget in SETTINGS.": (
+        "La run non ha più budget per un sub-agente: fai il resto nella run stessa, o alza il budget della run in IMPOSTAZIONI."
+    ),
+    "A plan has {min_steps} to {max_steps} steps.": "Un piano ha da {min_steps} a {max_steps} passi.",
+    "There is no plan yet: write it with plan_steps.": "Non c'è ancora un piano: scrivilo con plan_steps.",
+    "The plan has steps 1 to {count}.": "Il piano ha i passi da 1 a {count}.",
+    "The state is one of {states}.": "Lo stato è uno di questi: {states}.",
     "Only .txt, .md, .markdown, .pdf, .docx, .xlsx and .pptx files are indexed.": "Si indicizzano solo file .txt, .md, .markdown, .pdf, .docx, .xlsx e .pptx.",
     "The working folder does not exist.": "La cartella di lavoro non esiste.",
-    "{path} is not in an allowed folder.": "{path} non è in una cartella consentita.",
+    "{path} is not in an allowed folder: add its folder in TOOLS first.": (
+        "{path} non è in una cartella consentita: prima aggiungi la sua cartella in STRUMENTI."
+    ),
     "{path} is one of the allowed folders: it cannot be deleted.": (
         "{path} è una delle cartelle consentite: non si può eliminare."
     ),
@@ -309,8 +336,12 @@ ITALIAN: Dict[str, str] = {
     # --- Computer (system skill) ------------------------------------------
     "None of {names} is installed.": "Nessuno tra {names} è installato.",
     "Unknown action '{action}': one of {actions}.": "Azione sconosciuta '{action}': scegli tra {actions}.",
-    "The working folder {folder} does not exist.": "La cartella di lavoro {folder} non esiste.",
-    "The screenshot was not saved.": "La schermata non è stata salvata.",
+    "The working folder {folder} does not exist: create it, or choose another one when ÆHub starts.": (
+        "La cartella di lavoro {folder} non esiste: creala, o scegline un'altra all'avvio di ÆHub."
+    ),
+    "The screenshot was not saved: check that the working folder can be written.": (
+        "La schermata non è stata salvata: controlla che nella cartella di lavoro si possa scrivere."
+    ),
     "{command} is not installed.": "{command} non è installato.",
     "{command} failed{detail}.": "{command} non è riuscito{detail}.",
     "{command} did not answer.": "{command} non ha risposto.",

@@ -69,7 +69,7 @@ def _root_of(path: Path) -> Path:
     for root in roots:
         if path == root or root in path.parents:
             return root
-    raise TrashError(f"{path} is not in an allowed folder.")
+    raise TrashError(f"{path} is not in an allowed folder: add its folder in TOOLS first.")
 
 
 def _size(path: Path) -> int:

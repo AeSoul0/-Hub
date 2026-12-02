@@ -62,7 +62,7 @@ def search_documents(query: str) -> str:
     Search the user's documents (text, Markdown, PDF, Word, Excel, PowerPoint) in the working folder.
     """
     if not query or not query.strip():
-        raise ValueError("The search query cannot be empty.")
+        raise ValueError("The search query cannot be empty: say what to look for in the documents.")
 
     scope = current_memory_scope()
     index = DocumentIndex(workspace_id=scope.workspace_id)
