@@ -182,7 +182,8 @@ def test_no_route_answers_500_or_shows_its_inside(api):
 def test_an_unexpected_error_stays_in_the_log(api, caplog):
     """The catch-all of /ask no longer answers with the exception's text."""
     _, client = api
-    secret = "postgresql://aehub:password@db-host:5432/aehub"
+    # Like a database error: where the database is (no credentials, which a secret scanner would flag).
+    secret = "connection to server at db-host-7f3a, port 5432 failed"
     with patch("app.agents.orchestrator.generate_ai_response", AsyncMock(side_effect=RuntimeError(secret))):
         answer = client.post("/api/orchestrator/ask", data={"text": "ciao"})
 
