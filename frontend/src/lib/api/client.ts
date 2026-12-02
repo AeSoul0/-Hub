@@ -184,6 +184,28 @@ export async function postJson<T>(
 }
 
 /**
+ * Executes a JSON POST whose answer is a file to save (the backup, Z5):
+ * its bytes and the name the backend gives it.
+ */
+export async function postJsonForFile(
+    endpoint: string,
+    body: unknown,
+    fallbackName: string
+): Promise<{ blob: Blob; name: string }> {
+    const response = await fetchApi(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+
+    await raiseForStatus(response);
+
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
+    return { blob: await response.blob(), name };
+}
+
+/**
  * Executes a multipart POST (a file upload) and parses the JSON response.
  * The browser sets the multipart boundary.
  */

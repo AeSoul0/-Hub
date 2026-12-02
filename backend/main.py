@@ -35,6 +35,7 @@ from app.api import (
     approvals,
     audit,
     auth,
+    backup as backup_api,
     conversations,
     desktop,
     google as google_api,
@@ -556,6 +557,10 @@ app.include_router(
 
 app.include_router(
     system_api.router
+)
+
+app.include_router(
+    backup_api.router
 )
 
 app.include_router(

@@ -838,6 +838,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Backup */
+        post: operations["make_backup_api_system_backup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore */
+        post: operations["restore_api_system_backup_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/evals": {
         parameters: {
             query?: never;
@@ -1302,6 +1336,20 @@ export interface components {
              */
             status: "ok";
         };
+        /** BackupRequest */
+        BackupRequest: {
+            /** Passphrase */
+            passphrase: string;
+        };
+        /** BackupRestored */
+        BackupRestored: {
+            /** Rows */
+            rows: number;
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+        };
         /** Body_process_orchestration_text_api_orchestrator_ask_post */
         Body_process_orchestration_text_api_orchestrator_ask_post: {
             /**
@@ -1358,6 +1406,18 @@ export interface components {
              * @default
              */
             ui_context: string;
+        };
+        /** Body_restore_api_system_backup_restore_post */
+        Body_restore_api_system_backup_restore_post: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** File */
+            file: string;
+            /** Passphrase */
+            passphrase: string;
         };
         /** Body_upload_document_api_documents_upload_post */
         Body_upload_document_api_documents_upload_post: {
@@ -4723,6 +4783,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RotatedKey"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_backup_api_system_backup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupRequest"];
+            };
+        };
+        responses: {
+            /** @description The encrypted backup. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_api_system_backup_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_restore_api_system_backup_restore_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRestored"];
                 };
             };
             /** @description Validation Error */

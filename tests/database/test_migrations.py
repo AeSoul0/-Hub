@@ -16,15 +16,10 @@ where a skip would hide a broken migration.
 
 from __future__ import annotations
 
-import os
 import re
-import uuid
 from pathlib import Path
 
-import pytest
-from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import make_url
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import inspect, text
 
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
@@ -34,40 +29,6 @@ from app.core.migrations import alembic_config, current_revision, head_revision,
 from app.domain.models import Base
 
 BACKEND = Path(__file__).resolve().parents[2] / "backend"
-
-
-@pytest.fixture
-def empty_database():
-    url = make_url(os.getenv("AEHUB_TEST_POSTGRES_URL", ""))
-
-    if not url.drivername.startswith("postgresql"):
-        pytest.skip("AEHUB_TEST_POSTGRES_URL is not a PostgreSQL URL.")
-
-    admin = create_engine(url, isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 2})
-    name = f"aehub_migrations_{uuid.uuid4().hex[:10]}"
-
-    try:
-        with admin.connect() as conn:
-            conn.execute(text(f'CREATE DATABASE "{name}"'))
-    except OperationalError as exc:
-        admin.dispose()
-
-        # In CI the database is there and a missing one is an error, except
-        # in the Windows job, whose runner has no PostgreSQL with pgvector
-        # (backend-windows: AEHUB_TEST_NO_POSTGRES=1; the Linux job runs these).
-        if os.getenv("CI") and os.getenv("AEHUB_TEST_NO_POSTGRES") != "1":
-            raise
-        pytest.skip(f"PostgreSQL is not reachable: {exc.orig}")
-
-    engine = create_engine(url.set(database=name))
-
-    yield engine
-
-    engine.dispose()
-
-    with admin.connect() as conn:
-        conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-    admin.dispose()
 
 
 def _differences(engine) -> list:

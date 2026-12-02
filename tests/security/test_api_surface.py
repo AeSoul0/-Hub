@@ -115,6 +115,9 @@ MANAGEMENT = {
     ("GET", "/api/system/evals"),
     ("POST", "/api/system/evals"),
     ("POST", "/api/system/access-key/rotate"),
+    # Z5 (ADR-060): the encrypted backup of the database and its restore.
+    ("POST", "/api/system/backup"),
+    ("POST", "/api/system/backup/restore"),
     ("GET", "/api/system/logs"),
     ("GET", "/api/system/timings"),
     ("GET", "/api/events"),

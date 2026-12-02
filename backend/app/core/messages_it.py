@@ -190,6 +190,20 @@ ITALIAN: Dict[str, str] = {
         "La chiave viene dall'ambiente: cambia AEHUB_SECRET_KEY dove è impostata e riavvia."
     ),
     "Only the owner can see the system.": "Solo il proprietario può vedere il sistema.",
+    # --- Backup (Z5, ADR-060) ---------------------------------------------
+    "Only the owner can back up or restore ÆHub.": "Solo il proprietario può fare il backup di ÆHub o ripristinarlo.",
+    "Confirm the restore: every table is replaced and every session closed.": (
+        "Conferma il ripristino: tutti i dati vengono sostituiti e tutte le sessioni chiuse."
+    ),
+    "The passphrase must be at least {count} characters.": "La passphrase deve avere almeno {count} caratteri.",
+    "This is not an ÆHub backup.": "Questo non è un backup di ÆHub.",
+    "This backup was made by another version of ÆHub.": "Questo backup è stato fatto da un'altra versione di ÆHub.",
+    "Wrong passphrase, or the file was changed.": "Passphrase sbagliata, oppure il file è stato modificato.",
+    "The file is too large for an ÆHub backup.": "Il file è troppo grande per essere un backup di ÆHub.",
+    "This backup is of database version {backup}, this ÆHub is at {current}: restore it with the ÆHub version that made it.": (
+        "Questo backup è della versione {backup} del database, questo ÆHub è alla {current}: "
+        "ripristinalo con la versione di ÆHub che l'ha fatto."
+    ),
     "Only the owner can reconnect the MCP servers.": "Solo il proprietario può ricollegare i server MCP.",
     "Only the owner can {action}.": "Solo il proprietario può {action}.",
     "Only the owner can manage the Google account.": "Solo il proprietario può gestire l'account Google.",
