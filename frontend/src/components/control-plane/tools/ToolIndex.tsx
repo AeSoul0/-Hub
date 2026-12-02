@@ -9,6 +9,7 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import { FieldError } from "@/components/control-plane/FieldError";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Check, Field } from "@/components/ui/Field";
@@ -28,10 +29,12 @@ interface Props {
     selection: Selection;
     onSelection: (selection: Selection) => void;
     busy: boolean;
+    /** What the backend said about each setting. */
+    errors: Record<string, string>;
     apply: (changes: SettingChanges, done: string) => void;
 }
 
-export default function ToolIndex({ view, selection, onSelection, busy, apply }: Props) {
+export default function ToolIndex({ view, selection, onSelection, busy, errors, apply }: Props) {
     const t = useText(TEXT);
     const topK = Number(selection.topK);
     const dirty =
@@ -62,6 +65,7 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
                         />
                         {t.off}
                     </Check>
+                    <FieldError errors={errors} name="AEHUB_TOOL_SELECTION" />
                 </div>
                 <Field>
                     {t.perRun}
@@ -71,11 +75,12 @@ export default function ToolIndex({ view, selection, onSelection, busy, apply }:
                         max={50}
                         className={styles.narrow}
                         value={selection.topK}
-                        aria-invalid={!topKValid}
+                        aria-invalid={!topKValid || Boolean(errors.AEHUB_TOOL_TOP_K)}
                         onChange={(event) =>
                             onSelection({ ...selection, topK: event.target.value })
                         }
                     />
+                    <FieldError errors={errors} name="AEHUB_TOOL_TOP_K" />
                 </Field>
                 <Button
                     variant="go"

@@ -10,6 +10,7 @@
 import React from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import { FieldError } from "@/components/control-plane/FieldError";
 import forms from "@/components/control-plane/forms.module.css";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -36,13 +37,15 @@ interface Props {
     servers: string[];
     onServers: (rows: string[]) => void;
     serversDirty: boolean;
+    /** What the backend said about each setting. */
+    errors: Record<string, string>;
     apply: (changes: SettingChanges, done: string) => void;
     onReconnect: () => void;
 }
 
 export default function ToolBoundaries(props: Props) {
     const t = useText(TEXT);
-    const { view, busy, folders, servers, apply } = props;
+    const { view, busy, folders, servers, errors, apply } = props;
     return (
         <Card as="section" aria-label={t.boundaries}>
             <h2 className={styles.h2}>{t.boundaries}</h2>
@@ -81,6 +84,7 @@ export default function ToolBoundaries(props: Props) {
                         apply({ AEHUB_AGENT_FOLDERS: foldersValue(folders) }, t.foldersSaved)
                     }
                 />
+                <FieldError errors={errors} name="AEHUB_AGENT_FOLDERS" />
             </div>
 
             <div className={forms.setting}>
@@ -110,6 +114,7 @@ export default function ToolBoundaries(props: Props) {
                         apply({ AEHUB_MCP_ALLOWED_SERVERS: serversValue(servers) }, t.serversSaved)
                     }
                 />
+                <FieldError errors={errors} name="AEHUB_MCP_ALLOWED_SERVERS" />
             </div>
 
             <div className={forms.setting}>

@@ -39,6 +39,8 @@ export default function ToolsPage() {
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [note, setNote] = useState<string | null>(null);
+    // What the backend said about each setting, shown beside its field.
+    const [errors, setErrors] = useState<Record<string, string>>({});
     // What is being edited; read again from the backend after every save.
     const [selection, setSelection] = useState<Selection | null>(null);
     const [servers, setServers] = useState<string[]>([]);
@@ -68,12 +70,12 @@ export default function ToolsPage() {
         setNote(null);
         const outcome = await save(changes);
         setBusy(false);
+        setErrors(outcome.errors);
         if (outcome.ok) {
             setNote(done);
             await refresh();
         } else {
-            const details = Object.values(outcome.errors).join(" ");
-            setNote(`${outcome.message ?? t.notSaved} ${details}`.trim());
+            setNote(outcome.message ?? t.notSaved);
         }
     };
 
@@ -131,10 +133,11 @@ export default function ToolsPage() {
                 selection={selection}
                 onSelection={setSelection}
                 busy={busy}
+                errors={errors}
                 apply={apply}
             />
 
-            <ToolCatalog view={view} busy={busy} apply={apply} />
+            <ToolCatalog view={view} busy={busy} errors={errors} apply={apply} />
 
             <ToolBoundaries
                 view={view}
@@ -145,6 +148,7 @@ export default function ToolsPage() {
                 servers={servers}
                 onServers={setServers}
                 serversDirty={serversValue(servers) !== serversValue(view.boundaries.mcp_servers)}
+                errors={errors}
                 apply={apply}
                 onReconnect={reconnect}
             />
