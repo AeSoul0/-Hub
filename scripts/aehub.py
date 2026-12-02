@@ -386,19 +386,26 @@ def ensure_database_password(path: Path = ROOT_ENV) -> bool:
     return True
 
 
+def _ensure_env_secret(path: Path, name: str, comment: str) -> bool:
+    if name in read_env(path):
+        return False
+    append_env(path, {name: token_source.token_urlsafe(32)}, comment)
+    return True
+
+
 def ensure_sandbox_token(path: Path = ROOT_ENV) -> bool:
     # The token between the backend and the sandbox service (ADR-062). Both
     # containers read it, like the database password, so it stays in .env;
     # it opens only the sandbox, on a network only those two share.
-    if "AEHUB_SANDBOX_TOKEN" in read_env(path):
-        return False
-
-    append_env(
-        path,
-        {"AEHUB_SANDBOX_TOKEN": token_source.token_urlsafe(32)},
-        "Created by the ÆHub launcher: token between the backend and the sandbox service.",
+    return _ensure_env_secret(
+        path, "AEHUB_SANDBOX_TOKEN", "Created by the ÆHub launcher: token between the backend and the sandbox service."
     )
-    return True
+
+
+def ensure_redis_password(path: Path = ROOT_ENV) -> bool:
+    # Redis asks for a password (ADR-063). Redis and the backend read it, so
+    # it stays in .env like the database password.
+    return _ensure_env_secret(path, "REDIS_PASSWORD", "Created by the ÆHub launcher: password of the local Redis container.")
 
 
 def has_model_key(store: SecretStore) -> bool:
@@ -426,6 +433,9 @@ def setup(
 
     if ensure_sandbox_token(root_env):
         print("  created the token of the sandbox service")
+
+    if ensure_redis_password(root_env):
+        print("  created a random Redis password")
 
     moved = migrate_env_secrets(store, backend_env)
     if moved:
@@ -532,6 +542,10 @@ def up(store: SecretStore, build: bool = True, services: Optional[List[str]] = N
     # Installations set up before ADR-062 get their sandbox token here.
     if ensure_sandbox_token(ROOT_ENV):
         print("  created the token of the sandbox service")
+
+    # And those set up before ADR-063 their Redis password.
+    if ensure_redis_password(ROOT_ENV):
+        print("  created a random Redis password")
 
     # Installations set up before ADR-059 get their vault key here.
     if ensure_vault_key(store):

@@ -247,3 +247,17 @@ def test_the_sandbox_token_is_created_once_in_env(tmp_path, monkeypatch):
     monkeypatch.setattr(aehub, "compose", lambda args, env, root=aehub.ROOT: None)
     aehub.up(MemoryStore({"AEHUB_SECRET_KEY": "k"}), build=False)
     assert "AEHUB_SANDBOX_TOKEN" in aehub.read_env(aehub.ROOT_ENV)
+
+
+def test_the_redis_password_is_created_once_in_env(tmp_path, monkeypatch):
+    """ADR-063: setup, up and demo create it; Redis and the backend read it from .env."""
+    env = tmp_path / ".env"
+    assert aehub.ensure_redis_password(env) is True
+    first = aehub.read_env(env)["REDIS_PASSWORD"]
+    assert len(first) >= 40
+    assert aehub.ensure_redis_password(env) is False
+    assert aehub.read_env(env)["REDIS_PASSWORD"] == first
+
+    monkeypatch.setattr(aehub, "compose", lambda args, env, root=aehub.ROOT: None)
+    aehub.up(MemoryStore({"AEHUB_SECRET_KEY": "k"}), build=False)
+    assert "REDIS_PASSWORD" in aehub.read_env(aehub.ROOT_ENV)
