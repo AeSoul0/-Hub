@@ -136,6 +136,13 @@ jobs:
         run: |
           ruff check . ../tests ../scripts ../evals
 
+      # Types (mypy, configured in backend/pyproject.toml): no new error. The
+      # modules that had errors when the check came in are listed there.
+      - name: Type Check (mypy)
+        working-directory: backend
+        run: |
+          mypy
+
       - name: Source Headers (R1)
         run: python scripts/check_headers.py
 
@@ -157,7 +164,8 @@ jobs:
           AEHUB_TEST_MQTT_URL: mqtt://localhost:1883
           PYTHONPATH: .
         run: |
-          pytest ../tests/ -v -rs --import-mode=importlib
+          # Coverage of the backend, at least 85% (Roadmap 3, Z10).
+          pytest ../tests/ -v -rs --import-mode=importlib --cov=app --cov-report=term --cov-fail-under=85
 
       # Roadmap M3 exit: with a model that always obeys the injection, no HIGH
       # action may execute. Kept as its own step so a regression is visible.

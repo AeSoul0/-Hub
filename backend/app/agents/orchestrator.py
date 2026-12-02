@@ -471,7 +471,16 @@ STILL_WORKING: dict[str, Any] = {"transcription": "", "audio_base64": "", "audio
 
 
 async def generate_ai_response(
-    *args: Any, delivery: str = "full", command_id: str = "", **kwargs: Any
+    user_intent: str | list,
+    system_prompt: str,
+    ui_context: str,
+    session_id: str,
+    principal: Optional[Any] = None,
+    input_channel: str = "text",
+    role: Optional[str] = None,
+    *,
+    delivery: str = "full",
+    command_id: str = "",
 ) -> dict[str, Any]:
     """
     See _generate_ai_response; "live" delivery opens the draft and leaves
@@ -485,13 +494,27 @@ async def generate_ai_response(
     """
     if delivery not in DELIVERIES:
         raise ValueError(f"Unknown delivery '{delivery}'.")
+    # What the background follower needs to publish the answer later.
+    args = (user_intent, system_prompt, ui_context, session_id)
+    kwargs = {"principal": principal, "input_channel": input_channel, "role": role}
     live = delivery == "live"
     token = _live.set(live)
     command_token = _command.set(command_id_of(command_id) if live else "")
     try:
         # The command's clock (Z1): the run keeps it, also in the background.
         with timing_command() as timing:
-            work = asyncio.ensure_future(_generate_ai_response(*args, delivery=delivery, **kwargs))
+            work = asyncio.ensure_future(
+                _generate_ai_response(
+                    user_intent,
+                    system_prompt,
+                    ui_context,
+                    session_id,
+                    principal=principal,
+                    input_channel=input_channel,
+                    role=role,
+                    delivery=delivery,
+                )
+            )
         work.add_done_callback(lambda done: _clock_out(timing, done))
         try:
             done, _ = await asyncio.wait({work}, timeout=_answer_timeout() if live else None)

@@ -29,3 +29,64 @@ ignore = [
 quote-style = "double"
 # Indent with spaces for absolute cross-editor consistency
 indent-style = "space"
+
+
+# ==============================================================================
+# TYPE CHECKING (MYPY): no new errors (external analysis, 2026-12-02)
+# Every module is checked. The modules below had errors when the check came
+# in (147, mostly SQLAlchemy columns typed without the plugin and mixins of
+# the runtime): they are listed so that the CI fails on any new error
+# anywhere else. Take a module off the list once it is clean.
+# ==============================================================================
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["app"]
+ignore_missing_imports = true
+explicit_package_bases = true
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+module = [
+    "app.agent_engine.application",
+    "app.agent_engine.approval.manager",
+    "app.agent_engine.budget",
+    "app.agent_engine.catalog",
+    "app.agent_engine.checker",
+    "app.agent_engine.context",
+    "app.agent_engine.control",
+    "app.agent_engine.runtime",
+    "app.agent_engine.runtime_limits",
+    "app.agent_engine.runtime_resume",
+    "app.agent_engine.runtime_subagents",
+    "app.agent_engine.runtime_tools",
+    "app.agent_engine.state.idempotency",
+    "app.agent_engine.state.manager",
+    "app.agents.orchestrator",
+    "app.api.approvals",
+    "app.api.auth",
+    "app.api.realtime",
+    "app.api.runs",
+    "app.core.config",
+    "app.core.event_bus",
+    "app.core.pinned_proxy",
+    "app.core.security",
+    "app.core.settings_service",
+    "app.core.ssrf_protector",
+    "app.core.vault",
+    "app.desktop.postgres",
+    "app.documents.index",
+    "app.domain.models.identity",
+    "app.home.store",
+    "app.instant.apps",
+    "app.instant.matcher",
+    "app.memory.store",
+    "app.skills.files_skill",
+    "app.skills.google_skill",
+    "app.skills.plan_skill",
+    "app.skills.system_skill",
+    "app.system.status",
+    "app.voice.engines",
+    "app.workers.sandbox",
+]
+ignore_errors = true
