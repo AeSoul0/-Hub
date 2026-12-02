@@ -21,11 +21,10 @@ from app.agent_engine.control import (
 )
 from app.agent_engine.errors import (
     ApprovalRequiredError,
-    RunCancelledError,
     RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
-from app.agent_engine.plan_estimate import estimate_plan, over_limit
+from app.agent_engine.plan_estimate import PLAN_TOOL, estimate_plan, not_confirmed, over_limit
 from app.agent_engine.runtime_limits import live_active_seconds
 from app.agent_engine.models import (
     AgentRun,
@@ -52,7 +51,6 @@ from app.skills.registry import skill_registry
 
 logger = logging.getLogger(__name__)
 
-PLAN_TOOL = "plan_steps"
 # What the ToolGateway answers for a call whose approval was denied.
 PLAN_DENIED = "Tool approval was denied."
 
@@ -451,9 +449,7 @@ class ToolsMixin:
 
             if confirm and not succeeded and tool_result.error == PLAN_DENIED:
                 # A "no" to the estimate stops the task before it starts.
-                raise RunCancelledError(
-                    "The plan was not confirmed: its estimate is over the limits set in Settings."
-                )
+                raise not_confirmed()
 
             if succeeded:
                 modified_file = self._file_target(proposal)

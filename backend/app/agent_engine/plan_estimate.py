@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from app.agent_engine.errors import RunCancelledError
 from app.core.runtime_config import config_value
 
 CALLS_PER_STEP = 2
@@ -28,6 +29,8 @@ DEFAULT_CALL_SECONDS = 8.0
 
 COST_SETTING = "AEHUB_PLAN_CONFIRM_COST"
 MINUTES_SETTING = "AEHUB_PLAN_CONFIRM_MINUTES"
+
+PLAN_TOOL = "plan_steps"
 
 
 def estimate_plan(steps: int, usage: Dict[str, Any], active_seconds: float) -> Dict[str, Any]:
@@ -75,10 +78,17 @@ def over_limit(estimate: Optional[Dict[str, Any]]) -> bool:
     )
 
 
+def not_confirmed() -> RunCancelledError:
+    """Why a run ends when the user says no to its estimate."""
+    return RunCancelledError("The plan was not confirmed: its estimate is over the limits set in Settings.")
+
+
 __all__ = [
     "COST_SETTING",
     "MINUTES_SETTING",
+    "PLAN_TOOL",
     "confirmation_limits",
     "estimate_plan",
+    "not_confirmed",
     "over_limit",
 ]

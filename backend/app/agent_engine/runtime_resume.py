@@ -15,6 +15,7 @@ from app.agent_engine.errors import (
     RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
+from app.agent_engine.plan_estimate import PLAN_TOOL, not_confirmed
 from app.agent_engine.models import (
     AgentRun,
     AgentRunStatus,
@@ -223,6 +224,9 @@ class ResumeMixin:
             agent_run.error = (
                 f"Approval for tool '{pending['tool_name']}' was denied."
             )
+            if pending["tool_name"] == PLAN_TOOL and (worker_context.get("plan") or {}).get("estimate"):
+                # A "no" to the estimate of a long task (Z4, ADR-054).
+                agent_run.error = str(not_confirmed())
             agent_run.errors.append(
                 agent_run.error
             )
