@@ -21,6 +21,10 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # A database built with create_all before migrations (startup of older
+    # releases, and the test that copies it) may have it already.
+    if "vault_secrets" in sa.inspect(op.get_bind()).get_table_names():
+        return
     op.create_table(
         "vault_secrets",
         sa.Column("name", sa.String(length=64), nullable=False),
