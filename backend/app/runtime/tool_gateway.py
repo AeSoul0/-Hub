@@ -28,7 +28,7 @@ from app.agent_engine.errors import ApprovalRequiredError
 from app.agent_engine.guardrails import ToolGuardrail, redact_secrets
 from app.agent_engine.models import ToolProposal, ToolSpec
 from app.agent_engine.timings import tool_time
-from app.agent_engine.state.idempotency import IdempotencyManager
+from app.agent_engine.state.idempotency import BUSY, DONE, IdempotencyManager
 from app.core.security import (
     BudgetState,
     PolicyEngine,
@@ -75,6 +75,12 @@ class ToolResult(BaseModel):
 # ==============================================================================
 # TOOL GATEWAY
 # ==============================================================================
+
+
+# How long a call waits for the same call that another caller is running
+# (ADR-064) before giving up.
+IDEMPOTENT_WAIT_SECONDS = 60.0
+IDEMPOTENT_POLL_SECONDS = 0.25
 
 
 class ToolGateway:
@@ -388,6 +394,37 @@ class ToolGateway:
                 )
 
         # ----------------------------------------------------------------------
+        # 6b. Atomic idempotency claim (ADR-064): of two concurrent calls with
+        # the same key only one runs the tool; the other gets its result.
+        # ----------------------------------------------------------------------
+        if idem_key is not None:
+            state, cached = IdempotencyManager.claim(idem_key)
+            waited = 0.0
+            while state == BUSY and waited < IDEMPOTENT_WAIT_SECONDS:
+                await asyncio.sleep(IDEMPOTENT_POLL_SECONDS)
+                waited += IDEMPOTENT_POLL_SECONDS
+                state, cached = IdempotencyManager.claim(idem_key)
+
+            if state == DONE:
+                return ToolResult(
+                    success=True,
+                    output=cached,
+                    audit_id=ToolGateway._log_audit(
+                        invocation=invocation,
+                        success=True,
+                        error=None,
+                        decision="CACHED",
+                        execution_result=str(cached),
+                    ),
+                )
+            if state == BUSY:
+                return ToolGateway._audit_and_fail(
+                    invocation,
+                    "The same call is still running elsewhere.",
+                    decision="DENY",
+                )
+
+        # ----------------------------------------------------------------------
         # 7. Fail-closed audit: no audit record, no side effect
         # ----------------------------------------------------------------------
         intent_audit_id = ToolGateway._log_audit(
@@ -398,6 +435,8 @@ class ToolGateway:
         )
 
         if not intent_audit_id:
+            if idem_key is not None:
+                IdempotencyManager.release(idem_key)
             return ToolResult(
                 success=False,
                 output=None,
@@ -415,6 +454,8 @@ class ToolGateway:
             )
 
             if not consumed:
+                if idem_key is not None:
+                    IdempotencyManager.release(idem_key)
                 return ToolGateway._audit_and_fail(
                     invocation,
                     "Budget became unavailable before execution.",
@@ -485,6 +526,8 @@ class ToolGateway:
 
         except asyncio.CancelledError:
             # Kill switch: the run was cancelled while this tool ran.
+            if idem_key is not None:
+                IdempotencyManager.release(idem_key)
             duration_ms = int(
                 (time.monotonic() - start_time) * 1000
             )
@@ -502,6 +545,8 @@ class ToolGateway:
             raise
 
         except Exception as exc:  # noqa: BLE001 - any tool error fails the call, audited
+            if idem_key is not None:
+                IdempotencyManager.release(idem_key)
             duration_ms = int(
                 (time.monotonic() - start_time) * 1000
             )

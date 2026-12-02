@@ -44,6 +44,9 @@ const TEXT = catalog({
         intact: "intact",
         broken: "broken",
         verified: (count: number) => `${count} records verified: none was removed or changed.`,
+        signed: (seq: number) =>
+            `Signed with a key that is not in the database up to record ${seq}: a rewritten chain would not pass.`,
+        unsigned: `No signed checkpoint yet: the first comes at record 100.`,
         brokenAt: (seq: number | null, reason: string | null) =>
             `Broken at record ${seq}: ${reason}. Someone removed or changed a row.`,
         chainHelp:
@@ -77,6 +80,9 @@ const TEXT = catalog({
         broken: "rotta",
         verified: (count: number) =>
             `${count} record verificati: nessuno è stato tolto o cambiato.`,
+        signed: (seq: number) =>
+            `Firmata con una chiave che non sta nel database fino al record ${seq}: una catena riscritta non passerebbe.`,
+        unsigned: `Ancora nessun punto firmato: il primo arriva al record 100.`,
         brokenAt: (seq: number | null, reason: string | null) =>
             `Rotta al record ${seq}: ${reason}. Qualcuno ha tolto o cambiato una riga.`,
         chainHelp:
@@ -208,6 +214,11 @@ export default function SecurityPage() {
                                 : t.brokenAt(chain.broken_at_seq, chain.reason)}
                         </span>
                     </p>
+                    {chain.valid && (
+                        <p className={styles.muted}>
+                            {chain.signed_through ? t.signed(chain.signed_through) : t.unsigned}
+                        </p>
+                    )}
                     <p className={styles.help}>{t.chainHelp}</p>
                 </Card>
             )}

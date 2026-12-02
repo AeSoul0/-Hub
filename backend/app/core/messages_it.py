@@ -65,6 +65,7 @@ ITALIAN: Dict[str, str] = {
     "Schema validation failed: {exc}": "Argomenti non validi: {exc}",
     "Budget exceeded for this principal.": "Budget superato per questo utente.",
     "Budget became unavailable before execution.": "Il budget non era più disponibile prima dell'esecuzione.",
+    "The same call is still running elsewhere.": "La stessa chiamata è ancora in corso altrove.",
     # --- Guardrails ---------------------------------------------------------
     "Path rejected: contains a NUL byte.": "Percorso respinto: contiene un byte NUL.",
     "Path rejected: empty path.": "Percorso respinto: è vuoto.",
@@ -165,6 +166,8 @@ ITALIAN: Dict[str, str] = {
     "Too many wrong access keys: try again in {minutes} min.": (
         "Troppe chiavi di accesso sbagliate: riprova tra {minutes} min."
     ),
+    "Host not allowed for the Google sign-in.": "Host non ammesso per l'accesso a Google.",
+    "That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).": "Quella pagina non è un'origine di ÆHub (AEHUB_ALLOWED_ORIGINS).",
     "Host not allowed. Add it to AEHUB_ALLOWED_HOSTS to serve the API under that name.": (
         "Host non ammesso. Aggiungilo ad AEHUB_ALLOWED_HOSTS per servire l'API con quel nome."
     ),
