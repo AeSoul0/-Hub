@@ -19,6 +19,9 @@ from app.core.config import settings
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+# The password of a user that has none: no key hashes to it.
+NO_PASSWORD = "!"
+
 
 class AuthOk(Shape):
     """Logged in or out; the session itself is only in the cookie."""
@@ -49,9 +52,9 @@ def open_admin_session(db: Session) -> str:
         db.add(workspace)
 
     if not user:
-        import hashlib
-        hashed_pw = hashlib.sha256(settings.AEHUB_SECRET_KEY.encode()).hexdigest()
-        user = User(username="admin", hashed_password=hashed_pw)
+        # Login compares the key itself: no hash of it is kept, so a copy of
+        # the database gives nothing to guess it from (Z5, ADR-057).
+        user = User(username="admin", hashed_password=NO_PASSWORD)
         db.add(user)
         db.flush()
         member = WorkspaceMembership(user_id=user.id, workspace_id=workspace.id, role=RoleEnum.ADMIN)
