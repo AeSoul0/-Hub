@@ -8,8 +8,8 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 - ◐ vuol dire parziale e conta mezzo: per esempio si vede ma non si cambia, o si cambia solo scrivendo JSON.
 - ⏸ vuol dire **sospesa**: riguarda solo l'app desktop (Tauri), sospesa dal 2026-11-24. Non conta né tra le coperte né tra le mancanti.
 
-**Ultimo aggiornamento:** Z5 (2026-12-02): variabili del servizio sandbox (ADR-062); riga 67, backup cifrato e ripristino (ADR-060); riga 47, rotazione anche con Docker (ADR-059).
-**Copertura:** 66 righe su 66, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
+**Ultimo aggiornamento:** Z6 (2026-12-02): riga 68, interrompere la voce parlando (ADR-066). Z5: variabili del servizio sandbox (ADR-062); riga 67, backup cifrato e ripristino (ADR-060); riga 47, rotazione anche con Docker (ADR-059).
+**Copertura:** 67 righe su 67, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
 
 ## Conversazione e voce
 
@@ -74,7 +74,8 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | 59 | Approvazioni in una parola e notifiche: la domanda breve di una run in attesa, «sì»/«no» a voce o scritto, la notifica del sistema e il conteggio nel titolo | Nucleo (la domanda, la risposta segna "istantaneo · N ms"); notifica su ogni pagina; APPROVAZIONI: lo stato delle notifiche e il bottone per attivarle | ✓ | ADR-037 |
 | 60 | Risposte in streaming: la bozza mentre il modello scrive (`delivery=live`, `answer.delta`/`answer.reset`) e la voce frase per frase (`reply_chars` su `/api/voice/speak`) | Nucleo: «bozza · in verifica», poi la risposta accettata, letta pezzo per pezzo | ✓ | N1, ADR-040 |
 | 61 | Parola di attivazione: «Hey Jarvis», «Alexa», «Hey Mycroft» o un tuo modello «Aurora», riconosciuta nella pagina; i modelli da `GET /api/voice/wake/{model}` (scaricati una volta, SHA-256 controllato); sensibilità | VOCE: Parola di attivazione (parola, sensibilità, dove va il modello Aurora); Nucleo: indicatore di ascolto, suono, il comando finisce quando smetti di parlare | ✓ | N2, ADR-041 |
-| 66 | Tempi dei comandi per classe (istantaneo, semplice, con strumenti, agentico): mediana e 95° percentile del tempo totale, del primo segno visibile e della prima parola, tempo del modello, del Critic e degli strumenti, contro il tempo promesso di ogni classe (`GET /api/system/timings`; istogrammi Prometheus `aehub_command_*`); all'arrivo di un comando live, la classe prevista e la stima (evento `answer.class`) | Control Plane → SISTEMA, Tempi delle risposte; Nucleo: «Sto rispondendo» / «Ci lavoro», «di solito circa…», «… finora» finché arriva la bozza | ✓ | Z1, ADR-048 |
+| 68 | Interrompere la voce parlando: mentre una risposta viene letta, parlarci sopra la ferma e il Nucleo ascolta il nuovo comando (`AEHUB_BARGE_IN`, `voice.barge_in` in `GET /api/interface`); il microfono si apre solo durante la lettura, con la cancellazione dell'eco, e nella pagina si legge solo il volume | VOCE → Interrompi parlando; Nucleo: la lettura si ferma e parte la registrazione | ✓ | Z6, ADR-066 |
+| 66 | Tempi dei comandi per classe (istantaneo, semplice, con strumenti, agentico): mediana e 95° percentile del tempo totale, del primo segno visibile e della prima parola, tempo del modello, del Critic e degli strumenti, contro il tempo promesso di ogni classe (`GET /api/system/timings`; istogrammi Prometheus `aehub_command_*`); il tempo della voce, dalla fine della frase detta alla prima parola letta, misurato dal Nucleo (`POST /api/system/timings/voice`, promessa 2 s, Z6); all'arrivo di un comando live, la classe prevista e la stima (evento `answer.class`) | Control Plane → SISTEMA, Tempi delle risposte; Nucleo: «Sto rispondendo» / «Ci lavoro», «di solito circa…», «… finora» finché arriva la bozza | ✓ | Z1, ADR-048 |
 | 65 | Piani in più passi per i compiti lunghi (skill `plan`: `plan_steps`, `plan_step`; evento `plan.updated`; il piano nello stato della run, in `GET /api/runs/live` e `GET /api/runs/{run_id}`) | Nucleo → RUN: il piano con lo stato di ogni passo; la timeline «piano: N di M passi fatti»; dettagli della run → Piano | ✓ | N7, ADR-047 |
 | 64 | Google Calendar e Gmail dell'account del proprietario (skill `google`: `calendar_list_events`, `calendar_create_event`, `gmail_search`, `gmail_read`, `gmail_send` con approvazione); collegamento OAuth (`GET /api/google`, `POST /api/google/connect`, `GET /api/google/callback`, `DELETE /api/google`) | STRUMENTI → Google (i passi per il client OAuth con l'indirizzo da registrare, Collega, account collegato, Scollega, il token da salvare una volta) | ✓ | N4, ADR-046 |
 | 62 | Cestino: quello che `delete_path` elimina va nel cestino di ÆHub e resta ripristinabile per `AEHUB_TRASH_DAYS` giorni (`GET /api/tools/trash`, ripristino, rimozione, svuotamento); «sì, elimina» a voce per eliminare o sovrascrivere | STRUMENTI → Cestino (elenco, Ripristina, Elimina per sempre, Svuota); Nucleo: la domanda chiede «sì, elimina» | ✓ | N5, ADR-044 |
@@ -144,6 +145,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | Z3 (tolta la riga 3, la WebSocket `/ws/orchestrator`: nessun client la usava; i comandi entrano solo da `/ask` e `/listen`, ADR-050) | 65 su 65 | 100% |
 | Z4 (soglie del preventivo dei compiti lunghi nella riga 22, ADR-054) | 65 su 65 | 100% |
 | Z5 (riga 67: backup cifrato e ripristino, ADR-060) | 66 su 66 | 100% |
+| Z6 (riga 68: interrompere la voce parlando, ADR-066) | 67 su 67 | 100% |
 
 ## Indice: ogni route e ogni impostazione
 
@@ -214,6 +216,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `GET /api/system/events/export` | 45 |
 | `GET /api/system/logs` | 50 |
 | `GET /api/system/timings` | 66 |
+| `POST /api/system/timings/voice` | 66 |
 | `POST /api/system/updates/check` | 43 |
 | `GET /api/tools` | 28, 29, 31–33, 52, 53 |
 | `POST /api/tools/mcp/refresh` | 52 |
@@ -237,6 +240,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 
 | Impostazione | Riga |
 |---|---|
+| `AEHUB_BARGE_IN` | 68 |
 | `AEHUB_APPROVAL_TTL_SECONDS` | 26 |
 | `AEHUB_AGENT_FOLDERS` | 33, 58 |
 | `AEHUB_APPS` | 57 |

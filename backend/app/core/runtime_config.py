@@ -528,6 +528,20 @@ SPECS: Tuple[SettingSpec, ...] = (
         help="high hears the word more easily, and other words by mistake more often; low the opposite.",
         options=("low", "medium", "high"),
     ),
+    # Interrupting the voice (Z6, ADR-066): speaking over a spoken answer
+    # stops it and the Nucleo listens.
+    SettingSpec(
+        name="AEHUB_BARGE_IN",
+        group="voice",
+        label="Interrupt by speaking",
+        kind="choice",
+        default="on",
+        help=(
+            "on: while an answer is read aloud, speak and it stops, then the Nucleo listens to you. "
+            "The microphone is open only while the answer is read, and nothing is sent before you speak."
+        ),
+        options=("on", "off"),
+    ),
     # Home (F7, ADR-028): the broker of the home devices, read on every
     # message. The password is a keyring secret (AEHUB_MQTT_PASSWORD).
     SettingSpec(

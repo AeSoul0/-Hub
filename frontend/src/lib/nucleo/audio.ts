@@ -157,11 +157,13 @@ function decodeBase64(data: string): ArrayBuffer {
 
 /**
  * Play a spoken reply (base64 audio from the backend). `onLevel` receives
- * the meter while it plays and a silent one when it ends.
+ * the meter while it plays and a silent one when it ends. `signal` stops it
+ * at once (Z6: the speaker talked over it).
  */
 export async function playReply(
     audioBase64: string,
-    onLevel: (level: () => number) => void
+    onLevel: (level: () => number) => void,
+    signal?: AbortSignal
 ): Promise<void> {
     const context = new AudioContext();
     try {
@@ -173,9 +175,20 @@ export async function playReply(
         source.connect(analyser);
         analyser.connect(context.destination);
 
+        if (signal?.aborted) {
+            return;
+        }
         onLevel(levelMeter(analyser));
         await new Promise<void>((resolve) => {
             source.onended = () => resolve();
+            signal?.addEventListener("abort", () => {
+                try {
+                    source.stop();
+                } catch {
+                    // Already ended.
+                }
+                resolve();
+            });
             source.start();
         });
     } finally {

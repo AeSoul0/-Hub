@@ -94,6 +94,11 @@ def voice_enabled() -> bool:
     return (config_value("AEHUB_VOICE", "local") or "local").strip().lower() != "off"
 
 
+def barge_in_enabled() -> bool:
+    """Speaking over a spoken answer stops it (Z6, ADR-066)."""
+    return (config_value("AEHUB_BARGE_IN", "on") or "on").strip().lower() != "off"
+
+
 def interface_state() -> Dict[str, Any]:
     """
     What every page needs to know, for GET /api/interface.
@@ -116,6 +121,7 @@ def interface_state() -> Dict[str, Any]:
             "engine": engine,
             "name": name,
             "language": voice_language(),
+            "barge_in": barge_in_enabled(),
         },
         # The wake word (N2, ADR-041): the Nucleo listens for it in the page.
         "wake": wake_state(),

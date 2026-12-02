@@ -35,6 +35,8 @@ export const VOICE_SETTINGS = [
     // The wake word (N2).
     "AEHUB_WAKE_WORD",
     "AEHUB_WAKE_SENSITIVITY",
+    // Interrupting the voice by speaking (Z6).
+    "AEHUB_BARGE_IN",
 ] as const;
 
 export type VoiceSetting = (typeof VOICE_SETTINGS)[number];

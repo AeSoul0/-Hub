@@ -41,6 +41,8 @@ class InterfaceVoice(Shape):
     name: str
     # The language the chosen voice speaks; None when it cannot be known.
     language: Optional[str]
+    # Speaking over a spoken answer stops it (Z6, ADR-066).
+    barge_in: bool = True
 
 
 class InterfaceState(Shape):

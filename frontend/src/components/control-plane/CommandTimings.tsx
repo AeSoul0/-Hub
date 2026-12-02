@@ -5,6 +5,9 @@
  * the median and the 95th percentile of the whole command and of the first
  * thing shown, against the time each class promises. From
  * GET /api/system/timings, kept in memory since the backend started.
+ *
+ * Z6 (ADR-066): under the table, the voice: from the end of a spoken command
+ * to the first word read back, against its promise of 2 s.
  */
 "use client";
 
@@ -53,6 +56,9 @@ const TEXT = catalog({
         visibleWithin: "sign within {s}",
         totalWithin: "done within {s}",
         dash: "—",
+        voice: "Voice, from the end of your sentence to the first word read back",
+        voiceNone: "no spoken command yet",
+        voiceLine: "{n} spoken commands: {pair}; promise within {s}",
     },
     it: {
         help: "Da quando il backend è partito, al massimo gli ultimi {kept} comandi: la mediana e, dopo la barra, il tempo sotto cui stanno 95 comandi su 100.",
@@ -79,6 +85,9 @@ const TEXT = catalog({
         visibleWithin: "segno entro {s}",
         totalWithin: "fine entro {s}",
         dash: "—",
+        voice: "Voce, dalla fine della tua frase alla prima parola letta",
+        voiceNone: "ancora nessun comando a voce",
+        voiceLine: "{n} comandi a voce: {pair}; promessa entro {s}",
     },
 });
 
@@ -195,6 +204,24 @@ export default function CommandTimings() {
                         </tbody>
                     </table>
                 </div>
+            )}
+            {view?.voice && (
+                <p className={styles.row} aria-label={t.voice}>
+                    <span>{t.voice}:</span>
+                    <span className={styles.mono}>
+                        {view.voice.count === 0
+                            ? t.voiceNone
+                            : t.voiceLine
+                                  .replace("{n}", String(view.voice.count))
+                                  .replace("{pair}", pair(view.voice.median, view.voice.p95))
+                                  .replace("{s}", seconds(view.voice.target, t.dash))}
+                    </span>
+                    {view.voice.within !== null && (
+                        <Badge tone={view.voice.within ? "ok" : "warn"}>
+                            {view.voice.within ? t.within : t.outside}
+                        </Badge>
+                    )}
+                </p>
             )}
         </Card>
     );

@@ -20,6 +20,11 @@ When it arrives, before any model call, a command gets a guess (Z1-B):
 "simple" or "long", from the role the triage picks by its text. The Nucleo
 shows it with the median time of the past commands with the same guess.
 
+The voice (Z6, ADR-066): the Nucleo measures, for a command said aloud,
+the time from the end of the sentence to the first word read back, and
+sends it here (`record_voice`). The promise: within VOICE_TARGET seconds
+with a cloud model.
+
 Each class has a promise (TARGETS): how soon something shows, and how long
 the whole command may take. The last finished commands are kept in memory
 for the SISTEMA page and the estimate the Nucleo shows (Z1-B), and go to
@@ -52,6 +57,9 @@ TARGETS: Dict[str, Dict[str, Optional[float]]] = {
     "agentic": {"visible": 5.0, "total": None},
 }
 
+# From the end of the spoken sentence to the first word read back (Z6).
+VOICE_TARGET = 2.0
+
 # The events that show the user something is happening.
 VISIBLE_EVENTS = frozenset(
     {
@@ -76,6 +84,11 @@ FIRST_VISIBLE_SECONDS = Histogram(
     "aehub_command_first_visible_seconds",
     "How long until a command showed something.",
     ["request_class"],
+    buckets=_BUCKETS,
+)
+VOICE_SECONDS = Histogram(
+    "aehub_voice_first_word_seconds",
+    "From the end of a spoken command to the first word read back.",
     buckets=_BUCKETS,
 )
 PHASE_SECONDS = Histogram(
@@ -161,6 +174,27 @@ _phase: ContextVar[str] = ContextVar("aehub_timing_phase", default="model")
 
 _recent: Deque[Dict[str, Any]] = deque(maxlen=RECENT)
 _recent_lock = threading.Lock()
+_voice: Deque[float] = deque(maxlen=RECENT)
+
+
+def record_voice(seconds: float) -> None:
+    """One spoken command: from the end of the sentence to the first word read back."""
+    with _recent_lock:
+        _voice.append(round(seconds, 3))
+    VOICE_SECONDS.observe(seconds)
+
+
+def voice_stats() -> Dict[str, Any]:
+    with _recent_lock:
+        values = list(_voice)
+    p95 = _percentile(values, 0.95)
+    return {
+        "count": len(values),
+        "median": _median(values),
+        "p95": p95,
+        "target": VOICE_TARGET,
+        "within": None if not values else p95 is not None and p95 <= VOICE_TARGET,
+    }
 
 
 def _remember(record: Dict[str, Any]) -> None:
@@ -177,6 +211,7 @@ def reset() -> None:
     """Forget the finished commands (tests)."""
     with _recent_lock:
         _recent.clear()
+        _voice.clear()
 
 
 def current_timing() -> Optional[CommandTiming]:
@@ -272,7 +307,7 @@ def stats() -> Dict[str, Any]:
             "target": dict(target),
             "within": within,
         }
-    return {"classes": classes, "commands": len(records), "kept": RECENT}
+    return {"classes": classes, "commands": len(records), "kept": RECENT, "voice": voice_stats()}
 
 
 # What a command looks like when it arrives, before any model call (Z1-B):

@@ -22,7 +22,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app.api.system_shapes import EvalState, Logs, RecorderResult, RotatedKey, SystemView, TimingsView, UpdateCheck
+from app.api.system_shapes import (
+    EvalState,
+    Logs,
+    RecorderResult,
+    RotatedKey,
+    SystemView,
+    TimingsView,
+    UpdateCheck,
+    VoiceKept,
+    VoiceSample,
+)
 from app.core.log_buffer import recent_logs
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
@@ -72,6 +82,19 @@ async def command_timings(principal: Principal = Depends(resolve_principal)) -> 
 
     _require_admin(principal)
     return stats()
+
+
+@router.post("/timings/voice", response_model=VoiceKept)
+async def voice_timing(sample: VoiceSample, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+    """
+    The Nucleo's measure of one spoken command (Z6, ADR-066): from the end
+    of the sentence to the first word read back. Kept with the timings.
+    """
+    from app.agent_engine.timings import record_voice
+
+    _require_admin(principal)
+    record_voice(sample.seconds)
+    return {"kept": True}
 
 
 @router.post("/updates/check", response_model=UpdateCheck)

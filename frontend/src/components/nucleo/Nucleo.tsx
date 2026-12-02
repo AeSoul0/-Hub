@@ -41,7 +41,7 @@ import {
 } from "@/lib/nucleo/engine";
 import { keepNucleo, recallNucleo } from "@/lib/nucleo/keep";
 import { liveCount } from "@/lib/nucleo/runs";
-import { useLanguage } from "@/lib/i18n";
+import { useInterface, useLanguage } from "@/lib/i18n";
 
 import ApprovalPrompt from "./ApprovalPrompt";
 import ChatStream from "./ChatStream";
@@ -59,6 +59,7 @@ import { useMicrophone } from "./useMicrophone";
 import { useNucleoStream } from "./useNucleoStream";
 import { useRunControls } from "./useRunControls";
 import { useSpeech } from "./useSpeech";
+import { useBargeIn } from "./useBargeIn";
 import styles from "./nucleo.module.css";
 
 export default function Nucleo() {
@@ -82,7 +83,7 @@ export default function Nucleo() {
 
     const { chat, say, conversation, leftTab, setLeftTab, openConversation, newConversation } =
         useConversation();
-    const { speaking, level, setLevel, playAudio, speakText, announce } = useSpeech();
+    const { speaking, level, setLevel, playAudio, speakText, announce, interrupt } = useSpeech();
     const controls = useRunControls(say, dispatch);
     const { runs, runsDispatch } = controls;
     const commands = useCommands({ say, conversation, role, playAudio, speakText });
@@ -134,6 +135,15 @@ export default function Nucleo() {
         sendVoice: commands.sendVoice,
         setLevel,
         busyElsewhere: sending || speaking,
+    });
+    // Speaking over the answer stops it and records the new command (Z6).
+    const iface = useInterface();
+    useBargeIn({
+        enabled: Boolean(iface?.voice.enabled && iface.voice.barge_in !== false),
+        speaking,
+        level,
+        interrupt,
+        listen: () => void toggleMic(true),
     });
     // Only recording blocks a new command: more can be sent while others run.
     const busy = listening;

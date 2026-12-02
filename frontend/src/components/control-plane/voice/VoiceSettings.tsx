@@ -119,6 +119,24 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
             </Card>
 
             <Card as="section">
+                <h2 className={styles.h2}>{t.bargeIn}</h2>
+                <div className={styles.filters}>
+                    <Field>
+                        {t.bargeIn}
+                        <select
+                            value={form.AEHUB_BARGE_IN || "on"}
+                            onChange={(event) => set("AEHUB_BARGE_IN", event.target.value)}
+                        >
+                            <option value="on">{t.bargeInOn}</option>
+                            <option value="off">{t.bargeInOff}</option>
+                        </select>
+                    </Field>
+                </div>
+                <p className={styles.help}>{t.bargeInHelp}</p>
+                <FieldError errors={errors} name="AEHUB_BARGE_IN" />
+            </Card>
+
+            <Card as="section">
                 <h2 className={styles.h2}>{t.recognition}</h2>
                 <div className={styles.filters}>
                     <Field>

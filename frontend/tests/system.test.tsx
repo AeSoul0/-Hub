@@ -108,7 +108,10 @@ function timingsRow(extra: Partial<ClassTimings> = {}): ClassTimings {
     };
 }
 
-function timings(classes: Partial<TimingsView["classes"]> = {}): TimingsView {
+function timings(
+    classes: Partial<TimingsView["classes"]> = {},
+    voice: Partial<TimingsView["voice"]> = {}
+): TimingsView {
     return {
         classes: {
             instant: timingsRow({ target: { visible: 0.3, total: 0.3 } }),
@@ -119,6 +122,7 @@ function timings(classes: Partial<TimingsView["classes"]> = {}): TimingsView {
         },
         commands: Object.values(classes).reduce((sum, row) => sum + (row?.count ?? 0), 0),
         kept: 500,
+        voice: { count: 0, median: null, p95: null, target: 2, within: null, ...voice },
     };
 }
 
@@ -488,6 +492,22 @@ describe("the SISTEMA page", () => {
             await screen.findByText(/si cambia dove è\s+impostata, poi si riavvia/)
         ).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Cambia la chiave" })).not.toBeInTheDocument();
+    });
+
+    it("shows the time of the voice against its 2 s (Z6)", async () => {
+        routes({
+            "GET /api/system/timings": () => ({
+                status: 200,
+                body: timings({}, { count: 3, median: 1.4, p95: 2.6, within: false }),
+            }),
+        });
+        render(<SystemPage />);
+
+        const voice = await screen.findByLabelText(/Voce, dalla fine della tua frase/);
+        expect(
+            within(voice).getByText("3 comandi a voce: 1.4 s / 2.6 s; promessa entro 2.0 s")
+        ).toBeInTheDocument();
+        expect(within(voice).getByText("superata")).toBeInTheDocument();
     });
 
     it("shows the response times of each kind of request against its promise (Z1)", async () => {

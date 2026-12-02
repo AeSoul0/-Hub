@@ -46,6 +46,11 @@ export const TEXT = catalog({
             `Aurora needs your own openWakeWord model (.onnx), for example trained with its notebook, at ${path}.`,
         wakeOwnMissing: "The file is not there yet.",
         wakeNeedsVoice: "The voice is off: the word is not listened for until it is on.",
+        bargeIn: "Interrupt by speaking",
+        bargeInOn: "on · speak over the answer to stop it",
+        bargeInOff: "off · the answer is read to the end",
+        bargeInHelp:
+            "While an answer is read aloud, speak and it stops; then the Nucleo listens to your new command, which ends when you stop speaking. Only while an answer is read, the microphone listens with the browser's echo cancellation: only the loudness is read, in the page, and nothing is recorded or sent before you speak. With loudspeakers that are very loud, the answer itself may stop it: lower the volume or use headphones.",
         recognition: "Speech recognition",
         model: "Model",
         language: "Language",
@@ -124,6 +129,11 @@ export const TEXT = catalog({
             `Aurora richiede un tuo modello openWakeWord (.onnx), per esempio addestrato con il suo notebook, in ${path}.`,
         wakeOwnMissing: "Il file non c'è ancora.",
         wakeNeedsVoice: "La voce è spenta: la parola non viene ascoltata finché non la accendi.",
+        bargeIn: "Interrompi parlando",
+        bargeInOn: "attiva · parla sopra la risposta per fermarla",
+        bargeInOff: "spenta · la risposta viene letta fino alla fine",
+        bargeInHelp:
+            "Mentre una risposta viene letta ad alta voce, parla e si ferma; poi il Nucleo ascolta il tuo nuovo comando, che finisce quando smetti di parlare. Solo mentre una risposta viene letta, il microfono ascolta con la cancellazione dell'eco del browser: si legge solo il volume, nella pagina, e niente viene registrato o inviato prima che tu parli. Con altoparlanti molto alti la risposta stessa può fermarsi: abbassa il volume o usa le cuffie.",
         recognition: "Riconoscimento vocale",
         model: "Modello",
         language: "Lingua",

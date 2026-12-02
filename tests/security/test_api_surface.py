@@ -120,6 +120,8 @@ MANAGEMENT = {
     ("POST", "/api/system/backup/restore"),
     ("GET", "/api/system/logs"),
     ("GET", "/api/system/timings"),
+    # Z6: the Nucleo's measure of a spoken command, a number kept in memory.
+    ("POST", "/api/system/timings/voice"),
     ("GET", "/api/events"),
     ("GET", "/health"),
     ("MOUNT", "/metrics"),

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Dict, List, Literal, Optional
 
+from pydantic import Field
+
 from app.api.run_shapes import TimelineEvent
 from app.api.shapes import Shape
 
@@ -128,10 +130,30 @@ class ClassesTimings(Shape):
     agentic: ClassTimings
 
 
+class VoiceTimings(Shape):
+    """From the end of a spoken command to the first word read back (Z6, ADR-066)."""
+
+    count: int
+    median: Optional[float]
+    p95: Optional[float]
+    target: float
+    # None before the first spoken command.
+    within: Optional[bool]
+
+
+class VoiceSample(Shape):
+    seconds: float = Field(gt=0, le=600)
+
+
+class VoiceKept(Shape):
+    kept: bool
+
+
 class TimingsView(Shape):
     classes: ClassesTimings
     commands: int
     kept: int
+    voice: VoiceTimings
 
 
 class UpdateCheck(Shape):
