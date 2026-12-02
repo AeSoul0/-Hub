@@ -96,6 +96,12 @@ def _template(node: ast.AST) -> List[str]:
         return [text for value in node.values for text in _template(value)]
     if isinstance(node, ast.Call) and _name(node.func) == "translate" and node.args:
         return _template(node.args[0])
+    if isinstance(node, ast.Call) and _name(node.func) == "failure_detail" and node.args:
+        # failure_detail(prefix, exc): "<prefix>: <reason>", the reason being
+        # the exception's text or INTERNAL (app/core/public_errors.py, ADR-058).
+        from app.core.public_errors import INTERNAL
+
+        return [f"{text}: {VALUE}exc{VALUE}" for text in _template(node.args[0])] + [INTERNAL]
     if isinstance(node, ast.Dict):
         # {"message": ..., "errors": ...}: the messages in it.
         return [text for value in node.values for text in _template(value)]
