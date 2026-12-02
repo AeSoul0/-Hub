@@ -98,10 +98,16 @@ def _plan_events(published: List[Any]) -> List[Dict[str, Any]]:
     ]
 
 
+@pytest.fixture(autouse=True)
+def calls_of_eight_seconds(monkeypatch):
+    # The fake model answers at once: with no time measured a call counts
+    # 8 s, so a plan of 3 steps is estimated at 12 calls, 96 s.
+    monkeypatch.setattr("app.agent_engine.runtime_tools.live_active_seconds", lambda run_id, stored: 0.0)
+
+
 @pytest.fixture
 def over_the_limit(monkeypatch):
-    # Any plan takes longer than this.
-    monkeypatch.setenv("AEHUB_PLAN_CONFIRM_MINUTES", "0.000001")
+    monkeypatch.setenv("AEHUB_PLAN_CONFIRM_MINUTES", "1")
 
 
 async def _decide(engine: AgentEngine, approval_id: str, decision: str) -> None:
@@ -123,7 +129,7 @@ async def test_under_the_limits_the_plan_carries_its_estimate(agent_infrastructu
     snapshot = _snapshot(db_session_factory, result["run_id"])
     assert snapshot["status"] == "completed"
     estimate = snapshot["current_state"]["worker_context"]["plan"]["estimate"]
-    assert estimate["steps"] == 3 and estimate["seconds"] > 0
+    assert estimate == {"cost_usd": 0.0, "seconds": 96.0, "steps": 3}
     assert _plan_events(agent_infrastructure.published)[0]["estimate"] == estimate
     assert runs_api.run_detail(result["run_id"], WORKSPACE)["estimate"] == estimate
 
