@@ -2,7 +2,8 @@
 @file backend/app/documents/index.py
 @description Index and search the user's documents in the working folder (roadmap M13).
 
-- Sources: text, Markdown and PDF files under the working folder (the first
+- Sources: text, Markdown, PDF, Word, Excel and PowerPoint files (Z7,
+  ADR-070) under the working folder (the first
   root of AEHUB_ALLOWED_DIRS, ./workspace by default) and under the folders
   chosen for the agents (AEHUB_AGENT_FOLDERS, F11; N3). A file of the
   working folder is named by its path inside it, as before; a file of an
@@ -38,6 +39,8 @@ from app.core import db as core_db
 from app.core.runtime_config import config_value
 from app.domain.models.documents import DocumentFile
 from app.domain.models.memory import MemoryChunk
+from app.documents import ocr
+from app.documents.office import OFFICE_SUFFIXES, docx_lines, pptx_slides, xlsx_sheets
 from app.memory.embeddings import Embedder
 from app.memory.store import CHUNK_MAX_CHARS, CHUNK_OVERLAP, MemoryStore, chunk_text, content_hash
 from app.core.clock import utc_now
@@ -52,7 +55,7 @@ DOCUMENT_KIND = "document"
 DOCUMENTS_PRINCIPAL = "_documents"
 SOURCE_PREFIX = "document:"
 
-SUPPORTED_SUFFIXES = frozenset({".txt", ".md", ".markdown", ".pdf"})
+SUPPORTED_SUFFIXES = frozenset({".txt", ".md", ".markdown", ".pdf"}) | OFFICE_SUFFIXES
 SKIPPED_DIRS = frozenset({"node_modules", "__pycache__", "venv"})
 # Raised from 2000 with background indexing (Z7, ADR-069): a walk of 10000
 # files is a stat each, under a second; the indexing itself runs in the
@@ -210,16 +213,34 @@ def extract_chunks(path: str, data: bytes) -> List[Tuple[str, str]]:
             raise ValueError("the PDF is password protected")
 
         pieces: List[Tuple[str, str]] = []
+        # A page that is only pictures is read by OCR when it is on (ADR-071).
+        read_pictures = ocr.ocr_ready()
 
         for number, page in enumerate(reader.pages, start=1):
             text = (page.extract_text() or "").replace("\x00", "")
+
+            if read_pictures and not text.strip():
+                check_stop()
+                text = ocr.page_text(page)
 
             for chunk in chunk_text(text):
                 pieces.append((f"p{number}", chunk))
 
         return pieces
 
-    text = data.decode("utf-8-sig", errors="replace").replace("\x00", "")
+    suffix = Path(path).suffix.lower()
+
+    # Word, Excel and PowerPoint (Z7, ADR-070): a document by its lines, a
+    # slide or a sheet as a page.
+    if suffix == ".docx":
+        text = "\n".join(docx_lines(data))
+    elif suffix in (".pptx", ".xlsx"):
+        pages = pptx_slides(data) if suffix == ".pptx" else [
+            f"{name}\n{rows}" if name else rows for name, rows in xlsx_sheets(data)
+        ]
+        return [(f"p{number}", chunk) for number, page in enumerate(pages, start=1) for chunk in chunk_text(page) if page.strip()]
+    else:
+        text = data.decode("utf-8-sig", errors="replace").replace("\x00", "")
 
     return [(f"L{first}-{last}", chunk) for first, last, chunk in chunk_lines(text)]
 
@@ -449,6 +470,7 @@ class DocumentIndex:
         stat: os.stat_result,
         row: Optional[DocumentFile],
         report: SyncReport,
+        again: bool = False,
     ) -> None:
         pieces: List[Tuple[str, str]] = []
         error: Optional[str] = None
@@ -466,7 +488,7 @@ class DocumentIndex:
 
             digest = hashlib.sha256(data).hexdigest()
 
-            if row is not None and row.sha256 == digest:
+            if row is not None and row.sha256 == digest and not again:
                 # Touched but not changed.
                 row.mtime = stat.st_mtime
                 report.unchanged += 1
@@ -477,6 +499,10 @@ class DocumentIndex:
             except Exception as exc:  # noqa: BLE001 - an unreadable file is listed with its error
                 logger.warning("Document not indexed: %s", exc)
                 error = f"could not be read: {exc}"[:500]
+
+            if not pieces and not error and path.lower().endswith(".pdf") and ocr.ocr_ready():
+                # Not read again at every sync: a new version of the file is.
+                error = "no text found, also with OCR"
 
             if len(pieces) > MAX_CHUNKS_PER_FILE:
                 pieces = pieces[:MAX_CHUNKS_PER_FILE]
@@ -571,6 +597,7 @@ class DocumentIndex:
                 for row in db.query(DocumentFile).filter(DocumentFile.workspace_id == self.workspace_id)
             }
             seen = set()
+            ocr_on = ocr.ocr_ready()
 
             for done, (path, file_path) in enumerate(files):
                 # A stopped run ends here: every file before is committed,
@@ -588,7 +615,12 @@ class DocumentIndex:
 
                 row = known.get(path)
 
-                if row is not None and row.size == stat.st_size and row.mtime == stat.st_mtime:
+                # A scanned PDF indexed without text is read again once OCR is on.
+                unread_scan = (
+                    row is not None and not row.chunks and not row.error and path.lower().endswith(".pdf") and ocr_on
+                )
+
+                if row is not None and row.size == stat.st_size and row.mtime == stat.st_mtime and not unread_scan:
                     report.unchanged += 1
                     continue
 
@@ -598,7 +630,7 @@ class DocumentIndex:
                     report.pending += 1
                     continue
 
-                self._index_file(db, path, file_path, stat, row, report)
+                self._index_file(db, path, file_path, stat, row, report, again=unread_scan)
                 db.commit()
 
             for path, row in known.items():
@@ -669,7 +701,7 @@ class DocumentIndex:
             raise ValueError("Use a plain file name.")
 
         if Path(name).suffix.lower() not in SUPPORTED_SUFFIXES:
-            raise ValueError("Only .txt, .md, .markdown and .pdf files are indexed.")
+            raise ValueError("Only .txt, .md, .markdown, .pdf, .docx, .xlsx and .pptx files are indexed.")
 
         if size > _max_file_bytes():
             raise ValueError("The file is larger than the document size limit.")

@@ -34,7 +34,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from app.api.shapes import Shape
 from app.core.security import ROLE_PERMISSIONS, Permission, Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
-from app.documents import background
+from app.documents import background, ocr
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, max_file_bytes
 
 
@@ -63,6 +63,13 @@ class DocumentTotals(Shape):
     errors: int
 
 
+class OcrState(Shape):
+    """OCR of scanned PDFs (ADR-071): the setting, and whether Tesseract is installed."""
+
+    enabled: bool
+    available: bool
+
+
 class DocumentsView(Shape):
     root: str
     root_exists: bool
@@ -73,6 +80,7 @@ class DocumentsView(Shape):
     suffixes: List[str]
     totals: DocumentTotals
     stale_vectors: int
+    ocr: OcrState
 
 
 class FailedFile(Shape):
@@ -160,6 +168,7 @@ async def list_documents(
             "errors": sum(1 for item in files if item["error"]),
         },
         "stale_vectors": await asyncio.to_thread(index.stale_vectors),
+        "ocr": {"enabled": ocr.ocr_enabled(), "available": ocr.tesseract_path() is not None},
     }
 
 

@@ -25,6 +25,7 @@ import DocumentSearch from "@/components/control-plane/documents/DocumentSearch"
 import { TEXT } from "@/components/control-plane/documents/documentsText";
 import IndexedFiles from "@/components/control-plane/documents/IndexedFiles";
 import IndexProgress from "@/components/control-plane/documents/IndexProgress";
+import OcrSetting from "@/components/control-plane/documents/OcrSetting";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -243,6 +244,13 @@ export default function DocumentsPage() {
                             {t.save}
                         </Button>
                     </div>
+                    <OcrSetting
+                        ocr={view.ocr}
+                        onSaved={(saved) => {
+                            setNote(saved);
+                            void refresh();
+                        }}
+                    />
                     {view.stale_vectors > 0 && (
                         <p className={styles.warn}>{t.stale(view.stale_vectors)}</p>
                     )}
@@ -256,7 +264,7 @@ export default function DocumentsPage() {
                         {t.file}
                         <input
                             type="file"
-                            accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
+                            accept=".txt,.md,.markdown,.pdf,.docx,.xlsx,.pptx,text/plain,text/markdown,application/pdf"
                             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                         />
                     </Field>
