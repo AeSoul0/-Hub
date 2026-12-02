@@ -18,6 +18,7 @@ import { useCallback, useRef, useState } from "react";
 import { postJson } from "@/lib/api/client";
 import { playReply } from "@/lib/nucleo/audio";
 import { speakInSentences, splitSentences, type SpokenPiece } from "@/lib/nucleo/voice";
+import { reportFirstSound } from "@/lib/nucleo/voiceClock";
 
 import { silence } from "./nucleoText";
 
@@ -34,6 +35,8 @@ export function useSpeech() {
     const play = useCallback((audio: string) => {
         const controller = new AbortController();
         playing.current = controller;
+        // The first word read back after a spoken command (Z6).
+        reportFirstSound();
         return playReply(
             audio,
             (meter) => {

@@ -963,6 +963,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/timings/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Voice Timing
+         * @description The Nucleo's measure of one spoken command (Z6, ADR-066): from the end
+         *     of the sentence to the first word read back. Kept with the timings.
+         */
+        post: operations["voice_timing_api_system_timings_voice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/updates/check": {
         parameters: {
             query?: never;
@@ -3132,6 +3153,7 @@ export interface components {
             commands: number;
             /** Kept */
             kept: number;
+            voice: components["schemas"]["VoiceTimings"];
         };
         /**
          * ToolCall
@@ -3269,6 +3291,16 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VoiceKept */
+        VoiceKept: {
+            /** Kept */
+            kept: boolean;
+        };
+        /** VoiceSample */
+        VoiceSample: {
+            /** Seconds */
+            seconds: number;
+        };
         /** VoiceStatus */
         VoiceStatus: {
             downloaded: components["schemas"]["DownloadedModels"];
@@ -3279,6 +3311,22 @@ export interface components {
             stt: components["schemas"]["SpeechToText"];
             tts: components["schemas"]["TextToSpeech"];
             wake: components["schemas"]["WakeStatus"];
+        };
+        /**
+         * VoiceTimings
+         * @description From the end of a spoken command to the first word read back (Z6, ADR-066).
+         */
+        VoiceTimings: {
+            /** Count */
+            count: number;
+            /** Median */
+            median: number | null;
+            /** P95 */
+            p95: number | null;
+            /** Target */
+            target: number;
+            /** Within */
+            within: boolean | null;
         };
         /** WakeStatus */
         WakeStatus: {
@@ -5028,6 +5076,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimingsView"];
+                };
+            };
+        };
+    };
+    voice_timing_api_system_timings_voice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceSample"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceKept"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -5898,12 +5898,16 @@
           "kept": {
             "title": "Kept",
             "type": "integer"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/VoiceTimings"
           }
         },
         "required": [
           "classes",
           "commands",
-          "kept"
+          "kept",
+          "voice"
         ],
         "title": "TimingsView",
         "type": "object"
@@ -6315,6 +6319,36 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VoiceKept": {
+        "additionalProperties": false,
+        "properties": {
+          "kept": {
+            "title": "Kept",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kept"
+        ],
+        "title": "VoiceKept",
+        "type": "object"
+      },
+      "VoiceSample": {
+        "additionalProperties": false,
+        "properties": {
+          "seconds": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 600.0,
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "seconds"
+        ],
+        "title": "VoiceSample",
+        "type": "object"
+      },
       "VoiceStatus": {
         "additionalProperties": false,
         "properties": {
@@ -6351,6 +6385,62 @@
           "wake"
         ],
         "title": "VoiceStatus",
+        "type": "object"
+      },
+      "VoiceTimings": {
+        "additionalProperties": false,
+        "description": "From the end of a spoken command to the first word read back (Z6, ADR-066).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "p95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95"
+          },
+          "target": {
+            "title": "Target",
+            "type": "number"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within"
+          }
+        },
+        "required": [
+          "count",
+          "median",
+          "p95",
+          "target",
+          "within"
+        ],
+        "title": "VoiceTimings",
         "type": "object"
       },
       "WakeStatus": {
@@ -8987,6 +9077,48 @@
           }
         },
         "summary": "Command Timings",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/timings/voice": {
+      "post": {
+        "description": "The Nucleo's measure of one spoken command (Z6, ADR-066): from the end\nof the sentence to the first word read back. Kept with the timings.",
+        "operationId": "voice_timing_api_system_timings_voice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSample"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceKept"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Voice Timing",
         "tags": [
           "system"
         ]

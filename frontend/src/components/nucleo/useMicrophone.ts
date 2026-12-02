@@ -19,6 +19,7 @@ import {
     type ListenerStatus,
 } from "@/lib/nucleo/wakeListener";
 import { askNotifyPermissionOnce } from "@/lib/notify";
+import { markSpeechEnd } from "@/lib/nucleo/voiceClock";
 import { useInterface, useText } from "@/lib/i18n";
 
 import { errorOf, silence, TEXT, type Say } from "./nucleoText";
@@ -74,6 +75,8 @@ export function useMicrophone({ say, sendVoice, setLevel, busyElsewhere }: Optio
 
         const current = recording.current;
         recording.current = null;
+        // The spoken command ends here: the voice's clock starts (Z6).
+        markSpeechEnd();
         setLevel(silence);
         setListening(false);
         if (current) {
