@@ -13,6 +13,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { postJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
 import { useLanguage, useText } from "@/lib/i18n";
 import { playReply } from "@/lib/nucleo/audio";
 import { formatBytes, type VoiceStatus } from "@/lib/nucleo/voice";
@@ -39,13 +40,10 @@ export function PreviewCard({ sample, dirty, status, refreshStatus }: PreviewPro
         setPreviewing(true);
         setPreviewError(null);
         try {
-            const spoken = await postJson<{ audio_base64: string; audio_mime: string }>(
-                "/api/voice/speak",
-                {
-                    text: (previewText ?? "").trim() || sample,
-                    preview: true,
-                }
-            );
+            const spoken = await postJson<Schemas["SpokenPiece"]>("/api/voice/speak", {
+                text: (previewText ?? "").trim() || sample,
+                preview: true,
+            });
             if (spoken.audio_base64) {
                 await playReply(spoken.audio_base64, () => undefined);
             }

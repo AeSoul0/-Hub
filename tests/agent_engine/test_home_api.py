@@ -375,7 +375,7 @@ def test_a_broker_failure_is_reported_and_not_remembered(home):
     response = client.post("/api/home/devices/living_light/command", json={"action": "on"})
 
     assert response.status_code == 502 and "broker down" in response.json()["detail"]
-    assert "command" not in client.get("/api/home").json()["devices"][0]
+    assert client.get("/api/home").json()["devices"][0]["command"] is None
 
 
 async def test_a_command_of_the_agent_shows_too(home):

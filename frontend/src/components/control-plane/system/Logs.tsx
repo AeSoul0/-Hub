@@ -11,6 +11,7 @@ import styles from "@/components/control-plane/control.module.css";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { getJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
 import { type LogEntry } from "@/lib/api/system";
 import { useLanguage } from "@/lib/i18n";
 import { localTime } from "@/lib/nucleo/runMeters";
@@ -25,7 +26,7 @@ export function Logs() {
 
     const load = useCallback(async () => {
         try {
-            setLogs((await getJson<{ logs: LogEntry[] }>("/api/system/logs")).logs);
+            setLogs((await getJson<Schemas["Logs"]>("/api/system/logs")).logs);
             setError(null);
         } catch (err) {
             setError(message(err));

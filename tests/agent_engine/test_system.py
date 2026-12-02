@@ -28,6 +28,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.agent_engine import events as events_module
 from app.api import system as system_api
+from app.api.system_shapes import RecorderResult
 from app.core.config import settings
 from app.core.log_buffer import RecentLogHandler
 from app.core.runtime_config import replace_stored
@@ -288,6 +289,21 @@ def test_the_export_is_jsonl_oldest_first(recorded):
 
     search = _client().get("/api/system/events", params={"q": "spawned"}).json()
     assert search["matched"] == 1
+
+
+def test_the_search_reads_old_lines_as_events_and_skips_the_rest(recorded):
+    # A line of the workspace that is not an event (no type, no run) is not
+    # shown; the lines of an older version get the fields they lack.
+    with recorded.open("a", encoding="utf-8") as file:
+        file.write(json.dumps({"workspace_id": WORKSPACE, "note": "not an event"}) + "\n")
+
+    body = _client().get("/api/system/events").json()
+
+    assert body["matched"] == 5
+    assert RecorderResult.model_validate(body)
+    newest = body["events"][0]
+    assert newest["event_type"] == "run.completed"
+    assert newest["parent_run_id"] is None and newest["details"] == {}
 
 
 def test_no_recorder_file_is_no_event(tmp_path, monkeypatch):

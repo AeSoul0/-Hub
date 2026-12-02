@@ -7,23 +7,12 @@ import { catalog } from "@/lib/i18n";
 import type { ChatLine } from "@/lib/nucleo/keep";
 import type { Schemas } from "@/lib/api/types";
 
-export interface Reply {
-    heard?: string;
-    transcription?: string;
-    audio_base64?: string;
-    audio_mime?: string;
-    // Set when the command ran at once, without the engine (ADR-035).
-    instant?: { tool: string; ms: number; success: boolean };
-    // "sentences": no audio here, the Nucleo speaks the answer piece by piece (N1).
-    speak?: "sentences";
-    // The run was stopped (by you, the global stop, a limit or the budget): a system line.
-    stopped?: string;
-    // Still running when the request stopped waiting (Z1): the answer follows as answer.final.
-    working?: boolean;
-    // The run that answered, and whether its history says more than this reply (Z2b).
-    run_id?: string;
-    full_in_run?: boolean;
-}
+/**
+ * A command's reply (POST /api/orchestrator/ask and /listen, and the
+ * answer.final of a live command): a field is there only when it says
+ * something.
+ */
+export type Reply = Schemas["CommandReply"];
 
 /** A command as announced by answer.class (Z1-B). */
 export interface Announced {

@@ -35,6 +35,7 @@ from fastapi import (
     UploadFile,
 )
 
+from app.api.command_shapes import CommandReply
 from app.agent_engine.timings import CommandTiming, command_guess, current_timing, estimate, timing_command
 from app.core.event_bus import event_bus
 from app.core.messages import translate
@@ -744,7 +745,7 @@ async def _generate_ai_response(
 # ==============================================================================
 
 
-@router.post("/listen")
+@router.post("/listen", response_model=CommandReply, response_model_exclude_none=True)
 async def process_orchestration_voice(
     request: Request,
     file: UploadFile = File(...),
@@ -834,7 +835,7 @@ async def process_orchestration_voice(
 # ==============================================================================
 
 
-@router.post("/ask")
+@router.post("/ask", response_model=CommandReply, response_model_exclude_none=True)
 async def process_orchestration_text(
     request: Request,
     text: str = Form(...),

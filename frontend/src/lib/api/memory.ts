@@ -8,7 +8,7 @@
 import type { Schemas } from "@/lib/api/types";
 import type { Lang } from "@/lib/i18n";
 
-export type MemoryKind = "fact" | "preference" | "rule" | "episode";
+export type MemoryKind = Schemas["MemoryKind"];
 export type TrustFilter = "all" | "trusted" | "untrusted";
 
 export type Memory = Schemas["Memory"];

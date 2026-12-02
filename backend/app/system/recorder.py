@@ -91,9 +91,17 @@ def search(query: RecorderQuery, limit: int = SEARCH_LIMIT) -> Dict[str, Any]:
     newest: Deque[Dict[str, Any]] = deque(maxlen=max(1, limit))
     matched = 0
 
+    from app.agent_engine.events import RunEvent
+
     for _line, event in _matching(query):
+        # Read as the engine writes it: a line of an older version gets the
+        # fields it lacks, a line that is not an event is not shown.
+        try:
+            shaped = RunEvent.model_validate(event).model_dump()
+        except ValueError:
+            continue
         matched += 1
-        newest.append(event)
+        newest.append(shaped)
 
     path = recorder_path()
 

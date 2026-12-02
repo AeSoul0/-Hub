@@ -6,16 +6,19 @@ only on routes (ADR-050).
 - every route that answers JSON declares its body: a Shape (app/api/shapes.py)
   in the OpenAPI schema, with no undeclared fields (`additionalProperties:
   false`), or a list of them;
-- the routes still to declare are in UNTYPED, and the list only shrinks: a
-  route typed now must leave it;
+- the routes that answer something else (a stream, a file, a page) are in
+  NOT_JSON, each with what it answers;
 - frontend/openapi.json is the schema of this backend, and the frontend's
   types (frontend/src/lib/api/gen/schema.ts) are generated from it; CI
-  regenerates them and fails when they differ (scripts/export_openapi.py).
+  regenerates them and fails when they differ (scripts/export_openapi.py);
+- the frontend names a body Schemas["..."]: no API call typed inline, no
+  hand-written type with the name of a body.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -30,39 +33,6 @@ NOT_JSON = {
     "GET /api/voice/wake/{model}": "a wake word model file",
     "GET /api/system/events/export": "a JSON Lines file to download",
     "GET /api/google/callback": "a page that closes the Google sign-in",
-}
-
-# Still to declare (Z3): each answers JSON with fields the schema does not name.
-UNTYPED = {
-    "POST /api/auth/login",
-    "POST /api/auth/logout",
-    "GET /api/auth/verify",
-    "GET /api/home",
-    "POST /api/home/broker/check",
-    "PUT /api/home/devices",
-    "POST /api/home/devices/{device_id}/command",
-    "POST /api/home/devices/{device_id}/state",
-    "POST /api/orchestrator/ask",
-    "POST /api/orchestrator/listen",
-    "GET /api/skills",
-    "POST /api/skills/import",
-    "DELETE /api/skills/{skill_id}",
-    "GET /api/skills/{skill_id}",
-    "PUT /api/skills/{skill_id}",
-    "GET /api/system",
-    "POST /api/system/access-key/rotate",
-    "GET /api/system/evals",
-    "POST /api/system/evals",
-    "GET /api/system/events",
-    "GET /api/system/logs",
-    "GET /api/system/timings",
-    "POST /api/system/updates/check",
-    "GET /api/tools",
-    "POST /api/tools/mcp/refresh",
-    "DELETE /api/tools/trash",
-    "GET /api/tools/trash",
-    "DELETE /api/tools/trash/{item_id}",
-    "POST /api/tools/trash/{item_id}/restore",
 }
 
 
@@ -102,7 +72,7 @@ def test_every_json_route_declares_its_body():
     undeclared = sorted(
         name
         for name, operation, components in _operations()
-        if name not in NOT_JSON and name not in UNTYPED and not _declared(_body(operation), components)
+        if name not in NOT_JSON and not _declared(_body(operation), components)
     )
     assert not undeclared, (
         "Routes that answer JSON without declaring it: give each a response_model "
@@ -110,12 +80,8 @@ def test_every_json_route_declares_its_body():
     )
 
 
-def test_the_untyped_list_only_shrinks():
-    operations = {name: (operation, components) for name, operation, components in _operations()}
-    for name in UNTYPED:
-        assert name in operations, f"{name} is not a route any more: remove it from UNTYPED"
-        operation, components = operations[name]
-        assert not _declared(_body(operation), components), f"{name} is declared now: remove it from UNTYPED"
+def test_the_routes_that_are_not_json_exist():
+    operations = {name for name, _operation, _components in _operations()}
     for name in NOT_JSON:
         assert name in operations, f"{name} is not a route any more: remove it from NOT_JSON"
 
@@ -126,3 +92,35 @@ def test_the_frontend_has_the_schema_of_this_backend():
         "frontend/openapi.json differs from the backend: run python scripts/export_openapi.py, "
         "then npm run api:types in frontend/, and update the frontend to the new types"
     )
+
+
+FRONTEND = REPO / "frontend" / "src"
+# getJson<{ ... }>, postForm<{ ... }>: a body typed by hand, not from the schema.
+INLINE_BODY = re.compile(r"\b(?:get|post|put|delete)Json<\s*\{|\bpostForm<\s*\{")
+HAND_TYPE = re.compile(r"^export (?:interface|type) (\w+)\b(.*)$", re.MULTILINE)
+
+
+def _frontend_sources():
+    for path in sorted(FRONTEND.rglob("*.ts*")):
+        if "gen" not in path.relative_to(FRONTEND).parts:
+            yield path, path.read_text(encoding="utf-8")
+
+
+def test_the_frontend_names_its_bodies_from_the_schema():
+    inline = [
+        f"{path.relative_to(REPO)}:{text.count(chr(10), 0, match.start()) + 1}"
+        for path, text in _frontend_sources()
+        for match in INLINE_BODY.finditer(text)
+    ]
+    assert not inline, f'Name the body Schemas["..."] (lib/api/types.ts), not by hand: {inline}'
+
+
+def test_no_hand_written_type_takes_the_name_of_a_body():
+    names = set(_schema()["components"]["schemas"])
+    clashes = [
+        f"{path.relative_to(REPO)}: {name}"
+        for path, text in _frontend_sources()
+        for name, rest in HAND_TYPE.findall(text)
+        if name in names and "Schemas[" not in rest
+    ]
+    assert not clashes, f'A type with the name of a body must be that body, Schemas["..."]: {clashes}'

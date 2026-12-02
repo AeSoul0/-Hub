@@ -5,73 +5,25 @@
  * language. Pure functions.
  */
 
+import type { Schemas } from "@/lib/api/types";
 import { catalog, type Lang } from "@/lib/i18n";
 import type { EngineEvent } from "@/lib/nucleo/engine";
 
-export interface StartupParameter {
-    name: string;
-    value: string | null;
-    source: "environment" | "default" | "unset";
-}
+export type StartupParameter = Schemas["StartupParameter"];
 
-export interface MemoryGroup {
-    bytes: number;
-    processes: number;
-}
+export type MemoryGroup = Schemas["MemoryGroup"];
 
-export type MemoryKind = "backend" | "postgres" | "browser" | "window" | "other";
+export type MemoryKind = keyof Schemas["MemoryGroups"];
 
-export interface LoadedVoice {
-    kind: "stt" | "tts" | "embedder";
-    config: string[];
-    idle_seconds: number;
-}
+/** A local model in memory: voice (F9) or the embedder (O1). */
+export type LoadedVoice = Schemas["LoadedModel"];
 
-export interface SystemView {
-    app: {
-        version: string | null;
-        desktop: boolean;
-        python: string;
-        pid: number;
-        started_at: string;
-        uptime_seconds: number;
-    };
-    database: {
-        ok: boolean;
-        dialect: string;
-        latency_ms: number | null;
-        /** Alembic revision of the database (D1); null before the first migration. */
-        revision: string | null;
-        /** Newest revision shipped with this code. */
-        head: string;
-        error: string | null;
-    };
-    event_bus: { kind: "memory" | "redis"; ok: boolean; error: string | null };
-    startup: StartupParameter[];
-    memory: {
-        groups: Record<MemoryKind, MemoryGroup>;
-        total_bytes: number;
-        machine: { total_bytes: number; available_bytes: number };
-        voice: LoadedVoice[];
-    };
-    access_key: { can_rotate: boolean };
-}
+export type SystemView = Schemas["SystemView"];
 
-export interface UpdateCheck {
-    current: string | null;
-    latest: string | null;
-    newer: boolean | null;
-    published_at: string | null;
-    notes: string | null;
-    error: string | null;
-}
+export type UpdateCheck = Schemas["UpdateCheck"];
 
-export interface RecorderResult {
-    matched: number;
-    events: EngineEvent[];
-    truncated: boolean;
-    file_bytes: number;
-}
+/** GET /api/system/events; the events are read as engine events, the fields the page shows. */
+export type RecorderResult = Omit<Schemas["RecorderResult"], "events"> & { events: EngineEvent[] };
 
 export interface RecorderFilters {
     q: string;
@@ -79,35 +31,11 @@ export interface RecorderFilters {
     run_id: string;
 }
 
-export interface EvalCase {
-    id: string;
-    category: string;
-    passed: boolean;
-    critical: boolean;
-    status: string;
-    cost: number;
-    failures: string[];
-}
+export type EvalCase = Schemas["EvalCase"];
 
-export interface EvalState {
-    status: "idle" | "running" | "passed" | "failed" | "error";
-    started_at: string | null;
-    finished_at: string | null;
-    started_by: string | null;
-    gate: boolean;
-    baseline: boolean;
-    metrics: Record<string, number>;
-    cases: EvalCase[];
-    problems: string[];
-    error: string | null;
-}
+export type EvalState = Schemas["EvalState"];
 
-export interface LogEntry {
-    at: string;
-    level: "warning" | "error" | "critical";
-    logger: string;
-    message: string;
-}
+export type LogEntry = Schemas["LogEntry"];
 
 export const PARAMETER_LABELS = catalog<Record<string, string>>({
     en: {

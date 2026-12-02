@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.api.system_shapes import EvalState, Logs, RecorderResult, RotatedKey, SystemView, TimingsView, UpdateCheck
 from app.core.log_buffer import recent_logs
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
@@ -41,7 +42,7 @@ def _require_admin(principal: Principal) -> None:
         raise HTTPException(status_code=403, detail="Only the owner can see the system.")
 
 
-@router.get("")
+@router.get("", response_model=SystemView)
 async def system_status(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     import asyncio
 
@@ -60,7 +61,7 @@ async def system_status(principal: Principal = Depends(resolve_principal)) -> Di
     }
 
 
-@router.get("/timings")
+@router.get("/timings", response_model=TimingsView)
 async def command_timings(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     """
     How long the last commands took, by class (instant, simple, with tools,
@@ -73,7 +74,7 @@ async def command_timings(principal: Principal = Depends(resolve_principal)) -> 
     return stats()
 
 
-@router.post("/updates/check")
+@router.post("/updates/check", response_model=UpdateCheck)
 async def check_updates(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)
     return await status.check_updates()
@@ -97,7 +98,7 @@ def _query(
     )
 
 
-@router.get("/events")
+@router.get("/events", response_model=RecorderResult)
 async def search_events(
     q: Optional[str] = Query(default=None, max_length=200),
     event_type: Optional[str] = Query(default=None, max_length=80),
@@ -134,13 +135,13 @@ async def export_events(
     )
 
 
-@router.get("/evals")
+@router.get("/evals", response_model=EvalState)
 async def eval_status(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)
     return evals.current()
 
 
-@router.post("/evals", status_code=202)
+@router.post("/evals", status_code=202, response_model=EvalState)
 async def start_evals(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)
 
@@ -154,7 +155,7 @@ class RotateRequest(BaseModel):
     confirm: bool = False
 
 
-@router.post("/access-key/rotate")
+@router.post("/access-key/rotate", response_model=RotatedKey)
 async def rotate_access_key(
     payload: RotateRequest,
     request: Request,
@@ -193,7 +194,7 @@ async def rotate_access_key(
     return {"key": key, "sessions_closed": closed}
 
 
-@router.get("/logs")
+@router.get("/logs", response_model=Logs)
 async def backend_logs(
     level: Optional[str] = Query(default=None, pattern="^(warning|error|critical)$"),
     limit: int = Query(default=200, ge=1, le=300),

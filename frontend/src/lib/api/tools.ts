@@ -14,93 +14,27 @@
  * reconnected with POST /api/tools/mcp/refresh.
  */
 
-export type Risk = "low" | "medium" | "high";
-export type SkillSource = "builtin" | "imported" | "mcp";
+import type { Schemas } from "@/lib/api/types";
 
-export interface ToolInfo {
-    name: string;
-    description: string;
-    risk: Risk;
-    requires_approval: boolean;
-    network: boolean;
-    filesystem: boolean;
-    modifies_files: boolean;
-    /** The output is third-party content (web, files, MCP, imported skills). */
-    untrusted_output: boolean;
-    enabled: boolean;
-}
+export type Risk = Schemas["ToolInfo"]["risk"];
+export type SkillSource = Schemas["SkillGroup"]["source"];
 
-export interface SkillGroup {
-    name: string;
-    description: string;
-    version: string;
-    source: SkillSource;
-    tools: ToolInfo[];
-}
+export type ToolInfo = Schemas["ToolInfo"];
 
-export type McpState = "waiting" | "connected" | "error";
+export type SkillGroup = Schemas["SkillGroup"];
+
+export type McpState = Schemas["McpServerStatus"]["state"];
 
 /** What the last connection to an allowed MCP server found. */
-export interface McpServerStatus {
-    url: string;
-    name: string;
-    state: McpState;
-    tools: string[];
-    error: string | null;
-    checked_at: string | null;
-    /** A token for its host is in the keyring (AEHUB_MCP_TOKENS). */
-    token: boolean;
-}
+export type McpServerStatus = Schemas["McpServerStatus"];
 
-export interface ToolsView {
-    skills: SkillGroup[];
-    /** Every name in AEHUB_DISABLED_TOOLS, also of tools no longer registered. */
-    disabled: string[];
-    selection: { enabled: boolean; top_k: number; tools: number; active: boolean };
-    boundaries: {
-        /** "working": AEHUB_ALLOWED_DIRS, set at start; "agent": a folder the owner chose (AEHUB_AGENT_FOLDERS, F11). */
-        directories: { path: string; exists: boolean; kind: "working" | "agent" }[];
-        api_hosts: string[];
-        mcp_servers: string[];
-    };
-    mcp: {
-        servers: McpServerStatus[];
-        /** The risks the owner lowered (AEHUB_MCP_TOOL_RISK); any other MCP tool is high. */
-        risk: Record<string, Risk>;
-    };
-    sandbox: { docker: boolean; image: string; memory_limit: string; network: boolean };
-    sources: Record<string, "database" | "environment" | "default">;
-}
+export type ToolsView = Schemas["ToolsView"];
 
-export type SkillWarning =
-    | "download_and_run"
-    | "encoded_payload"
-    | "instruction_override"
-    | "secrets"
-    | "bundled_files"
-    | "external_links";
+export type SkillWarning = Schemas["ImportedSkill"]["warnings"][number];
 
-export interface ImportedSkill {
-    id: string;
-    name: string;
-    description: string;
-    /** The https link it came from, or "file:<name>". */
-    source: string;
-    sha256: string;
-    warnings: SkillWarning[];
-    enabled: boolean;
-    chars: number;
-    created_at: string | null;
-    updated_at: string | null;
-}
+export type ImportedSkill = Schemas["ImportedSkill"];
 
-export interface ImportedSkillDetail extends ImportedSkill {
-    content: string;
-    /** Only on import: a skill with the same name was replaced. */
-    replaced?: boolean;
-    /** Only on import: false when the very same text was imported again. */
-    changed?: boolean;
-}
+export type ImportedSkillDetail = Schemas["ImportedSkillDetail"];
 
 /** AEHUB_DISABLED_TOOLS after switching one tool on or off. */
 export function disabledValue(disabled: string[], tool: string, enabled: boolean): string | null {

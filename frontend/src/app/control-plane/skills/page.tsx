@@ -27,6 +27,7 @@ import Card from "@/components/ui/Card";
 import { Check, Field } from "@/components/ui/Field";
 import { LoadError, Loading } from "@/components/ui/LoadState";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
 import type { ImportedSkill, ImportedSkillDetail } from "@/lib/api/tools";
 import { useLanguage } from "@/lib/i18n";
 
@@ -62,7 +63,7 @@ export default function SkillsPage() {
 
     const refresh = useCallback(async () => {
         try {
-            const result = await getJson<{ skills: ImportedSkill[] }>("/api/skills");
+            const result = await getJson<Schemas["ImportedSkills"]>("/api/skills");
             setSkills(result.skills);
             setError(null);
         } catch (err) {
@@ -99,7 +100,7 @@ export default function SkillsPage() {
                           content: file ? await readText(file) : "",
                           filename: file?.name ?? "SKILL.md",
                       };
-            const imported = await postJson<ImportedSkillDetail>("/api/skills/import", body);
+            const imported = await postJson<Schemas["SkillImported"]>("/api/skills/import", body);
             setSelected(imported);
             setUrl("");
             setFile(null);

@@ -4,10 +4,13 @@
 """
 import hmac
 import os
+from typing import Literal
+
 from fastapi import APIRouter, Request, Response, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.api.shapes import Shape
 from app.core.messages import translate
 from app.core.db import get_db
 from app.core.security import IdentityService, Principal, resolve_principal
@@ -15,6 +18,20 @@ from app.domain.models.identity import User, Workspace, WorkspaceMembership, Rol
 from app.core.config import settings
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+class AuthOk(Shape):
+    """Logged in or out; the session itself is only in the cookie."""
+
+    status: Literal["ok"]
+
+
+class AuthCheck(Shape):
+    """The session cookie is valid: who it belongs to."""
+
+    status: Literal["ok"]
+    role: Literal["system", "admin", "member", "user"]
+    workspace_id: str
 
 from app.core.cache import CacheService
 
@@ -56,7 +73,7 @@ def set_session_cookie(response: Response, session_token: str) -> None:
     response.set_cookie(key="aehub_session_token", value=session_token, httponly=True, samesite="lax", secure=is_prod)
 
 
-@router.post("/login")
+@router.post("/login", response_model=AuthOk)
 async def login(request: Request, response: Response, db: Session = Depends(get_db)):
 
     client_ip = request.client.host if request.client else "unknown"
@@ -80,7 +97,7 @@ async def login(request: Request, response: Response, db: Session = Depends(get_
         return response_obj
     return JSONResponse(status_code=401, content={"detail": translate("Unauthorized")})
 
-@router.post("/logout")
+@router.post("/logout", response_model=AuthOk)
 async def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     cookie_token = request.cookies.get("aehub_session_token")
     if cookie_token:
@@ -90,7 +107,7 @@ async def logout(request: Request, response: Response, db: Session = Depends(get
     response_obj.delete_cookie("aehub_session_token")
     return response_obj
 
-@router.get("/verify")
+@router.get("/verify", response_model=AuthCheck)
 async def verify_auth(principal: Principal = Depends(resolve_principal)):
     """
     Tell the frontend whether its session cookie is valid (401 if not).

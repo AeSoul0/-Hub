@@ -65,8 +65,7 @@ export function stateLabel(known: KnownState, lang: Lang = "en"): string {
     if (!known.state) {
         return t.unknown;
     }
-    const level =
-        known.brightness !== undefined && known.state === "on" ? t.level(known.brightness) : "";
+    const level = known.brightness != null && known.state === "on" ? t.level(known.brightness) : "";
     return `${t.states[known.state]}${level}`;
 }
 

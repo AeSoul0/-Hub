@@ -10,7 +10,7 @@ import React, { useState } from "react";
 
 import { roleName } from "@/lib/nucleo/engineLog";
 import { IMPLEMENTER_ROLES } from "@/lib/nucleo/models";
-import type { WakeStatus } from "@/lib/nucleo/wakeListener";
+import type { ListenerStatus } from "@/lib/nucleo/wakeListener";
 import { useText } from "@/lib/i18n";
 
 import { TEXT } from "./nucleoText";
@@ -25,7 +25,7 @@ interface Props {
     onMic: () => void;
     onSend: (command: string) => void;
     wake: { label: string } | null;
-    wakeStatus: { status: WakeStatus; detail: string } | null;
+    wakeStatus: { status: ListenerStatus; detail: string } | null;
 }
 
 export default function CommandDock(props: Props) {

@@ -21,6 +21,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.api.tool_shapes import ImportedSkill, ImportedSkillDetail, ImportedSkills, SkillImported, SkillRemoved
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.skills.skill_md import MAX_SKILL_CHARS
@@ -49,7 +50,7 @@ def _require_admin(principal: Principal) -> None:
         raise HTTPException(status_code=403, detail="Only an admin can change skills.")
 
 
-@router.get("")
+@router.get("", response_model=ImportedSkills)
 async def list_skills(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -67,7 +68,7 @@ async def list_skills(
         }
 
 
-@router.get("/{skill_id}")
+@router.get("/{skill_id}", response_model=ImportedSkillDetail)
 async def get_skill(
     skill_id: str,
     principal: Principal = Depends(resolve_principal),
@@ -87,7 +88,7 @@ async def get_skill(
         return skill_record(row, with_content=True)
 
 
-@router.post("/import")
+@router.post("/import", response_model=SkillImported)
 async def import_skill(
     request: SkillImport,
     principal: Principal = Depends(resolve_principal),
@@ -139,7 +140,7 @@ async def import_skill(
         return record
 
 
-@router.put("/{skill_id}")
+@router.put("/{skill_id}", response_model=ImportedSkill)
 async def update_skill(
     skill_id: str,
     update: SkillUpdate,
@@ -165,7 +166,7 @@ async def update_skill(
         return skill_record(row)
 
 
-@router.delete("/{skill_id}")
+@router.delete("/{skill_id}", response_model=SkillRemoved)
 async def remove_skill(
     skill_id: str,
     principal: Principal = Depends(resolve_principal),

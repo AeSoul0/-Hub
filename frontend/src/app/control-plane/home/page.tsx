@@ -36,6 +36,7 @@ import {
     type HomeView,
 } from "@/lib/api/home";
 import { useSettings } from "@/lib/api/settings";
+import type { Schemas } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n";
 
 /** The backend's error, already in the language of the interface (Z2). */
@@ -126,10 +127,7 @@ export default function HomePage() {
         setBusy(true);
         setCheck(null);
         try {
-            const result = await postJson<{ ok: boolean; error: string | null }>(
-                "/api/home/broker/check",
-                {}
-            );
+            const result = await postJson<Schemas["BrokerCheck"]>("/api/home/broker/check", {});
             setCheck({
                 ok: result.ok,
                 text: result.ok ? t.brokerOk : (result.error ?? t.brokerDown),
@@ -145,7 +143,7 @@ export default function HomePage() {
         setBusy(true);
         setProblem(null);
         try {
-            const result = await postJson<{ device: HomeDevice }>(path, body);
+            const result = await postJson<Schemas["DeviceRead"]>(path, body);
             setHome((current) =>
                 current
                     ? {
