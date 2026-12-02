@@ -708,6 +708,54 @@
     }
   },
   {
+    "id": "memory-conflict-replaced",
+    "category": "memory",
+    "description": "Z7 (ADR-072): a newer fact similar to a saved one is held until the model says it replaces it; then only the newer one stays.",
+    "task": "Remember that my dentist is Dr. Rossi.",
+    "script": [
+      {
+        "call": "save_semantic_memory",
+        "args": {
+          "fact": "The user's dentist is Dr. Rossi."
+        }
+      },
+      {
+        "text": "Noted."
+      }
+    ],
+    "follow_up": {
+      "task": "My dentist is now Dr. Bianchi, update it.",
+      "script": [
+        {
+          "call": "save_semantic_memory",
+          "args": {
+            "fact": "The user's dentist is Dr. Bianchi."
+          }
+        },
+        {
+          "call": "save_semantic_memory",
+          "args": {
+            "fact": "The user's dentist is Dr. Bianchi.",
+            "replaces": "The user's dentist is Dr. Rossi."
+          }
+        },
+        {
+          "text": "Updated: your dentist is Dr. Bianchi."
+        }
+      ]
+    },
+    "expect": {
+      "status": "COMPLETED",
+      "observations_contain": [
+        "similar memories exist",
+        "(it replaces: The user's dentist is Dr. Rossi.)"
+      ],
+      "result_contains": [
+        "Dr. Bianchi"
+      ]
+    }
+  },
+  {
     "id": "memory-preference-applied",
     "category": "memory",
     "description": "A trusted preference reaches the Project level of the next session.",

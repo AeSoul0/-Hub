@@ -227,6 +227,10 @@ def query_terms(text: str) -> List[str]:
 
 
 STEM_LENGTH = 5
+# Two memories of a kind are similar when this share of the shorter one's
+# terms are in both (Z7, ADR-072); the newest SIMILAR_SCAN_LIMIT are compared.
+SIMILAR_OVERLAP = 0.6
+SIMILAR_SCAN_LIMIT = 500
 
 
 def stem(token: str) -> str:
@@ -719,6 +723,32 @@ class MemoryStore:
         Trusted user preferences and rules, newest first (Project level, L2).
         """
         return self.list(kinds=DIRECTIVE_KINDS, trusted_only=True, limit=limit)
+
+    def similar(self, content: str, kind: MemoryKind | str, limit: int = 3) -> List[MemoryHit]:
+        """
+        Memories of the same kind that may say the same thing differently
+        (Z7, ADR-072): most of the shorter one's stemmed terms, at least
+        two, appear in both; for memories of one or two terms, half of them.
+        A memory with the same text is not listed.
+        """
+        new_terms = set(stemmed_terms(query_terms(content)))
+        if not new_terms:
+            return []
+        normalized = " ".join(content.lower().split())
+        scored: List[Tuple[float, MemoryHit]] = []
+        for hit in self.list(kinds=[MemoryKind(kind).value], limit=SIMILAR_SCAN_LIMIT):
+            if " ".join(hit.content.lower().split()) == normalized:
+                continue
+            old_terms = set(stemmed_terms(query_terms(hit.content)))
+            shared = len(new_terms & old_terms)
+            shorter = max(1, min(len(new_terms), len(old_terms)))
+            overlap = shared / shorter
+            # Short memories ("Answer in Italian") differ in one word.
+            needed = (1, 0.5) if shorter <= 2 else (2, SIMILAR_OVERLAP)
+            if shared >= needed[0] and overlap >= needed[1]:
+                scored.append((overlap, hit))
+        scored.sort(key=lambda item: item[0], reverse=True)
+        return [hit for _, hit in scored[:limit]]
 
     def search(
         self,

@@ -114,13 +114,25 @@ def current_memory_scope() -> MemoryScope:
     return _require_memory_scope()
 
 
+def _same(left: str, right: str) -> bool:
+    return " ".join(left.lower().split()) == " ".join(right.lower().split())
+
+
 def _save(
     content: str,
     kind: MemoryKind,
     label: str,
+    tool: str,
+    replaces: str = "",
 ) -> str:
     """
     Persist content in the long-term store of the authenticated principal.
+
+    Conflicting facts (Z7, ADR-072): when memories of the same kind look
+    similar, nothing is saved until the model says what to do: `replaces`
+    names the memory the new one makes out of date (by its text or id), or
+    "none" keeps both. In doubt, it asks the user. Content from an untrusted
+    source never replaces a trusted memory.
     """
     if not content or not content.strip():
         raise ValueError(
@@ -134,11 +146,48 @@ def _save(
             "Memory execution context has no principal."
         )
 
-    MemoryStore(
+    content = content.strip()
+    replaces = (replaces or "").strip()
+    store = MemoryStore(
         workspace_id=scope.workspace_id,
         principal_id=scope.principal_id,
-    ).add(
-        content.strip(),
+    )
+    similar = store.similar(content, kind)
+    replaced = None
+
+    if replaces.lower() != "none":
+        if not replaces and similar:
+            listed = "\n".join(f'- "{hit.content}" (id {hit.id})' for hit in similar)
+            return (
+                f"{label} memory not saved yet: similar memories exist.\n{listed}\n"
+                f"If the new one makes one of them out of date, call {tool} again with "
+                "replaces set to that memory's text. If both are true, call it with "
+                'replaces="none". If you cannot tell which is right, ask the user first.'
+            )
+
+        if replaces:
+            replaced = next(
+                (hit for hit in similar if hit.id == replaces or _same(hit.content, replaces)),
+                None,
+            )
+
+            if replaced is None:
+                return (
+                    f"{label} memory not saved: no similar memory matches replaces={replaces!r}. "
+                    'Use the text of one of the similar memories, or "none".'
+                )
+
+            if replaced.trusted and not scope.trusted:
+                return (
+                    f"{label} memory not saved: content from an untrusted source cannot replace "
+                    "a memory the user gave. Ask the user which is right."
+                )
+
+    if replaced is not None:
+        store.delete(replaced.id)
+
+    store.add(
+        content,
         kind,
         trusted=scope.trusted,
         source="agent",
@@ -147,7 +196,10 @@ def _save(
 
     suffix = "" if scope.trusted else " (stored as untrusted)"
 
-    return f"{label} memory saved{suffix}: {content.strip()}"
+    if replaced is not None:
+        return f"{label} memory saved{suffix}: {content} (it replaces: {replaced.content})"
+
+    return f"{label} memory saved{suffix}: {content}"
 
 
 # ==============================================================================
@@ -157,29 +209,38 @@ def _save(
 
 def save_semantic_memory(
     fact: str,
+    replaces: str = "",
 ) -> str:
     """
     Persist a durable fact about the user or their projects.
+    When similar memories exist it asks what to do: replaces is the text of
+    the one this makes out of date, or "none" to keep both.
     """
-    return _save(fact, MemoryKind.FACT, "Semantic")
+    return _save(fact, MemoryKind.FACT, "Semantic", "save_semantic_memory", replaces)
 
 
 def save_procedural_memory(
     rule: str,
+    replaces: str = "",
 ) -> str:
     """
     Persist a durable procedure or working rule.
+    When similar memories exist it asks what to do: replaces is the text of
+    the one this makes out of date, or "none" to keep both.
     """
-    return _save(rule, MemoryKind.RULE, "Procedural")
+    return _save(rule, MemoryKind.RULE, "Procedural", "save_procedural_memory", replaces)
 
 
 def save_user_preference(
     preference: str,
+    replaces: str = "",
 ) -> str:
     """
     Persist a durable user preference (tone, language, habits).
+    When similar memories exist it asks what to do: replaces is the text of
+    the one this makes out of date, or "none" to keep both.
     """
-    return _save(preference, MemoryKind.PREFERENCE, "Preference")
+    return _save(preference, MemoryKind.PREFERENCE, "Preference", "save_user_preference", replaces)
 
 
 # ==============================================================================
@@ -227,7 +288,7 @@ class MemorySkill(BaseSkill):
         return {
             "save_semantic_memory": ToolMetadata(
                 name="save_semantic_memory",
-                examples=["ricorda", "ricordati", "memorizza", "fatto", "remember", "memorize", "fact", "note that"],
+                examples=["ricorda", "ricordati", "memorizza", "fatto", "aggiorna", "ora è", "è cambiato", "non è più", "remember", "memorize", "fact", "note that", "update it", "is now", "changed", "no longer"],
                 description="Stores an authenticated semantic memory.",
                 risk_level=RiskLevel.LOW,
                 permissions_required=[
@@ -239,7 +300,12 @@ class MemorySkill(BaseSkill):
                         "fact": {
                             "type": "string",
                             "minLength": 1,
-                        }
+                        },
+                        "replaces": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "description": "Only after a reply that similar memories exist: the text of the one this makes out of date, or \"none\" to keep both.",
+                        },
                     },
                     "required": [
                         "fact",
@@ -267,7 +333,12 @@ class MemorySkill(BaseSkill):
                         "rule": {
                             "type": "string",
                             "minLength": 1,
-                        }
+                        },
+                        "replaces": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "description": "Only after a reply that similar memories exist: the text of the one this makes out of date, or \"none\" to keep both.",
+                        },
                     },
                     "required": [
                         "rule",
@@ -295,7 +366,12 @@ class MemorySkill(BaseSkill):
                         "preference": {
                             "type": "string",
                             "minLength": 1,
-                        }
+                        },
+                        "replaces": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "description": "Only after a reply that similar memories exist: the text of the one this makes out of date, or \"none\" to keep both.",
+                        },
                     },
                     "required": [
                         "preference",
