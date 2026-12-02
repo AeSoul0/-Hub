@@ -74,6 +74,9 @@ def ensure_configuration(store: aehub.SecretStore) -> None:
     if aehub.ensure_sandbox_token():
         print("  created the token of the sandbox service")
 
+    if aehub.ensure_redis_password():
+        print("  created a random Redis password")
+
     moved = aehub.migrate_env_secrets(store)
     if moved:
         print(f"  moved {', '.join(moved)} from backend/.env into the keyring")

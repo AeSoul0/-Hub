@@ -50,6 +50,17 @@ RUN if [ "$AEHUB_BROWSER" = "1" ]; then \
 # SOURCE CODE SYNCHRONIZATION: Copy the entire backend source tree into the container
 COPY . .
 
+# NOT ROOT (ADR-063): the API runs as `aehub` (uid 1000, the first user of
+# most Linux machines, so the bind-mounted workspace keeps its owner; Docker
+# Desktop maps any uid). The code stays root-owned and read-only to it; it
+# writes only to the workspace, the voice models, its state folder (the
+# flight recorder) and its home (model caches).
+ENV AEHUB_FLIGHT_RECORDER_PATH=/app/state/flight_recorder.jsonl
+RUN useradd --uid 1000 --create-home --shell /usr/sbin/nologin aehub && \
+    mkdir -p /app/workspace /app/voice-models /app/state && \
+    chown aehub:aehub /app/workspace /app/voice-models /app/state
+USER aehub
+
 # PORT EXPOSURE: Expose the standard FastAPI listener port
 EXPOSE 3002
 

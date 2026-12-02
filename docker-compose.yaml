@@ -32,7 +32,8 @@ services:
         required: false
     environment:
       - POSTGRES_URL=postgresql://${POSTGRES_USER:-aehub_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aehub_db}
-      - REDIS_URL=redis://redis:6379/0
+      # Redis asks for a password (ADR-063), created by the launcher in .env.
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env (the launcher and make demo create it)}@redis:6379/0
       - AEHUB_VOICE_MODELS_DIR=/app/voice-models
       # SECRETS (M12): read from the OS keyring by `python scripts/aehub.py up`
       # and passed through this process environment, never from a file. They
@@ -64,6 +65,7 @@ services:
     restart: unless-stopped
     networks:
       - aehub-network
+      - aehub-data
       - aehub-sandbox
     healthcheck:
       # Python itself: the slim image has no curl (N8).
@@ -108,7 +110,7 @@ services:
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     networks:
-      - aehub-network
+      - aehub-data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U aehub_user -d aehub_db"]
       interval: 10s
@@ -122,10 +124,11 @@ services:
     image: redis:7-alpine
     container_name: aehub-redis
     restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env (the launcher and make demo create it)}"]
     volumes:
       - ./data/redis:/data
     networks:
-      - aehub-network
+      - aehub-data
 
   # ---------------------------------------------------------
   # SANDBOX SERVICE (ADR-062): runs the agent's code in throwaway containers
@@ -147,9 +150,15 @@ services:
       - aehub-sandbox
 
 # Define a private software-defined network for secure inter-container communication
+# ADR-063: three networks. The frontend meets only the backend; the
+# database and Redis sit on a network with no way out that only the backend
+# shares; the sandbox has its own (ADR-062).
 networks:
   aehub-network:
     driver: bridge
+  aehub-data:
+    driver: bridge
+    internal: true
   # Backend <-> sandbox only, no way out (ADR-062).
   aehub-sandbox:
     driver: bridge

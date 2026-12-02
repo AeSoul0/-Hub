@@ -320,6 +320,7 @@ jobs:
       - name: Validate Compose Configuration
         env:
           POSTGRES_PASSWORD: ci-only-not-a-secret
+          REDIS_PASSWORD: ci-only-not-a-secret
         run: |
           docker compose config --quiet
 
