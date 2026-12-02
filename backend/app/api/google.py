@@ -29,7 +29,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app.api.shapes import Shape
-from app.core.security import Principal, RoleEnum, resolve_principal
+from app.core.security import Principal, RoleEnum, is_host_allowed, is_origin_allowed, resolve_principal
 from app.google import oauth
 
 logger = logging.getLogger(__name__)
@@ -52,8 +52,15 @@ def redirect_uri(request: Request) -> str:
     configured = (os.getenv("AEHUB_GOOGLE_REDIRECT_URI") or "").strip()
     if configured:
         return configured
-    scheme = (request.headers.get("x-forwarded-proto") or request.url.scheme).split(",")[0].strip()
-    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc).split(",")[0].strip()
+    # ADR-064: forwarded headers are taken only when they name a host the
+    # API serves (AEHUB_ALLOWED_HOSTS, like the Host check) and http(s).
+    scheme = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if scheme not in ("http", "https"):
+        scheme = request.url.scheme
+    forwarded = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
+    host = forwarded if forwarded and is_host_allowed(forwarded) else (request.headers.get("host") or request.url.netloc)
+    if not is_host_allowed(host):
+        raise HTTPException(status_code=400, detail="Host not allowed for the Google sign-in.")
     return f"{scheme}://{host}{oauth.CALLBACK_PATH}"
 
 
@@ -137,6 +144,9 @@ async def google_connect(body: ConnectRequest, request: Request, principal: Prin
     origin = (request.headers.get("origin") or body.origin or "").rstrip("/")
     if not origin.startswith(("http://", "https://")):
         raise HTTPException(status_code=422, detail="The page's origin is missing.")
+    # After the sign-in the browser goes back only to one of our pages (ADR-064).
+    if not is_origin_allowed(origin):
+        raise HTTPException(status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).")
     try:
         url = oauth.start(redirect_uri(request), origin + RETURN_PATH, principal.id, principal.workspace_id)
     except oauth.GoogleNotConnected as exc:

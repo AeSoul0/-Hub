@@ -46,6 +46,10 @@ class AuditChainLink(Base):
     audit_id = Column(String, nullable=False, unique=True, index=True)
     prev_hash = Column(String(64), nullable=False)
     record_hash = Column(String(64), nullable=False)
+    # Every CHECKPOINT_EVERY links: HMAC of seq and record_hash under a key
+    # that is never in the database (ADR-064), so a chain rewritten with
+    # recomputed hashes cannot carry valid checkpoints.
+    checkpoint_mac = Column(String(64), nullable=True)
 
 class ApprovalRecord(Base):
     """One approval request of a HIGH tool call, bound to its arguments' hash, and its decision."""

@@ -60,6 +60,8 @@ class AuditChain(Shape):
     checked: int
     broken_at_seq: Optional[int]
     reason: Optional[str]
+    # The last record under a valid signed checkpoint (ADR-064); None: none yet.
+    signed_through: Optional[int] = None
 
 
 class AuditView(Shape):
@@ -140,5 +142,6 @@ async def recent_audit(
             "checked": chain.checked,
             "broken_at_seq": chain.broken_at_seq,
             "reason": chain.reason,
+            "signed_through": chain.signed_through,
         },
     }

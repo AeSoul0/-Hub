@@ -216,6 +216,17 @@
             ],
             "title": "Reason"
           },
+          "signed_through": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Through"
+          },
           "valid": {
             "title": "Valid",
             "type": "boolean"

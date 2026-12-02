@@ -254,6 +254,9 @@ def _request(headers: Dict[str, str]) -> Any:
 def test_the_routes(google, monkeypatch):
     audit: List[str] = []
     monkeypatch.setattr(google_api, "_audit", lambda owner, workspace, action, detail: audit.append(f"{owner}:{action}:{detail.get('account')}"))
+    # A Codespace declares its host and its page's origin (scripts/codespace.sh).
+    monkeypatch.setenv("AEHUB_ALLOWED_HOSTS", "curly.app.github.dev")
+    monkeypatch.setenv("AEHUB_ALLOWED_ORIGINS", "https://curly.app.github.dev")
     request = _request({"host": "curly.app.github.dev", "x-forwarded-proto": "https", "origin": "https://curly.app.github.dev"})
 
     with pytest.raises(HTTPException) as refused:
@@ -293,3 +296,30 @@ def test_connect_needs_the_client_keys(google, monkeypatch):
     with pytest.raises(HTTPException) as missing:
         asyncio.run(google_api.google_connect(google_api.ConnectRequest(), request, principal=OWNER))
     assert missing.value.status_code == 409 and "GOOGLE_CLIENT_SECRET" in missing.value.detail
+
+
+def test_the_sign_in_goes_only_to_our_hosts_and_pages(google, monkeypatch):
+    """ADR-064: a forged X-Forwarded-Host or page origin cannot steer Google's redirect."""
+    monkeypatch.setenv("FRONTEND_URL", "http://localhost:3000")
+    monkeypatch.delenv("AEHUB_ALLOWED_HOSTS", raising=False)
+    monkeypatch.delenv("AEHUB_ALLOWED_ORIGINS", raising=False)
+
+    forged = _request({"host": "localhost:8000", "x-forwarded-host": "evil.example", "x-forwarded-proto": "javascript"})
+    assert google_api.redirect_uri(forged) == "http://localhost:8000/api/google/callback"
+
+    with pytest.raises(HTTPException) as host:
+        google_api.redirect_uri(_request({"host": "evil.example"}))
+    assert host.value.status_code == 400
+
+    other_page = _request({"host": "localhost:8000", "origin": "https://evil.example"})
+    with pytest.raises(HTTPException) as page:
+        asyncio.run(google_api.google_connect(google_api.ConnectRequest(), other_page, principal=OWNER))
+    assert page.value.status_code == 403
+
+    from_body = _request({"host": "localhost:8000"})
+    with pytest.raises(HTTPException) as body:
+        asyncio.run(google_api.google_connect(google_api.ConnectRequest(origin="https://evil.example"), from_body, principal=OWNER))
+    assert body.value.status_code == 403
+
+    ours = asyncio.run(google_api.google_connect(google_api.ConnectRequest(), _request({"host": "localhost:8000", "origin": "http://localhost:3000"}), principal=OWNER))
+    assert "accounts.google.com" in ours["url"]

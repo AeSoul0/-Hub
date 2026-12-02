@@ -1235,6 +1235,8 @@ export interface components {
             checked: number;
             /** Reason */
             reason: string | null;
+            /** Signed Through */
+            signed_through?: number | null;
             /** Valid */
             valid: boolean;
         };

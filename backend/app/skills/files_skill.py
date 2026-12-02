@@ -24,6 +24,7 @@ waits for the owner.
 from __future__ import annotations
 
 import asyncio
+import errno
 import fnmatch
 import io
 import os
@@ -39,6 +40,8 @@ from app.core.stopping import check_stop, run_stoppable
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
 MAX_READ_BYTES = 200_000
+# A PDF is read whole to extract its text; past this it is not opened.
+MAX_PDF_BYTES = 100_000_000
 MAX_WRITE_BYTES = 1_000_000
 MAX_LIST = 200
 MAX_FOUND = 100
@@ -75,6 +78,42 @@ EXAMPLES = {
 def _checked(path: str) -> Path:
     """The real path, inside the allowed folders; GuardrailException otherwise."""
     return validate_path(path)
+
+
+CHANGED = "Path rejected: it changed while it was being opened."
+
+
+def _open_checked(resolved: Path, flags: int) -> int:
+    """
+    Open a path validate_path() returned, and make sure the file opened is
+    the one that was checked (ADR-064, no TOCTOU): never through a symlink
+    at the last step (O_NOFOLLOW), and after opening the path must still
+    have no symlink and name the very file of the descriptor (same device
+    and inode). Swapping a folder or the file for a link between the check
+    and the open is refused. The caller closes the descriptor.
+    """
+    try:
+        descriptor = os.open(resolved, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0), 0o644)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            # The file itself became a symlink after the check.
+            raise GuardrailException(CHANGED) from exc
+        raise
+    try:
+        opened = os.fstat(descriptor)
+        now = os.stat(resolved, follow_symlinks=False)
+        if (opened.st_dev, opened.st_ino) != (now.st_dev, now.st_ino) or Path(os.path.realpath(resolved)) != resolved:
+            raise GuardrailException(CHANGED)
+    except BaseException:
+        os.close(descriptor)
+        raise
+    return descriptor
+
+
+def _read_bytes(resolved: Path, limit: int) -> bytes:
+    """Up to `limit` bytes of a checked file, read through _open_checked."""
+    with os.fdopen(_open_checked(resolved, os.O_RDONLY), "rb") as handle:
+        return handle.read(limit)
 
 
 def _when(timestamp: float) -> str:
@@ -141,7 +180,9 @@ def _pdf_pages(data: bytes) -> List[str]:
 
 def _read_pdf(file: Path) -> str:
     try:
-        pages = _pdf_pages(file.read_bytes())
+        pages = _pdf_pages(_read_bytes(file, MAX_PDF_BYTES))
+    except GuardrailException:
+        raise
     except Exception as exc:  # noqa: BLE001 - a broken PDF is reported, not raised
         return f"{file} is a PDF that could not be read ({exc.__class__.__name__})."
     text = "\n\n".join(f"[page {number}]\n{page.strip()}" for number, page in enumerate(pages, 1) if page.strip())
@@ -164,8 +205,7 @@ def _read(path: str) -> str:
             f"{file} is a {IMAGES[suffix]} image ({_size(file.stat().st_size)}), not text. "
             "To have it described, the owner can attach it to a command in the Nucleo."
         )
-    with file.open("rb") as handle:
-        data = handle.read(MAX_READ_BYTES + 1)
+    data = _read_bytes(file, MAX_READ_BYTES + 1)
     if b"\x00" in data[:8000]:
         return f"{file} is a binary file ({_size(file.stat().st_size)}): it cannot be read as text."
     # Windows line ends (CRLF, as Notepad writes them) read as "\n": the agent
@@ -216,10 +256,10 @@ def _search(text: str, path: str) -> str:
                     note = f"\n(stopped after {files} files; name a folder to search deeper)"
                     break
                 try:
-                    _checked(str(candidate))
-                    if candidate.stat().st_size > MAX_SEARCH_FILE_BYTES:
+                    resolved = _checked(str(candidate))
+                    if resolved.stat().st_size > MAX_SEARCH_FILE_BYTES:
                         continue
-                    data = candidate.read_bytes()
+                    data = _read_bytes(resolved, MAX_SEARCH_FILE_BYTES + 1)
                 except (GuardrailException, OSError):
                     continue
                 files += 1
@@ -266,7 +306,16 @@ def _write(path: str, content: str, replace: bool) -> str:
         return f"{file} is a folder."
     if not file.parent.is_dir():
         return f"The folder {file.parent} does not exist: create it first with make_folder."
-    file.write_bytes(data)
+    # A new file is created only if nothing is there (O_EXCL: no race with
+    # the check above); a replaced one is emptied only after _open_checked.
+    try:
+        flags = os.O_WRONLY | (0 if replace else os.O_CREAT | os.O_EXCL)
+        descriptor = _open_checked(file, flags)
+    except FileExistsError:
+        return f"{file} already exists: nothing was changed. Replacing a file needs replace_file and the owner's approval."
+    with os.fdopen(descriptor, "wb") as handle:
+        handle.truncate(0)
+        handle.write(data)
     return f"{'Replaced' if replace else 'Wrote'} {file} ({_size(len(data))})."
 
 
