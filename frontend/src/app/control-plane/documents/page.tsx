@@ -33,6 +33,7 @@ import { type DocumentsView, type SyncReport } from "@/lib/api/memory";
 import { useSettings } from "@/lib/api/settings";
 import { useLanguage, type Lang } from "@/lib/i18n";
 import { errorText } from "@/lib/nucleo/memory";
+import type { Schemas } from "@/lib/api/types";
 
 function message(err: unknown, lang: Lang): string {
     return errorText(err instanceof Error ? err.message : String(err), lang);
@@ -116,10 +117,7 @@ export default function DocumentsPage() {
             const form = new FormData();
             form.append("file", file, file.name);
             form.append("replace", replace ? "true" : "false");
-            const result = await postForm<{ path: string; sync: SyncReport }>(
-                "/api/documents/upload",
-                form
-            );
+            const result = await postForm<Schemas["Uploaded"]>("/api/documents/upload", form);
             setNote(t.uploaded(result.path, syncSummary(result.sync, lang)));
             setFile(null);
             setReplace(false);

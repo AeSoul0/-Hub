@@ -17,7 +17,7 @@ import {
     type VoiceStatus,
 } from "@/lib/nucleo/voice";
 
-import { stubFetch } from "./helpers";
+import { stubFetch, providers } from "./helpers";
 
 import { chooseLanguage } from "@/lib/i18n";
 
@@ -100,11 +100,10 @@ function settingsView(
             fast_worker: { chain: ["openai:gpt-5.5"], custom: false },
             triage: { chain: ["openai:gpt-5.5"], custom: false },
         },
-        providers: {
+        providers: providers({
             openai: { key: true, needs_key: true },
             openrouter: { key: false, needs_key: true },
-            local: { key: false, needs_key: false },
-        },
+        }),
         workspace: { path: "/w", exists: true },
         ready: true,
         onboarding: { completed: true, completed_at: "2026-10-26T10:00:00Z" },
@@ -240,6 +239,7 @@ describe("VoicePage", () => {
                 severity: "warning",
                 message: "The ElevenLabs voice is chosen but no voice is selected.",
                 setting: "AEHUB_ELEVENLABS_VOICE",
+                params: {},
             },
         ]);
         const fetch = stubFetch({
@@ -265,7 +265,7 @@ describe("VoicePage", () => {
 
         render(<VoicePage />);
 
-        expect(await screen.findByText(/no voice is selected/)).toBeInTheDocument();
+        expect(await screen.findByText(/non è selezionata nessuna voce/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole("radio", { name: /ElevenLabs/ }));
         expect(screen.getByText(/il testo delle risposte va ai suoi server/)).toBeInTheDocument();
         expect(screen.getByText("chiave impostata")).toBeInTheDocument();

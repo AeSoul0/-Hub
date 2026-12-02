@@ -107,7 +107,7 @@ export default function SettingsForm({
                                 {field.default === "" && (
                                     <option value="">{choiceEmpty[field.name] ?? "—"}</option>
                                 )}
-                                {(field.options ?? []).map((option) => (
+                                {field.options.map((option) => (
                                     <option key={option} value={option}>
                                         {option}
                                     </option>

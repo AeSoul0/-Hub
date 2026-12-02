@@ -37,8 +37,19 @@ from app.agent_engine.control import (
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.models import AgentRunStatus
 from app.api.approvals import record_decision
+from app.api.run_shapes import (
+    LiveView,
+    Resumed,
+    RunCancelled,
+    RunDetail,
+    RunHistory,
+    RunStats,
+    RunTimeline,
+    StoppedAll,
+)
 from app.core.messages import translate, translate_detail
 from app.core.security import Principal, RoleEnum, resolve_principal
+from app.skills.plan_skill import STATUSES as PLAN_STATUSES
 
 
 router = APIRouter(
@@ -72,7 +83,7 @@ def _require_admin(principal: Principal) -> None:
 # ==============================================================================
 
 
-@router.post("/{run_id}/cancel")
+@router.post("/{run_id}/cancel", response_model=RunCancelled)
 async def cancel_run(
     run_id: str,
     principal: Principal = Depends(resolve_principal),
@@ -121,7 +132,7 @@ async def cancel_run(
     return {"run_id": run_id, "status": "cancelling"}
 
 
-@router.post("/stop-all")
+@router.post("/stop-all", response_model=StoppedAll)
 async def stop_all_runs(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -158,7 +169,7 @@ async def _deny_all(approvals: List[Dict[str, Any]], principal: Principal) -> in
     return len(runs)
 
 
-@router.post("/resume")
+@router.post("/resume", response_model=Resumed)
 async def resume_runs(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -239,7 +250,12 @@ def _plan_of(snapshot: Dict[str, Any]) -> List[Dict[str, str]]:
     """The steps of the run's plan (N7), as saved with the run."""
     plan = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get("plan") or {}
     return [
-        {"text": str(step.get("text", "")), "status": str(step.get("status", "pending")), "note": str(step.get("note", ""))}
+        {
+            "text": str(step.get("text", "")),
+            # A status the plan skill does not know is shown as still to do.
+            "status": step.get("status") if step.get("status") in PLAN_STATUSES else "pending",
+            "note": str(step.get("note", "")),
+        }
         for step in plan.get("steps") or []
         if isinstance(step, dict)
     ]
@@ -324,7 +340,7 @@ def live_view(principal: Principal) -> Dict[str, Any]:
     }
 
 
-@router.get("/live")
+@router.get("/live", response_model=LiveView)
 async def live_runs(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -466,7 +482,7 @@ def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
     }
 
 
-@router.get("/stats")
+@router.get("/stats", response_model=RunStats)
 async def run_stats(
     days: int = Query(default=30, ge=1, le=366),
     principal: Principal = Depends(resolve_principal),
@@ -568,7 +584,7 @@ def run_history(
     }
 
 
-@router.get("")
+@router.get("", response_model=RunHistory)
 async def list_runs(
     days: int = Query(default=30, ge=1, le=366),
     status: Optional[str] = Query(default=None, max_length=200),
@@ -714,7 +730,7 @@ def run_timeline(run_id: str, workspace_id: str) -> Dict[str, Any] | None:
     }
 
 
-@router.get("/{run_id}/events")
+@router.get("/{run_id}/events", response_model=RunTimeline)
 async def get_run_timeline(
     run_id: str,
     principal: Principal = Depends(resolve_principal),
@@ -731,7 +747,7 @@ async def get_run_timeline(
 
 
 # Registered after /live and /stats so those paths are not read as run ids.
-@router.get("/{run_id}")
+@router.get("/{run_id}", response_model=RunDetail)
 async def get_run(
     run_id: str,
     principal: Principal = Depends(resolve_principal),

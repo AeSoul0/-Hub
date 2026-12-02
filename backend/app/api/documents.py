@@ -24,10 +24,11 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
+from app.api.shapes import Shape
 from app.core.security import ROLE_PERMISSIONS, Permission, Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, max_file_bytes
@@ -39,6 +40,80 @@ router = APIRouter(
 )
 
 
+class Folder(Shape):
+    path: str
+    exists: bool
+
+
+class DocumentFileInfo(Shape):
+    path: str
+    size: int
+    chunks: Optional[int]
+    error: Optional[str]
+    indexed_at: Optional[str]
+
+
+class DocumentTotals(Shape):
+    files: int
+    chunks: int
+    errors: int
+
+
+class DocumentsView(Shape):
+    root: str
+    root_exists: bool
+    # The agents' folders indexed too (N3).
+    folders: List[Folder]
+    files: List[DocumentFileInfo]
+    max_file_mb: float
+    suffixes: List[str]
+    totals: DocumentTotals
+    stale_vectors: int
+
+
+class FailedFile(Shape):
+    path: str
+    error: str
+
+
+class SyncReport(Shape):
+    """One sync; `pending` counts changed files left for the next one."""
+
+    root: str
+    root_exists: bool
+    folders: List[str]
+    added: List[str]
+    updated: List[str]
+    removed: List[str]
+    failed: List[FailedFile]
+    unchanged: int
+    pending: int
+    truncated: bool
+
+
+class Uploaded(Shape):
+    path: str
+    sync: SyncReport
+
+
+class DocumentHit(Shape):
+    path: str
+    locator: str
+    citation: str
+    content: str
+    score: float
+
+
+class DocumentHits(Shape):
+    hits: List[DocumentHit]
+
+
+class Passage(Shape):
+    path: str
+    locator: str
+    content: str
+
+
 def _index(principal: Principal) -> DocumentIndex:
     if Permission.FILESYSTEM_ACCESS not in ROLE_PERMISSIONS.get(principal.role, []):
         raise HTTPException(status_code=403, detail="Reading the working folder needs file access.")
@@ -46,7 +121,7 @@ def _index(principal: Principal) -> DocumentIndex:
     return DocumentIndex(workspace_id=principal.workspace_id)
 
 
-@router.get("")
+@router.get("", response_model=DocumentsView)
 async def list_documents(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -70,7 +145,7 @@ async def list_documents(
     }
 
 
-@router.post("/sync")
+@router.post("/sync", response_model=SyncReport)
 async def sync_documents(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -79,7 +154,7 @@ async def sync_documents(
     return report.to_dict()
 
 
-@router.post("/upload")
+@router.post("/upload", response_model=Uploaded)
 async def upload_document(
     file: UploadFile = File(...),
     replace: bool = Form(default=False),
@@ -141,7 +216,7 @@ async def upload_document(
     return {"path": path, "sync": report.to_dict()}
 
 
-@router.get("/search")
+@router.get("/search", response_model=DocumentHits)
 async def search_documents(
     q: str = Query(min_length=1, max_length=500),
     limit: int = Query(default=10, ge=1, le=50),
@@ -152,7 +227,7 @@ async def search_documents(
     return {"hits": [hit.to_dict() for hit in hits]}
 
 
-@router.get("/passage")
+@router.get("/passage", response_model=Passage)
 async def citation_passage(
     path: str = Query(min_length=1, max_length=1024),
     locator: str = Query(pattern=r"^(L\d+-\d+|p\d+)$"),

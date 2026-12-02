@@ -18,7 +18,7 @@ import type { PlanStep } from "@/lib/nucleo/runTypes";
 import { installEventSource, stubFetch } from "./helpers";
 
 function plan(...statuses: PlanStep["status"][]): PlanStep[] {
-    return statuses.map((status, index) => ({ text: `step ${index + 1}`, status }));
+    return statuses.map((status, index) => ({ text: `step ${index + 1}`, status, note: "" }));
 }
 
 describe("the lines of progress", () => {
@@ -42,8 +42,12 @@ describe("the lines of progress", () => {
 
     it("say only the start of a long step", () => {
         const long = [
-            { text: "Leggi tutte le fatture di ottobre ".repeat(5), status: "doing" as const },
-            { text: "Riassumi", status: "pending" as const },
+            {
+                text: "Leggi tutte le fatture di ottobre ".repeat(5),
+                status: "doing" as const,
+                note: "",
+            },
+            { text: "Riassumi", status: "pending" as const, note: "" },
         ];
         const line = stepToSay(long, -1, "it")?.line ?? "";
         expect(line.startsWith("Passo 1 di 2: Leggi tutte")).toBe(true);

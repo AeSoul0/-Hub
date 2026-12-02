@@ -19,6 +19,7 @@ import { getJson } from "@/lib/api/client";
 import { locatorLabel, type DocumentHit } from "@/lib/api/memory";
 import { useLanguage } from "@/lib/i18n";
 import { errorText } from "@/lib/nucleo/memory";
+import type { Schemas } from "@/lib/api/types";
 
 export default function DocumentSearch() {
     const lang = useLanguage();
@@ -34,7 +35,7 @@ export default function DocumentSearch() {
         }
         setSearchError(null);
         try {
-            const result = await getJson<{ hits: DocumentHit[] }>("/api/documents/search", {
+            const result = await getJson<Schemas["DocumentHits"]>("/api/documents/search", {
                 params: { q: query.trim(), limit: 10 },
             });
             setHits(result.hits);

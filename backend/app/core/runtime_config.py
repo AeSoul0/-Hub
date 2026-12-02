@@ -28,6 +28,9 @@ from typing import Dict, Iterator, Literal, Mapping, Optional, Tuple
 
 
 Source = Literal["database", "environment", "default"]
+# The page section a setting shows in, and how its value is checked.
+SettingGroup = Literal["models", "prices", "limits", "engine", "voice", "tools", "memory", "documents", "home", "interface"]
+SettingKind = Literal["text", "roles", "prices", "price_pair", "number", "integer", "ratio", "choice", "apps", "folders"]
 
 
 @dataclass(frozen=True)
@@ -38,9 +41,9 @@ class SettingSpec:
     """
 
     name: str
-    group: Literal["models", "prices", "limits", "engine", "voice", "tools", "memory", "documents", "home", "interface"]
+    group: SettingGroup
     label: str
-    kind: Literal["text", "roles", "prices", "price_pair", "number", "integer", "ratio", "choice", "apps", "folders"]
+    kind: SettingKind
     default: str
     help: str
     # "choice": the accepted values. "text": a regular expression the whole
@@ -612,6 +615,8 @@ def candidate_values(values: Mapping[str, Optional[str]]) -> Iterator[None]:
 __all__ = [
     "SPECS",
     "SPEC_BY_NAME",
+    "SettingGroup",
+    "SettingKind",
     "SettingSpec",
     "candidate_values",
     "config_value",

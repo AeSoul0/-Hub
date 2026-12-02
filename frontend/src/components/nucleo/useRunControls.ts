@@ -17,6 +17,7 @@ import { initialRuns, runsReducer } from "@/lib/nucleo/runs";
 import { useText } from "@/lib/i18n";
 
 import { CONFIRM_MS, errorOf, LIVE_REFRESH_MS, TEXT, type Budget, type Say } from "./nucleoText";
+import type { Schemas } from "@/lib/api/types";
 
 export function useRunControls(say: Say, dispatch: Dispatch<NucleoAction>) {
     const t = useText(TEXT);
@@ -43,7 +44,7 @@ export function useRunControls(say: Say, dispatch: Dispatch<NucleoAction>) {
 
     const refreshBudget = useCallback(async () => {
         try {
-            const stats = await getJson<{ budget: Budget }>("/api/runs/stats", {
+            const stats = await getJson<Schemas["RunStats"]>("/api/runs/stats", {
                 params: { days: 1 },
             });
             setBudget(stats.budget);

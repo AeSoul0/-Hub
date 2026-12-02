@@ -28,6 +28,10 @@ const PENDING = [
         requested_by: "u",
         requested_at: "2026-10-24T10:00:00",
         expires_at: "2999-01-01T00:00:00",
+        workspace_id: "w1",
+        decision: null,
+        decided_by: null,
+        decided_at: null,
     },
 ];
 
@@ -49,6 +53,7 @@ function routes(pending: () => unknown[]) {
                     max_run_seconds: 900,
                     max_failed_tool_calls: 10,
                     max_files_modified: 20,
+                    max_subagents: 3,
                     monthly_budget: 30,
                 },
             },

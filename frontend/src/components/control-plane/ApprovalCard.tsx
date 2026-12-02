@@ -13,6 +13,7 @@ import { catalog, useText } from "@/lib/i18n";
 import { runHref } from "@/lib/routes";
 
 import styles from "./control.module.css";
+import type { Schemas } from "@/lib/api/types";
 
 const TEXT = catalog({
     en: {
@@ -35,18 +36,7 @@ const TEXT = catalog({
     },
 });
 
-export interface ApprovalRequest {
-    id: string;
-    run_id: string | null;
-    session_id: string;
-    tool: string;
-    risk: string;
-    arguments_hash: string;
-    arguments?: Record<string, unknown> | null;
-    requested_by: string;
-    requested_at: string;
-    expires_at: string;
-}
+export type ApprovalRequest = Schemas["PendingApproval"];
 
 export type Decision = "allow" | "deny";
 

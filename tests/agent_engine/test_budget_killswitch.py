@@ -25,6 +25,16 @@ from app.agent_engine.control import SpendLedger, current_period, run_registry
 from app.agent_engine.pricing import FALLBACK_PRICE, usage_from_response
 from app.agent_engine.runtime import AgentRuntime, _usd
 from app.api import runs as runs_api
+from app.api.run_shapes import (
+    LiveView,
+    Resumed,
+    RunCancelled,
+    RunDetail,
+    RunHistory,
+    RunStats,
+    RunTimeline,
+    StoppedAll,
+)
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import AuditLog
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
@@ -438,6 +448,7 @@ async def test_stop_all_cancels_live_runs_and_blocks_new_ones(ops, user, fake_mo
     result = await asyncio.wait_for(task, timeout=KILL_SWITCH_DEADLINE_SECONDS)
 
     assert stopped == {"halted": True, "cancelled_runs": 1}
+    StoppedAll.model_validate(stopped)
     assert result["messages"][0].content["status"] == "CANCELLED"
 
     # While halted, a new run never reaches the model.
@@ -447,7 +458,7 @@ async def test_stop_all_cancels_live_runs_and_blocks_new_ones(ops, user, fake_mo
     assert refused["messages"][0].content["status"] == "CANCELLED"
     assert blocked.model_requests == []
 
-    await runs_api.resume_runs(principal=admin)
+    Resumed.model_validate(await runs_api.resume_runs(principal=admin))
     assert run_registry.halted is False
 
 
@@ -494,6 +505,8 @@ async def test_stats_report_inferences_cost_and_failed_tools(
     result = await engine.run(session_id=SESSION_ID, task="Ping a.", principal=user)
 
     stats = runs_api.build_stats(user, days=30)
+    # The body GET /api/runs/stats declares (Z3).
+    RunStats.model_validate(stats)
 
     [day] = stats["inferences_per_day"].values()
     assert day == {"fake-model": 3, "fake-critic": 1}
@@ -564,9 +577,10 @@ async def test_live_view_shows_task_totals_and_limits(ops, user, fake_model):
     try:
         view = runs_api.live_view(user)
     finally:
-        await runs_api.cancel_run(run_id, principal=user)
+        RunCancelled.model_validate(await runs_api.cancel_run(run_id, principal=user))
         await asyncio.wait_for(task, timeout=KILL_SWITCH_DEADLINE_SECONDS)
 
+    LiveView.model_validate(view)
     [run] = view["runs"]
     assert run["run_id"] == run_id
     assert run["task"] == "Run the long job."
@@ -591,6 +605,13 @@ async def test_history_filters_by_status_and_text(ops, user, fake_model):
 
     everything = runs_api.run_history(user)
     assert everything["total"] == 2
+    # The bodies of the history, of one run and of its timeline, as declared (Z3).
+    RunHistory.model_validate(everything)
+    newest = everything["runs"][0]["run_id"]
+    RunDetail.model_validate(runs_api.run_detail(newest, user.workspace_id))
+    timeline = runs_api.run_timeline(newest, user.workspace_id)
+    assert timeline["events"]
+    RunTimeline.model_validate(timeline)
     assert [run["task"] for run in everything["runs"]] == ["Ping beta.", "Ping alpha."]
     assert {run["status"] for run in everything["runs"]} == {"completed"}
     assert everything["runs"][0]["usage"]["tool_calls"] == 1

@@ -30,6 +30,7 @@
    - `tests/security/test_api_types.py`: ogni route JSON dichiara il suo corpo. Le route ancora da fare stanno in `UNTYPED`, e l'elenco può solo accorciarsi.
    - `fastapi` e `pydantic` hanno versione fissa, perché lo schema dipende da loro: aggiornarle vuol dire rigenerare lo schema.
    - Prima parte: voce, interfaccia, app desktop, Google, conversazioni, audit e `/health`. Generare i tipi ha già trovato le fixture dei test che non corrispondevano al backend (campi mancanti in VOCE e nell'interfaccia).
+   - Seconda parte: run (stato dal vivo, storico, statistiche, dettaglio, timeline), approvazioni, memoria, documenti e impostazioni. Dove il motore tiene dati liberi (il compito, il risultato, l'uso grezzo, i dettagli di un evento) il campo resta un oggetto. Lo stato di un passo del piano sconosciuto diventa `pending`. Anche qui le fixture non corrispondevano: limiti senza `max_subagents`, problemi di configurazione senza `params` (così i test leggevano il messaggio inglese invece del testo italiano che l'utente vede), provider mancanti, punteggio di memoria `null` che il backend non manda mai.
 
 ## Consequences
 - Una strada sola per i comandi: ogni miglioramento di `/ask` (streaming, attese, risposta parlata) vale per tutti.

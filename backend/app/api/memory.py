@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -38,6 +38,7 @@ from app.agent_engine.guardrails import (
     InputGuardrail,
     contains_secret,
 )
+from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 from app.memory.store import CHUNK_MAX_CHARS, MemoryKind, MemoryStore
 
@@ -60,6 +61,59 @@ class MemoryUpdate(BaseModel):
     content: Optional[str] = Field(default=None, min_length=1, max_length=CHUNK_MAX_CHARS)
     kind: Optional[MemoryKind] = None
     trusted: Optional[bool] = None
+
+
+class Memory(Shape):
+    """One memory as the MEMORIA page shows it (MemoryHit.to_dict)."""
+
+    id: str
+    kind: str
+    content: str
+    # False when written while a run held untrusted content (web, files, MCP).
+    trusted: bool
+    session_id: Optional[str]
+    created_at: Optional[str]
+    score: float
+    # "user", "user-edit", "agent", ...
+    source: Optional[str]
+
+
+class MemoryStatus(Shape):
+    enabled: bool
+    # The configured embedder; None when it is not valid.
+    embedder: Optional[str]
+    embedder_kind: str
+    min_similarity: float
+    total: int
+    by_kind: Dict[str, int]
+    untrusted: int
+    # Memories whose vector came from another embedder, or has none.
+    stale_vectors: int
+
+
+class MemoryView(Shape):
+    memories: List[Memory]
+    status: MemoryStatus
+
+
+class MemoryStored(Shape):
+    # How many pieces the text was stored as.
+    stored: int
+    content: str
+    kind: str
+
+
+class MemoriesForgotten(Shape):
+    deleted: int
+
+
+class MemoryForgotten(Shape):
+    deleted: str
+
+
+class Reembedded(Shape):
+    memories: int
+    documents: int
 
 
 def _store(principal: Principal) -> MemoryStore:
@@ -96,7 +150,7 @@ def _status(store: MemoryStore) -> Dict[str, Any]:
     }
 
 
-@router.get("")
+@router.get("", response_model=MemoryView)
 async def list_memories(
     kind: Optional[MemoryKind] = Query(default=None),
     trust: Literal["all", "trusted", "untrusted"] = Query(default="all"),
@@ -142,7 +196,7 @@ async def _add(principal: Principal, content: str, kind: MemoryKind) -> Dict[str
     return {"stored": stored, "content": content, "kind": kind.value}
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, response_model=MemoryStored)
 async def add_memory(
     body: MemoryIn,
     principal: Principal = Depends(resolve_principal),
@@ -150,7 +204,7 @@ async def add_memory(
     return await _add(principal, body.content, MemoryKind(body.kind))
 
 
-@router.put("/{memory_id}")
+@router.put("/{memory_id}", response_model=Memory)
 async def update_memory(
     memory_id: str,
     body: MemoryUpdate,
@@ -207,7 +261,7 @@ async def update_memory(
     return updated.to_dict()
 
 
-@router.delete("")
+@router.delete("", response_model=MemoriesForgotten)
 async def forget_untrusted(
     scope: Literal["untrusted"] = Query(...),
     principal: Principal = Depends(resolve_principal),
@@ -218,7 +272,7 @@ async def forget_untrusted(
     return {"deleted": deleted}
 
 
-@router.delete("/{memory_id}")
+@router.delete("/{memory_id}", response_model=MemoryForgotten)
 async def delete_memory(
     memory_id: str,
     principal: Principal = Depends(resolve_principal),
@@ -234,7 +288,7 @@ async def delete_memory(
     return {"deleted": memory_id}
 
 
-@router.post("/reembed")
+@router.post("/reembed", response_model=Reembedded)
 async def reembed(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:

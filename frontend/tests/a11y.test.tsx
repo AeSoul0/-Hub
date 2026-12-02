@@ -24,7 +24,7 @@ import Nucleo from "@/components/nucleo/Nucleo";
 import type { SettingField, SettingsView } from "@/lib/api/settings";
 import { chooseLanguage, type Lang } from "@/lib/i18n";
 
-import { installEventSource, stubFetch } from "./helpers";
+import { installEventSource, stubFetch, providers } from "./helpers";
 
 vi.mock("next/link", () => ({
     default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -60,6 +60,7 @@ function setting(name: string, value: string, extra: Partial<SettingField> = {})
         default: "",
         value,
         source: "default",
+        options: [],
         ...extra,
     };
 }
@@ -95,10 +96,10 @@ function settingsView(): SettingsView {
             fast_worker: chain,
             triage: chain,
         },
-        providers: {
+        providers: providers({
             openai: { key: true, needs_key: true },
             local: { key: false, needs_key: false, base_url: "http://localhost:11434/v1" },
-        },
+        }),
         workspace: { path: "/app/workspace", exists: true },
         ready: true,
         onboarding: { completed: false, completed_at: null },

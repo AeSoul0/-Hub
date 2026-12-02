@@ -5,37 +5,13 @@
  * /api/runs/live give them.
  */
 import type { LogKind } from "./engine";
+import type { Schemas } from "@/lib/api/types";
 
-export interface RunUsage {
-    cost: number;
-    total_tokens: number;
-    model_calls: number;
-    tool_calls: number;
-    failed_tool_calls: number;
-    files_modified: number;
-    active_seconds: number;
-    /** Subagents the run started and what they cost it (F8). */
-    subagents: number;
-    subagent_cost: number;
-}
+export type RunUsage = Schemas["RunUsage"];
 
-/** A limit of 0 is disabled. */
-export interface RunLimits {
-    max_run_cost: number;
-    max_run_seconds: number;
-    max_failed_tool_calls: number;
-    max_files_modified: number;
-    /** Subagents one run may start; 0 turns delegation off (F8). */
-    max_subagents?: number;
-    monthly_budget: number;
-}
+export type RunLimits = Schemas["RunLimitsView"];
 
-/** One step of a run's plan (N7). */
-export interface PlanStep {
-    text: string;
-    status: "pending" | "doing" | "done" | "failed" | "skipped";
-    note?: string;
-}
+export type PlanStep = Schemas["PlanStep"];
 
 /** The steps of a plan from an event or a view, without anything else. */
 export function toPlan(value: unknown): PlanStep[] | null {
@@ -56,26 +32,9 @@ export function toPlan(value: unknown): PlanStep[] | null {
         }));
 }
 
-export interface LiveRunView {
-    run_id: string;
-    parent_run_id?: string | null;
-    session_id: string;
-    principal_id: string;
-    role?: string | null;
-    status?: string | null;
-    task?: string | null;
-    started_at: string;
-    cancelling: boolean;
-    usage: RunUsage;
-    plan?: PlanStep[];
-}
+export type LiveRunView = Schemas["LiveRun"];
 
-export interface LiveView {
-    halted: boolean;
-    halt_reason: string | null;
-    limits: RunLimits;
-    runs: LiveRunView[];
-}
+export type LiveView = Schemas["LiveView"];
 
 export type RunStatus =
     "running" | "waiting" | "cancelling" | "completed" | "cancelled" | "failed" | "finished";

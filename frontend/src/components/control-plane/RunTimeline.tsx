@@ -11,17 +11,16 @@ import { catalog, useLanguage } from "@/lib/i18n";
 import type { EngineEvent } from "@/lib/nucleo/engine";
 import { offset, usd } from "@/lib/nucleo/runMeters";
 import { replay } from "@/lib/nucleo/runs";
-import { type RunLimits } from "@/lib/nucleo/runTypes";
 
 import common from "./control.module.css";
 import styles from "./runs.module.css";
+import type { Schemas } from "@/lib/api/types";
 
-export interface Timeline {
-    run_id: string;
-    truncated: boolean;
-    events: EngineEvent[];
-    limits: RunLimits;
-}
+/**
+ * GET /api/runs/{id}/events (Schemas["RunTimeline"]); the events are read as
+ * engine events, the fields this view shows.
+ */
+export type Timeline = Omit<Schemas["RunTimeline"], "events"> & { events: EngineEvent[] };
 
 const TEXT = catalog({
     en: {

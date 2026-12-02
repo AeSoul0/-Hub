@@ -27,7 +27,7 @@ import {
     type Chains,
 } from "@/lib/nucleo/models";
 
-import { stubFetch } from "./helpers";
+import { stubFetch, providers } from "./helpers";
 
 import { chooseLanguage } from "@/lib/i18n";
 
@@ -52,6 +52,7 @@ function field(overrides: Partial<SettingField> = {}): SettingField {
         default: "2.0",
         value: "2.0",
         source: "default",
+        options: [],
         ...overrides,
     };
 }
@@ -138,11 +139,11 @@ export function view(overrides: Partial<SettingsView> = {}): SettingsView {
         issues: [],
         models: [{ model: "gpt-5.5", providers: ["openai"], roles: ["architect"], priced: false }],
         roles: DEFAULT_ROLES,
-        providers: {
+        providers: providers({
             openai: { key: true, needs_key: true },
             openrouter: { key: false, needs_key: true },
             local: { key: false, needs_key: false, base_url: "http://localhost:11434/v1" },
-        },
+        }),
         workspace: { path: "/app/workspace", exists: true },
         ready: true,
         onboarding: { completed: false, completed_at: null },
@@ -295,12 +296,14 @@ describe("Settings panels", () => {
                         severity: "info",
                         message: "Voice input is off.",
                         setting: null,
+                        params: {},
                     },
                     {
                         code: "routing_invalid",
                         severity: "error",
-                        message: "Critic equals Worker.",
+                        message: "Model roles are not valid: Critic equals Worker.",
                         setting: null,
+                        params: { error: "Critic equals Worker." },
                     },
                 ]}
             />
@@ -609,8 +612,9 @@ describe("First-run setup", () => {
                 {
                     code: "routing_invalid",
                     severity: "error",
-                    message: "Critic equals Worker.",
+                    message: "Model roles are not valid: Critic equals Worker.",
                     setting: null,
+                    params: { error: "Critic equals Worker." },
                 },
             ],
         });
@@ -691,6 +695,11 @@ describe("First-run setup", () => {
                             severity: "error",
                             message: "OPENAI_API_KEY is not set.",
                             setting: null,
+                            params: {
+                                provider: "openai",
+                                roles: "architect",
+                                key: "OPENAI_API_KEY",
+                            },
                         },
                     ],
                 }),
@@ -701,6 +710,6 @@ describe("First-run setup", () => {
 
         fireEvent.click(await screen.findByRole("button", { name: "3. Voce e controllo" }));
         expect(screen.getByRole("button", { name: "Finisci il primo avvio" })).toBeDisabled();
-        expect(screen.getByText(/OPENAI_API_KEY is not set/)).toBeInTheDocument();
+        expect(screen.getByText(/manca la chiave OPENAI_API_KEY/)).toBeInTheDocument();
     });
 });

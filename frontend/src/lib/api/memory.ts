@@ -5,41 +5,17 @@
  * the MEMORIA and DOCUMENTI pages write through PUT /api/settings.
  */
 
+import type { Schemas } from "@/lib/api/types";
 import type { Lang } from "@/lib/i18n";
 
 export type MemoryKind = "fact" | "preference" | "rule" | "episode";
 export type TrustFilter = "all" | "trusted" | "untrusted";
 
-export interface Memory {
-    id: string;
-    kind: MemoryKind | string;
-    content: string;
-    /** False when written while a run held untrusted content (web, files, MCP). */
-    trusted: boolean;
-    session_id: string | null;
-    created_at: string | null;
-    score: number | null;
-    /** "user", "user-edit", "agent", … */
-    source?: string | null;
-}
+export type Memory = Schemas["Memory"];
 
-export interface MemoryStatus {
-    enabled: boolean;
-    /** The configured embedder ("hash-v1", "st:all-MiniLM-L6-v2"); null when invalid. */
-    embedder: string | null;
-    embedder_kind: string;
-    min_similarity: number;
-    total: number;
-    by_kind: Record<string, number>;
-    untrusted: number;
-    /** Memories whose vector came from another embedder, or has none. */
-    stale_vectors: number;
-}
+export type MemoryStatus = Schemas["MemoryStatus"];
 
-export interface MemoryView {
-    memories: Memory[];
-    status: MemoryStatus;
-}
+export type MemoryView = Schemas["MemoryView"];
 
 export interface MemoryChanges {
     content?: string;
@@ -47,52 +23,15 @@ export interface MemoryChanges {
     trusted?: boolean;
 }
 
-export interface DocumentFileInfo {
-    path: string;
-    size: number;
-    chunks: number;
-    error: string | null;
-    indexed_at: string | null;
-}
+export type DocumentFileInfo = Schemas["DocumentFileInfo"];
 
-export interface DocumentsView {
-    root: string;
-    root_exists: boolean;
-    /** The agents' folders indexed too (N3). */
-    folders?: { path: string; exists: boolean }[];
-    files: DocumentFileInfo[];
-    max_file_mb: number;
-    suffixes: string[];
-    totals: { files: number; chunks: number; errors: number };
-    stale_vectors: number;
-}
+export type DocumentsView = Schemas["DocumentsView"];
 
-export interface SyncReport {
-    root: string;
-    root_exists: boolean;
-    folders?: string[];
-    added: string[];
-    updated: string[];
-    removed: string[];
-    failed: { path: string; error: string }[];
-    unchanged: number;
-    pending: number;
-    truncated: boolean;
-}
+export type SyncReport = Schemas["SyncReport"];
 
-export interface DocumentHit {
-    path: string;
-    locator: string;
-    citation: string;
-    content: string;
-    score: number;
-}
+export type DocumentHit = Schemas["DocumentHit"];
 
-export interface Passage {
-    path: string;
-    locator: string;
-    content: string;
-}
+export type Passage = Schemas["Passage"];
 
 /** AEHUB_MEMORY_ENABLED as the backend reads it: off only for 0/false/off/no. */
 export function memoryOn(value: string | undefined): boolean {

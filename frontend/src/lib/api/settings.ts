@@ -12,95 +12,34 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, getJson, postJson, putJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
 
-export type SettingGroup =
-    | "models"
-    | "prices"
-    | "limits"
-    | "engine"
-    | "voice"
-    | "tools"
-    | "memory"
-    | "documents"
-    | "home"
-    | "interface";
-export type SettingKind =
-    "text" | "roles" | "prices" | "price_pair" | "number" | "integer" | "ratio" | "choice" | "apps";
-export type SettingSource = "database" | "environment" | "default";
-export type Severity = "error" | "warning" | "info";
+export type SettingGroup = Schemas["SettingField"]["group"];
+export type SettingKind = Schemas["SettingField"]["kind"];
+export type SettingSource = Schemas["SettingField"]["source"];
+export type Severity = Schemas["ConfigIssue"]["severity"];
 
-export interface SettingField {
-    name: string;
-    group: SettingGroup;
-    label: string;
-    kind: SettingKind;
-    help: string;
-    default: string;
-    value: string;
-    source: SettingSource;
-    /** The accepted values of a "choice" setting. */
-    options?: string[];
-}
+export type SettingField = Schemas["SettingField"];
 
-export interface SecretStatus {
-    name: string;
-    label: string;
-    used_for: string;
-    configured: boolean;
-}
+export type SecretStatus = Schemas["SecretStatus"];
 
-export interface ConfigIssue {
-    code: string;
-    severity: Severity;
-    /** English, for the log; the pages show issueText(issue). */
-    message: string;
-    setting: string | null;
-    /** The values inside the message (provider, folder, packages, …). */
-    params?: Record<string, string>;
-}
+/** message is English, for the log; the pages show issueText(issue). */
+export type ConfigIssue = Schemas["ConfigIssue"];
 
-export interface RoutedModel {
-    model: string;
-    providers: string[];
-    roles: string[];
-    priced: boolean;
-}
+export type RoutedModel = Schemas["RoutedModel"];
 
-export type RoleName = "architect" | "research" | "critic" | "fast_worker" | "triage";
-export type ProviderName = "openai" | "openrouter" | "local" | "groq" | "anthropic" | "google";
+export type RoleName = keyof Schemas["RoleChains"];
+export type ProviderName = keyof Schemas["ProviderStates"];
 
 /** A role's chain as the engine uses it now; custom when set in AEHUB_MODEL_ROLES. */
-export interface RoleChain {
-    chain: string[];
-    custom: boolean;
-}
+export type RoleChain = Schemas["RoleChain"];
 
-export interface ProviderState {
-    key: boolean;
-    needs_key: boolean;
-    base_url?: string;
-}
+export type ProviderState = Schemas["ProviderState"] & { base_url?: string };
 
 /** One model a provider offers (GET /api/settings/provider-models/{provider}). */
-export interface ProviderModel {
-    id: string;
-    name: string;
-    context: number | null;
-    /** USD per 1M tokens, when the provider publishes it (OpenRouter). */
-    price: { input: number; output: number } | null;
-}
+export type ProviderModel = Schemas["ProviderModel"];
 
-export interface SettingsView {
-    settings: SettingField[];
-    secrets: SecretStatus[];
-    issues: ConfigIssue[];
-    models: RoutedModel[];
-    roles: Record<RoleName, RoleChain>;
-    providers: Partial<Record<ProviderName, ProviderState>>;
-    workspace: { path: string; exists: boolean };
-    ready: boolean;
-    onboarding: { completed: boolean; completed_at: string | null };
-}
+export type SettingsView = Schemas["SettingsView"];
 
 /** Setting name -> new value; null goes back to the environment or default. */
 export type SettingChanges = Record<string, string | null>;
@@ -195,7 +134,7 @@ export function useProviderModels(providers: ProviderName[]) {
     useEffect(() => {
         let active = true;
         for (const provider of wanted.split(",").filter(Boolean) as ProviderName[]) {
-            getJson<{ models: ProviderModel[] }>(`/api/settings/provider-models/${provider}`)
+            getJson<Schemas["ProviderModels"]>(`/api/settings/provider-models/${provider}`)
                 .then(
                     (result) =>
                         active &&

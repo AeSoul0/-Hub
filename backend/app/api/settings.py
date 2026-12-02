@@ -22,12 +22,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.api.shapes import Shape
+from app.core.runtime_config import SettingGroup, SettingKind, Source
 from app.core.security import Principal, resolve_principal
+from app.core.settings_service import Severity
 from app.domain.models.identity import RoleEnum
 
 
@@ -44,12 +47,131 @@ class SettingsUpdate(BaseModel):
     values: Dict[str, Optional[str]] = Field(default_factory=dict, max_length=64)
 
 
+class SettingField(Shape):
+    """One editable setting, its value and where the value comes from."""
+
+    name: str
+    group: SettingGroup
+    label: str
+    kind: SettingKind
+    help: str
+    default: str
+    value: str
+    source: Source
+    # The accepted values of a "choice" setting.
+    options: List[str]
+
+
+class SecretStatus(Shape):
+    """A secret: whether it is set, never its value."""
+
+    name: str
+    label: str
+    used_for: str
+    configured: bool
+
+
+class ConfigIssue(Shape):
+    code: str
+    severity: Severity
+    # English, for the log; the pages say it from code and params.
+    message: str
+    setting: Optional[str]
+    # The values inside the message (provider, folder, packages, ...).
+    params: Dict[str, str]
+
+
+class RoutedModel(Shape):
+    model: str
+    providers: List[str]
+    roles: List[str]
+    priced: bool
+
+
+class RoleChain(Shape):
+    """A role's chain as the engine uses it now; custom when set in AEHUB_MODEL_ROLES."""
+
+    chain: List[str]
+    custom: bool
+
+
+class RoleChains(Shape):
+    architect: RoleChain
+    research: RoleChain
+    critic: RoleChain
+    fast_worker: RoleChain
+    triage: RoleChain
+
+
+class ProviderState(Shape):
+    key: bool
+    needs_key: bool
+
+
+class LocalProviderState(ProviderState):
+    base_url: str
+
+
+class ProviderStates(Shape):
+    openai: ProviderState
+    openrouter: ProviderState
+    groq: ProviderState
+    anthropic: ProviderState
+    google: ProviderState
+    local: LocalProviderState
+
+
+class Workspace(Shape):
+    path: str
+    exists: bool
+
+
+class Onboarding(Shape):
+    completed: bool
+    completed_at: Optional[str]
+
+
+class SettingsView(Shape):
+    """What the settings pages read: never a secret's value."""
+
+    models: List[RoutedModel]
+    roles: RoleChains
+    providers: ProviderStates
+    workspace: Workspace
+    settings: List[SettingField]
+    secrets: List[SecretStatus]
+    issues: List[ConfigIssue]
+    ready: bool
+    onboarding: Onboarding
+
+
+class ModelPrice(Shape):
+    # USD per 1M tokens.
+    input: float
+    output: float
+
+
+class ProviderModel(Shape):
+    """One model a provider offers, for the role editor (F4)."""
+
+    id: str
+    name: str
+    context: Optional[int]
+    # When the provider publishes it (OpenRouter).
+    price: Optional[ModelPrice]
+
+
+class ProviderModels(Shape):
+    provider: str
+    models: List[ProviderModel]
+
+
 def _require_admin(principal: Principal) -> None:
     if principal.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Only an admin can change settings.")
 
 
-@router.get("")
+@router.get("", response_model=SettingsView)
 async def get_settings(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -62,7 +184,7 @@ async def get_settings(
         return settings_view(db)
 
 
-@router.put("")
+@router.put("", response_model=SettingsView)
 async def update_settings(
     update: SettingsUpdate,
     principal: Principal = Depends(resolve_principal),
@@ -166,7 +288,7 @@ def _apply_mcp_changes(changes: Dict[str, Any]) -> None:
         task.add_done_callback(_mcp_refreshes.discard)
 
 
-@router.get("/provider-models/{provider}")
+@router.get("/provider-models/{provider}", response_model=ProviderModels)
 async def list_provider_models(
     provider: Literal["openai", "openrouter", "local", "groq", "anthropic", "google"],
     principal: Principal = Depends(resolve_principal),
@@ -185,7 +307,7 @@ async def list_provider_models(
     return {"provider": provider, "models": models}
 
 
-@router.post("/onboarding")
+@router.post("/onboarding", response_model=SettingsView)
 async def finish_onboarding(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:

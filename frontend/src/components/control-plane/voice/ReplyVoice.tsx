@@ -30,6 +30,7 @@ import { FieldError } from "@/components/control-plane/FieldError";
 import { KeyField } from "./VoiceParts";
 import type { SectionProps } from "./VoiceSettings";
 import { message, TEXT } from "./voiceText";
+import type { Schemas } from "@/lib/api/types";
 
 interface Props extends SectionProps {
     desktop: boolean;
@@ -49,7 +50,7 @@ export default function ReplyVoice({ form, set, errors, status, ...keys }: Props
     const loadCloudVoices = async () => {
         setCloudError(null);
         try {
-            const result = await getJson<{ voices: CloudVoice[] }>("/api/voice/elevenlabs/voices");
+            const result = await getJson<Schemas["CloudVoices"]>("/api/voice/elevenlabs/voices");
             setCloudVoices(result.voices);
         } catch (err) {
             setCloudVoices(null);
