@@ -205,6 +205,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Index Progress */
+        get: operations["index_progress_api_documents_index_get"];
+        put?: never;
+        /** Start Indexing */
+        post: operations["start_indexing_api_documents_index_post"];
+        /** Stop Indexing */
+        delete: operations["stop_indexing_api_documents_index_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/passage": {
         parameters: {
             query?: never;
@@ -2103,6 +2122,30 @@ export interface components {
             skills: components["schemas"]["ImportedSkill"][];
         };
         /**
+         * IndexProgress
+         * @description The background indexing of the caller's workspace (ADR-069).
+         */
+        IndexProgress: {
+            /** Current */
+            current: string | null;
+            /** Done */
+            done: number;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            report: components["schemas"]["SyncReport"] | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "running" | "done" | "failed" | "cancelled";
+            /** Total */
+            total: number;
+        };
+        /**
          * InstantReply
          * @description The command ran at once, without the engine (ADR-035).
          */
@@ -3055,6 +3098,11 @@ export interface components {
         SyncReport: {
             /** Added */
             added: string[];
+            /**
+             * Busy
+             * @default false
+             */
+            busy: boolean;
             /** Failed */
             failed: components["schemas"]["FailedFile"][];
             /** Folders */
@@ -3653,6 +3701,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentsView"];
+                };
+            };
+        };
+    };
+    index_progress_api_documents_index_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexProgress"];
+                };
+            };
+        };
+    };
+    start_indexing_api_documents_index_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexProgress"];
+                };
+            };
+        };
+    };
+    stop_indexing_api_documents_index_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexProgress"];
                 };
             };
         };

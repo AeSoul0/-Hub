@@ -58,6 +58,10 @@ MANAGEMENT = {
     # through its tool.
     ("GET", "/api/documents"),
     ("POST", "/api/documents/sync"),
+    # Z7 (ADR-069): indexing in the background, its progress, and a stop.
+    ("GET", "/api/documents/index"),
+    ("POST", "/api/documents/index"),
+    ("DELETE", "/api/documents/index"),
     # F6: upload into the working folder, and search and citation passages
     # for the user's screen only (never sent to a model).
     ("POST", "/api/documents/upload"),

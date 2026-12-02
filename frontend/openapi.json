@@ -2827,6 +2827,97 @@
         "title": "ImportedSkills",
         "type": "object"
       },
+      "IndexProgress": {
+        "additionalProperties": false,
+        "description": "The background indexing of the caller's workspace (ADR-069).",
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "done",
+          "total",
+          "current",
+          "started_at",
+          "finished_at",
+          "report",
+          "error"
+        ],
+        "title": "IndexProgress",
+        "type": "object"
+      },
       "InstantReply": {
         "additionalProperties": false,
         "description": "The command ran at once, without the engine (ADR-035).",
@@ -5562,6 +5653,11 @@
             "title": "Added",
             "type": "array"
           },
+          "busy": {
+            "default": false,
+            "title": "Busy",
+            "type": "boolean"
+          },
           "failed": {
             "items": {
               "$ref": "#/components/schemas/FailedFile"
@@ -6939,6 +7035,65 @@
           }
         },
         "summary": "List Documents",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/index": {
+      "delete": {
+        "operationId": "stop_indexing_api_documents_index_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexProgress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stop Indexing",
+        "tags": [
+          "documents"
+        ]
+      },
+      "get": {
+        "operationId": "index_progress_api_documents_index_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexProgress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Index Progress",
+        "tags": [
+          "documents"
+        ]
+      },
+      "post": {
+        "operationId": "start_indexing_api_documents_index_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexProgress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start Indexing",
         "tags": [
           "documents"
         ]

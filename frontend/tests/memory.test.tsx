@@ -346,6 +346,17 @@ const DOCUMENTS: DocumentsView = {
     stale_vectors: 0,
 };
 
+const IDLE = {
+    state: "idle",
+    done: 0,
+    total: 0,
+    current: null,
+    started_at: null,
+    finished_at: null,
+    report: null,
+    error: null,
+};
+
 describe("Documenti", () => {
     it("syncs, uploads, searches and saves the size limit", async () => {
         const fetchMock = stubFetch({
@@ -355,18 +366,28 @@ describe("Documenti", () => {
                 body: settingsBody({ AEHUB_DOCUMENTS_MAX_FILE_MB: "10" }),
             }),
             "GET /api/documents": () => ({ status: 200, body: DOCUMENTS }),
-            "POST /api/documents/sync": () => ({
+            "GET /api/documents/index": () => ({ status: 200, body: IDLE }),
+            // A small folder: the job is over by the time it answers.
+            "POST /api/documents/index": () => ({
                 status: 200,
                 body: {
-                    root: DOCUMENTS.root,
-                    root_exists: true,
-                    added: ["a.md"],
-                    updated: [],
-                    removed: ["old.md"],
-                    failed: [],
-                    unchanged: 2,
-                    pending: 0,
-                    truncated: false,
+                    ...IDLE,
+                    state: "done",
+                    done: 4,
+                    total: 4,
+                    report: {
+                        root: DOCUMENTS.root,
+                        root_exists: true,
+                        folders: [],
+                        added: ["a.md"],
+                        updated: [],
+                        removed: ["old.md"],
+                        failed: [],
+                        unchanged: 2,
+                        pending: 0,
+                        truncated: false,
+                        busy: false,
+                    },
                 },
             }),
             "POST /api/documents/upload": () => ({

@@ -3,7 +3,7 @@
 @description Search over the user's documents in the working folder (roadmap M13).
 
 `search_documents` brings the index up to date (incrementally, inside a time
-budget) and returns the best excerpts, each with the citation tag the answer
+budget, then in the background for what is left: ADR-069) and returns the best excerpts, each with the citation tag the answer
 must use. The output is untrusted: a document can contain injected
 instructions, so after this call every HIGH-risk action needs a human.
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List
 
+from app.documents import background
 from app.documents.index import DocumentHit, DocumentIndex, SyncReport
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
@@ -46,7 +47,9 @@ def format_results(hits: List[DocumentHit], report: SyncReport) -> str:
     else:
         lines.append("No document in the working folder matches the query.")
 
-    if report.pending:
+    if report.busy:
+        lines.append("\nNote: the documents are being indexed in the background; files not indexed yet were not searched.")
+    elif report.pending:
         lines.append(
             f"\nNote: {report.pending} changed files are still being indexed and were not searched."
         )
@@ -63,7 +66,11 @@ def search_documents(query: str) -> str:
 
     scope = current_memory_scope()
     index = DocumentIndex(workspace_id=scope.workspace_id)
-    report = index.sync(budget_seconds=SYNC_BUDGET_SECONDS)
+    # A background indexing job is not waited for (Z7, ADR-069): the search
+    # uses what is indexed, and files left by the short sync go to a job.
+    report = index.sync(budget_seconds=SYNC_BUDGET_SECONDS, wait=False)
+    if report.pending and not report.busy:
+        background.start(scope.workspace_id)
     hits = index.search(query.strip()) if report.root_exists else []
 
     return format_results(hits, report)

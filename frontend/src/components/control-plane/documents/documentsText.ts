@@ -32,8 +32,12 @@ export const TEXT = catalog({
         agentFoldersHelp:
             "Indexed too, with their full path in the citations. They are chosen in TOOLS.",
         folderHelp:
-            "The folder is chosen at start, by the launcher or with AEHUB_ALLOWED_DIRS. The index also updates by itself when the agent searches.",
+            "The folder is chosen at start, by the launcher or with AEHUB_ALLOWED_DIRS. Indexing runs in the background: the page can be left. The index also updates by itself when the agent searches.",
         syncNow: "Synchronize now",
+        stopIndexing: "Stop indexing",
+        indexing: (done: number, total: number) => `Indexing: ${done} of ${total} files`,
+        stopped: (summary: string) => `Indexing stopped. ${summary}`,
+        indexFailed: "Indexing failed: try again, the files already indexed stay.",
         maxSize: "Maximum size (MB)",
         save: "Save",
         stale: (count: number) =>
@@ -83,8 +87,12 @@ export const TEXT = catalog({
         agentFoldersHelp:
             "Indicizzate anche loro, con il percorso completo nelle citazioni. Si scelgono in STRUMENTI.",
         folderHelp:
-            "La cartella si sceglie all'avvio, dal launcher o da AEHUB_ALLOWED_DIRS. L'indice si aggiorna anche da solo quando l'agente cerca.",
+            "La cartella si sceglie all'avvio, dal launcher o da AEHUB_ALLOWED_DIRS. L'indicizzazione va in background: si può lasciare la pagina. L'indice si aggiorna anche da solo quando l'agente cerca.",
         syncNow: "Sincronizza ora",
+        stopIndexing: "Ferma l'indicizzazione",
+        indexing: (done: number, total: number) => `Indicizzazione: ${done} di ${total} file`,
+        stopped: (summary: string) => `Indicizzazione fermata. ${summary}`,
+        indexFailed: "Indicizzazione non riuscita: riprova, i file già indicizzati restano.",
         maxSize: "Dimensione massima (MB)",
         save: "Salva",
         stale: (count: number) =>

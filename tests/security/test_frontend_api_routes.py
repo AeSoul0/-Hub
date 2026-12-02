@@ -37,6 +37,7 @@ SOURCES = REPO / "frontend" / "src"
 NOT_FROM_THE_FRONTEND = {
     "/api/google/callback": "Google sends the browser here at the end of the sign-in (OAuth redirect).",
     "/desktop/launch/{token}": "The desktop app opens it once, to set the session cookie (suspended).",
+    "/api/documents/sync": "Re-indexing from a script, waiting for the end (docs/usage.md); the page indexes in the background (ADR-069).",
     "/health": "The launcher, Docker and the CI wait on it before the app is used.",
     "/docs": "FastAPI's API reference, for a developer.",
     "/docs/oauth2-redirect": "Part of FastAPI's API reference.",

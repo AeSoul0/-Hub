@@ -42,7 +42,7 @@ The agent calls `search_documents`, which brings the index up to date (only new 
 * Hidden files and folders are skipped, and so is any link that leads outside the working folder.
 * Documents are treated as untrusted data: after a search, any HIGH-risk action needs your approval, even if a document tells the agent otherwise. The same holds in a later session that recalls that conversation.
 * Document excerpts are never stored as preferences or rules, and they are not recalled automatically: only `search_documents` reads them.
-* `GET /api/documents` lists the indexed files (with errors such as an encrypted PDF); `POST /api/documents/sync` re-indexes now, which is useful after copying many files at once. Both need file access (the admin role).
+* `GET /api/documents` lists the indexed files (with errors such as an encrypted PDF); `POST /api/documents/sync` re-indexes now and waits for the end, which is useful from a script after copying many files at once; `POST /api/documents/index` does it in the background and `GET /api/documents/index` shows the progress, as the DOCUMENTI page does. Both need file access (the admin role).
 
 ### Python client example
 

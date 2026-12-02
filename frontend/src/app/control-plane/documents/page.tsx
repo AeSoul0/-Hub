@@ -3,7 +3,8 @@
  * @description Documents (F6, ADR-027): the user's documents in the working
  * folder that the agent searches and cites.
  *
- * - The folder, the totals and a sync now (POST /api/documents/sync).
+ * - The folder, the totals and indexing in the background with its progress
+ *   (/api/documents/index, Z7).
  * - Upload a file into the folder (POST /api/documents/upload, admin),
  *   indexed at once; an existing name is replaced only when asked.
  * - The size limit (AEHUB_DOCUMENTS_MAX_FILE_MB, PUT /api/settings).
@@ -23,12 +24,13 @@ import { FieldError } from "@/components/control-plane/FieldError";
 import DocumentSearch from "@/components/control-plane/documents/DocumentSearch";
 import { TEXT } from "@/components/control-plane/documents/documentsText";
 import IndexedFiles from "@/components/control-plane/documents/IndexedFiles";
+import IndexProgress from "@/components/control-plane/documents/IndexProgress";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Check, Field } from "@/components/ui/Field";
 import { LoadError, Loading } from "@/components/ui/LoadState";
-import { getJson, postForm, postJson } from "@/lib/api/client";
+import { getJson, postForm } from "@/lib/api/client";
 import { type DocumentsView, type SyncReport } from "@/lib/api/memory";
 import { useSettings } from "@/lib/api/settings";
 import { useLanguage, type Lang } from "@/lib/i18n";
@@ -92,18 +94,20 @@ export default function DocumentsPage() {
         }
     }, [settings, savedMb]);
 
-    const sync = async () => {
-        setBusy(true);
-        setNote(null);
-        try {
-            setNote(syncSummary(await postJson<SyncReport>("/api/documents/sync", {}), lang));
+    const indexed = useCallback(
+        async (report: SyncReport | null, state: string) => {
+            const summary = report ? syncSummary(report, lang) : "";
+            setNote(
+                state === "failed"
+                    ? t.indexFailed
+                    : state === "cancelled"
+                      ? t.stopped(summary)
+                      : summary
+            );
             await refresh();
-        } catch (err) {
-            setNote(message(err, lang));
-        } finally {
-            setBusy(false);
-        }
-    };
+        },
+        [lang, t, refresh]
+    );
 
     const upload = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -211,9 +215,11 @@ export default function DocumentsPage() {
                     </dl>
                     <p className={styles.help}>{t.folderHelp}</p>
                     <div className={styles.filters}>
-                        <Button variant="go" disabled={busy} onClick={sync}>
-                            {t.syncNow}
-                        </Button>
+                        <IndexProgress
+                            disabled={busy}
+                            onFinished={indexed}
+                            onError={(err) => setNote(message(err, lang))}
+                        />
                         <Field>
                             {t.maxSize}
                             <input
