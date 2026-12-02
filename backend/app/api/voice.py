@@ -28,6 +28,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app.core.public_errors import failure_detail
 from app.api.interface import WakeWord
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
@@ -203,6 +204,6 @@ async def speak_text(
             detail=f"The voice did not answer within {SPEAK_TIMEOUT_SECONDS:g} seconds.",
         ) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"The voice failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail=failure_detail("The voice failed", exc)) from exc
 
     return {"audio_base64": audio, "audio_mime": mime}
