@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Dict, List
 
 import httpx
@@ -26,6 +26,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.clock import utc_now
 from app.agent_engine import events as events_module
 from app.api import system as system_api
 from app.api.system_shapes import RecorderResult
@@ -413,7 +414,7 @@ def identity_db():
                     user_id="u1",
                     workspace_id=WORKSPACE,
                     role=RoleEnum.ADMIN,
-                    expires_at=datetime.utcnow() + timedelta(days=1),
+                    expires_at=utc_now() + timedelta(days=1),
                 )
             )
         db.commit()

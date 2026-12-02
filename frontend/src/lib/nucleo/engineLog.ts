@@ -6,6 +6,7 @@
  */
 import { catalog, type Lang } from "@/lib/i18n";
 import type { EngineEvent, LogKind, LogLine } from "@/lib/nucleo/engine";
+import { parseTime } from "@/lib/time";
 
 // The worker roles by name (F8): a role chosen for a command or a subagent.
 const ROLE_NAMES: Record<string, string> = {
@@ -23,9 +24,7 @@ const short = (id: string | null | undefined) => (id ? id.replace(/^run_/, "").s
 
 // Backend timestamps are naive UTC.
 export function clock(timestamp?: string): string {
-    const parsed = timestamp
-        ? Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`)
-        : NaN;
+    const parsed = timestamp ? parseTime(timestamp) : NaN;
     const date = Number.isNaN(parsed) ? new Date() : new Date(parsed);
     return date.toTimeString().slice(0, 8);
 }

@@ -8,6 +8,7 @@
 import type { Schemas } from "@/lib/api/types";
 import { catalog, type Lang } from "@/lib/i18n";
 import type { EngineEvent } from "@/lib/nucleo/engine";
+import { parseTime } from "@/lib/time";
 
 export type StartupParameter = Schemas["StartupParameter"];
 
@@ -265,9 +266,7 @@ export function voiceText(voice: LoadedVoice, lang: Lang = "en"): string {
 
 /** "06/11 10:14:09" in local time, from a naive UTC timestamp of the backend. */
 export function eventTime(timestamp: string | undefined): string {
-    const parsed = timestamp
-        ? Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`)
-        : NaN;
+    const parsed = timestamp ? parseTime(timestamp) : NaN;
     if (Number.isNaN(parsed)) {
         return timestamp ?? "";
     }

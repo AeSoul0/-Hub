@@ -18,12 +18,12 @@ they refuse. Every run sees them (tool_selection.ALWAYS_TOOLS).
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Callable, Dict, List
 
 from app.agent_engine.delegation import current_delegation_scope
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from app.core.clock import utc_now
 
 MAX_STEPS = 12
 MIN_STEPS = 2
@@ -93,7 +93,7 @@ async def plan_steps(steps: List[str]) -> str:
         }
         for text in texts
     ]
-    plan["updated_at"] = datetime.utcnow().isoformat(timespec="seconds")
+    plan["updated_at"] = utc_now().isoformat(timespec="seconds")
     _publish(plan)
     return "Plan saved.\n" + render(plan)
 
@@ -112,7 +112,7 @@ async def plan_step(step: int, status: str, note: str = "") -> str:
         raise ValueError(f"The state is one of {', '.join(STATUSES[1:])}.")
     steps[step - 1]["status"] = status
     steps[step - 1]["note"] = " ".join(note.split())[:MAX_NOTE_CHARS]
-    plan["updated_at"] = datetime.utcnow().isoformat(timespec="seconds")
+    plan["updated_at"] = utc_now().isoformat(timespec="seconds")
     _publish(plan)
     return render(plan)
 

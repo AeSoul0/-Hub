@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 
@@ -18,6 +19,7 @@ from app.domain.models.audit import AuditChainLink, AuditLog
 from app.runtime.audit_chain import (
     GENESIS_HASH,
     append_audit_record,
+    compute_record_hash,
     verify_audit_chain,
 )
 from app.runtime.tool_gateway import ToolGateway, ToolInvocation
@@ -53,6 +55,19 @@ def test_records_are_chained_from_genesis(db_session_factory):
 
     assert result.valid is True
     assert result.checked == 3
+
+
+def test_the_hash_of_a_date_is_the_same_with_or_without_its_zone():
+    # Records written before the dates carried their zone (Z4) still verify:
+    # the date is hashed as UTC without zone, whatever the row holds.
+    naive = datetime(2026, 11, 30, 9, 15, 0, 123456)
+    aware = naive.replace(tzinfo=timezone.utc)
+    rome = aware.astimezone(timezone(timedelta(hours=1)))
+    hashes = {
+        compute_record_hash(GENESIS_HASH, AuditLog(id="a", timestamp=moment, session_id="s1", tool_name="t"))
+        for moment in (naive, aware, rome)
+    }
+    assert len(hashes) == 1
 
 
 def test_modified_row_breaks_the_chain(db_session_factory):

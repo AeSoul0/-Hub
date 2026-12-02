@@ -6,6 +6,7 @@
  */
 import { catalog, type Lang, localeOf } from "@/lib/i18n";
 import { type RunLimits, type Step, TICKING, type TrackedRun } from "@/lib/nucleo/runTypes";
+import { parseTime } from "@/lib/time";
 
 /** Seconds the run has been executing, ticking while it runs. */
 export function elapsedSeconds(run: TrackedRun, now: number): number {
@@ -26,7 +27,7 @@ export function localTime(timestamp: string | null | undefined, lang: Lang = "en
     if (!timestamp) {
         return "-";
     }
-    const parsed = Date.parse(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`);
+    const parsed = parseTime(timestamp);
     return Number.isNaN(parsed)
         ? timestamp
         : new Date(parsed).toLocaleString(localeOf(lang), {

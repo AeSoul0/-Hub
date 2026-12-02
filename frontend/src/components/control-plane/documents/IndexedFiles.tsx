@@ -12,12 +12,13 @@ import { TEXT } from "@/components/control-plane/documents/documentsText";
 import Badge from "@/components/ui/Badge";
 import { formatSize, type DocumentsView } from "@/lib/api/memory";
 import { localeOf, useLanguage, type Lang } from "@/lib/i18n";
+import { timeOf } from "@/lib/time";
 
 function date(value: string | null, lang: Lang): string {
     if (!value) {
         return "-";
     }
-    const parsed = new Date(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
+    const parsed = timeOf(value);
     return Number.isNaN(parsed.getTime())
         ? value
         : parsed.toLocaleString(localeOf(lang), {

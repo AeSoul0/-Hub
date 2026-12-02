@@ -4,11 +4,12 @@
 and delegated subagent capabilities.
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from unittest.mock import MagicMock
 
 import pytest
 
+from app.core.clock import utc_now
 from app.agent_engine.models import ToolProposal, ToolSpec
 from app.core.security import (
     BudgetState,
@@ -411,7 +412,7 @@ def test_validate_expired_session_returns_none():
     db = MagicMock()
 
     session = MagicMock()
-    session.expires_at = datetime.utcnow() - timedelta(minutes=1)
+    session.expires_at = utc_now() - timedelta(minutes=1)
     db.query.return_value.filter.return_value.first.return_value = session
 
     assert IdentityService.validate_session(db, "expired") is None

@@ -18,6 +18,7 @@ import { catalog, useLanguage } from "@/lib/i18n";
 
 import styles from "./stream.module.css";
 import type { Schemas } from "@/lib/api/types";
+import { timeOf } from "@/lib/time";
 
 export type ConversationSummary = Schemas["ConversationSummary"];
 export type ConversationTurn = Schemas["ConversationTurn"];
@@ -153,7 +154,7 @@ export default function HistoryPanel({
                                 <span className={styles.who}>
                                     {t.turns(item.turns)}
                                     {item.updated_at
-                                        ? ` · ${new Date(item.updated_at).toLocaleString(lang)}`
+                                        ? ` · ${timeOf(item.updated_at).toLocaleString(lang)}`
                                         : ""}
                                     {item.id === current ? ` · ${t.current}` : ""}
                                 </span>

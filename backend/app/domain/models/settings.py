@@ -10,11 +10,11 @@ ADR-031).
 
 from __future__ import annotations
 
-from datetime import datetime
 
-from sqlalchemy import Column, DateTime, String, Text
+from sqlalchemy import Column, String, Text
 
 from app.domain.models.identity import Base
+from app.core.clock import UTCDateTime, utc_now
 
 
 class AppSetting(Base):
@@ -36,9 +36,9 @@ class AppSetting(Base):
     )
 
     updated_at = Column(
-        DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        UTCDateTime,
+        default=utc_now,
+        onupdate=utc_now,
         nullable=False,
     )
 

@@ -17,13 +17,13 @@ import os
 import re
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.desktop.launch import desktop_mode
+from app.core.clock import utc_now
 
-STARTED_AT = datetime.utcnow()
+STARTED_AT = utc_now()
 _STARTED = time.monotonic()
 
 # The updater's endpoint (desktop/src-tauri/tauri.conf.json).

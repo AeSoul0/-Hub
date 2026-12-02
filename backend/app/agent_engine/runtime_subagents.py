@@ -35,6 +35,7 @@ from app.agent_engine.runtime_limits import (
     live_active_seconds,  # noqa: F401 - re-exported, imported from here before Q1
     live_usage,  # noqa: F401 - re-exported (api/runs.py)
 )
+from app.core.clock import utc_now
 
 
 
@@ -174,7 +175,7 @@ class SubagentsMixin:
 
         if deadline is not None:
             remaining = (
-                deadline - datetime.utcnow()
+                deadline - utc_now()
             ).total_seconds()
 
             runtime_seconds = min(

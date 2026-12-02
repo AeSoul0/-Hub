@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
 
+from app.core.clock import utc_now
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.control import run_registry
@@ -392,7 +393,7 @@ async def test_waiting_for_approval_does_not_count_toward_the_limit(
     # The approval arrives two hours after the run started.
     with db_session_factory() as db:
         row = db.query(DbAgentRun).filter(DbAgentRun.id == parked["run_id"]).one()
-        started = datetime.utcnow() - timedelta(hours=2)
+        started = utc_now() - timedelta(hours=2)
         snapshot = json.loads(row.input_data)
         snapshot["created_at"] = started.isoformat()
         row.input_data = json.dumps(snapshot)

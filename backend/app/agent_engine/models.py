@@ -13,6 +13,7 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
+from app.core.clock import utc_now
 
 
 class AgentRunStatus(str, Enum):
@@ -60,8 +61,8 @@ class AgentRun(BaseModel):
     result: Any = None
     error: Optional[str] = None
 
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
 
 class ToolSpec(BaseModel):
@@ -199,7 +200,7 @@ class RunEvent(BaseModel):
 
     event_type: str
     run_id: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
     details: Dict[str, Any] = Field(default_factory=dict)
 
 

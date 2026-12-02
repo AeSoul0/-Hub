@@ -9,11 +9,11 @@ modification time or content changed, and drops the chunks of deleted files.
 """
 
 import uuid
-from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Float, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Column, Float, Integer, String, Text, UniqueConstraint
 
 from app.domain.models.identity import Base
+from app.core.clock import UTCDateTime, utc_now
 
 
 class DocumentFile(Base):
@@ -37,4 +37,4 @@ class DocumentFile(Base):
     mtime = Column(Float, nullable=False)
     chunks = Column(Integer, nullable=False, default=0)
     error = Column(Text, nullable=True)
-    indexed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    indexed_at = Column(UTCDateTime, default=utc_now, nullable=False)

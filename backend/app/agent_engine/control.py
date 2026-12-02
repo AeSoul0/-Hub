@@ -22,6 +22,7 @@ from typing import Any, Awaitable, Dict, List, Optional, TypeVar
 
 from app.agent_engine.errors import RunCancelledError
 from app.core.runtime_config import config_value
+from app.core.clock import utc_now
 
 
 T = TypeVar("T")
@@ -149,7 +150,7 @@ class RunRegistry:
                 workspace_id=workspace_id,
                 principal_id=principal_id,
                 token=token,
-                started_at=datetime.utcnow(),
+                started_at=utc_now(),
             )
 
         return token
@@ -273,7 +274,7 @@ def usage_view(usage: Dict[str, Any], active_seconds: float = 0.0) -> Dict[str, 
 
 
 def current_period(now: Optional[datetime] = None) -> str:
-    return (now or datetime.utcnow()).strftime("%Y-%m")
+    return (now or utc_now()).strftime("%Y-%m")
 
 
 class SpendLedger:

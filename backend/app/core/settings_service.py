@@ -20,7 +20,6 @@ import math
 import os
 import re
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
 from typing import Any, Dict, List, Literal, Mapping, Optional
 
 from sqlalchemy.orm import Session as DBSession
@@ -35,6 +34,7 @@ from app.core.runtime_config import (
 )
 from app.agent_engine.adapters.pydantic_ai_adapter import PROVIDER_KEYS
 from app.domain.models.settings import AppSetting
+from app.core.clock import utc_now
 
 
 logger = logging.getLogger(__name__)
@@ -306,7 +306,7 @@ def complete_onboarding(db: DBSession, principal_id: str) -> str:
     if blocking:
         raise SettingsValidationError({issue.code: issue.message for issue in blocking})
 
-    completed_at = datetime.utcnow().isoformat() + "Z"
+    completed_at = utc_now().isoformat()
     row = db.get(AppSetting, ONBOARDING_KEY)
 
     if row is None:

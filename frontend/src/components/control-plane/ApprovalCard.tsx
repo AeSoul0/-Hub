@@ -14,6 +14,7 @@ import { runHref } from "@/lib/routes";
 
 import styles from "./control.module.css";
 import type { Schemas } from "@/lib/api/types";
+import { parseTime } from "@/lib/time";
 
 const TEXT = catalog({
     en: {
@@ -42,7 +43,7 @@ export type Decision = "allow" | "deny";
 
 // Backend timestamps are naive UTC.
 export function secondsLeft(expiresAt: string, now: number): number {
-    const expires = Date.parse(expiresAt.endsWith("Z") ? expiresAt : `${expiresAt}Z`);
+    const expires = parseTime(expiresAt);
     return Math.max(0, Math.round((expires - now) / 1000));
 }
 

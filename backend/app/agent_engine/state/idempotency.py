@@ -16,11 +16,12 @@ Security and reliability invariants:
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Optional
 
 from app.core.db import SessionLocal
 from app.domain.models.runtime_state import IdempotencyKey
+from app.core.clock import utc_now
 
 
 DEFAULT_TTL = timedelta(days=7)
@@ -52,7 +53,7 @@ class IdempotencyManager:
             default=str,
         )
 
-        expires_at = datetime.utcnow() + ttl
+        expires_at = utc_now() + ttl
 
         with SessionLocal() as db:
             record = (
@@ -94,7 +95,7 @@ class IdempotencyManager:
             if record is None:
                 return None
 
-            if record.expires_at <= datetime.utcnow():
+            if record.expires_at <= utc_now():
                 db.delete(record)
                 db.commit()
                 return None

@@ -6,11 +6,12 @@ The tests validate that approval records remain bound to the exact
 session, principal, workspace, run, tool, and canonical argument hash.
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.core.clock import utc_now
 from app.agent_engine.approval.manager import (
     TIMEOUT_DECIDER,
     ApprovalClosedError,
@@ -47,9 +48,9 @@ def make_record(
     record.tool = TOOL_NAME
     record.arguments_hash = ApprovalManager.argument_hash(ARGUMENTS)
     record.risk = "low"
-    record.requested_at = datetime.utcnow()
+    record.requested_at = utc_now()
     record.expires_at = expires_at or (
-        datetime.utcnow() + timedelta(hours=1)
+        utc_now() + timedelta(hours=1)
     )
     record.decision = decision
     record.decided_by = None
@@ -109,7 +110,7 @@ async def test_check_approval_status_expired(mock_session_local):
     """An undecided request past its TTL is denied by timeout and recorded."""
 
     record = make_record(
-        expires_at=datetime.utcnow() - timedelta(hours=1),
+        expires_at=utc_now() - timedelta(hours=1),
     )
 
     mock_db = configure_query(
@@ -325,7 +326,7 @@ async def test_grant_approval_rejects_expired_request(mock_session_local):
     context_manager.__exit__.return_value = None
 
     record = make_record(
-        expires_at=datetime.utcnow() - timedelta(hours=1),
+        expires_at=utc_now() - timedelta(hours=1),
     )
 
     mock_db.query.return_value.filter.return_value.first.return_value = record

@@ -8,7 +8,7 @@
   Python 3.12 on Windows moves in steps of about 15 ms.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.core import db
 from app.domain.models import memory
@@ -24,15 +24,10 @@ def test_postgresql_connections_give_up_after_a_few_seconds():
 
 
 def test_chunks_written_in_the_same_clock_step_keep_their_order(monkeypatch):
-    frozen = datetime(2026, 11, 28, 12, 0, 0)
+    frozen = datetime(2026, 11, 28, 12, 0, 0, tzinfo=timezone.utc)
 
-    class StuckClock(datetime):
-        @classmethod
-        def utcnow(cls):
-            return frozen
-
-    monkeypatch.setattr(memory, "datetime", StuckClock)
-    monkeypatch.setattr(memory, "_last_stamp", datetime.min)
+    monkeypatch.setattr(memory, "utc_now", lambda: frozen)
+    monkeypatch.setattr(memory, "_last_stamp", datetime.min.replace(tzinfo=timezone.utc))
 
     stamps = [memory.created_now() for _ in range(5)]
     assert stamps == sorted(stamps) and len(set(stamps)) == 5
@@ -46,4 +41,4 @@ def test_the_store_stamps_its_chunks_with_that_time():
     from app.memory import store
 
     source = Path(store.__file__).read_text(encoding="utf-8")
-    assert "created_at=created_now()" in source and "created_at=datetime.utcnow()" not in source
+    assert "created_at=created_now()" in source and "created_at=utc_now()" not in source

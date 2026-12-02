@@ -21,12 +21,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Dict, List, Optional
 
 from app.core.db import SessionLocal
 from app.core.runtime_config import config_value
 from app.domain.models.audit import ApprovalRecord
+from app.core.clock import utc_now
 
 
 DEFAULT_APPROVAL_TTL = timedelta(seconds=300)
@@ -107,7 +108,7 @@ class ApprovalManager:
 
             if record.decision == "ALLOW":
                 # An ALLOW authorizes only inside its execution window.
-                if record.expires_at <= datetime.utcnow():
+                if record.expires_at <= utc_now():
                     return "EXPIRED"
 
                 return "APPROVED"
@@ -189,7 +190,7 @@ class ApprovalManager:
                 tool=tool_name,
                 arguments_hash=args_hash,
                 risk=risk,
-                expires_at=datetime.utcnow() + ttl,
+                expires_at=utc_now() + ttl,
             )
 
             db.add(record)
@@ -253,7 +254,7 @@ class ApprovalManager:
                     "Approval request expired and was denied by timeout."
                 )
 
-            now = datetime.utcnow()
+            now = utc_now()
 
             record.decision = normalized_decision
             record.decided_by = decided_by
@@ -281,7 +282,7 @@ class ApprovalManager:
         if record.decision is not None:
             return False
 
-        now = datetime.utcnow()
+        now = utc_now()
 
         if record.expires_at > now:
             return False

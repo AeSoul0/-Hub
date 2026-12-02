@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Deque, Dict, List, Optional
 
 LOG_KEPT = 300
@@ -37,7 +37,7 @@ class RecentLogHandler(logging.Handler):
         with self._records_lock:
             self.records.append(
                 {
-                    "at": datetime.utcfromtimestamp(record.created).isoformat(),
+                    "at": datetime.fromtimestamp(record.created, timezone.utc).isoformat(),
                     "level": record.levelname.lower(),
                     "logger": record.name,
                     "message": message[:MESSAGE_CHARS],

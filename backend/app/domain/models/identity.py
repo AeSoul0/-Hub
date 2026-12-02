@@ -14,17 +14,17 @@ from __future__ import annotations
 
 import enum
 import secrets
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy import (
     Boolean,
     Column,
-    DateTime,
     Enum as SQLEnum,
     ForeignKey,
     String,
 )
 from sqlalchemy.orm import declarative_base, relationship
+from app.core.clock import UTCDateTime, utc_now
 
 
 # Single shared metadata registry for all application ORM models.
@@ -63,8 +63,8 @@ class Workspace(Base):
         nullable=False,
     )
     created_at = Column(
-        DateTime,
-        default=datetime.utcnow,
+        UTCDateTime,
+        default=utc_now,
         nullable=False,
     )
 
@@ -96,8 +96,8 @@ class User(Base):
         nullable=False,
     )
     created_at = Column(
-        DateTime,
-        default=datetime.utcnow,
+        UTCDateTime,
+        default=utc_now,
         nullable=False,
     )
 
@@ -162,13 +162,13 @@ class Session(Base):
         nullable=False,
     )
     expires_at = Column(
-        DateTime,
+        UTCDateTime,
         nullable=False,
-        default=lambda: datetime.utcnow() + timedelta(days=7),
+        default=lambda: utc_now() + timedelta(days=7),
     )
     created_at = Column(
-        DateTime,
-        default=datetime.utcnow,
+        UTCDateTime,
+        default=utc_now,
         nullable=False,
     )
 
@@ -199,9 +199,9 @@ class RefreshToken(Base):
         nullable=False,
     )
     expires_at = Column(
-        DateTime,
+        UTCDateTime,
         nullable=False,
-        default=lambda: datetime.utcnow() + timedelta(days=30),
+        default=lambda: utc_now() + timedelta(days=30),
     )
     revoked = Column(
         Boolean,
@@ -209,8 +209,8 @@ class RefreshToken(Base):
         nullable=False,
     )
     created_at = Column(
-        DateTime,
-        default=datetime.utcnow,
+        UTCDateTime,
+        default=utc_now,
         nullable=False,
     )
 

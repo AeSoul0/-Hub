@@ -50,6 +50,7 @@ from app.api.run_shapes import (
 from app.core.messages import translate, translate_detail
 from app.core.security import Principal, RoleEnum, resolve_principal
 from app.skills.plan_skill import STATUSES as PLAN_STATUSES
+from app.core.clock import utc_now
 
 
 router = APIRouter(
@@ -415,7 +416,7 @@ def _failed_tool_calls(workspace_id: str, since: datetime) -> Dict[str, Any]:
 
 
 def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
-    since = datetime.utcnow() - timedelta(days=days)
+    since = utc_now() - timedelta(days=days)
     runs = _workspace_runs(principal.workspace_id, since)
 
     inferences: Dict[str, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
@@ -526,7 +527,7 @@ def run_history(
         )
 
     needle = (query or "").strip().lower()
-    since = datetime.utcnow() - timedelta(days=days)
+    since = utc_now() - timedelta(days=days)
     matches: List[Dict[str, Any]] = []
 
     with SessionLocal() as db:

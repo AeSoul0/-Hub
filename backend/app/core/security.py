@@ -6,7 +6,7 @@
 import hashlib
 import os
 import secrets
-from datetime import datetime, timedelta
+from datetime import timedelta
 from enum import Enum
 from typing import Dict, FrozenSet, List, Optional
 
@@ -28,6 +28,7 @@ from app.domain.models.identity import (
     User,
     WorkspaceMembership,
 )
+from app.core.clock import utc_now
 
 
 SESSION_COOKIE = "aehub_session_token"
@@ -382,7 +383,7 @@ class IdentityService:
             workspace_id=workspace_id,
             role=role,
             expires_at=(
-                datetime.utcnow()
+                utc_now()
                 + timedelta(days=7)
             ),
         )
@@ -414,7 +415,7 @@ class IdentityService:
         if not session:
             return None
 
-        if session.expires_at <= datetime.utcnow():
+        if session.expires_at <= utc_now():
             db.delete(session)
             db.commit()
             return None
