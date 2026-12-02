@@ -53,12 +53,18 @@ services:
       - GOOGLE_REFRESH_TOKEN=${GOOGLE_REFRESH_TOKEN:-}
       - AEHUB_GOOGLE_REDIRECT_URI=${AEHUB_GOOGLE_REDIRECT_URI:-}
       - AEHUB_LOCAL_API_KEY=${AEHUB_LOCAL_API_KEY:-}
+      # The agent's code runs in the sandbox service (ADR-062): the backend
+      # has no Docker socket. Token created by the launcher in .env.
+      - AEHUB_SANDBOX_URL=http://sandbox:8090
+      - AEHUB_SANDBOX_TOKEN=${AEHUB_SANDBOX_TOKEN:-}
     depends_on:
       - postgres
       - redis
+      - sandbox
     restart: unless-stopped
     networks:
       - aehub-network
+      - aehub-sandbox
     healthcheck:
       # Python itself: the slim image has no curl (N8).
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:3002/health', timeout=4)"]
@@ -121,7 +127,30 @@ services:
     networks:
       - aehub-network
 
+  # ---------------------------------------------------------
+  # SANDBOX SERVICE (ADR-062): runs the agent's code in throwaway containers
+  # (no network, nobody, read-only, limits). The only service with the
+  # Docker socket; reachable only from the backend, on its own network.
+  # ---------------------------------------------------------
+  sandbox:
+    build:
+      context: ./backend
+      dockerfile: sandbox.dockerfile
+    container_name: aehub-sandbox
+    restart: unless-stopped
+    environment:
+      - AEHUB_SANDBOX_TOKEN=${AEHUB_SANDBOX_TOKEN:-}
+    volumes:
+      # Docker Desktop (Windows, macOS) and Linux both serve the daemon here.
+      - ${AEHUB_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    networks:
+      - aehub-sandbox
+
 # Define a private software-defined network for secure inter-container communication
 networks:
   aehub-network:
     driver: bridge
+  # Backend <-> sandbox only, no way out (ADR-062).
+  aehub-sandbox:
+    driver: bridge
+    internal: true

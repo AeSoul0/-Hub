@@ -8,7 +8,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 - ◐ vuol dire parziale e conta mezzo: per esempio si vede ma non si cambia, o si cambia solo scrivendo JSON.
 - ⏸ vuol dire **sospesa**: riguarda solo l'app desktop (Tauri), sospesa dal 2026-11-24. Non conta né tra le coperte né tra le mancanti.
 
-**Ultimo aggiornamento:** Z5 (2026-12-02): riga 67, backup cifrato e ripristino (ADR-060); riga 47, rotazione anche con Docker (ADR-059).
+**Ultimo aggiornamento:** Z5 (2026-12-02): variabili del servizio sandbox (ADR-062); riga 67, backup cifrato e ripristino (ADR-060); riga 47, rotazione anche con Docker (ADR-059).
 **Copertura:** 66 righe su 66, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
 
 ## Conversazione e voce
@@ -322,6 +322,8 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `ELEVENLABS_API_KEY` | chiave della voce cloud, nel keyring | 5 |
 | `XAI_API_KEY` | chiave della voce SpaceXAI, nel keyring | 5 |
 | `AEHUB_LOCAL_API_KEY` | chiave del server locale, nel keyring | 24 |
+| `AEHUB_SANDBOX_URL` | indirizzo del servizio sandbox, impostato da Compose (ADR-062); senza, la sandbox chiama Docker direttamente (app desktop). In STRUMENTI → Confini, «Docker» è vero anche con il servizio | 33 |
+| `AEHUB_SANDBOX_TOKEN` | token tra backend e servizio sandbox, creato dal launcher in `.env` (ADR-062) | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` fa controllare dal Critic anche le richieste semplici senza strumenti che scrivono (di default `skip`: si salta; nel timeline `checker.skipped`) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` toglie il «sì, elimina» a voce o scritto per eliminare e sovrascrivere (di default acceso) | 62 |
 | `AEHUB_TRASH_DAYS` | giorni in cui il cestino tiene quello che è stato eliminato (30 di default) | 62 |

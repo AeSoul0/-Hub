@@ -71,6 +71,9 @@ def ensure_configuration(store: aehub.SecretStore) -> None:
     if aehub.ensure_database_password():
         print("  created .env with a random database password")
 
+    if aehub.ensure_sandbox_token():
+        print("  created the token of the sandbox service")
+
     moved = aehub.migrate_env_secrets(store)
     if moved:
         print(f"  moved {', '.join(moved)} from backend/.env into the keyring")

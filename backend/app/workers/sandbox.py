@@ -12,10 +12,15 @@ Z5 (ADR-061), after the external audit:
 - **No orphan container**: every container has its own name and is removed
   with `docker rm -f` after a timeout, an output overflow or a stop. Killing
   the `docker run` client alone leaves the container running.
+- **Separate service in Docker** (ADR-062): with AEHUB_SANDBOX_URL set (the
+  Compose setup) the backend has no Docker and asks the sandbox service
+  (`sandbox_service.py`), which alone holds the Docker socket and runs this
+  same manager. Without it (desktop) Docker is called directly.
 """
 import logging
 
 import asyncio
+import os
 import secrets
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -51,7 +56,7 @@ class _Outcome(BaseModel):
 
 
 async def _read_capped(stream: Optional[asyncio.StreamReader], limit: int, overflow: asyncio.Event) -> bytes:
-    """Read a stream up to `limit` bytes; past it, flag the overflow and stop."""
+    """Read a stream to its end, keeping up to `limit` bytes; past it, flag the overflow."""
     if stream is None:
         return b""
     kept = bytearray()
@@ -61,9 +66,10 @@ async def _read_capped(stream: Optional[asyncio.StreamReader], limit: int, overf
             return bytes(kept)
         room = limit - len(kept)
         kept += chunk[:room]
-        if len(chunk) > room:
+        if len(chunk) > room and not overflow.is_set():
+            # The run is stopped; read on, discarding, until the pipe closes
+            # so its transport ends with the process.
             overflow.set()
-            return bytes(kept)
 
 
 class EphemeralSandboxManager:
@@ -220,6 +226,24 @@ class EphemeralSandboxManager:
             return SandboxResult(stdout=stdout, stderr=stderr, exit_code=137)
         return SandboxResult(stdout=stdout, stderr=stderr, exit_code=outcome.exit_code)
 
+    async def _remote(self, url: str, kind: str, code: str, timeout: int) -> SandboxResult:
+        """Run through the sandbox service (ADR-062)."""
+        import httpx
+
+        headers = {"Authorization": f"Bearer {os.getenv('AEHUB_SANDBOX_TOKEN', '').strip()}"}
+        try:
+            async with httpx.AsyncClient(timeout=timeout + 30) as client:
+                answer = await client.post(
+                    url.rstrip("/") + "/run", json={"kind": kind, "code": code, "timeout": timeout}, headers=headers
+                )
+            if answer.status_code != 200:
+                detail = answer.json().get("detail", answer.text[:200]) if answer.content else answer.reason_phrase
+                return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service answered {answer.status_code}: {detail}", exit_code=1)
+            return SandboxResult.model_validate(answer.json())
+        except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
+            logger.warning("Sandbox service failed: %s", exc)
+            return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service did not answer ({type(exc).__name__}).", exit_code=1)
+
     async def _execute(self, entry: List[str], timeout: int, env: Sequence[str] = ()) -> SandboxResult:
         name = f"aehub-sandbox-{secrets.token_hex(6)}"
         try:
@@ -237,6 +261,9 @@ class EphemeralSandboxManager:
         """
         Execute Python code inside an isolated Docker container.
         """
+        service = os.getenv("AEHUB_SANDBOX_URL", "").strip()
+        if service:
+            return await self._remote(service, "python", code, timeout)
         return await self._execute(["python", "-c", code], timeout, env=["PYTHONUNBUFFERED=1"])
 
     async def execute_shell(
@@ -247,6 +274,9 @@ class EphemeralSandboxManager:
         """
         Execute a shell command inside an isolated Docker container.
         """
+        service = os.getenv("AEHUB_SANDBOX_URL", "").strip()
+        if service:
+            return await self._remote(service, "shell", command, timeout)
         return await self._execute(["sh", "-c", command], timeout)
 
 
