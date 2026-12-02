@@ -22,6 +22,7 @@ ITALIAN: Dict[str, str] = {
     "Stopped by the global kill switch ({id}).": "Fermata da FERMA TUTTO ({id}).",
     "Cancelled by the kill switch.": "Annullata da FERMA TUTTO.",
     "Agent runs are stopped.": "Le run sono ferme.",
+    "Interrupted: ÆHub restarted while the run was working.": "Interrotta: ÆHub si è riavviato mentre la run lavorava.",
     "Task execution exceeded configured timeout.": "Il compito ha superato il tempo massimo impostato.",
     "Worker execution exceeded configured timeout.": "Il modello ha superato il tempo massimo impostato.",
     "The Critic rejected the result as unrecoverable.": "Il Critic ha respinto il risultato come non recuperabile.",

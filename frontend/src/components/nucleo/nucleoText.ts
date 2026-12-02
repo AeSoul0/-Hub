@@ -33,6 +33,11 @@ export const TEXT = catalog({
         stillWorking:
             "The connection was cut, but ÆHub is still working: the answer will appear here.",
         longTask: "This takes longer: ÆHub goes on working and the answer will appear here.",
+        connectionLost: "The connection with ÆHub dropped: waiting for it to come back.",
+        restarted:
+            "ÆHub restarted while working on this command, so it stopped. Ask again if you still need it.",
+        connectionBack:
+            "The connection is back. If the command ended meanwhile, its answer is in the history.",
         reminder: "⏰ Reminder:",
         instant: "instant",
         draft: "draft · being checked",
@@ -101,6 +106,11 @@ export const TEXT = catalog({
         stillWorking:
             "La connessione si è interrotta, ma ÆHub sta ancora lavorando: la risposta arriverà qui.",
         longTask: "Ci vuole più tempo: ÆHub continua a lavorare e la risposta arriverà qui.",
+        connectionLost: "La connessione con ÆHub si è interrotta: aspetto che torni.",
+        restarted:
+            "ÆHub si è riavviato mentre lavorava a questo comando, che quindi si è fermato. Ripetilo se ti serve ancora.",
+        connectionBack:
+            "La connessione è tornata. Se nel frattempo il comando è finito, la risposta è nella cronologia.",
         reminder: "⏰ Promemoria:",
         instant: "istantaneo",
         draft: "bozza · in verifica",

@@ -32,7 +32,9 @@ export type ControlEventType =
     | "answer.final"
     | "answer.failed"
     // A timer or a reminder is due (N4).
-    | "reminder.due";
+    | "reminder.due"
+    // The first event of a stream: the id of this start of the backend (Z4).
+    | "stream.open";
 
 export interface ControlEvent {
     type: string;

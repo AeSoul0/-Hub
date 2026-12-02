@@ -137,6 +137,15 @@ async def lifespan(
 
     startup_db()
 
+    # The runs the previous process was working on stopped with it: they
+    # close as interrupted, and the conversation says so (Z4, ADR-053).
+    from app.agent_engine.restart import close_interrupted_runs
+
+    try:
+        await asyncio.to_thread(close_interrupted_runs)
+    except Exception as exc:  # noqa: BLE001 - the API still starts; the rows stay as they were
+        logger.warning("Interrupted runs not closed: %s", exc)
+
     # Skill modules import heavy dependencies (vision, browser), so discovery
     # runs off the event loop. Without it the agent has no tools to call.
     if not skill_registry.get_registered_skill_names():

@@ -50,9 +50,10 @@ def published() -> Set[str]:
             if isinstance(node, ast.Call) and _PUBLISHER.search(ast.unparse(node.func).rsplit(".", 1)[-1]):
                 for argument in [*node.args, *(keyword.value for keyword in node.keywords)]:
                     events |= _names(argument)
-            # The live events of the engine travel inside one envelope.
+            # The live events of the engine travel inside one envelope
+            # (LIVE_EVENT_TYPE); the stream sends its own first event.
             if isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Name) and target.id == "LIVE_EVENT_TYPE" for target in node.targets
+                isinstance(target, ast.Name) and target.id.endswith("_EVENT_TYPE") for target in node.targets
             ):
                 events |= _names(node.value)
     return events
@@ -69,7 +70,7 @@ def handled() -> Set[str]:
 
 
 def test_the_scans_find_the_events():
-    assert {"run.started", "answer.final", "checker.accepted", "budget.exceeded", "engine.event"} <= published()
+    assert {"run.started", "answer.final", "checker.accepted", "budget.exceeded", "engine.event", "stream.open"} <= published()
     assert {"run.started", "answer.final", "engine.event"} <= handled()
 
 

@@ -7,14 +7,15 @@
  * what it looks like (answer.class), its draft (answer.delta, answer.reset)
  * and its end when its request no longer brings it (answer.final,
  * answer.failed). On every (re)connection the approvals, the budget and the
- * live runs are read again.
+ * live runs are read again, and the stream's first event (stream.open) tells
+ * whether ÆHub restarted meanwhile (Z4).
  */
 import { useRef, useState, type Dispatch } from "react";
 
 import { useWorkspaceEvents, type ControlEventType } from "@/lib/api/events";
 import { chime } from "@/lib/nucleo/audio";
 import { resumedReply, toEngineEvent, type NucleoAction } from "@/lib/nucleo/engine";
-import { liveCommands } from "@/lib/nucleo/keep";
+import { liveCommands, streamOpened } from "@/lib/nucleo/keep";
 import { startLine, stepToSay } from "@/lib/nucleo/progressVoice";
 import type { RunsAction } from "@/lib/nucleo/runs";
 import { toPlan } from "@/lib/nucleo/runTypes";
@@ -36,6 +37,7 @@ export const NUCLEO_EVENTS: readonly ControlEventType[] = [
     "answer.final",
     "answer.failed",
     "reminder.due",
+    "stream.open",
 ];
 
 interface Handlers {
@@ -45,6 +47,8 @@ interface Handlers {
     /** Time moved: the sphere and the "so far" follow. */
     setNow: (now: number) => void;
     finish: (commandId: string) => boolean;
+    /** The stream is back: after a restart of ÆHub, or on the same start (Z4). */
+    streamBack: (restarted: boolean) => void;
     handleReply: (reply: Reply) => Promise<void>;
     announce: (commandId: string, item: Announced) => void;
     draft: (commandId: string, text: string | null) => void;
@@ -70,6 +74,13 @@ export function useNucleoStream(handlers: Handlers) {
     const connection = useWorkspaceEvents(
         NUCLEO_EVENTS,
         (event) => {
+            if (event.type === "stream.open") {
+                const opened = streamOpened(String(event.data.boot ?? ""));
+                if (opened !== "first") {
+                    handlers.streamBack(opened === "restarted");
+                }
+                return;
+            }
             if (event.type === "reminder.due") {
                 const text = String(event.data.text ?? "");
                 say("system", `${t.reminder} ${text}`);

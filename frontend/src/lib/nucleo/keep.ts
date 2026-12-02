@@ -52,6 +52,8 @@ export interface LiveCommand {
     adrift: boolean;
     /** What was heard is already on screen: the end does not repeat it. */
     heardShown?: boolean;
+    /** Its request failed on the network: ÆHub may have stopped (Z4). */
+    lost?: boolean;
 }
 
 let snapshot: NucleoSnapshot | null = null;
@@ -63,6 +65,23 @@ let conversation: string | null = null;
 
 /** The commands sent and not answered yet, by id. */
 export const liveCommands = new Map<string, LiveCommand>();
+
+// The id of the start of the backend the event stream last named (Z4).
+let boot: string | null = null;
+
+/**
+ * The stream opened on this start of the backend: "restarted" when it is
+ * not the one seen before (the commands waiting stopped with it), "same"
+ * when it is, "first" the first time.
+ */
+export function streamOpened(next: string): "first" | "same" | "restarted" {
+    const before = boot;
+    boot = next;
+    if (before === null) {
+        return "first";
+    }
+    return before === next ? "same" : "restarted";
+}
 
 export function recallNucleo(): NucleoSnapshot | null {
     return snapshot;
@@ -122,5 +141,6 @@ export function rememberConversation(id: string): void {
 export function forgetNucleo(): void {
     snapshot = null;
     conversation = null;
+    boot = null;
     liveCommands.clear();
 }

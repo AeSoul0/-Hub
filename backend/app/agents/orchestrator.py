@@ -351,25 +351,28 @@ _STOPPED = {
         "KILL": "Comando fermato dallo stop generale.",
         "LIMIT_EXCEEDED": "Comando fermato: ha superato un limite della run ({reason}).",
         "BUDGET_EXCEEDED": "Comando fermato: budget raggiunto ({reason}).",
+        "INTERRUPTED": "Comando interrotto: ÆHub si è riavviato mentre ci lavorava. Ripetilo se ti serve ancora.",
     },
     "en": {
         "CANCELLED": "Command stopped.",
         "KILL": "Command stopped by the global stop.",
         "LIMIT_EXCEEDED": "Command stopped: it went over a run limit ({reason}).",
         "BUDGET_EXCEEDED": "Command stopped: budget reached ({reason}).",
+        "INTERRUPTED": "Command interrupted: ÆHub restarted while working on it. Ask again if you still need it.",
     },
 }
 
 
 def _stopped_note(content: Any) -> Optional[str]:
     """
-    One line for a run that was stopped (by you, the global stop, a limit or
-    the budget), instead of the run's raw state as the answer.
+    One line for a run that was stopped (by you, the global stop, a limit,
+    the budget or a restart of ÆHub), instead of the run's raw state as the
+    answer.
     """
     if not isinstance(content, dict):
         return None
     status = str(content.get("status") or "")
-    if status not in ("CANCELLED", "LIMIT_EXCEEDED", "BUDGET_EXCEEDED"):
+    if status not in ("CANCELLED", "LIMIT_EXCEEDED", "BUDGET_EXCEEDED", "INTERRUPTED"):
         return None
     from app.core.interface import interface_language
 
