@@ -87,7 +87,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 |---|---|---|---|---|
 | 35 | Memoria: elenco, ricerca, aggiunta, modifica, "mi fido", cancellazione | Control Plane → MEMORIA | ✓ | M11, F6 |
 | 36 | Memoria accesa o spenta, embedder, soglia di somiglianza; ricalcolo dei vettori | MEMORIA → Come ricorda | ✓ | F6 |
-| 37 | Indice dei documenti, sincronizzazione, caricamento, ricerca; citazioni nelle risposte | Control Plane → DOCUMENTI; chip delle citazioni nel Nucleo e nella vista della run | ✓ | F6 |
+| 37 | Indice dei documenti, indicizzazione in background con avanzamento (Z7), caricamento, ricerca; citazioni nelle risposte | Control Plane → DOCUMENTI; chip delle citazioni nel Nucleo e nella vista della run | ✓ | F6 |
 | 38 | Dimensione massima dei documenti | DOCUMENTI → Cartella di lavoro | ✓ | F6 |
 
 ## Casa
@@ -170,6 +170,9 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `DELETE /api/google` | 64 |
 | `GET /api/google/callback` | 64 |
 | `POST /api/google/connect` | 64 |
+| `GET /api/documents/index` | 37 |
+| `POST /api/documents/index` | 37 |
+| `DELETE /api/documents/index` | 37 |
 | `GET /api/documents/passage` | 37 |
 | `GET /api/documents/search` | 37 |
 | `POST /api/documents/sync` | 37 |

@@ -6,6 +6,9 @@ F6, ADR-027).
 GET  /api/documents           indexed files of the caller's workspace, the
                               folder, the size limit and the totals
 POST /api/documents/sync      bring the index in line with the folder now
+GET  /api/documents/index     the background indexing: state and progress
+POST /api/documents/index     start indexing in the background (Z7, ADR-069)
+DELETE /api/documents/index   stop it after the current file
 POST /api/documents/upload    put a file in the working folder (admin), then
                               sync
 GET  /api/documents/search    search the index, for the DOCUMENTI page
@@ -24,13 +27,14 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app.api.shapes import Shape
 from app.core.security import ROLE_PERMISSIONS, Permission, Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
+from app.documents import background
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, max_file_bytes
 
 
@@ -89,6 +93,20 @@ class SyncReport(Shape):
     unchanged: int
     pending: int
     truncated: bool
+    busy: bool = False
+
+
+class IndexProgress(Shape):
+    """The background indexing of the caller's workspace (ADR-069)."""
+
+    state: Literal["idle", "running", "done", "failed", "cancelled"]
+    done: int
+    total: int
+    current: Optional[str]
+    started_at: Optional[str]
+    finished_at: Optional[str]
+    report: Optional[SyncReport]
+    error: Optional[str]
 
 
 class Uploaded(Shape):
@@ -149,9 +167,27 @@ async def list_documents(
 async def sync_documents(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
-    report = await asyncio.to_thread(_index(principal).sync)
+    report = await asyncio.to_thread(_index(principal).sync, wait=False)
 
     return report.to_dict()
+
+
+@router.get("/index", response_model=IndexProgress)
+async def index_progress(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+    _index(principal)
+    return background.status(principal.workspace_id).to_dict()
+
+
+@router.post("/index", response_model=IndexProgress)
+async def start_indexing(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+    _index(principal)
+    return background.start(principal.workspace_id).to_dict()
+
+
+@router.delete("/index", response_model=IndexProgress)
+async def stop_indexing(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+    _index(principal)
+    return background.cancel(principal.workspace_id).to_dict()
 
 
 @router.post("/upload", response_model=Uploaded)
@@ -211,7 +247,7 @@ async def upload_document(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    report = await asyncio.to_thread(index.sync)
+    report = await asyncio.to_thread(index.sync, wait=False)
 
     return {"path": path, "sync": report.to_dict()}
 

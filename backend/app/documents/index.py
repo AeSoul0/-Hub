@@ -54,7 +54,10 @@ SOURCE_PREFIX = "document:"
 
 SUPPORTED_SUFFIXES = frozenset({".txt", ".md", ".markdown", ".pdf"})
 SKIPPED_DIRS = frozenset({"node_modules", "__pycache__", "venv"})
-MAX_FILES = 2000
+# Raised from 2000 with background indexing (Z7, ADR-069): a walk of 10000
+# files is a stat each, under a second; the indexing itself runs in the
+# background with its progress on the DOCUMENTI page.
+MAX_FILES = 10000
 MAX_CHUNKS_PER_FILE = 400
 DEFAULT_MAX_FILE_MB = 5.0
 SEARCH_LIMIT = 5
@@ -318,6 +321,8 @@ class SyncReport:
     unchanged: int = 0
     pending: int = 0
     truncated: bool = False
+    # Another sync was running and this one did not wait for it.
+    busy: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -331,6 +336,7 @@ class SyncReport:
             "unchanged": self.unchanged,
             "pending": self.pending,
             "truncated": self.truncated,
+            "busy": self.busy,
         }
 
 
@@ -516,11 +522,22 @@ class DocumentIndex:
         if error:
             report.failed.append({"path": path, "error": error})
 
-    def sync(self, budget_seconds: Optional[float] = None) -> SyncReport:
+    def sync(
+        self,
+        budget_seconds: Optional[float] = None,
+        progress: Optional[Callable[[int, int, str], None]] = None,
+        cancel: Optional[threading.Event] = None,
+        wait: bool = True,
+    ) -> SyncReport:
         """
         Bring the index in line with the folder. With a budget, changed files
         left over when it runs out are counted as pending; the next sync picks
         them up. Every file is committed on its own.
+
+        Background indexing (Z7, ADR-069): `progress(done, total, path)` is
+        called before each file; once `cancel` is set the files left count as
+        pending. With `wait=False` a sync already running elsewhere is not
+        waited for: the report says `busy` and nothing is indexed.
         """
         report = SyncReport(root=str(self.root), folders=[str(folder) for folder in self.folders])
 
@@ -531,7 +548,23 @@ class DocumentIndex:
 
         deadline = time.monotonic() + budget_seconds if budget_seconds is not None else None
 
-        with _SYNC_LOCK, self._session() as db:
+        if not _SYNC_LOCK.acquire(blocking=wait):
+            report.busy = True
+            return report
+
+        try:
+            return self._sync_locked(report, deadline, progress, cancel)
+        finally:
+            _SYNC_LOCK.release()
+
+    def _sync_locked(
+        self,
+        report: SyncReport,
+        deadline: Optional[float],
+        progress: Optional[Callable[[int, int, str], None]],
+        cancel: Optional[threading.Event],
+    ) -> SyncReport:
+        with self._session() as db:
             files = self._walk(report)
             known = {
                 row.path: row
@@ -539,11 +572,14 @@ class DocumentIndex:
             }
             seen = set()
 
-            for path, file_path in files:
+            for done, (path, file_path) in enumerate(files):
                 # A stopped run ends here: every file before is committed,
                 # this one and the rest wait for the next sync (Z4).
                 check_stop()
                 seen.add(path)
+
+                if progress is not None:
+                    progress(done, len(files), path)
 
                 try:
                     stat = file_path.stat()
@@ -556,7 +592,9 @@ class DocumentIndex:
                     report.unchanged += 1
                     continue
 
-                if deadline is not None and time.monotonic() > deadline:
+                if (deadline is not None and time.monotonic() > deadline) or (
+                    cancel is not None and cancel.is_set()
+                ):
                     report.pending += 1
                     continue
 
