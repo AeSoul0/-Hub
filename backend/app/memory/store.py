@@ -226,6 +226,33 @@ def query_terms(text: str) -> List[str]:
     return terms
 
 
+STEM_LENGTH = 5
+
+
+def stem(token: str) -> str:
+    """
+    A light stem shared by every lexical ranking (Z7): words of 6 letters or
+    more keep their first 5, so "rimborso", "rimborsano" and "rimborsi", or
+    "visita" and "visite", match each other. Shorter words stay whole.
+    """
+    return token[:STEM_LENGTH] if len(token) > STEM_LENGTH else token
+
+
+def stemmed_terms(terms: Sequence[str]) -> List[str]:
+    """The distinct stems of query terms, in order."""
+    return list(dict.fromkeys(stem(term) for term in terms))
+
+
+def ts_query_text(terms: Sequence[str]) -> str:
+    """
+    The to_tsquery expression of query terms, matching as stem() does: a
+    stem of STEM_LENGTH letters matches every word that starts with it.
+    """
+    return " | ".join(
+        f"{term}:*" if len(term) == STEM_LENGTH else term for term in stemmed_terms(terms)
+    )
+
+
 def bm25_scores(
     terms: Sequence[str],
     documents: Dict[str, List[str]],
@@ -757,7 +784,7 @@ class MemoryStore:
             document = memory_tsvector(MemoryChunk.content)
             ts_query = func.to_tsquery(
                 literal_column("'simple'::regconfig"),
-                " | ".join(terms),
+                ts_query_text(terms),
             )
             lexical = [
                 row.id
@@ -803,8 +830,8 @@ class MemoryStore:
         )
 
         lexical_scores = bm25_scores(
-            terms,
-            {row.id: _QUERY_TERM_PATTERN.findall(row.content.lower()) for row in rows},
+            stemmed_terms(terms),
+            {row.id: [stem(token) for token in _QUERY_TERM_PATTERN.findall(row.content.lower())] for row in rows},
         )
         lexical = sorted(lexical_scores, key=lexical_scores.get, reverse=True)[:candidates]
 
@@ -843,4 +870,7 @@ __all__ = [
     "min_similarity",
     "query_terms",
     "rrf_fuse",
+    "stem",
+    "stemmed_terms",
+    "ts_query_text",
 ]

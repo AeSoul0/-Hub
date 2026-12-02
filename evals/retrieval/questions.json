@@ -1,0 +1,239 @@
+[
+ {
+  "id": "caldaia-pressione",
+  "question": "Qual è la pressione giusta dell'impianto della caldaia a freddo?",
+  "path": "casa/caldaia.md",
+  "answer": "tra 1,2 e 1,5 bar"
+ },
+ {
+  "id": "caldaia-f22",
+  "question": "Cosa vuol dire il codice F22 della caldaia?",
+  "path": "casa/caldaia.md",
+  "answer": [
+   "pressione troppo bassa",
+   "sotto 1 bar"
+  ]
+ },
+ {
+  "id": "caldaia-revisione",
+  "question": "Entro quando va fatta la revisione annuale della caldaia?",
+  "path": "casa/caldaia.md",
+  "answer": "31 ottobre"
+ },
+ {
+  "id": "caldaia-sera",
+  "question": "A che temperatura è il termostato la sera nei giorni feriali?",
+  "path": "casa/caldaia.md",
+  "answer": "20,5 gradi"
+ },
+ {
+  "id": "auto-assicurazione",
+  "question": "Quando scade l'assicurazione della Yaris?",
+  "path": "casa/auto.md",
+  "answer": "14 marzo"
+ },
+ {
+  "id": "auto-olio",
+  "question": "A quanti chilometri è il prossimo cambio dell'olio dell'auto?",
+  "path": "casa/auto.md",
+  "answer": "56.200 km"
+ },
+ {
+  "id": "auto-gomme",
+  "question": "Dove sono depositate le gomme invernali?",
+  "path": "casa/auto.md",
+  "answer": "Pneus Verdi"
+ },
+ {
+  "id": "auto-pressione",
+  "question": "Che pressione devono avere le gomme davanti?",
+  "path": "casa/auto.md",
+  "answer": "2,3 bar davanti"
+ },
+ {
+  "id": "ricette-ragu",
+  "question": "Per quanto tempo cuoce il ragù della nonna?",
+  "path": "casa/ricette.md",
+  "answer": "almeno tre ore"
+ },
+ {
+  "id": "ricette-pane",
+  "question": "Quanta acqua serve per il pane fatto in casa?",
+  "path": "casa/ricette.md",
+  "answer": "350 g di acqua"
+ },
+ {
+  "id": "ricette-tiramisu",
+  "question": "Quante ore deve riposare il tiramisù in frigo?",
+  "path": "casa/ricette.md",
+  "answer": "almeno sei ore"
+ },
+ {
+  "id": "contratto-ferie",
+  "question": "Quanti giorni di ferie ho all'anno?",
+  "path": "lavoro/contratto.md",
+  "answer": "26 giorni lavorativi"
+ },
+ {
+  "id": "contratto-rol",
+  "question": "Dopo quanto scadono i permessi ROL non usati?",
+  "path": "lavoro/contratto.md",
+  "answer": "dopo 24 mesi"
+ },
+ {
+  "id": "contratto-preavviso",
+  "question": "Quanto preavviso devo dare se mi dimetto?",
+  "path": "lavoro/contratto.md",
+  "answer": "30 giorni di calendario"
+ },
+ {
+  "id": "contratto-smart",
+  "question": "Quanti giorni di smart working settimanali sono previsti?",
+  "path": "lavoro/contratto.md",
+  "answer": "due giorni di smart working"
+ },
+ {
+  "id": "contratto-buoni",
+  "question": "Quanto vale un buono pasto?",
+  "path": "lavoro/contratto.md",
+  "answer": "8 euro"
+ },
+ {
+  "id": "orione-responsabile",
+  "question": "Chi è la responsabile del progetto Orione?",
+  "path": "lavoro/progetto-orione.md",
+  "answer": "Giulia Ferri"
+ },
+ {
+  "id": "orione-produzione",
+  "question": "Quando va in produzione Orione?",
+  "path": "lavoro/progetto-orione.md",
+  "answer": "15 settembre"
+ },
+ {
+  "id": "orione-budget",
+  "question": "Quanto è stato speso del budget di Orione a fine marzo?",
+  "path": "lavoro/progetto-orione.md",
+  "answer": "62.000"
+ },
+ {
+  "id": "orione-rischio",
+  "question": "Qual è il rischio principale della migrazione Orione?",
+  "path": "lavoro/progetto-orione.md",
+  "answer": "codici fiscali duplicati"
+ },
+ {
+  "id": "meeting-release",
+  "question": "When is the mobile app release now?",
+  "path": "lavoro/meeting-notes.md",
+  "answer": "June 3"
+ },
+ {
+  "id": "meeting-churn",
+  "question": "What is the churn goal for Q2?",
+  "path": "lavoro/meeting-notes.md",
+  "answer": "below 18 percent"
+ },
+ {
+  "id": "meeting-next",
+  "question": "When is the next planning meeting?",
+  "path": "lavoro/meeting-notes.md",
+  "answer": "Tuesday April 16"
+ },
+ {
+  "id": "lisbona-volo",
+  "question": "A che ora parte il volo di andata per Lisbona?",
+  "path": "casa/viaggio-lisbona.md",
+  "answer": "9:45"
+ },
+ {
+  "id": "lisbona-sintra",
+  "question": "A che ora è prenotato il Palácio da Pena a Sintra?",
+  "path": "casa/viaggio-lisbona.md",
+  "answer": "10:30"
+ },
+ {
+  "id": "lisbona-card",
+  "question": "Quanto costa la Lisboa Card?",
+  "path": "casa/viaggio-lisbona.md",
+  "answer": "44 euro"
+ },
+ {
+  "id": "backup-cloud",
+  "question": "When does the encrypted cloud copy of the NAS run?",
+  "path": "lavoro/procedura-backup.md",
+  "answer": "every Sunday at 03:00"
+ },
+ {
+  "id": "backup-restore",
+  "question": "How long did the last restore test take?",
+  "path": "lavoro/procedura-backup.md",
+  "answer": "47 minutes"
+ },
+ {
+  "id": "backup-spare",
+  "question": "Where are the spare disks for the NAS?",
+  "path": "lavoro/procedura-backup.md",
+  "answer": "next to the printer"
+ },
+ {
+  "id": "caldaia-acqua",
+  "question": "La caldaia si è bloccata perché manca acqua nel circuito, come la rabbocco?",
+  "path": "casa/caldaia.md",
+  "answer": "rubinetto grigio"
+ },
+ {
+  "id": "auto-inverno",
+  "question": "Entro che data devo montare le ruote da neve sulla macchina?",
+  "path": "casa/auto.md",
+  "answer": "15 novembre"
+ },
+ {
+  "id": "auto-consumo",
+  "question": "Quanta benzina consuma la macchina in autostrada?",
+  "path": "casa/auto.md",
+  "answer": "5,6"
+ },
+ {
+  "id": "contratto-casa",
+  "question": "Posso lavorare da casa? Quanto mi rimborsano al giorno?",
+  "path": "lavoro/contratto.md",
+  "answer": "2 euro e 50"
+ },
+ {
+  "id": "contratto-dentista",
+  "question": "Quanto mi rimborsano di una visita dallo specialista?",
+  "path": "lavoro/contratto.md",
+  "answer": "80 per cento"
+ },
+ {
+  "id": "orione-ritardo",
+  "question": "Cosa succede se il trasferimento dei dati storici è in ritardo?",
+  "path": "lavoro/progetto-orione.md",
+  "answer": "si sposta a novembre"
+ },
+ {
+  "id": "meeting-users",
+  "question": "How many people used the app every week in March?",
+  "path": "lavoro/meeting-notes.md",
+  "answer": "12,400"
+ },
+ {
+  "id": "lisbona-casa",
+  "question": "Dove dormiamo a Lisbona e c'è l'ascensore?",
+  "path": "casa/viaggio-lisbona.md",
+  "answer": "senza ascensore"
+ },
+ {
+  "id": "backup-password",
+  "question": "Where is the password of the encrypted cloud backup kept?",
+  "path": "lavoro/procedura-backup.md",
+  "answer": "sealed envelope"
+ },
+ {
+  "id": "ricette-dolce",
+  "question": "Che caffè si usa per bagnare i biscotti del dolce col mascarpone?",
+  "path": "casa/ricette.md",
+  "answer": "caffè amaro freddo"
+ }
+]
