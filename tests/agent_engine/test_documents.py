@@ -9,8 +9,10 @@ output, the API, and the eval gate's citation check.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import threading
 from pathlib import Path
 from typing import List
 
@@ -20,6 +22,7 @@ from fastapi.testclient import TestClient
 
 from app.api import documents as documents_api
 from app.core.security import Principal, resolve_principal
+from app.core.stopping import run_stoppable
 from app.documents.index import (
     DOCUMENTS_PRINCIPAL,
     DocumentIndex,
@@ -408,3 +411,36 @@ async def test_the_eval_gate_fails_an_invented_citation():
     assert result.passed is False
     assert result.hallucinated is True
     assert result.failures == ["citations of no indexed location: ['[doc: notes/garden.md#L4-6]']"]
+
+
+async def test_a_stopped_sync_keeps_the_files_it_finished_and_none_half_done(folder, index, monkeypatch):
+    # Z4: the user stops the run while the index works in its thread.
+    write(folder, "a.md", "First note.")
+    write(folder, "b.md", "\n".join(f"Second note, line {number} of a long file." for number in range(200)))
+
+    reached = threading.Event()
+    go_on = threading.Event()
+    embed = index._store._embed
+
+    def slow_embed(text):
+        if text.startswith("Second note") and not reached.is_set():
+            reached.set()
+            go_on.wait(5)
+        return embed(text)
+
+    monkeypatch.setattr(index._store, "_embed", slow_embed)
+
+    task = asyncio.ensure_future(run_stoppable(index.sync))
+    await asyncio.to_thread(reached.wait, 5)
+    threading.Timer(0.1, go_on.set).start()
+    task.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    # a.md was committed before the stop; of b.md nothing stays.
+    assert [entry["path"] for entry in index.files()] == ["a.md"]
+    assert {hit.path for hit in index.search("second note")} <= {"a.md"}
+
+    assert index.sync().added == ["b.md"]
+    assert {entry["path"]: entry["chunks"] > 1 for entry in index.files()} == {"a.md": False, "b.md": True}

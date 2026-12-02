@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List
 
 from app.agent_engine.guardrails import GuardrailException, allowed_directories, validate_path
+from app.core.stopping import check_stop, run_stoppable
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
@@ -112,6 +113,7 @@ def _find(name: str, path: str) -> str:
     scanned = 0
     for root in roots:
         for directory, folders, files in os.walk(root):
+            check_stop()
             # Hidden folders are out of bounds: do not descend.
             folders[:] = [folder for folder in folders if not folder.startswith(".") and folder.lower() != "appdata"]
             for file in files:
@@ -209,6 +211,7 @@ def _search(text: str, path: str) -> str:
                 suffix = candidate.suffix.lower()
                 if name.startswith(".") or suffix not in SEARCHABLE:
                     continue
+                check_stop()
                 if files >= MAX_SEARCH_FILES or time.monotonic() > deadline:
                     note = f"\n(stopped after {files} files; name a folder to search deeper)"
                     break
@@ -319,14 +322,14 @@ async def find_files(name: str, path: str = "") -> str:
     """
     Find files by name ("report", "*.pdf") in a folder, or in every allowed folder.
     """
-    return await asyncio.to_thread(_find, name, path)
+    return await run_stoppable(_find, name, path)
 
 
 async def search_in_files(text: str, path: str = "") -> str:
     """
     Find the lines that contain a text (or all its words) in the user's text files and PDFs.
     """
-    return await asyncio.to_thread(_search, text, path)
+    return await run_stoppable(_search, text, path)
 
 
 async def read_file(path: str) -> str:

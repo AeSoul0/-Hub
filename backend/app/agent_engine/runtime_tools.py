@@ -6,7 +6,6 @@ the model sees, and the execution of one proposal through the Tool Gateway.
 
 from __future__ import annotations
 
-import asyncio
 import inspect
 import logging
 from typing import Any, Dict, List, Optional, Tuple
@@ -30,6 +29,7 @@ from app.agent_engine.models import (
     ToolProposal,
     ToolSpec,
 )
+from app.core.stopping import run_stoppable
 from app.core.security import (
     BudgetState,
     PolicyEngine,
@@ -323,7 +323,9 @@ class ToolsMixin:
             if inspect.iscoroutinefunction(tool):
                 return await tool(**arguments)
 
-            return await asyncio.to_thread(
+            # A tool in a thread checks the stop signal between units of
+            # work, so a stopped run does not leave it going (Z4).
+            return await run_stoppable(
                 tool,
                 **arguments,
             )

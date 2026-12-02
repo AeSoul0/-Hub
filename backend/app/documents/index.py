@@ -41,6 +41,7 @@ from app.domain.models.memory import MemoryChunk
 from app.memory.embeddings import Embedder
 from app.memory.store import CHUNK_MAX_CHARS, CHUNK_OVERLAP, MemoryStore, chunk_text, content_hash
 from app.core.clock import utc_now
+from app.core.stopping import check_stop
 
 
 logger = logging.getLogger(__name__)
@@ -396,6 +397,7 @@ class DocumentIndex:
         their full path (an agent folder). False when the file limit is hit.
         """
         for directory, dirnames, filenames in os.walk(root):
+            check_stop()
             dirnames[:] = sorted(
                 name for name in dirnames if not name.startswith(".") and name not in SKIPPED_DIRS
             )
@@ -478,6 +480,8 @@ class DocumentIndex:
         now = utc_now()
 
         for locator, text in pieces:
+            # Stopped in the middle of a file: nothing of it is committed.
+            check_stop()
             source = _source(path, locator)
             vector, embedder_name = self._store._embed(text)
             db.add(
@@ -536,6 +540,9 @@ class DocumentIndex:
             seen = set()
 
             for path, file_path in files:
+                # A stopped run ends here: every file before is committed,
+                # this one and the rest wait for the next sync (Z4).
+                check_stop()
                 seen.add(path)
 
                 try:

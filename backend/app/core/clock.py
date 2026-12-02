@@ -3,7 +3,7 @@
 @description One clock for the backend (Z4): every date ÆHub makes or reads
 back carries its time zone, UTC.
 
-- utc_now(): the time now, with its zone; never utc_now(), whose
+- utc_now(): the time now, with its zone; never datetime's utcnow, whose
   dates have no zone and which Python is removing.
 - as_utc(): a date in UTC; a date without zone is taken as UTC, as the
   database and older files hold them.
