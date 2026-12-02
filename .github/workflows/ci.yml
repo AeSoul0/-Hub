@@ -184,6 +184,19 @@ jobs:
       # FRONTEND CODE QUALITY (M11)
       # =========================================================================
 
+      # The frontend's types come from the backend's OpenAPI schema (Z3,
+      # ADR-050): a backend that changes its API without the frontend
+      # following fails here, and the type check of the build fails when the
+      # frontend uses a field the backend no longer sends.
+      - name: API Schema and Generated Types (Z3)
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python scripts/export_openapi.py --check
+          cd frontend
+          npm run api:types
+          git diff --exit-code -- src/lib/api/gen/schema.ts
+
       - name: Lint Frontend (ESLint)
         working-directory: frontend
         run: |

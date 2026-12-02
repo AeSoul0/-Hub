@@ -63,8 +63,10 @@ describe("the Nucleo while it works", () => {
         act(() =>
             applyInterface({
                 language: "it",
+                languages: ["en", "it"],
                 voice_language_warning: false,
                 voice: { enabled, engine: "piper", name: "it_IT-paola-medium", language: "it" },
+                wake: { word: "off", label: "", threshold: 0.5 },
             })
         );
     }

@@ -2,10 +2,12 @@
 # API FRAMEWORK
 # ==============================================================================
 
-fastapi>=0.157.0
+# Exact: the OpenAPI schema the frontend's types come from depends on them
+# (Z3, ADR-050). A bump regenerates frontend/openapi.json and the types.
+fastapi==0.165.0
 uvicorn>=0.23.2
 # Pydantic AI 2 needs pydantic 2.12 or newer (P1, ADR-032).
-pydantic>=2.12
+pydantic==2.14.4
 pydantic-settings>=2.0.3
 
 

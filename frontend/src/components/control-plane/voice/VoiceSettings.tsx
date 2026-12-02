@@ -105,7 +105,7 @@ export default function VoiceSettings({ form, set, errors, status }: SectionProp
                     </Field>
                 </div>
                 <p className={styles.help}>{t.wakeHelp}</p>
-                {form.AEHUB_WAKE_WORD === "aurora" && status?.wake && (
+                {form.AEHUB_WAKE_WORD === "aurora" && status && (
                     <p className={status.wake.downloaded.aurora ? styles.help : styles.warn}>
                         {t.wakeOwnHelp(status.wake.own_model_path)}
                         {!status.wake.downloaded.aurora && ` ${t.wakeOwnMissing}`}

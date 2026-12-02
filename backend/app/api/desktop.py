@@ -15,13 +15,14 @@ never returned.
 from __future__ import annotations
 
 import os
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.api.auth import open_admin_session, set_session_cookie
+from app.api.shapes import Shape
 from app.core.db import get_db
 from app.core.security import IdentityService, Principal, RoleEnum, resolve_principal
 from app.core.settings_service import SECRETS, rebuild_engine
@@ -57,7 +58,17 @@ async def launch(token: str, request: Request, db: Session = Depends(get_db)):
     return HTMLResponse(_EXPIRED_PAGE, status_code=403)
 
 
-@router.get("/api/desktop")
+class DesktopStatus(Shape):
+    desktop: bool
+    keyring: bool
+
+
+class SavedSecrets(Shape):
+    # The names of the keys saved, never their values.
+    saved: List[str]
+
+
+@router.get("/api/desktop", response_model=DesktopStatus)
 async def desktop_status(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -69,7 +80,7 @@ async def desktop_status(
     }
 
 
-@router.put("/api/desktop/secrets")
+@router.put("/api/desktop/secrets", response_model=SavedSecrets)
 async def save_secrets(
     payload: Dict[str, Any],
     principal: Principal = Depends(resolve_principal),

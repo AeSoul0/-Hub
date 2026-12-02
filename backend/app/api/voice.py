@@ -22,12 +22,14 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import Any, Dict
+from typing import Any, Dict, List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app.api.interface import WakeWord
+from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 from app.voice import engines, wake
 from app.voice.pipeline import SPEAK_TIMEOUT_SECONDS, preview_voice, speak
@@ -51,7 +53,61 @@ class SpeakRequest(BaseModel):
     reply_chars: int = Field(default=0, ge=0, le=1_000_000)
 
 
-@router.get("")
+class SpeechToText(Shape):
+    model: str
+    language: str
+
+
+class TextToSpeech(Shape):
+    engine: Literal["piper", "elevenlabs", "spacexai"]
+    piper_voice: str
+    elevenlabs_voice: str
+    elevenlabs_key: bool
+    spacexai_key: bool
+    spacexai_usd_per_million_chars: float
+    max_cloud_chars: int
+
+
+class DownloadedModel(Shape):
+    name: str
+    bytes: int
+
+
+class DownloadedModels(Shape):
+    whisper: List[DownloadedModel]
+    piper: List[DownloadedModel]
+
+
+class WakeStatus(WakeWord):
+    own_model_path: str
+    downloaded: Dict[str, bool]
+
+
+class VoiceStatus(Shape):
+    enabled: bool
+    missing: List[str]
+    stt: SpeechToText
+    tts: TextToSpeech
+    downloaded: DownloadedModels
+    wake: WakeStatus
+
+
+class CloudVoice(Shape):
+    id: str
+    name: str
+    labels: str
+
+
+class CloudVoices(Shape):
+    voices: List[CloudVoice]
+
+
+class SpokenPiece(Shape):
+    audio_base64: str
+    audio_mime: str
+
+
+@router.get("", response_model=VoiceStatus)
 async def voice_status(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -106,7 +162,7 @@ async def wake_model(
     return FileResponse(path, media_type="application/octet-stream", headers={"Cache-Control": "private, max-age=86400"})
 
 
-@router.get("/elevenlabs/voices")
+@router.get("/elevenlabs/voices", response_model=CloudVoices)
 async def list_elevenlabs_voices(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
@@ -122,7 +178,7 @@ async def list_elevenlabs_voices(
     return {"voices": voices}
 
 
-@router.post("/speak")
+@router.post("/speak", response_model=SpokenPiece)
 async def speak_text(
     request: SpeakRequest,
     principal: Principal = Depends(resolve_principal),

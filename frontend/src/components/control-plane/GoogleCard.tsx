@@ -18,17 +18,9 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import { catalog, useLanguage } from "@/lib/i18n";
+import type { Schemas } from "@/lib/api/types";
 
-export interface GoogleStatus {
-    client_configured: boolean;
-    connected: boolean;
-    account: string | null;
-    token_source: "keyring" | "environment" | "memory" | null;
-    problem: string | null;
-    redirect_uri: string;
-    scopes: string[];
-    token_to_save: string | null;
-}
+export type GoogleStatus = Schemas["GoogleStatus"];
 
 const TEXT = catalog({
     en: {

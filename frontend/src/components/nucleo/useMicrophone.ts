@@ -37,8 +37,7 @@ export function useMicrophone({ say, sendVoice, setLevel, busyElsewhere }: Optio
     const recording = useRef<Recording | null>(null);
     // The wake word (N2): only with the voice on and a word chosen.
     const iface = useInterface();
-    const wake =
-        iface?.voice.enabled && iface.wake && iface.wake.word !== "off" ? iface.wake : null;
+    const wake = iface?.voice.enabled && iface.wake.word !== "off" ? iface.wake : null;
     const wakeWord = wake?.word ?? "";
     const wakeThreshold = wake?.threshold ?? 0;
     const [wakeStatus, setWakeStatus] = useState<{ status: WakeStatus; detail: string } | null>(

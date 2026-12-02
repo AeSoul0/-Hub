@@ -17,26 +17,10 @@ import { getJson } from "@/lib/api/client";
 import { catalog, useLanguage } from "@/lib/i18n";
 
 import styles from "./stream.module.css";
+import type { Schemas } from "@/lib/api/types";
 
-export interface ConversationSummary {
-    id: string;
-    title: string;
-    turns: number;
-    started_at: string | null;
-    updated_at: string | null;
-    match: string | null;
-}
-
-export interface ConversationTurn {
-    run_id: string;
-    task: string;
-    answer: string;
-    status: string;
-    channel: "voice" | "text";
-    created_at: string | null;
-    // The run's history says more than the answer (Z2b).
-    full_in_run?: boolean;
-}
+export type ConversationSummary = Schemas["ConversationSummary"];
+export type ConversationTurn = Schemas["ConversationTurn"];
 
 const TEXT = catalog({
     en: {
@@ -100,7 +84,7 @@ export default function HistoryPanel({
             async () => {
                 try {
                     const params = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
-                    const view = await getJson<{ conversations: ConversationSummary[] }>(
+                    const view = await getJson<Schemas["ConversationList"]>(
                         `/api/conversations${params}`
                     );
                     if (!gone) {

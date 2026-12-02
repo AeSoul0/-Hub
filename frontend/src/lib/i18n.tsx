@@ -15,6 +15,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Schemas } from "@/lib/api/types";
 
 export type Lang = "en" | "it";
 
@@ -26,19 +27,8 @@ export const LANGS: { value: Lang; label: string }[] = [
 export const DEFAULT_LANG: Lang = "en";
 
 /** What GET /api/interface returns. */
-export interface InterfaceState {
-    language: Lang;
-    voice_language_warning: boolean;
-    voice: {
-        enabled: boolean;
-        engine: string;
-        name: string;
-        /** The language the chosen voice speaks; null when it cannot be known. */
-        language: string | null;
-    };
-    /** The wake word (N2, ADR-041); "off" when the microphone must be pressed. */
-    wake?: { word: string; label: string; threshold: number };
-}
+/** What GET /api/interface says: generated from the backend's schema (Z3). */
+export type InterfaceState = Schemas["InterfaceState"];
 
 const STORAGE_KEY = "aehub.language";
 

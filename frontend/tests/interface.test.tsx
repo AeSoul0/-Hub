@@ -79,7 +79,9 @@ function state(
 ): InterfaceState {
     return {
         language: "en",
+        languages: ["en", "it"],
         voice_language_warning: true,
+        wake: { word: "off", label: "", threshold: 0.5 },
         ...overrides,
         voice: {
             enabled: true,

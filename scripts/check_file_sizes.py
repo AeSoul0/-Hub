@@ -40,6 +40,9 @@ def problems() -> list[str]:
         if path.suffix not in SUFFIXES or not path.is_file():
             continue
         relative = path.relative_to(ROOT).as_posix()
+        # Generated, not written: the types from the OpenAPI schema (Z3).
+        if "/gen/" in relative:
+            continue
         lines = line_count(path)
         allowed = LARGER.get(relative)
         if allowed is None:

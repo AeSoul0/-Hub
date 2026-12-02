@@ -70,7 +70,8 @@ _LINE_COMMENT = re.compile(r"^\s*//.*$", re.MULTILINE)
 
 def _sources() -> Iterator[Tuple[Path, str]]:
     for path in sorted(SOURCES.rglob("*")):
-        if path.suffix in (".ts", ".tsx"):
+        # The types generated from the OpenAPI schema name every route: they call none.
+        if path.suffix in (".ts", ".tsx") and "gen" not in path.relative_to(SOURCES).parts:
             text = path.read_text(encoding="utf-8")
             yield path, _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", text))
 

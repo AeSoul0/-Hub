@@ -21,6 +21,7 @@ import asyncio
 import os
 import sys
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
@@ -49,6 +50,7 @@ from app.api import (
     tools as tools_api,
     voice as voice_api,
 )
+from app.api.shapes import Shape
 from app.core import log_buffer
 from app.core.messages import translate, translate_detail
 from app.core.telemetry import (
@@ -440,7 +442,11 @@ async def check_host_and_origin(
 # ==============================================================================
 
 
-@app.get("/health")
+class Health(Shape):
+    status: Literal["ok"]
+
+
+@app.get("/health", response_model=Health)
 async def health_check() -> dict[str, str]:
     """
     Return the application health status used by container probes.

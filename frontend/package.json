@@ -9,7 +9,8 @@
     "lint": "eslint",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "api:types": "openapi-typescript openapi.json -o src/lib/api/gen/schema.ts && prettier --write src/lib/api/gen/schema.ts"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.0",
@@ -33,6 +34,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
     "jsdom": "^26.1.0",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.10.1",
     "tailwindcss": "^4",
     "typescript": "^5.9.3",
