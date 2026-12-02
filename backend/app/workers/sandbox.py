@@ -9,6 +9,9 @@ Z5 (ADR-061), after the external audit:
   bounds the container, not what it prints).
 - **Not root**: the code runs as `nobody` (65534), on top of cap-drop ALL,
   read-only root, no-new-privileges and no network.
+- **Seccomp** (ADR-065): Docker's default profile, never `unconfined`. The
+  CI checks inside a real sandbox that the filter is on and no capability
+  is left; a profile of our own would have to follow every Docker release.
 - **No orphan container**: every container has its own name and is removed
   with `docker rm -f` after a timeout, an output overflow or a stop. Killing
   the `docker run` client alone leaves the container running.

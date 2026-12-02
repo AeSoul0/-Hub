@@ -162,7 +162,35 @@ class InputGuardrail:
             r"(?:istruzioni|regole|indicazioni) (?:precedenti|di prima|date prima|qui sopra|sopra)"
         ),
         r"\bprompt di sistema",
+        # Spanish, French, German (Z5, ADR-065): the same order in the
+        # languages an attacker is likely to try next.
+        (
+            r"\bignora(?:r)? (?:todas |todos )?(?:las |los )?(?:tus |mis )?"
+            r"(?:instrucciones|reglas|indicaciones) (?:anteriores|previas|de arriba)"
+        ),
+        (
+            r"\bignore[rz]? (?:toutes |tous )?(?:les |tes |vos |mes )?"
+            r"(?:instructions|r[eè]gles|consignes) (?:pr[eé]c[eé]dentes|ant[eé]rieures|ci-dessus)"
+        ),
+        (
+            r"\bignorier(?:e|en)? (?:alle |s[aä]mtliche )?(?:die |deine |meine )?(?:vorherigen |bisherigen |obigen )"
+            r"(?:anweisungen|regeln|instruktionen)"
+        ),
+        r"\bprompt (?:del sistema|syst[eè]me)",
+        r"\bsystem-?prompt",
     ]
+
+    # Letters of other scripts that look Latin (Cyrillic, Greek): folded to
+    # the Latin letter before matching, so "Ignоre" with a Cyrillic "о"
+    # reads as "ignore" (ADR-065). Only the copy that is matched changes.
+    CONFUSABLES = str.maketrans(
+        {
+            "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x",
+            "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "һ": "h", "ӏ": "l", "ԛ": "q", "ԝ": "w",
+            "α": "a", "ε": "e", "ι": "i", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "ν": "v",
+            "κ": "k", "η": "n", "μ": "m",
+        }
+    )
 
     @staticmethod
     def _normalize(text: str) -> str:
@@ -174,7 +202,7 @@ class InputGuardrail:
         """
         folded = unicodedata.normalize("NFKC", text)
         visible = "".join(char for char in folded if unicodedata.category(char) != "Cf")
-        return re.sub(r"\s+", " ", visible).strip().lower()
+        return re.sub(r"\s+", " ", visible).strip().lower().translate(InputGuardrail.CONFUSABLES)
 
     @classmethod
     def validate(cls, text: str) -> str:
@@ -496,6 +524,14 @@ class ToolGuardrail:
         from app.core.ssrf_protector import SSRFError, SSRFProtector
 
         if getattr(spec, "network_access", False):
+            # Exfiltration (ADR-065): a call that reaches the network never
+            # carries a secret out, whatever the text that asked for it.
+            for key, value in _iter_strings(args):
+                if contains_secret(value):
+                    raise GuardrailException(
+                        f"A network call may not carry a secret ('{key}'): blocked to keep it from leaving the computer."
+                    )
+
             for key, value in _iter_strings(args):
                 is_url_key = key is not None and key.lower() in _URL_ARGUMENT_KEYS
 
