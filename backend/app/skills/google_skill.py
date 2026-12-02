@@ -25,7 +25,7 @@ from app.google import api
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
 EXAMPLES = {
-    "calendar_list_events": ["calendario", "agenda", "impegni", "appuntamenti", "riunioni", "eventi", "calendar", "agenda", "meetings", "events"],
+    "calendar_list_events": ["calendario", "agenda", "impegni", "appuntamenti", "riunioni", "eventi", "calendar", "agenda", "meetings", "events", "appointments", "schedule"],
     "calendar_create_event": ["aggiungi al calendario", "crea un evento", "fissa un appuntamento", "segna in agenda", "add to calendar", "schedule a meeting"],
     "gmail_search": ["email", "mail", "posta", "gmail", "messaggi", "inbox", "posta in arrivo"],
     "gmail_read": ["leggi la mail", "apri la mail", "read the email", "open the email"],

@@ -1,0 +1,224 @@
+{
+  "browse_and_extract": [
+    "Apri il sito del comune e leggimi gli orari",
+    "Leggi la pagina web di questo articolo",
+    "Open the website of the museum and tell me the opening hours",
+    "Read the web page at this link"
+  ],
+  "calendar_create_event": [
+    "Fissa un appuntamento dal dentista giovedì alle 15",
+    "Aggiungi al calendario la cena di sabato",
+    "Add a meeting with Anna to my calendar tomorrow at 10",
+    "Create an event for the team lunch on Friday"
+  ],
+  "calendar_list_events": [
+    "Che impegni ho questa settimana?",
+    "Cosa c'è in agenda domani?",
+    "What's on my calendar this week?",
+    "Do I have any appointments tomorrow?"
+  ],
+  "delegate_task": [
+    "Delega a un sub-agente la ricerca sui prezzi",
+    "Affida questa parte del lavoro a un subagente",
+    "Delegate the comparison of the offers to a subagent",
+    "Hand off this part of the task to a sub-agent"
+  ],
+  "delete_path": [
+    "Elimina il file bozza.txt",
+    "Cancella la cartella vecchi",
+    "Delete the file draft.txt",
+    "Remove the old folder from my documents"
+  ],
+  "execute_python_code": [
+    "Calcola con Python la media di questi numeri",
+    "Esegui questo codice python",
+    "Run this Python script to compute the average",
+    "Calculate the compound interest with a python script"
+  ],
+  "execute_shell_script": [
+    "Esegui il comando ls nel terminale",
+    "Lancia questo script bash",
+    "Run this shell command",
+    "Execute the bash script in the terminal"
+  ],
+  "find_files": [
+    "Trova il file del contratto",
+    "Dove ho messo il pdf della fattura?",
+    "Find the file called report",
+    "Where is my resume file?"
+  ],
+  "gmail_read": [
+    "Leggi la mail di Anna",
+    "Apri la mail della banca",
+    "Read the email from the bank",
+    "Open the email from Anna"
+  ],
+  "gmail_search": [
+    "Ho mail non lette da Marco?",
+    "Cerca nella posta le email della banca",
+    "Search my mail for messages from Anna",
+    "Do I have unread emails?"
+  ],
+  "gmail_send": [
+    "Manda una mail a Luca per dirgli che arrivo tardi",
+    "Invia una email al commercialista",
+    "Send an email to Luca saying I'm late",
+    "Write an email to the accountant and send it"
+  ],
+  "home_list_devices": [
+    "Quali dispositivi di casa posso controllare?",
+    "Quali luci ci sono in casa?",
+    "Which home devices can you control?",
+    "List the lights in the house"
+  ],
+  "home_lock": [
+    "Chiudi a chiave la porta d'ingresso",
+    "Blocca la porta di casa",
+    "Lock the front door",
+    "Lock the door please"
+  ],
+  "home_set_light": [
+    "Accendi la luce del soggiorno",
+    "Spegni le luci",
+    "Turn on the living room light",
+    "Dim the lamp to half brightness"
+  ],
+  "home_unlock": [
+    "Apri la porta d'ingresso",
+    "Sblocca la porta",
+    "Unlock the front door",
+    "Open the door for the guests"
+  ],
+  "list_folder": [
+    "Elenca il contenuto della cartella Download",
+    "Cosa c'è nella cartella documenti?",
+    "List the files in my Downloads folder",
+    "What's inside the projects folder?"
+  ],
+  "list_reminders": [
+    "Quali promemoria attivi ho?",
+    "Ci sono timer attivi?",
+    "Which reminders are still active?",
+    "Show my active timers"
+  ],
+  "lock_screen": [
+    "Blocca lo schermo",
+    "Blocca il pc",
+    "Lock the screen",
+    "Lock my computer"
+  ],
+  "make_folder": [
+    "Crea una cartella Fatture 2027",
+    "Fai una nuova cartella per le foto",
+    "Make a folder called Invoices",
+    "Create a new folder for the photos"
+  ],
+  "media_control": [
+    "Alza il volume",
+    "Metti in pausa la musica",
+    "Turn the volume down",
+    "Mute the computer"
+  ],
+  "move_path": [
+    "Sposta il file bozza nella cartella archivio",
+    "Rinomina relazione.txt in relazione-finale.txt",
+    "Move the draft into the archive folder",
+    "Rename notes.txt to old-notes.txt"
+  ],
+  "open_app": [
+    "Apri Spotify",
+    "Avvia la calcolatrice",
+    "Open Spotify",
+    "Launch the calculator app"
+  ],
+  "open_folder": [
+    "Apri la cartella download",
+    "Apri la cartella documenti",
+    "Open my Downloads folder",
+    "Open the Pictures folder"
+  ],
+  "perform_web_search": [
+    "Cerca su internet le ultime notizie sul meteo",
+    "Cerca online il prezzo del biglietto del treno",
+    "Search the internet for the latest news",
+    "Look up online the price of a train ticket"
+  ],
+  "read_file": [
+    "Leggi il file note.txt",
+    "Apri il file della lista della spesa e leggimelo",
+    "Read the file notes.txt",
+    "Open the shopping list file and read it"
+  ],
+  "replace_file": [
+    "Sovrascrivi il file note.txt con questo testo",
+    "Sostituisci il file della lista con quella nuova",
+    "Overwrite notes.txt with this text",
+    "Replace the file with the new list"
+  ],
+  "save_procedural_memory": [
+    "Ricorda come si fa il backup: prima il NAS poi il cloud",
+    "Memorizza la procedura per pagare l'affitto",
+    "Remember how to restart the router: unplug it for ten seconds",
+    "Remember this procedure for the monthly report"
+  ],
+  "save_semantic_memory": [
+    "Ricordati che il mio gatto si chiama Miso",
+    "Il mio dentista ora è il dottor Bianchi, aggiorna",
+    "Remember that my car is a grey Yaris",
+    "Note that my dentist is now Dr. Bianchi"
+  ],
+  "save_user_preference": [
+    "D'ora in poi rispondimi in italiano",
+    "Preferisco risposte brevi",
+    "From now on answer me in English",
+    "I prefer short answers"
+  ],
+  "search_documents": [
+    "Cerca nei miei documenti il contratto d'affitto",
+    "Cosa dicono i miei appunti sulla caldaia?",
+    "Search my documents for the rental contract",
+    "What do my notes say about the boiler?"
+  ],
+  "search_in_files": [
+    "Cerca nei file il testo codice cliente",
+    "Quale file parla della garanzia?",
+    "Search inside my files for the text invoice 4411",
+    "Which file contains the word warranty?"
+  ],
+  "set_interface_language": [
+    "Cambia la lingua dell'app in inglese",
+    "Metti l'interfaccia in italiano",
+    "Change the language of the app interface to English",
+    "Switch the app to Italian"
+  ],
+  "set_reminder": [
+    "Ricordami di chiamare la mamma alle 18",
+    "Mettimi un promemoria per la pillola tra un'ora",
+    "Remind me to call mum at 6 pm",
+    "Set a reminder to take out the trash tonight"
+  ],
+  "set_timer": [
+    "Metti un timer di 10 minuti",
+    "Fai partire un conto alla rovescia di 5 minuti",
+    "Start a 10 minute timer",
+    "Set a countdown of five minutes"
+  ],
+  "set_voice_language_warning": [
+    "Riattiva l'avviso della lingua della voce",
+    "Non mostrare più l'avviso della lingua della voce",
+    "Show again the warning about the voice language",
+    "Stop showing the voice language notice"
+  ],
+  "take_screenshot": [
+    "Fai uno screenshot",
+    "Cattura lo schermo",
+    "Take a screenshot",
+    "Capture my screen"
+  ],
+  "write_file": [
+    "Scrivi un file con la lista della spesa",
+    "Crea un file note.txt con questo testo",
+    "Write a file with the shopping list",
+    "Create a new file called todo.txt"
+  ]
+}

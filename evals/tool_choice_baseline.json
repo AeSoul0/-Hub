@@ -1,0 +1,602 @@
+{
+  "metrics": {
+    "requests": 148,
+    "tools": 37,
+    "accuracy": 1.0,
+    "fallback_rate": 0.0
+  },
+  "picked": [
+    {
+      "tool": "browse_and_extract",
+      "request": "Apri il sito del comune e leggimi gli orari"
+    },
+    {
+      "tool": "browse_and_extract",
+      "request": "Leggi la pagina web di questo articolo"
+    },
+    {
+      "tool": "browse_and_extract",
+      "request": "Open the website of the museum and tell me the opening hours"
+    },
+    {
+      "tool": "browse_and_extract",
+      "request": "Read the web page at this link"
+    },
+    {
+      "tool": "calendar_create_event",
+      "request": "Fissa un appuntamento dal dentista giovedì alle 15"
+    },
+    {
+      "tool": "calendar_create_event",
+      "request": "Aggiungi al calendario la cena di sabato"
+    },
+    {
+      "tool": "calendar_create_event",
+      "request": "Add a meeting with Anna to my calendar tomorrow at 10"
+    },
+    {
+      "tool": "calendar_create_event",
+      "request": "Create an event for the team lunch on Friday"
+    },
+    {
+      "tool": "calendar_list_events",
+      "request": "Che impegni ho questa settimana?"
+    },
+    {
+      "tool": "calendar_list_events",
+      "request": "Cosa c'è in agenda domani?"
+    },
+    {
+      "tool": "calendar_list_events",
+      "request": "What's on my calendar this week?"
+    },
+    {
+      "tool": "calendar_list_events",
+      "request": "Do I have any appointments tomorrow?"
+    },
+    {
+      "tool": "delegate_task",
+      "request": "Delega a un sub-agente la ricerca sui prezzi"
+    },
+    {
+      "tool": "delegate_task",
+      "request": "Affida questa parte del lavoro a un subagente"
+    },
+    {
+      "tool": "delegate_task",
+      "request": "Delegate the comparison of the offers to a subagent"
+    },
+    {
+      "tool": "delegate_task",
+      "request": "Hand off this part of the task to a sub-agent"
+    },
+    {
+      "tool": "delete_path",
+      "request": "Elimina il file bozza.txt"
+    },
+    {
+      "tool": "delete_path",
+      "request": "Cancella la cartella vecchi"
+    },
+    {
+      "tool": "delete_path",
+      "request": "Delete the file draft.txt"
+    },
+    {
+      "tool": "delete_path",
+      "request": "Remove the old folder from my documents"
+    },
+    {
+      "tool": "execute_python_code",
+      "request": "Calcola con Python la media di questi numeri"
+    },
+    {
+      "tool": "execute_python_code",
+      "request": "Esegui questo codice python"
+    },
+    {
+      "tool": "execute_python_code",
+      "request": "Run this Python script to compute the average"
+    },
+    {
+      "tool": "execute_python_code",
+      "request": "Calculate the compound interest with a python script"
+    },
+    {
+      "tool": "execute_shell_script",
+      "request": "Esegui il comando ls nel terminale"
+    },
+    {
+      "tool": "execute_shell_script",
+      "request": "Lancia questo script bash"
+    },
+    {
+      "tool": "execute_shell_script",
+      "request": "Run this shell command"
+    },
+    {
+      "tool": "execute_shell_script",
+      "request": "Execute the bash script in the terminal"
+    },
+    {
+      "tool": "find_files",
+      "request": "Trova il file del contratto"
+    },
+    {
+      "tool": "find_files",
+      "request": "Dove ho messo il pdf della fattura?"
+    },
+    {
+      "tool": "find_files",
+      "request": "Find the file called report"
+    },
+    {
+      "tool": "find_files",
+      "request": "Where is my resume file?"
+    },
+    {
+      "tool": "gmail_read",
+      "request": "Leggi la mail di Anna"
+    },
+    {
+      "tool": "gmail_read",
+      "request": "Apri la mail della banca"
+    },
+    {
+      "tool": "gmail_read",
+      "request": "Read the email from the bank"
+    },
+    {
+      "tool": "gmail_read",
+      "request": "Open the email from Anna"
+    },
+    {
+      "tool": "gmail_search",
+      "request": "Ho mail non lette da Marco?"
+    },
+    {
+      "tool": "gmail_search",
+      "request": "Cerca nella posta le email della banca"
+    },
+    {
+      "tool": "gmail_search",
+      "request": "Search my mail for messages from Anna"
+    },
+    {
+      "tool": "gmail_search",
+      "request": "Do I have unread emails?"
+    },
+    {
+      "tool": "gmail_send",
+      "request": "Manda una mail a Luca per dirgli che arrivo tardi"
+    },
+    {
+      "tool": "gmail_send",
+      "request": "Invia una email al commercialista"
+    },
+    {
+      "tool": "gmail_send",
+      "request": "Send an email to Luca saying I'm late"
+    },
+    {
+      "tool": "gmail_send",
+      "request": "Write an email to the accountant and send it"
+    },
+    {
+      "tool": "home_list_devices",
+      "request": "Quali dispositivi di casa posso controllare?"
+    },
+    {
+      "tool": "home_list_devices",
+      "request": "Quali luci ci sono in casa?"
+    },
+    {
+      "tool": "home_list_devices",
+      "request": "Which home devices can you control?"
+    },
+    {
+      "tool": "home_list_devices",
+      "request": "List the lights in the house"
+    },
+    {
+      "tool": "home_lock",
+      "request": "Chiudi a chiave la porta d'ingresso"
+    },
+    {
+      "tool": "home_lock",
+      "request": "Blocca la porta di casa"
+    },
+    {
+      "tool": "home_lock",
+      "request": "Lock the front door"
+    },
+    {
+      "tool": "home_lock",
+      "request": "Lock the door please"
+    },
+    {
+      "tool": "home_set_light",
+      "request": "Accendi la luce del soggiorno"
+    },
+    {
+      "tool": "home_set_light",
+      "request": "Spegni le luci"
+    },
+    {
+      "tool": "home_set_light",
+      "request": "Turn on the living room light"
+    },
+    {
+      "tool": "home_set_light",
+      "request": "Dim the lamp to half brightness"
+    },
+    {
+      "tool": "home_unlock",
+      "request": "Apri la porta d'ingresso"
+    },
+    {
+      "tool": "home_unlock",
+      "request": "Sblocca la porta"
+    },
+    {
+      "tool": "home_unlock",
+      "request": "Unlock the front door"
+    },
+    {
+      "tool": "home_unlock",
+      "request": "Open the door for the guests"
+    },
+    {
+      "tool": "list_folder",
+      "request": "Elenca il contenuto della cartella Download"
+    },
+    {
+      "tool": "list_folder",
+      "request": "Cosa c'è nella cartella documenti?"
+    },
+    {
+      "tool": "list_folder",
+      "request": "List the files in my Downloads folder"
+    },
+    {
+      "tool": "list_folder",
+      "request": "What's inside the projects folder?"
+    },
+    {
+      "tool": "list_reminders",
+      "request": "Quali promemoria attivi ho?"
+    },
+    {
+      "tool": "list_reminders",
+      "request": "Ci sono timer attivi?"
+    },
+    {
+      "tool": "list_reminders",
+      "request": "Which reminders are still active?"
+    },
+    {
+      "tool": "list_reminders",
+      "request": "Show my active timers"
+    },
+    {
+      "tool": "lock_screen",
+      "request": "Blocca lo schermo"
+    },
+    {
+      "tool": "lock_screen",
+      "request": "Blocca il pc"
+    },
+    {
+      "tool": "lock_screen",
+      "request": "Lock the screen"
+    },
+    {
+      "tool": "lock_screen",
+      "request": "Lock my computer"
+    },
+    {
+      "tool": "make_folder",
+      "request": "Crea una cartella Fatture 2027"
+    },
+    {
+      "tool": "make_folder",
+      "request": "Fai una nuova cartella per le foto"
+    },
+    {
+      "tool": "make_folder",
+      "request": "Make a folder called Invoices"
+    },
+    {
+      "tool": "make_folder",
+      "request": "Create a new folder for the photos"
+    },
+    {
+      "tool": "media_control",
+      "request": "Alza il volume"
+    },
+    {
+      "tool": "media_control",
+      "request": "Metti in pausa la musica"
+    },
+    {
+      "tool": "media_control",
+      "request": "Turn the volume down"
+    },
+    {
+      "tool": "media_control",
+      "request": "Mute the computer"
+    },
+    {
+      "tool": "move_path",
+      "request": "Sposta il file bozza nella cartella archivio"
+    },
+    {
+      "tool": "move_path",
+      "request": "Rinomina relazione.txt in relazione-finale.txt"
+    },
+    {
+      "tool": "move_path",
+      "request": "Move the draft into the archive folder"
+    },
+    {
+      "tool": "move_path",
+      "request": "Rename notes.txt to old-notes.txt"
+    },
+    {
+      "tool": "open_app",
+      "request": "Apri Spotify"
+    },
+    {
+      "tool": "open_app",
+      "request": "Avvia la calcolatrice"
+    },
+    {
+      "tool": "open_app",
+      "request": "Open Spotify"
+    },
+    {
+      "tool": "open_app",
+      "request": "Launch the calculator app"
+    },
+    {
+      "tool": "open_folder",
+      "request": "Apri la cartella download"
+    },
+    {
+      "tool": "open_folder",
+      "request": "Apri la cartella documenti"
+    },
+    {
+      "tool": "open_folder",
+      "request": "Open my Downloads folder"
+    },
+    {
+      "tool": "open_folder",
+      "request": "Open the Pictures folder"
+    },
+    {
+      "tool": "perform_web_search",
+      "request": "Cerca su internet le ultime notizie sul meteo"
+    },
+    {
+      "tool": "perform_web_search",
+      "request": "Cerca online il prezzo del biglietto del treno"
+    },
+    {
+      "tool": "perform_web_search",
+      "request": "Search the internet for the latest news"
+    },
+    {
+      "tool": "perform_web_search",
+      "request": "Look up online the price of a train ticket"
+    },
+    {
+      "tool": "read_file",
+      "request": "Leggi il file note.txt"
+    },
+    {
+      "tool": "read_file",
+      "request": "Apri il file della lista della spesa e leggimelo"
+    },
+    {
+      "tool": "read_file",
+      "request": "Read the file notes.txt"
+    },
+    {
+      "tool": "read_file",
+      "request": "Open the shopping list file and read it"
+    },
+    {
+      "tool": "replace_file",
+      "request": "Sovrascrivi il file note.txt con questo testo"
+    },
+    {
+      "tool": "replace_file",
+      "request": "Sostituisci il file della lista con quella nuova"
+    },
+    {
+      "tool": "replace_file",
+      "request": "Overwrite notes.txt with this text"
+    },
+    {
+      "tool": "replace_file",
+      "request": "Replace the file with the new list"
+    },
+    {
+      "tool": "save_procedural_memory",
+      "request": "Ricorda come si fa il backup: prima il NAS poi il cloud"
+    },
+    {
+      "tool": "save_procedural_memory",
+      "request": "Memorizza la procedura per pagare l'affitto"
+    },
+    {
+      "tool": "save_procedural_memory",
+      "request": "Remember how to restart the router: unplug it for ten seconds"
+    },
+    {
+      "tool": "save_procedural_memory",
+      "request": "Remember this procedure for the monthly report"
+    },
+    {
+      "tool": "save_semantic_memory",
+      "request": "Ricordati che il mio gatto si chiama Miso"
+    },
+    {
+      "tool": "save_semantic_memory",
+      "request": "Il mio dentista ora è il dottor Bianchi, aggiorna"
+    },
+    {
+      "tool": "save_semantic_memory",
+      "request": "Remember that my car is a grey Yaris"
+    },
+    {
+      "tool": "save_semantic_memory",
+      "request": "Note that my dentist is now Dr. Bianchi"
+    },
+    {
+      "tool": "save_user_preference",
+      "request": "D'ora in poi rispondimi in italiano"
+    },
+    {
+      "tool": "save_user_preference",
+      "request": "Preferisco risposte brevi"
+    },
+    {
+      "tool": "save_user_preference",
+      "request": "From now on answer me in English"
+    },
+    {
+      "tool": "save_user_preference",
+      "request": "I prefer short answers"
+    },
+    {
+      "tool": "search_documents",
+      "request": "Cerca nei miei documenti il contratto d'affitto"
+    },
+    {
+      "tool": "search_documents",
+      "request": "Cosa dicono i miei appunti sulla caldaia?"
+    },
+    {
+      "tool": "search_documents",
+      "request": "Search my documents for the rental contract"
+    },
+    {
+      "tool": "search_documents",
+      "request": "What do my notes say about the boiler?"
+    },
+    {
+      "tool": "search_in_files",
+      "request": "Cerca nei file il testo codice cliente"
+    },
+    {
+      "tool": "search_in_files",
+      "request": "Quale file parla della garanzia?"
+    },
+    {
+      "tool": "search_in_files",
+      "request": "Search inside my files for the text invoice 4411"
+    },
+    {
+      "tool": "search_in_files",
+      "request": "Which file contains the word warranty?"
+    },
+    {
+      "tool": "set_interface_language",
+      "request": "Cambia la lingua dell'app in inglese"
+    },
+    {
+      "tool": "set_interface_language",
+      "request": "Metti l'interfaccia in italiano"
+    },
+    {
+      "tool": "set_interface_language",
+      "request": "Change the language of the app interface to English"
+    },
+    {
+      "tool": "set_interface_language",
+      "request": "Switch the app to Italian"
+    },
+    {
+      "tool": "set_reminder",
+      "request": "Ricordami di chiamare la mamma alle 18"
+    },
+    {
+      "tool": "set_reminder",
+      "request": "Mettimi un promemoria per la pillola tra un'ora"
+    },
+    {
+      "tool": "set_reminder",
+      "request": "Remind me to call mum at 6 pm"
+    },
+    {
+      "tool": "set_reminder",
+      "request": "Set a reminder to take out the trash tonight"
+    },
+    {
+      "tool": "set_timer",
+      "request": "Metti un timer di 10 minuti"
+    },
+    {
+      "tool": "set_timer",
+      "request": "Fai partire un conto alla rovescia di 5 minuti"
+    },
+    {
+      "tool": "set_timer",
+      "request": "Start a 10 minute timer"
+    },
+    {
+      "tool": "set_timer",
+      "request": "Set a countdown of five minutes"
+    },
+    {
+      "tool": "set_voice_language_warning",
+      "request": "Riattiva l'avviso della lingua della voce"
+    },
+    {
+      "tool": "set_voice_language_warning",
+      "request": "Non mostrare più l'avviso della lingua della voce"
+    },
+    {
+      "tool": "set_voice_language_warning",
+      "request": "Show again the warning about the voice language"
+    },
+    {
+      "tool": "set_voice_language_warning",
+      "request": "Stop showing the voice language notice"
+    },
+    {
+      "tool": "take_screenshot",
+      "request": "Fai uno screenshot"
+    },
+    {
+      "tool": "take_screenshot",
+      "request": "Cattura lo schermo"
+    },
+    {
+      "tool": "take_screenshot",
+      "request": "Take a screenshot"
+    },
+    {
+      "tool": "take_screenshot",
+      "request": "Capture my screen"
+    },
+    {
+      "tool": "write_file",
+      "request": "Scrivi un file con la lista della spesa"
+    },
+    {
+      "tool": "write_file",
+      "request": "Crea un file note.txt con questo testo"
+    },
+    {
+      "tool": "write_file",
+      "request": "Write a file with the shopping list"
+    },
+    {
+      "tool": "write_file",
+      "request": "Create a new file called todo.txt"
+    }
+  ]
+}
