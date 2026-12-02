@@ -4,6 +4,8 @@
  */
 import { vi } from "vitest";
 
+import type { SettingsView } from "@/lib/api/settings";
+
 /**
  * Stub global fetch with one handler per "METHOD path"; anything else is a
  * test failure. Returns the mock to inspect the calls.
@@ -70,4 +72,23 @@ export function installEventSource() {
     FakeEventSource.instances = [];
     vi.stubGlobal("EventSource", FakeEventSource);
     return FakeEventSource;
+}
+
+/**
+ * The providers of a settings view as the backend sends them: every one,
+ * without a key unless the test says so.
+ */
+export function providers(
+    overrides: Partial<SettingsView["providers"]> = {}
+): SettingsView["providers"] {
+    const none = { key: false, needs_key: true };
+    return {
+        openai: none,
+        openrouter: none,
+        groq: none,
+        anthropic: none,
+        google: none,
+        local: { key: false, needs_key: false, base_url: "http://localhost:11434/v1" },
+        ...overrides,
+    };
 }

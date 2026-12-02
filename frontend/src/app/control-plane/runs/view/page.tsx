@@ -25,6 +25,7 @@ import { Empty, Loading, LoadError } from "@/components/ui/LoadState";
 import { ApiError, getJson, postJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
+import type { Schemas } from "@/lib/api/types";
 
 const TEXT = catalog({
     en: {
@@ -66,7 +67,7 @@ function RunView() {
         try {
             const [detail, events] = await Promise.all([
                 getJson<RunDetail>(path),
-                getJson<Timeline>(`${path}/events`),
+                getJson<Schemas["RunTimeline"]>(`${path}/events`),
             ]);
             setRun(detail);
             setTimeline(events);

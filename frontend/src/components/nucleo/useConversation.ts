@@ -17,8 +17,9 @@ import {
 } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
 
-import { conversationPath, type ConversationTurn } from "./HistoryPanel";
+import { conversationPath } from "./HistoryPanel";
 import { CHAT_LIMIT, errorOf, TEXT, type Say } from "./nucleoText";
+import type { Schemas } from "@/lib/api/types";
 
 export function useConversation() {
     const t = useText(TEXT);
@@ -39,7 +40,7 @@ export function useConversation() {
     /** Go on in a past conversation: its turns come back on screen (N6). */
     const openConversation = async (id: string) => {
         try {
-            const view = await getJson<{ turns: ConversationTurn[] }>(conversationPath(id));
+            const view = await getJson<Schemas["Conversation"]>(conversationPath(id));
             const lines: ChatLine[] = [];
             for (const turn of view.turns) {
                 lines.push({

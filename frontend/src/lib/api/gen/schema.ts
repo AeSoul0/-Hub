@@ -1135,6 +1135,44 @@ export interface components {
              */
             decision: "allow" | "deny" | "ALLOW" | "DENY";
         };
+        /**
+         * ApprovalRequest
+         * @description A request for the owner's yes or no (raw arguments are never stored).
+         */
+        ApprovalRequest: {
+            /** Arguments Hash */
+            arguments_hash: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision */
+            decision: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Requested By */
+            requested_by: string;
+            /** Risk */
+            risk: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Session Id */
+            session_id: string;
+            /** Tool */
+            tool: string;
+            /** Workspace Id */
+            workspace_id: string;
+        };
         /** AuditChain */
         AuditChain: {
             /** Broken At Seq */
@@ -1145,6 +1183,38 @@ export interface components {
             reason: string | null;
             /** Valid */
             valid: boolean;
+        };
+        /**
+         * AuditEntry
+         * @description One tool call the Tool Gateway recorded.
+         */
+        AuditEntry: {
+            /** Decision */
+            decision: string | null;
+            /** Duration */
+            duration: string | null;
+            /** Error */
+            error: string | null;
+            /** Id */
+            id: string;
+            /** Principal Id */
+            principal_id: string;
+            /** Result Preview */
+            result_preview: string | null;
+            /** Risk */
+            risk: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Session Id */
+            session_id: string;
+            /** Success */
+            success: boolean;
+            /** Timestamp */
+            timestamp: string | null;
+            /** Tool Call Id */
+            tool_call_id: string | null;
+            /** Tool Name */
+            tool_name: string;
         };
         /** AuditRow */
         AuditRow: {
@@ -1250,6 +1320,17 @@ export interface components {
              */
             replace: boolean;
         };
+        /** Budget */
+        Budget: {
+            /** Max Run Cost */
+            max_run_cost: number;
+            /** Month Spent */
+            month_spent: number | null;
+            /** Monthly Budget */
+            monthly_budget: number;
+            /** Period */
+            period: string;
+        };
         /** CloudVoice */
         CloudVoice: {
             /** Id */
@@ -1278,6 +1359,24 @@ export interface components {
              * @default false
              */
             confirm: boolean;
+        };
+        /** ConfigIssue */
+        ConfigIssue: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Params */
+            params: {
+                [key: string]: string;
+            };
+            /** Setting */
+            setting: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
         };
         /** ConnectRequest */
         ConnectRequest: {
@@ -1366,6 +1465,64 @@ export interface components {
             /** Devices */
             devices: components["schemas"]["DeviceIn"][];
         };
+        /** DocumentFileInfo */
+        DocumentFileInfo: {
+            /** Chunks */
+            chunks: number | null;
+            /** Error */
+            error: string | null;
+            /** Indexed At */
+            indexed_at: string | null;
+            /** Path */
+            path: string;
+            /** Size */
+            size: number;
+        };
+        /** DocumentHit */
+        DocumentHit: {
+            /** Citation */
+            citation: string;
+            /** Content */
+            content: string;
+            /** Locator */
+            locator: string;
+            /** Path */
+            path: string;
+            /** Score */
+            score: number;
+        };
+        /** DocumentHits */
+        DocumentHits: {
+            /** Hits */
+            hits: components["schemas"]["DocumentHit"][];
+        };
+        /** DocumentTotals */
+        DocumentTotals: {
+            /** Chunks */
+            chunks: number;
+            /** Errors */
+            errors: number;
+            /** Files */
+            files: number;
+        };
+        /** DocumentsView */
+        DocumentsView: {
+            /** Files */
+            files: components["schemas"]["DocumentFileInfo"][];
+            /** Folders */
+            folders: components["schemas"]["Folder"][];
+            /** Max File Mb */
+            max_file_mb: number;
+            /** Root */
+            root: string;
+            /** Root Exists */
+            root_exists: boolean;
+            /** Stale Vectors */
+            stale_vectors: number;
+            /** Suffixes */
+            suffixes: string[];
+            totals: components["schemas"]["DocumentTotals"];
+        };
         /** DownloadedModel */
         DownloadedModel: {
             /** Bytes */
@@ -1379,6 +1536,29 @@ export interface components {
             piper: components["schemas"]["DownloadedModel"][];
             /** Whisper */
             whisper: components["schemas"]["DownloadedModel"][];
+        };
+        /** FailedFile */
+        FailedFile: {
+            /** Error */
+            error: string;
+            /** Path */
+            path: string;
+        };
+        /** FailedToolCalls */
+        FailedToolCalls: {
+            /** By Tool */
+            by_tool: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+        };
+        /** Folder */
+        Folder: {
+            /** Exists */
+            exists: boolean;
+            /** Path */
+            path: string;
         };
         /** GoogleDisconnected */
         GoogleDisconnected: {
@@ -1424,6 +1604,30 @@ export interface components {
              */
             status: "ok";
         };
+        /** HistoryRun */
+        HistoryRun: {
+            /** Chosen Role */
+            chosen_role: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Parent Run Id */
+            parent_run_id: string | null;
+            /** Role */
+            role: string;
+            /** Run Id */
+            run_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+            /** Task */
+            task: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            usage: components["schemas"]["RunUsage"];
+        };
         /** InterfaceState */
         InterfaceState: {
             /**
@@ -1449,6 +1653,81 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** LiveRun */
+        LiveRun: {
+            /** Cancelling */
+            cancelling: boolean;
+            /** Parent Run Id */
+            parent_run_id: string | null;
+            /** Plan */
+            plan: components["schemas"]["PlanStep"][];
+            /** Principal Id */
+            principal_id: string;
+            /** Role */
+            role: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Started At */
+            started_at: string;
+            /** Status */
+            status: string | null;
+            /** Task */
+            task: string | null;
+            usage: components["schemas"]["RunUsage"];
+        };
+        /** LiveView */
+        LiveView: {
+            /** Halt Reason */
+            halt_reason: string | null;
+            /** Halted */
+            halted: boolean;
+            limits: components["schemas"]["RunLimitsView"];
+            /** Runs */
+            runs: components["schemas"]["LiveRun"][];
+        };
+        /** LocalProviderState */
+        LocalProviderState: {
+            /** Base Url */
+            base_url: string;
+            /** Key */
+            key: boolean;
+            /** Needs Key */
+            needs_key: boolean;
+        };
+        /** MemoriesForgotten */
+        MemoriesForgotten: {
+            /** Deleted */
+            deleted: number;
+        };
+        /**
+         * Memory
+         * @description One memory as the MEMORIA page shows it (MemoryHit.to_dict).
+         */
+        Memory: {
+            /** Content */
+            content: string;
+            /** Created At */
+            created_at: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Score */
+            score: number;
+            /** Session Id */
+            session_id: string | null;
+            /** Source */
+            source: string | null;
+            /** Trusted */
+            trusted: boolean;
+        };
+        /** MemoryForgotten */
+        MemoryForgotten: {
+            /** Deleted */
+            deleted: string;
+        };
         /** MemoryIn */
         MemoryIn: {
             /** Content */
@@ -1465,6 +1744,36 @@ export interface components {
          * @enum {string}
          */
         MemoryKind: "fact" | "preference" | "rule" | "episode";
+        /** MemoryStatus */
+        MemoryStatus: {
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            /** Embedder */
+            embedder: string | null;
+            /** Embedder Kind */
+            embedder_kind: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Min Similarity */
+            min_similarity: number;
+            /** Stale Vectors */
+            stale_vectors: number;
+            /** Total */
+            total: number;
+            /** Untrusted */
+            untrusted: number;
+        };
+        /** MemoryStored */
+        MemoryStored: {
+            /** Content */
+            content: string;
+            /** Kind */
+            kind: string;
+            /** Stored */
+            stored: number;
+        };
         /** MemoryUpdate */
         MemoryUpdate: {
             /** Content */
@@ -1472,6 +1781,177 @@ export interface components {
             kind?: components["schemas"]["MemoryKind"] | null;
             /** Trusted */
             trusted?: boolean | null;
+        };
+        /** MemoryView */
+        MemoryView: {
+            /** Memories */
+            memories: components["schemas"]["Memory"][];
+            status: components["schemas"]["MemoryStatus"];
+        };
+        /** ModelPrice */
+        ModelPrice: {
+            /** Input */
+            input: number;
+            /** Output */
+            output: number;
+        };
+        /** Observation */
+        Observation: {
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /** Content */
+            content: string;
+            /** Modified File */
+            modified_file: string | null;
+            /** Succeeded */
+            succeeded: boolean;
+            /** Tool Call Id */
+            tool_call_id: string | null;
+            /** Tool Name */
+            tool_name: string | null;
+            /** Trusted */
+            trusted: boolean;
+        };
+        /** Onboarding */
+        Onboarding: {
+            /** Completed */
+            completed: boolean;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /** Passage */
+        Passage: {
+            /** Content */
+            content: string;
+            /** Locator */
+            locator: string;
+            /** Path */
+            path: string;
+        };
+        /** PendingApproval */
+        PendingApproval: {
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            } | null;
+            /** Arguments Hash */
+            arguments_hash: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decision */
+            decision: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Requested By */
+            requested_by: string;
+            /** Risk */
+            risk: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Session Id */
+            session_id: string;
+            /** Tool */
+            tool: string;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /**
+         * PlanStep
+         * @description One step of a run's plan (N7).
+         */
+        PlanStep: {
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "doing" | "done" | "failed" | "skipped";
+            /** Text */
+            text: string;
+        };
+        /**
+         * ProviderModel
+         * @description One model a provider offers, for the role editor (F4).
+         */
+        ProviderModel: {
+            /** Context */
+            context: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            price: components["schemas"]["ModelPrice"] | null;
+        };
+        /** ProviderModels */
+        ProviderModels: {
+            /** Models */
+            models: components["schemas"]["ProviderModel"][];
+            /** Provider */
+            provider: string;
+        };
+        /** ProviderState */
+        ProviderState: {
+            /** Key */
+            key: boolean;
+            /** Needs Key */
+            needs_key: boolean;
+        };
+        /** ProviderStates */
+        ProviderStates: {
+            anthropic: components["schemas"]["ProviderState"];
+            google: components["schemas"]["ProviderState"];
+            groq: components["schemas"]["ProviderState"];
+            local: components["schemas"]["LocalProviderState"];
+            openai: components["schemas"]["ProviderState"];
+            openrouter: components["schemas"]["ProviderState"];
+        };
+        /** Reembedded */
+        Reembedded: {
+            /** Documents */
+            documents: number;
+            /** Memories */
+            memories: number;
+        };
+        /** Resumed */
+        Resumed: {
+            /**
+             * Halted
+             * @constant
+             */
+            halted: false;
+        };
+        /**
+         * RoleChain
+         * @description A role's chain as the engine uses it now; custom when set in AEHUB_MODEL_ROLES.
+         */
+        RoleChain: {
+            /** Chain */
+            chain: string[];
+            /** Custom */
+            custom: boolean;
+        };
+        /** RoleChains */
+        RoleChains: {
+            architect: components["schemas"]["RoleChain"];
+            critic: components["schemas"]["RoleChain"];
+            fast_worker: components["schemas"]["RoleChain"];
+            research: components["schemas"]["RoleChain"];
+            triage: components["schemas"]["RoleChain"];
         };
         /** RotateRequest */
         RotateRequest: {
@@ -1481,10 +1961,242 @@ export interface components {
              */
             confirm: boolean;
         };
+        /** RoutedModel */
+        RoutedModel: {
+            /** Model */
+            model: string;
+            /** Priced */
+            priced: boolean;
+            /** Providers */
+            providers: string[];
+            /** Roles */
+            roles: string[];
+        };
+        /** RunCancelled */
+        RunCancelled: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "cancelled" | "cancelling";
+        };
+        /** RunDetail */
+        RunDetail: {
+            /** Attempts */
+            attempts: number;
+            /** Audit */
+            audit: components["schemas"]["AuditEntry"][];
+            /** Created At */
+            created_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Errors */
+            errors: string[];
+            /** Exposed Tools */
+            exposed_tools: string[] | null;
+            /** Last Feedback */
+            last_feedback: string | null;
+            /** Observations */
+            observations: components["schemas"]["Observation"][];
+            /** Parent Run Id */
+            parent_run_id: string | null;
+            pending_tool_call: components["schemas"]["ToolCall"] | null;
+            /** Plan */
+            plan: components["schemas"]["PlanStep"][];
+            /** Principal Id */
+            principal_id: string;
+            /** Queued Tool Calls */
+            queued_tool_calls: components["schemas"]["ToolCall"][];
+            /** Result */
+            result: unknown;
+            /** Role */
+            role: string;
+            /** Run Id */
+            run_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+            /** Subagents */
+            subagents: components["schemas"]["SubagentSummary"][];
+            /** Task */
+            task: unknown;
+            /** Turn */
+            turn: number | null;
+            /** Untrusted Context */
+            untrusted_context: boolean;
+            /** Updated At */
+            updated_at: string | null;
+            /** Usage */
+            usage: {
+                [key: string]: unknown;
+            };
+        };
+        /** RunHistory */
+        RunHistory: {
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Runs */
+            runs: components["schemas"]["HistoryRun"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * RunLimitsView
+         * @description The per-run limits; 0 turns one off.
+         */
+        RunLimitsView: {
+            /** Max Failed Tool Calls */
+            max_failed_tool_calls: number;
+            /** Max Files Modified */
+            max_files_modified: number;
+            /** Max Run Cost */
+            max_run_cost: number;
+            /** Max Run Seconds */
+            max_run_seconds: number;
+            /** Max Subagents */
+            max_subagents: number;
+            /** Monthly Budget */
+            monthly_budget: number;
+        };
+        /** RunStats */
+        RunStats: {
+            budget: components["schemas"]["Budget"];
+            /** Cost By Model */
+            cost_by_model: {
+                [key: string]: number;
+            };
+            /** Cost By Role */
+            cost_by_role: {
+                [key: string]: number;
+            };
+            /** Cost By Session */
+            cost_by_session: {
+                [key: string]: number;
+            };
+            /** Cost Estimated */
+            cost_estimated: boolean;
+            /** Days */
+            days: number;
+            failed_tool_calls: components["schemas"]["FailedToolCalls"];
+            /** Inferences Per Day */
+            inferences_per_day: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Runs */
+            runs: components["schemas"]["StatsRun"][];
+        };
+        /** RunTimeline */
+        RunTimeline: {
+            /** Events */
+            events: components["schemas"]["TimelineEvent"][];
+            limits: components["schemas"]["RunLimitsView"];
+            /** Run Id */
+            run_id: string;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * RunUsage
+         * @description The run totals the per-run limits apply to (F2).
+         */
+        RunUsage: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Cost */
+            cost: number;
+            /** Failed Tool Calls */
+            failed_tool_calls: number;
+            /** Files Modified */
+            files_modified: number;
+            /** Model Calls */
+            model_calls: number;
+            /** Subagent Cost */
+            subagent_cost: number;
+            /** Subagents */
+            subagents: number;
+            /** Tool Calls */
+            tool_calls: number;
+            /** Total Tokens */
+            total_tokens: number;
+        };
         /** SavedSecrets */
         SavedSecrets: {
             /** Saved */
             saved: string[];
+        };
+        /**
+         * SecretStatus
+         * @description A secret: whether it is set, never its value.
+         */
+        SecretStatus: {
+            /** Configured */
+            configured: boolean;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Used For */
+            used_for: string;
+        };
+        /**
+         * SettingField
+         * @description One editable setting, its value and where the value comes from.
+         */
+        SettingField: {
+            /** Default */
+            default: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group:
+                | "models"
+                | "prices"
+                | "limits"
+                | "engine"
+                | "voice"
+                | "tools"
+                | "memory"
+                | "documents"
+                | "home"
+                | "interface";
+            /** Help */
+            help: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind:
+                | "text"
+                | "roles"
+                | "prices"
+                | "price_pair"
+                | "number"
+                | "integer"
+                | "ratio"
+                | "choice"
+                | "apps"
+                | "folders";
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Options */
+            options: string[];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "database" | "environment" | "default";
+            /** Value */
+            value: string;
         };
         /** SettingsUpdate */
         SettingsUpdate: {
@@ -1492,6 +2204,26 @@ export interface components {
             values?: {
                 [key: string]: string | null;
             };
+        };
+        /**
+         * SettingsView
+         * @description What the settings pages read: never a secret's value.
+         */
+        SettingsView: {
+            /** Issues */
+            issues: components["schemas"]["ConfigIssue"][];
+            /** Models */
+            models: components["schemas"]["RoutedModel"][];
+            onboarding: components["schemas"]["Onboarding"];
+            providers: components["schemas"]["ProviderStates"];
+            /** Ready */
+            ready: boolean;
+            roles: components["schemas"]["RoleChains"];
+            /** Secrets */
+            secrets: components["schemas"]["SecretStatus"][];
+            /** Settings */
+            settings: components["schemas"]["SettingField"][];
+            workspace: components["schemas"]["Workspace"];
         };
         /** SkillImport */
         SkillImport: {
@@ -1536,6 +2268,79 @@ export interface components {
             /** Audio Mime */
             audio_mime: string;
         };
+        /** StatsRun */
+        StatsRun: {
+            /** Cost */
+            cost: number;
+            /** Created At */
+            created_at: string | null;
+            /** Model Calls */
+            model_calls: number;
+            /** Run Id */
+            run_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+            /** Tool Calls */
+            tool_calls: number;
+            /** Total Tokens */
+            total_tokens: number;
+        };
+        /** StoppedAll */
+        StoppedAll: {
+            /** Cancelled Runs */
+            cancelled_runs: number;
+            /**
+             * Halted
+             * @constant
+             */
+            halted: true;
+        };
+        /**
+         * SubagentSummary
+         * @description A subagent of the run (the run tree, F8).
+         */
+        SubagentSummary: {
+            /** Cost */
+            cost: number;
+            /** Created At */
+            created_at: string | null;
+            /** Role */
+            role: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Task */
+            task: string | null;
+        };
+        /**
+         * SyncReport
+         * @description One sync; `pending` counts changed files left for the next one.
+         */
+        SyncReport: {
+            /** Added */
+            added: string[];
+            /** Failed */
+            failed: components["schemas"]["FailedFile"][];
+            /** Folders */
+            folders: string[];
+            /** Pending */
+            pending: number;
+            /** Removed */
+            removed: string[];
+            /** Root */
+            root: string;
+            /** Root Exists */
+            root_exists: boolean;
+            /** Truncated */
+            truncated: boolean;
+            /** Unchanged */
+            unchanged: number;
+            /** Updated */
+            updated: string[];
+        };
         /** TextToSpeech */
         TextToSpeech: {
             /** Elevenlabs Key */
@@ -1555,6 +2360,70 @@ export interface components {
             spacexai_key: boolean;
             /** Spacexai Usd Per Million Chars */
             spacexai_usd_per_million_chars: number;
+        };
+        /**
+         * TimelineEvent
+         * @description One event of a run, as the flight recorder keeps it.
+         */
+        TimelineEvent: {
+            /** Attempt */
+            attempt: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Event Type */
+            event_type: string;
+            /** Latency */
+            latency: number | null;
+            /** Model */
+            model: string | null;
+            /** Parent Run Id */
+            parent_run_id: string | null;
+            /** Provider */
+            provider: string | null;
+            /** Risk */
+            risk: string | null;
+            /** Role */
+            role: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Task Id */
+            task_id: string | null;
+            /** Timestamp */
+            timestamp: string;
+            /** Tokens */
+            tokens: number | null;
+            /** Tool */
+            tool: string | null;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /**
+         * ToolCall
+         * @description A tool call the engine is waiting on or has queued.
+         */
+        ToolCall: {
+            /** Approval Id */
+            approval_id?: string | null;
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /** Tool Call Id */
+            tool_call_id: string;
+            /** Tool Name */
+            tool_name: string;
+        };
+        /** Uploaded */
+        Uploaded: {
+            /** Path */
+            path: string;
+            sync: components["schemas"]["SyncReport"];
         };
         /** ValidationError */
         ValidationError: {
@@ -1607,6 +2476,13 @@ export interface components {
             /** Word */
             word: string;
         };
+        /** Workspace */
+        Workspace: {
+            /** Exists */
+            exists: boolean;
+            /** Path */
+            path: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1631,9 +2507,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PendingApproval"][];
                 };
             };
         };
@@ -1659,9 +2533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ApprovalRequest"];
                 };
             };
             /** @description Validation Error */
@@ -1901,9 +2773,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DocumentsView"];
                 };
             };
         };
@@ -1926,9 +2796,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Passage"];
                 };
             };
             /** @description Validation Error */
@@ -1960,9 +2828,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DocumentHits"];
                 };
             };
             /** @description Validation Error */
@@ -1991,9 +2857,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SyncReport"];
                 };
             };
         };
@@ -2017,9 +2881,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Uploaded"];
                 };
             };
             /** @description Validation Error */
@@ -2359,9 +3221,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MemoryView"];
                 };
             };
             /** @description Validation Error */
@@ -2394,9 +3254,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MemoryStored"];
                 };
             };
             /** @description Validation Error */
@@ -2427,9 +3285,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MemoriesForgotten"];
                 };
             };
             /** @description Validation Error */
@@ -2458,9 +3314,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Reembedded"];
                 };
             };
         };
@@ -2486,9 +3340,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Memory"];
                 };
             };
             /** @description Validation Error */
@@ -2519,9 +3371,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MemoryForgotten"];
                 };
             };
             /** @description Validation Error */
@@ -2627,9 +3477,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunHistory"];
                 };
             };
             /** @description Validation Error */
@@ -2658,9 +3506,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LiveView"];
                 };
             };
         };
@@ -2680,9 +3526,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Resumed"];
                 };
             };
         };
@@ -2704,9 +3548,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunStats"];
                 };
             };
             /** @description Validation Error */
@@ -2735,9 +3577,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["StoppedAll"];
                 };
             };
         };
@@ -2759,9 +3599,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunDetail"];
                 };
             };
             /** @description Validation Error */
@@ -2792,9 +3630,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunCancelled"];
                 };
             };
             /** @description Validation Error */
@@ -2825,9 +3661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunTimeline"];
                 };
             };
             /** @description Validation Error */
@@ -2856,9 +3690,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SettingsView"];
                 };
             };
         };
@@ -2882,9 +3714,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SettingsView"];
                 };
             };
             /** @description Validation Error */
@@ -2913,9 +3743,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SettingsView"];
                 };
             };
         };
@@ -2937,9 +3765,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ProviderModels"];
                 };
             };
             /** @description Validation Error */

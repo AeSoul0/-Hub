@@ -35,6 +35,7 @@ import {
 } from "@/lib/api/memory";
 import { useLanguage, type Lang } from "@/lib/i18n";
 import { KIND_TEXT, USER_KINDS, errorText } from "@/lib/nucleo/memory";
+import type { Schemas } from "@/lib/api/types";
 
 function message(err: unknown, lang: Lang): string {
     return errorText(err instanceof Error ? err.message : String(err), lang);
@@ -115,7 +116,7 @@ export default function MemoryPage() {
 
     const purge = () =>
         void act(async () => {
-            const result = await deleteJson<{ deleted: number }>("/api/memory", {
+            const result = await deleteJson<Schemas["MemoriesForgotten"]>("/api/memory", {
                 params: { scope: "untrusted" },
             });
             setConfirmPurge(false);
@@ -124,10 +125,7 @@ export default function MemoryPage() {
 
     const reembed = () =>
         void act(async () => {
-            const result = await postJson<{ memories: number; documents: number }>(
-                "/api/memory/reembed",
-                {}
-            );
+            const result = await postJson<Schemas["Reembedded"]>("/api/memory/reembed", {});
             return t.reembedded(result.memories, result.documents);
         });
 

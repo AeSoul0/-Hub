@@ -18,7 +18,7 @@ import type { SettingField, SettingsView } from "@/lib/api/settings";
 import { applyInterface, chooseLanguage, useLanguage, type InterfaceState } from "@/lib/i18n";
 import { piperLanguage, previewText } from "@/lib/nucleo/voice";
 
-import { FakeEventSource, installEventSource, stubFetch } from "./helpers";
+import { FakeEventSource, installEventSource, stubFetch, providers } from "./helpers";
 
 vi.mock("next/link", () => ({
     default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -62,11 +62,10 @@ function settingsView(values: Record<string, string> = {}): SettingsView {
             fast_worker: { chain: ["openai:gpt-5.5"], custom: false },
             triage: { chain: ["openai:gpt-5.5"], custom: false },
         },
-        providers: {
+        providers: providers({
             openai: { key: true, needs_key: true },
             openrouter: { key: false, needs_key: true },
-            local: { key: false, needs_key: false },
-        },
+        }),
         workspace: { path: "/w", exists: true },
         ready: true,
         onboarding: { completed: true, completed_at: "2026-11-25T10:00:00Z" },

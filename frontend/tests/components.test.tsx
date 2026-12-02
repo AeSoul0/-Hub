@@ -32,6 +32,10 @@ function approval(overrides: Partial<ApprovalRequest> = {}): ApprovalRequest {
         requested_by: "u1",
         requested_at: "2026-10-23T11:59:00",
         expires_at: "2026-10-23T12:05:00",
+        workspace_id: "w1",
+        decision: null,
+        decided_by: null,
+        decided_at: null,
         ...overrides,
     };
 }
@@ -76,6 +80,8 @@ function run(overrides: Partial<RunDetail> = {}): RunDetail {
             },
         ],
         audit: [],
+        plan: [],
+        subagents: [],
         ...overrides,
     };
 }
@@ -245,6 +251,7 @@ describe("RunDetailView", () => {
                     max_run_seconds: 900,
                     max_failed_tool_calls: 10,
                     max_files_modified: 0,
+                    max_subagents: 3,
                     monthly_budget: 30,
                 }}
                 timeline={<p>la timeline</p>}

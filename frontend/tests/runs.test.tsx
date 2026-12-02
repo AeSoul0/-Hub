@@ -34,6 +34,7 @@ const LIMITS = {
     max_run_seconds: 900,
     max_failed_tool_calls: 10,
     max_files_modified: 20,
+    max_subagents: 3,
     monthly_budget: 30,
 };
 const START = Date.parse("2026-10-25T10:00:00Z");
@@ -125,8 +126,12 @@ describe("runs the Nucleo follows", () => {
                 runs: [
                     {
                         run_id: "run-1",
+                        parent_run_id: null,
                         session_id: "s",
                         principal_id: "u",
+                        role: null,
+                        status: "running",
+                        plan: [],
                         task: "Accendi la luce",
                         started_at: "2026-10-25T09:59:50",
                         cancelling: false,
@@ -299,8 +304,13 @@ describe("RunsPanel", () => {
                 runs: [
                     {
                         run_id: "run-1",
+                        parent_run_id: null,
                         session_id: "s",
                         principal_id: "u",
+                        role: null,
+                        status: "running",
+                        task: null,
+                        plan: [],
                         started_at: "2026-10-25T10:00:00",
                         cancelling: false,
                         usage: EMPTY_USAGE,

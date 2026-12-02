@@ -25,6 +25,10 @@ const PENDING = {
     arguments_hash: "abc",
     arguments: { path: "C:\\Users\\me\\Documenti\\vecchio.txt" },
     requested_by: "owner",
+    workspace_id: "w",
+    decision: null,
+    decided_by: null,
+    decided_at: null,
     requested_at: "2026-11-26T10:00:00",
     expires_at: new Date(Date.now() + 5 * 60_000).toISOString().replace("Z", ""),
 };

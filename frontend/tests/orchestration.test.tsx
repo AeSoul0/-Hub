@@ -82,6 +82,7 @@ function detail(extra: Partial<RunDetail> = {}): RunDetail {
         last_feedback: null,
         observations: [],
         audit: [],
+        plan: [],
         subagents: [
             {
                 run_id: "run-child-1",

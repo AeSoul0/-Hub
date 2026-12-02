@@ -32,6 +32,7 @@ from app.agent_engine.approval.manager import (
 from app.agent_engine.application import get_agent_engine
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
+from app.api.run_shapes import ApprovalRequest, PendingApproval
 from app.core.event_bus import event_bus
 from app.core.messages import translate
 from app.core.security import Principal, RoleEnum, resolve_principal
@@ -197,7 +198,7 @@ def _parked_arguments(
     return arguments
 
 
-@router.get("")
+@router.get("", response_model=List[PendingApproval])
 async def list_pending_approvals(
     principal: Principal = Depends(resolve_principal),
 ) -> List[Dict[str, Any]]:
@@ -272,7 +273,7 @@ async def record_decision(
     return approval
 
 
-@router.post("/{approval_id}")
+@router.post("/{approval_id}", response_model=ApprovalRequest)
 async def decide_approval(
     approval_id: str,
     body: ApprovalDecision,

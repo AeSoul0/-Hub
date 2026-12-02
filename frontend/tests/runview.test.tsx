@@ -55,6 +55,8 @@ function run(overrides: Partial<RunDetail> = {}): RunDetail {
         last_feedback: null,
         observations: [],
         audit: [],
+        plan: [],
+        subagents: [],
         ...overrides,
     };
 }
@@ -68,6 +70,7 @@ const TIMELINE: Timeline = {
         max_run_seconds: 600,
         max_failed_tool_calls: 3,
         max_files_modified: 10,
+        max_subagents: 3,
         monthly_budget: 5,
     },
 };

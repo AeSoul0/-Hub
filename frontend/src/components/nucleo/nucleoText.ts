@@ -5,6 +5,7 @@
  */
 import { catalog } from "@/lib/i18n";
 import type { ChatLine } from "@/lib/nucleo/keep";
+import type { Schemas } from "@/lib/api/types";
 
 export interface Reply {
     heard?: string;
@@ -32,10 +33,8 @@ export interface Announced {
     since: number;
 }
 
-export interface Budget {
-    month_spent: number | null;
-    monthly_budget: number;
-}
+/** The month's spend the Nucleo shows, from GET /api/runs/stats. */
+export type Budget = Pick<Schemas["Budget"], "month_spent" | "monthly_budget">;
 
 export const TEXT = catalog({
     en: {
