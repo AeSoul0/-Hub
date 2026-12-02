@@ -88,7 +88,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | 35 | Memoria: elenco, ricerca, aggiunta, modifica, "mi fido", cancellazione | Control Plane → MEMORIA | ✓ | M11, F6 |
 | 36 | Memoria accesa o spenta, embedder, soglia di somiglianza; ricalcolo dei vettori | MEMORIA → Come ricorda | ✓ | F6 |
 | 37 | Indice dei documenti, indicizzazione in background con avanzamento (Z7), caricamento, ricerca; citazioni nelle risposte | Control Plane → DOCUMENTI; chip delle citazioni nel Nucleo e nella vista della run | ✓ | F6 |
-| 38 | Dimensione massima dei documenti | DOCUMENTI → Cartella di lavoro | ✓ | F6 |
+| 38 | Dimensione massima dei documenti; OCR dei PDF scansionati, con l'avviso se Tesseract manca (Z7, ADR-071) | DOCUMENTI → Cartella di lavoro | ✓ | F6, Z7 |
 
 ## Casa
 
@@ -255,6 +255,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_DEFAULT_MODEL_PRICE` | 21 |
 | `AEHUB_DISABLED_TOOLS` | 29 |
 | `AEHUB_DOCUMENTS_MAX_FILE_MB` | 38 |
+| `AEHUB_DOCUMENTS_OCR` | 38 |
 | `AEHUB_ELEVENLABS_MODEL` | 5 |
 | `AEHUB_ELEVENLABS_VOICE` | 5 |
 | `AEHUB_EMBEDDER` | 36 |

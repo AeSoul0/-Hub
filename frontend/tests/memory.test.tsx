@@ -344,6 +344,7 @@ const DOCUMENTS: DocumentsView = {
     suffixes: [".markdown", ".md", ".pdf", ".txt"],
     totals: { files: 2, chunks: 3, errors: 1 },
     stale_vectors: 0,
+    ocr: { enabled: false, available: true },
 };
 
 const IDLE = {
@@ -468,6 +469,34 @@ describe("Documenti", () => {
                 values: { AEHUB_DOCUMENTS_MAX_FILE_MB: "10" },
             })
         );
+    });
+
+    it("turns OCR on and warns when Tesseract is missing", async () => {
+        let ocr = { enabled: false, available: false };
+        const fetchMock = stubFetch({
+            "GET /api/settings": () => ({ status: 200, body: settingsBody() }),
+            "PUT /api/settings": () => {
+                ocr = { enabled: true, available: false };
+                return { status: 200, body: settingsBody({ AEHUB_DOCUMENTS_OCR: "on" }) };
+            },
+            "GET /api/documents": () => ({ status: 200, body: { ...DOCUMENTS, ocr } }),
+            "GET /api/documents/index": () => ({ status: 200, body: IDLE }),
+        });
+
+        render(<DocumentsPage />);
+        const select = await screen.findByLabelText("OCR dei PDF scansionati");
+        expect(screen.queryByText(/Tesseract non è installato/)).toBeNull();
+
+        fireEvent.change(select, { target: { value: "on" } });
+        await waitFor(() =>
+            expect(lastBody(fetchMock, "/api/settings", "PUT")).toEqual({
+                values: { AEHUB_DOCUMENTS_OCR: "on" },
+            })
+        );
+        expect(
+            await screen.findByText("OCR salvato: vale dalla prossima sincronizzazione.")
+        ).toBeInTheDocument();
+        expect(await screen.findByText(/Tesseract non è installato/)).toBeInTheDocument();
     });
 
     it("shows why an upload is refused, as the backend says it", async () => {

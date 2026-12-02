@@ -385,6 +385,18 @@ SPECS: Tuple[SettingSpec, ...] = (
         minimum=0.1,
         maximum=200,
     ),
+    SettingSpec(
+        name="AEHUB_DOCUMENTS_OCR",
+        group="documents",
+        label="OCR of scanned PDFs",
+        kind="choice",
+        default="off",
+        help=(
+            "on: PDF pages that are only pictures are read with Tesseract (installed in the Docker "
+            "image; on Windows from its installer, on the PATH). Slower, more CPU. off: they stay unsearchable."
+        ),
+        options=("on", "off"),
+    ),
     # Voice (F3, ADR-021, ADR-024): read on every use, so a change applies
     # to the next sentence without a restart.
     SettingSpec(

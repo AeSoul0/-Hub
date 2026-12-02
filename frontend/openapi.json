@@ -1897,6 +1897,9 @@
             "title": "Max File Mb",
             "type": "number"
           },
+          "ocr": {
+            "$ref": "#/components/schemas/OcrState"
+          },
           "root": {
             "title": "Root",
             "type": "string"
@@ -1928,7 +1931,8 @@
           "max_file_mb",
           "suffixes",
           "totals",
-          "stale_vectors"
+          "stale_vectors",
+          "ocr"
         ],
         "title": "DocumentsView",
         "type": "object"
@@ -3820,6 +3824,26 @@
           "content"
         ],
         "title": "Observation",
+        "type": "object"
+      },
+      "OcrState": {
+        "additionalProperties": false,
+        "description": "OCR of scanned PDFs (ADR-071): the setting, and whether Tesseract is installed.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "available"
+        ],
+        "title": "OcrState",
         "type": "object"
       },
       "Onboarding": {

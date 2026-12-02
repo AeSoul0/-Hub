@@ -1828,6 +1828,7 @@ export interface components {
             folders: components["schemas"]["Folder"][];
             /** Max File Mb */
             max_file_mb: number;
+            ocr: components["schemas"]["OcrState"];
             /** Root */
             root: string;
             /** Root Exists */
@@ -2441,6 +2442,16 @@ export interface components {
             tool_name: string | null;
             /** Trusted */
             trusted: boolean;
+        };
+        /**
+         * OcrState
+         * @description OCR of scanned PDFs (ADR-071): the setting, and whether Tesseract is installed.
+         */
+        OcrState: {
+            /** Available */
+            available: boolean;
+            /** Enabled */
+            enabled: boolean;
         };
         /** Onboarding */
         Onboarding: {

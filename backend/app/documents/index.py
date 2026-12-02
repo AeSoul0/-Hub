@@ -39,6 +39,7 @@ from app.core import db as core_db
 from app.core.runtime_config import config_value
 from app.domain.models.documents import DocumentFile
 from app.domain.models.memory import MemoryChunk
+from app.documents import ocr
 from app.documents.office import OFFICE_SUFFIXES, docx_lines, pptx_slides, xlsx_sheets
 from app.memory.embeddings import Embedder
 from app.memory.store import CHUNK_MAX_CHARS, CHUNK_OVERLAP, MemoryStore, chunk_text, content_hash
@@ -212,9 +213,15 @@ def extract_chunks(path: str, data: bytes) -> List[Tuple[str, str]]:
             raise ValueError("the PDF is password protected")
 
         pieces: List[Tuple[str, str]] = []
+        # A page that is only pictures is read by OCR when it is on (ADR-071).
+        read_pictures = ocr.ocr_ready()
 
         for number, page in enumerate(reader.pages, start=1):
             text = (page.extract_text() or "").replace("\x00", "")
+
+            if read_pictures and not text.strip():
+                check_stop()
+                text = ocr.page_text(page)
 
             for chunk in chunk_text(text):
                 pieces.append((f"p{number}", chunk))
@@ -463,6 +470,7 @@ class DocumentIndex:
         stat: os.stat_result,
         row: Optional[DocumentFile],
         report: SyncReport,
+        again: bool = False,
     ) -> None:
         pieces: List[Tuple[str, str]] = []
         error: Optional[str] = None
@@ -480,7 +488,7 @@ class DocumentIndex:
 
             digest = hashlib.sha256(data).hexdigest()
 
-            if row is not None and row.sha256 == digest:
+            if row is not None and row.sha256 == digest and not again:
                 # Touched but not changed.
                 row.mtime = stat.st_mtime
                 report.unchanged += 1
@@ -491,6 +499,10 @@ class DocumentIndex:
             except Exception as exc:  # noqa: BLE001 - an unreadable file is listed with its error
                 logger.warning("Document not indexed: %s", exc)
                 error = f"could not be read: {exc}"[:500]
+
+            if not pieces and not error and path.lower().endswith(".pdf") and ocr.ocr_ready():
+                # Not read again at every sync: a new version of the file is.
+                error = "no text found, also with OCR"
 
             if len(pieces) > MAX_CHUNKS_PER_FILE:
                 pieces = pieces[:MAX_CHUNKS_PER_FILE]
@@ -585,6 +597,7 @@ class DocumentIndex:
                 for row in db.query(DocumentFile).filter(DocumentFile.workspace_id == self.workspace_id)
             }
             seen = set()
+            ocr_on = ocr.ocr_ready()
 
             for done, (path, file_path) in enumerate(files):
                 # A stopped run ends here: every file before is committed,
@@ -602,7 +615,12 @@ class DocumentIndex:
 
                 row = known.get(path)
 
-                if row is not None and row.size == stat.st_size and row.mtime == stat.st_mtime:
+                # A scanned PDF indexed without text is read again once OCR is on.
+                unread_scan = (
+                    row is not None and not row.chunks and not row.error and path.lower().endswith(".pdf") and ocr_on
+                )
+
+                if row is not None and row.size == stat.st_size and row.mtime == stat.st_mtime and not unread_scan:
                     report.unchanged += 1
                     continue
 
@@ -612,7 +630,7 @@ class DocumentIndex:
                     report.pending += 1
                     continue
 
-                self._index_file(db, path, file_path, stat, row, report)
+                self._index_file(db, path, file_path, stat, row, report, again=unread_scan)
                 db.commit()
 
             for path, row in known.items():

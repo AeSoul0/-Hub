@@ -35,6 +35,14 @@ export const TEXT = catalog({
             "The folder is chosen at start, by the launcher or with AEHUB_ALLOWED_DIRS. Indexing runs in the background: the page can be left. The index also updates by itself when the agent searches.",
         syncNow: "Synchronize now",
         stopIndexing: "Stop indexing",
+        ocr: "OCR of scanned PDFs",
+        ocrOn: "on: read the pages that are pictures",
+        ocrOff: "off",
+        ocrHelp:
+            "Pages that are only pictures (a scan) are read with Tesseract, in Italian and English. Indexing gets slower. The scans already indexed are read again at the next synchronization.",
+        ocrMissing:
+            "OCR is on but Tesseract is not installed, so the scans stay without text. It is in the Docker image; on Windows install Tesseract and put it on the PATH.",
+        ocrSaved: "OCR saved: it applies from the next synchronization.",
         indexing: (done: number, total: number) => `Indexing: ${done} of ${total} files`,
         stopped: (summary: string) => `Indexing stopped. ${summary}`,
         indexFailed: "Indexing failed: try again, the files already indexed stay.",
@@ -90,6 +98,14 @@ export const TEXT = catalog({
             "La cartella si sceglie all'avvio, dal launcher o da AEHUB_ALLOWED_DIRS. L'indicizzazione va in background: si può lasciare la pagina. L'indice si aggiorna anche da solo quando l'agente cerca.",
         syncNow: "Sincronizza ora",
         stopIndexing: "Ferma l'indicizzazione",
+        ocr: "OCR dei PDF scansionati",
+        ocrOn: "attivo: leggi le pagine che sono immagini",
+        ocrOff: "spento",
+        ocrHelp:
+            "Le pagine che sono solo immagini (una scansione) si leggono con Tesseract, in italiano e in inglese. L'indicizzazione diventa più lenta. Le scansioni già indicizzate si rileggono alla prossima sincronizzazione.",
+        ocrMissing:
+            "L'OCR è attivo ma Tesseract non è installato, quindi le scansioni restano senza testo. È nell'immagine Docker; su Windows installa Tesseract e mettilo nel PATH.",
+        ocrSaved: "OCR salvato: vale dalla prossima sincronizzazione.",
         indexing: (done: number, total: number) => `Indicizzazione: ${done} di ${total} file`,
         stopped: (summary: string) => `Indicizzazione fermata. ${summary}`,
         indexFailed: "Indicizzazione non riuscita: riprova, i file già indicizzati restano.",

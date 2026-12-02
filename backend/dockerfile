@@ -36,6 +36,11 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# OCR OF SCANNED PDFS (Z7, ADR-071): Tesseract with Italian and English. It
+# runs only with AEHUB_DOCUMENTS_OCR=on (off by default, set in DOCUMENTI).
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ita && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
 # THE BROWSER, only when asked: the Playwright package, the headless shell of
 # Chromium (no full browser, no Firefox or WebKit) and the libraries it needs.
 COPY requirements-browser.txt .
