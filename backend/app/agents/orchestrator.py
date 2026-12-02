@@ -35,6 +35,7 @@ from fastapi import (
     UploadFile,
 )
 
+from app.core.public_errors import failure_detail
 from app.api.command_shapes import CommandReply
 from app.agent_engine.timings import CommandTiming, command_guess, current_timing, estimate, timing_command
 from app.core.event_bus import event_bus
@@ -799,7 +800,7 @@ async def process_orchestration_voice(
     except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail=f"Transcription failed: {exc}",
+            detail=failure_detail("Transcription failed", exc),
         ) from exc
 
     if not transcript:
@@ -824,7 +825,7 @@ async def process_orchestration_voice(
     except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail=f"Voice node failure: {exc}",
+            detail=failure_detail("Voice node failure", exc),
         ) from exc
 
     return {
@@ -921,7 +922,7 @@ async def process_orchestration_text(
     except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail=f"Text node failure: {exc}",
+            detail=failure_detail("Text node failure", exc),
         ) from exc
 
 

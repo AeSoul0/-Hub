@@ -121,6 +121,7 @@ ITALIAN: Dict[str, str] = {
     "Transcription failed: {exc}": "La trascrizione non è riuscita: {exc}",
     "Voice node failure: {exc}": "Errore nel comando vocale: {exc}",
     "Text node failure: {exc}": "Errore nel comando scritto: {exc}",
+    "an internal error; the details are in the backend log.": "un errore interno; i dettagli sono nel log del backend.",
     "The command was cancelled.": "Il comando è stato annullato.",
     "Resume failed: {exc}": "La ripresa della run non è riuscita: {exc}",
     "No such conversation.": "Conversazione non trovata.",
