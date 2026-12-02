@@ -100,7 +100,7 @@ def google(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "client-1.apps.googleusercontent.com")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "client-secret")
     monkeypatch.delenv("GOOGLE_REFRESH_TOKEN", raising=False)
-    monkeypatch.setattr("app.desktop.launch.secret_store", lambda: None)
+    monkeypatch.setattr("app.core.vault.key_store", lambda: None)
     yield fake
     oauth.reset()
 
@@ -141,7 +141,7 @@ def test_oauth_with_pkce_once_and_the_token_shown_once(google):
 
 def test_with_a_keyring_the_token_goes_there_and_is_never_shown(google, monkeypatch):
     store = Keyring()
-    monkeypatch.setattr("app.desktop.launch.secret_store", lambda: store)
+    monkeypatch.setattr("app.core.vault.key_store", lambda: store)
     _connect(google)
     assert store.values == {"GOOGLE_REFRESH_TOKEN": "rt-1"}
     assert oauth.token_source() == "keyring" and oauth.take_token_to_show() is None

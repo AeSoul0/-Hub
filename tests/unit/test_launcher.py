@@ -206,3 +206,23 @@ def test_cli_help_runs():
         check=True,
     )
     assert "setup" in result.stdout and "login-key" in result.stdout
+
+
+def test_the_vault_key_is_created_once_and_handed_to_compose(monkeypatch):
+    """ADR-059: setup and up create it; up passes it to the backend."""
+    import base64
+
+    store = MemoryStore({"AEHUB_SECRET_KEY": "k"})
+    assert aehub.ensure_vault_key(store) is True
+    first = store.get("AEHUB_VAULT_KEY")
+    assert len(base64.urlsafe_b64decode(first)) == 32
+    assert aehub.ensure_vault_key(store) is False
+    assert store.get("AEHUB_VAULT_KEY") == first
+
+    # An installation from before ADR-059 gets it at the next start.
+    older = MemoryStore({"AEHUB_SECRET_KEY": "k"})
+    calls = []
+    monkeypatch.setattr(aehub, "compose", lambda args, env, root=aehub.ROOT: calls.append(env))
+    monkeypatch.setattr(aehub, "read_env", lambda path: {})
+    aehub.up(older, build=False)
+    assert calls[0]["AEHUB_VAULT_KEY"] == older.get("AEHUB_VAULT_KEY")

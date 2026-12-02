@@ -83,10 +83,12 @@ export const TEXT = catalog({
         critical: "critical",
         keyFromEnv: "Here the key comes from the environment",
         keyFromEnvRest:
-            ": change it where it is set, then restart. In the desktop app it is changed from here.",
+            ": change it where it is set, then restart. With the Windows launcher or in the desktop app it is changed from here.",
         keyHelp:
             "The key is for signing in from a browser; the desktop app does not use it. Changing it closes every other session; this one stays open.",
         newKey: "New key, shown only now: copy it somewhere safe.",
+        oldKeyGone:
+            "The key saved by the launcher in the Windows Credential Manager (python scripts/aehub.py login-key) no longer works: use this one.",
         sessionsClosed: (count: number) => `Sessions closed: ${count}.`,
         confirmRotate: "Close every other session and change the key?",
         confirm: "Confirm: change the key",
@@ -186,10 +188,12 @@ export const TEXT = catalog({
         critical: "critico",
         keyFromEnv: "Qui la chiave viene dall'ambiente",
         keyFromEnvRest:
-            ": si cambia dove è impostata, poi si riavvia. Nell'app desktop si cambia da qui.",
+            ": si cambia dove è impostata, poi si riavvia. Con il launcher di Windows o nell'app desktop si cambia da qui.",
         keyHelp:
             "La chiave serve per entrare da un browser; l'app desktop non la usa. Cambiandola, tutte le altre sessioni vengono chiuse; questa resta aperta.",
         newKey: "Nuova chiave, la vedi solo adesso: copiala in un posto sicuro.",
+        oldKeyGone:
+            "La chiave salvata dal launcher nella Gestione credenziali di Windows (python scripts/aehub.py login-key) non vale più: usa questa.",
         sessionsClosed: (count: number) => `Sessioni chiuse: ${count}.`,
         confirmRotate: "Chiudere tutte le altre sessioni e cambiare la chiave?",
         confirm: "Conferma: cambia la chiave",

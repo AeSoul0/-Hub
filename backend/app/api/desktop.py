@@ -26,7 +26,8 @@ from app.api.shapes import Shape
 from app.core.db import get_db
 from app.core.security import IdentityService, Principal, RoleEnum, resolve_principal
 from app.core.settings_service import SECRETS, rebuild_engine
-from app.desktop.launch import consume_launch_token, desktop_mode, secret_store
+from app.core.vault import key_store
+from app.desktop.launch import consume_launch_token, desktop_mode
 
 
 router = APIRouter(tags=["desktop"])
@@ -76,7 +77,9 @@ async def desktop_status(
 
     return {
         "desktop": desktop_mode(),
-        "keyring": secret_store() is not None,
+        # Where keys typed here are kept: the OS keyring (desktop app) or
+        # the encrypted vault (Docker, ADR-059).
+        "keyring": key_store() is not None,
     }
 
 
@@ -88,8 +91,8 @@ async def save_secrets(
     if principal.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Only the owner can change keys.")
 
-    store = secret_store()
-    if not desktop_mode() or store is None:
+    store = key_store()
+    if store is None:
         raise HTTPException(
             status_code=404,
             detail="Keys are set with: python scripts/aehub.py setup",

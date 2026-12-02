@@ -16,7 +16,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
-import { useDesktopMode } from "@/components/control-plane/DesktopKeys";
+import { useKeyStore } from "@/components/control-plane/DesktopKeys";
 import ReplyVoice from "@/components/control-plane/voice/ReplyVoice";
 import { DownloadedCard, PreviewCard } from "@/components/control-plane/voice/VoiceExtras";
 import { StatusBadge } from "@/components/control-plane/voice/VoiceParts";
@@ -41,7 +41,7 @@ export default function VoicePage() {
     const lang = useLanguage();
     const t = TEXT[lang];
     const { view, error, refresh, save } = useSettings();
-    const desktop = useDesktopMode();
+    const desktop = useKeyStore();
     const [status, setStatus] = useState<VoiceStatus | null>(null);
     // Why the state of the voice could not be read: said, never hidden.
     const [statusError, setStatusError] = useState<string | null>(null);

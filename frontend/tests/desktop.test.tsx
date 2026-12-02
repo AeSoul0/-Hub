@@ -59,7 +59,7 @@ describe("DesktopKeys", () => {
         const [, init] = fetch.mock.calls[0];
         expect(JSON.parse(String(init?.body))).toEqual({ OPENROUTER_API_KEY: "sk-or-test" });
         expect(input.value).toBe("");
-        expect(screen.getByText("Salvate nel portachiavi del sistema.")).toBeInTheDocument();
+        expect(screen.getByText("Salvate al sicuro: non si rivedono più.")).toBeInTheDocument();
     });
 
     it("shows the backend's refusal", async () => {

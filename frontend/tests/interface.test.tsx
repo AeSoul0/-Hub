@@ -124,7 +124,7 @@ describe("the interface language", () => {
         let current = settingsView();
         const fetchMock = stubFetch({
             ...MODEL_LISTS,
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
             "GET /api/settings": () => ({ status: 200, body: current }),
             "PUT /api/settings": () => {
                 current = settingsView({ AEHUB_UI_LANGUAGE: "it" });
@@ -158,7 +158,7 @@ describe("the interface language", () => {
     it("turns the voice notice back on from Settings", async () => {
         const fetchMock = stubFetch({
             ...MODEL_LISTS,
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
             "GET /api/settings": () => ({
                 status: 200,
                 body: settingsView({ AEHUB_VOICE_LANGUAGE_WARNING: "off" }),
@@ -332,7 +332,7 @@ describe("the voice keeps its own language", () => {
                     downloaded: { whisper: [], piper: [] },
                 },
             }),
-            "GET /api/desktop": () => ({ status: 200, body: { desktop: false } }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
         });
 
         render(<VoicePage />);

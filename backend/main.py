@@ -146,6 +146,17 @@ async def lifespan(
 
     startup_db()
 
+    # Keys changed from the Control Plane, kept encrypted in the database,
+    # over the ones the launcher passed (Z5, ADR-059).
+    from app.core.vault import load_into_environment
+
+    try:
+        loaded = await asyncio.to_thread(load_into_environment)
+        if loaded:
+            logger.info("Keys from the vault: %s", ", ".join(loaded))
+    except Exception as exc:  # noqa: BLE001 - the API still starts with the launcher's keys
+        logger.warning("Vault not read: %s", exc)
+
     # The runs the previous process was working on stopped with it: they
     # close as interrupted, and the conversation says so (Z4, ADR-053).
     from app.agent_engine.restart import close_interrupted_runs

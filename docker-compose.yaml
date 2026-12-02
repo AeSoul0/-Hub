@@ -38,6 +38,7 @@ services:
       # and passed through this process environment, never from a file. They
       # override backend/.env, which keeps only non-secret settings.
       - AEHUB_SECRET_KEY=${AEHUB_SECRET_KEY:-}
+      - AEHUB_VAULT_KEY=${AEHUB_VAULT_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
       - GROQ_API_KEY=${GROQ_API_KEY:-}

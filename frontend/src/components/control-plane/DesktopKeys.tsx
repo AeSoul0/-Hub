@@ -3,9 +3,10 @@
  * @description Keys typed in the desktop app (M14, ADR-020; every key the
  * backend knows since F4).
  *
- * The desktop app has no terminal for the launcher, so keys are sent once
- * to PUT /api/desktop/secrets, which writes them to the OS keyring. They are
- * never read back: the list only says whether each one is set.
+ * Keys are sent once to PUT /api/desktop/secrets, which keeps them where
+ * they are safe: the OS keyring in the desktop app, the encrypted vault
+ * with Docker (Z5, ADR-059). They are never read back: the list only says
+ * whether each one is set.
  */
 "use client";
 
@@ -22,27 +23,30 @@ import type { Schemas } from "@/lib/api/types";
 
 const TEXT = catalog({
     en: {
-        saved: "Saved in the system keyring.",
+        saved: "Saved safely: they cannot be seen again.",
         form: "Add keys",
         replace: "replace",
         save: "Save the keys",
     },
     it: {
-        saved: "Salvate nel portachiavi del sistema.",
+        saved: "Salvate al sicuro: non si rivedono più.",
         form: "Aggiungi chiavi",
         replace: "sostituisci",
         save: "Salva le chiavi",
     },
 });
 
-/** Whether this frontend runs inside the desktop app. */
-export function useDesktopMode(): boolean {
+/**
+ * Whether keys can be typed here: the backend has a safe place for them
+ * (the OS keyring in the desktop app, the encrypted vault with Docker).
+ */
+export function useKeyStore(): boolean {
     const [desktop, setDesktop] = useState(false);
 
     useEffect(() => {
         let active = true;
         getJson<Schemas["DesktopStatus"]>("/api/desktop")
-            .then((status) => active && setDesktop(Boolean(status.desktop)))
+            .then((status) => active && setDesktop(Boolean(status.keyring)))
             .catch(() => active && setDesktop(false));
         return () => {
             active = false;

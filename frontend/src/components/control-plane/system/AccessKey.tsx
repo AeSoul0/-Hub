@@ -58,6 +58,7 @@ export function AccessKey({ view }: { view: SystemView }) {
                         {rotated.key}
                     </pre>
                     <p className={styles.muted}>{t.sessionsClosed(rotated.sessions_closed)}</p>
+                    <p className={styles.muted}>{t.oldKeyGone}</p>
                 </Card>
             ) : confirming ? (
                 <div className={styles.row}>
