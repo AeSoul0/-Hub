@@ -86,4 +86,13 @@ async def test_sandbox_shell_read_only():
     # a blind `except Exception: pass` also swallowed this assertion.
     if any(marker in result.stderr for marker in SANDBOX_DID_NOT_START):
         pytest.skip(f"The sandbox container did not start here: {result.stderr.strip()[:120]}")
-    assert "Read-only file system" in result.stderr
+    # As nobody (ADR-061) the root-owned /usr refuses before the read-only check.
+    assert "Read-only file system" in result.stderr or "Permission denied" in result.stderr
+
+
+@pytest.mark.anyio
+async def test_sandbox_runs_as_nobody():
+    result = await EphemeralSandboxManager().execute_shell("id -u", timeout=10)
+    if result.exit_code != 0 and any(marker in result.stderr for marker in SANDBOX_DID_NOT_START):
+        pytest.skip(f"The sandbox container did not start here: {result.stderr.strip()[:120]}")
+    assert result.stdout.strip() == "65534"

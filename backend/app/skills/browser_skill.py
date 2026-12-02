@@ -6,7 +6,8 @@ Provides SSRF-protected browser navigation and text extraction through a
 framework-agnostic asynchronous Python callable. Every request the page makes
 (redirects, images, scripts, fetch, WebSocket) passes the same SSRF check as
 the first URL, so a public page cannot point the browser at this computer or
-its network.
+its network. The connections themselves go through a loopback proxy that
+connects only to the address it checked (DNS pinning, ADR-061).
 
 The Docker image has Chromium only when built with AEHUB_BROWSER=1 (N8,
 ADR-039); without it the skill offers no tool, so the model never proposes
@@ -112,9 +113,15 @@ async def browse_and_extract(url: str) -> str:
 
         from playwright.async_api import async_playwright
 
-        async with async_playwright() as playwright:
+        from app.core.pinned_proxy import PinnedProxy
+
+        # Every connection goes through the pinned proxy (ADR-061): the
+        # address checked is the address used, even if the name changes
+        # its answer between the check above and the connection.
+        async with PinnedProxy() as proxy, async_playwright() as playwright:
             browser = await playwright.chromium.launch(
                 headless=True,
+                proxy={"server": proxy.url, "bypass": "<-loopback>"},
             )
 
             try:
