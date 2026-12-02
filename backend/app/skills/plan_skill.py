@@ -50,7 +50,8 @@ def _publish(plan: Dict[str, Any]) -> None:
         run_id=scope.parent_run_id,
         session_id=scope.session_id,
         workspace_id=scope.workspace_id,
-        details={"steps": plan.get("steps", [])},
+        # The estimate of the task (Z4), written when the first plan arrives.
+        details={"steps": plan.get("steps", []), "estimate": plan.get("estimate")},
     )
 
 

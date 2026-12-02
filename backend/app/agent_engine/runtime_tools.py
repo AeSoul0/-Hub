@@ -21,8 +21,12 @@ from app.agent_engine.control import (
 )
 from app.agent_engine.errors import (
     ApprovalRequiredError,
+    RunCancelledError,
+    RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
+from app.agent_engine.plan_estimate import estimate_plan, over_limit
+from app.agent_engine.runtime_limits import live_active_seconds
 from app.agent_engine.models import (
     AgentRun,
     Observation,
@@ -47,6 +51,10 @@ from app.skills.registry import skill_registry
 
 
 logger = logging.getLogger(__name__)
+
+PLAN_TOOL = "plan_steps"
+# What the ToolGateway answers for a call whose approval was denied.
+PLAN_DENIED = "Tool approval was denied."
 
 # Limits of a registered tool that does not declare its own.
 DEFAULT_TOOL_RUNTIME = 30
@@ -376,6 +384,13 @@ class ToolsMixin:
 
             trusted = not spec.untrusted_output
 
+            # Z4: the first plan of a long task carries its estimate, and over
+            # the limits set in IMPOSTAZIONI it waits for the user's yes.
+            confirm = self._plan_needs_confirmation(proposal, delegation, run_id)
+
+            if confirm:
+                spec = spec.model_copy(update={"requires_approval": True})
+
             invocation = ToolInvocation(
                 tool_name=proposal.tool_name,
                 arguments=dict(
@@ -434,10 +449,16 @@ class ToolsMixin:
 
             succeeded = bool(tool_result.success)
 
+            if confirm and not succeeded and tool_result.error == PLAN_DENIED:
+                # A "no" to the estimate stops the task before it starts.
+                raise RunCancelledError(
+                    "The plan was not confirmed: its estimate is over the limits set in Settings."
+                )
+
             if succeeded:
                 modified_file = self._file_target(proposal)
 
-        except ApprovalRequiredError:
+        except (ApprovalRequiredError, RunInterrupted):
             raise
 
         except Exception as exc:  # noqa: BLE001 - a tool error becomes an observation for the model
@@ -453,6 +474,32 @@ class ToolsMixin:
             succeeded=succeeded,
             modified_file=modified_file,
         )
+
+    @staticmethod
+    def _plan_needs_confirmation(
+        proposal: ToolProposal,
+        delegation: Optional[DelegationScope],
+        run_id: str,
+    ) -> bool:
+        """
+        For the first plan of a top-level run: write its estimate in the plan
+        (shown with it, ADR-054) and say whether it goes over the limits.
+        """
+        if (
+            proposal.tool_name != PLAN_TOOL
+            or delegation is None
+            or delegation.is_subagent
+            or delegation.plan is None
+            or delegation.plan.get("steps")
+        ):
+            return False
+
+        steps = proposal.arguments.get("steps")
+        count = len(steps) if isinstance(steps, list) else 0
+        seconds = live_active_seconds(run_id, float(delegation.usage.get("active_seconds", 0.0)))
+        estimate = estimate_plan(count, delegation.usage, seconds)
+        delegation.plan["estimate"] = estimate
+        return over_limit(estimate)
 
     def _delegation_scope(
         self,

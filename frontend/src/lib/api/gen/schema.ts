@@ -2060,6 +2060,7 @@ export interface components {
         LiveRun: {
             /** Cancelling */
             cancelling: boolean;
+            estimate: components["schemas"]["PlanEstimate"] | null;
             /** Parent Run Id */
             parent_run_id: string | null;
             /** Plan */
@@ -2340,6 +2341,7 @@ export interface components {
             decided_by: string | null;
             /** Decision */
             decision: string | null;
+            estimate?: components["schemas"]["PlanEstimate"] | null;
             /**
              * Expires At
              * Format: date-time
@@ -2373,6 +2375,18 @@ export interface components {
             model: number | null;
             /** Tools */
             tools: number | null;
+        };
+        /**
+         * PlanEstimate
+         * @description What a long task will cost and take, the part already spent included (Z4).
+         */
+        PlanEstimate: {
+            /** Cost Usd */
+            cost_usd: number;
+            /** Seconds */
+            seconds: number;
+            /** Steps */
+            steps: number;
         };
         /**
          * PlanStep
@@ -2544,6 +2558,7 @@ export interface components {
             error: string | null;
             /** Errors */
             errors: string[];
+            estimate: components["schemas"]["PlanEstimate"] | null;
             /** Exposed Tools */
             exposed_tools: string[] | null;
             /** Last Feedback */

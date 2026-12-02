@@ -2868,6 +2868,16 @@
             "title": "Cancelling",
             "type": "boolean"
           },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "parent_run_id": {
             "anyOf": [
               {
@@ -2948,6 +2958,7 @@
           "status",
           "task",
           "plan",
+          "estimate",
           "started_at",
           "cancelling",
           "usage"
@@ -3748,6 +3759,16 @@
             ],
             "title": "Decision"
           },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",
@@ -3856,6 +3877,31 @@
           "tools"
         ],
         "title": "PhaseMedians",
+        "type": "object"
+      },
+      "PlanEstimate": {
+        "additionalProperties": false,
+        "description": "What a long task will cost and take, the part already spent included (Z4).",
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cost_usd",
+          "seconds",
+          "steps"
+        ],
+        "title": "PlanEstimate",
         "type": "object"
       },
       "PlanStep": {
@@ -4335,6 +4381,16 @@
             "title": "Errors",
             "type": "array"
           },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "exposed_tools": {
             "anyOf": [
               {
@@ -4478,6 +4534,7 @@
           "updated_at",
           "task",
           "plan",
+          "estimate",
           "attempts",
           "turn",
           "result",

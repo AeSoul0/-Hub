@@ -13,6 +13,22 @@ export type RunLimits = Schemas["RunLimitsView"];
 
 export type PlanStep = Schemas["PlanStep"];
 
+export type PlanEstimate = Schemas["PlanEstimate"];
+
+/** The estimate of a long task from an event (Z4), or null. */
+export function toEstimate(value: unknown): PlanEstimate | null {
+    if (!value || typeof value !== "object") {
+        return null;
+    }
+    const raw = value as Record<string, unknown>;
+    const cost = Number(raw.cost_usd);
+    const seconds = Number(raw.seconds);
+    if (!Number.isFinite(cost) || !Number.isFinite(seconds)) {
+        return null;
+    }
+    return { cost_usd: cost, seconds, steps: Number(raw.steps) || 0 };
+}
+
 /** The steps of a plan from an event or a view, without anything else. */
 export function toPlan(value: unknown): PlanStep[] | null {
     if (!Array.isArray(value)) {
@@ -62,6 +78,8 @@ export interface TrackedRun {
     steps: Step[];
     /** The run's plan with the state of each step (N7); none without one. */
     plan?: PlanStep[];
+    /** What the task will cost and take, written with its first plan (Z4). */
+    estimate?: PlanEstimate | null;
 }
 
 export interface RunsState {

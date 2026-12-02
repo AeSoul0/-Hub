@@ -262,6 +262,22 @@ def _plan_of(snapshot: Dict[str, Any]) -> List[Dict[str, str]]:
     ]
 
 
+def _estimate_of(snapshot: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The estimate written with the run's first plan (Z4), when there is one."""
+    plan = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get("plan") or {}
+    estimate = plan.get("estimate")
+    if not isinstance(estimate, dict):
+        return None
+    try:
+        return {
+            "cost_usd": float(estimate.get("cost_usd") or 0.0),
+            "seconds": float(estimate.get("seconds") or 0.0),
+            "steps": int(estimate.get("steps") or 0),
+        }
+    except (TypeError, ValueError):
+        return None
+
+
 def _task_of(snapshot: Dict[str, Any]) -> Optional[str]:
     state = snapshot.get("current_state") or {}
     task = (state.get("worker_context") or {}).get("task")
@@ -327,6 +343,7 @@ def live_view(principal: Principal) -> Dict[str, Any]:
                 "status": snapshot.get("status"),
                 "task": _task_of(snapshot),
                 "plan": _plan_of(snapshot),
+                "estimate": _estimate_of(snapshot),
                 "started_at": live.started_at.isoformat(),
                 "cancelling": bool(getattr(live.token, "is_cancelled", False)),
                 "usage": live_usage(live.run_id, snapshot.get("usage") or {}),
@@ -671,6 +688,7 @@ def run_detail(run_id: str, workspace_id: str) -> Dict[str, Any] | None:
             "updated_at": row.updated_at.isoformat() if row.updated_at else None,
             "task": context.get("task"),
             "plan": _plan_of(snapshot),
+            "estimate": _estimate_of(snapshot),
             "attempts": snapshot.get("task_attempts", 0),
             "turn": state.get("turn"),
             "result": result,

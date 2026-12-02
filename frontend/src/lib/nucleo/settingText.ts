@@ -67,6 +67,14 @@ export const SETTING_TEXT = catalog<SettingText>({
             label: "Subagents per run",
             help: "How many subagents a run can start with delegate_task. Their cost counts for the run. 0 turns delegation off.",
         },
+        AEHUB_PLAN_CONFIRM_COST: {
+            label: "Confirm a plan estimated over (USD)",
+            help: "A long task whose plan is estimated to cost more asks before starting. 0 never asks for the cost.",
+        },
+        AEHUB_PLAN_CONFIRM_MINUTES: {
+            label: "Confirm a plan estimated over (minutes)",
+            help: "A long task whose plan is estimated to take longer asks before starting. 0 never asks for the time.",
+        },
         AEHUB_APPROVAL_TTL_SECONDS: {
             label: "Lifetime of an approval (seconds)",
             help: "An approval not decided within this time is denied. Applies to new requests.",
@@ -152,6 +160,14 @@ export const SETTING_TEXT = catalog<SettingText>({
         AEHUB_RUN_MAX_SUBAGENTS: {
             label: "Sub-agenti per run",
             help: "Quanti sub-agenti una run può avviare con delegate_task. Il loro costo conta per la run. 0 spegne la delega.",
+        },
+        AEHUB_PLAN_CONFIRM_COST: {
+            label: "Conferma un piano stimato oltre (USD)",
+            help: "Un compito lungo il cui piano costa, secondo la stima, di più chiede prima di partire. 0 non chiede mai per il costo.",
+        },
+        AEHUB_PLAN_CONFIRM_MINUTES: {
+            label: "Conferma un piano stimato oltre (minuti)",
+            help: "Un compito lungo il cui piano richiede, secondo la stima, più tempo chiede prima di partire. 0 non chiede mai per il tempo.",
         },
         AEHUB_APPROVAL_TTL_SECONDS: {
             label: "Durata di un'approvazione (secondi)",

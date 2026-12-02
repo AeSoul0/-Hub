@@ -16,6 +16,7 @@ import Card from "@/components/ui/Card";
 import { useLanguage, useText } from "@/lib/i18n";
 import { roleName } from "@/lib/nucleo/engineLog";
 import { savedStatus } from "@/lib/nucleo/runHistory";
+import { estimateLine } from "@/lib/nucleo/estimate";
 import { localTime, meters, usd } from "@/lib/nucleo/runMeters";
 import {
     EMPTY_USAGE,
@@ -180,6 +181,9 @@ export default function RunDetailView({
 
             {plan.length > 0 && (
                 <Section title={t.plan} count={plan.length}>
+                    {run.estimate && (
+                        <p className={styles.muted}>{estimateLine(run.estimate, lang)}</p>
+                    )}
                     <Card as="ol" aria-label={t.plan}>
                         {plan.map((step, number) => (
                             <li key={number} data-status={step.status}>

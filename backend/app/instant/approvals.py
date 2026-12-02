@@ -225,10 +225,28 @@ def waiting_question(language: str) -> str:
     return _WAITING.get(language, _WAITING["it"])
 
 
+_PLAN_QUESTION = {
+    "it": "Il piano ha {steps} passi: costa circa {cost} USD e ci vogliono circa {minutes} minuti. Procedo? Sì o no.",
+    "en": "The plan has {steps} steps: it costs about {cost} USD and takes about {minutes} minutes. Shall I go ahead? Yes or no.",
+}
+
+
+def plan_question(estimate: Dict[str, Any], language: str) -> str:
+    """The question for a long task whose estimate is over the limits (Z4)."""
+    language = language if language in _PLAN_QUESTION else "it"
+    cost = f"{float(estimate.get('cost_usd') or 0.0):.2f}"
+    minutes = max(1, round(float(estimate.get("seconds") or 0.0) / 60))
+    return _PLAN_QUESTION[language].format(
+        steps=int(estimate.get("steps") or 0),
+        cost=cost.replace(".", ",") if language == "it" else cost,
+        minutes=minutes,
+    )
+
+
 async def question_for_run(run_id: str, principal: Any, language: str) -> Optional[str]:
     """The question of the approval this run waits on, or None when there is none."""
     from app.agent_engine.approval.manager import ApprovalManager
-    from app.api.approvals import _parked_arguments
+    from app.api.approvals import _parked_call
 
     pending = await ApprovalManager.list_pending(principal.workspace_id)
     approval = next((item for item in pending if item.get("run_id") == run_id), None)
@@ -236,10 +254,12 @@ async def question_for_run(run_id: str, principal: Any, language: str) -> Option
         return None
     approval.setdefault("workspace_id", principal.workspace_id)
     try:
-        arguments = _parked_arguments(approval)
+        parked = _parked_call(approval) or {}
     except Exception:  # noqa: BLE001 - the question just names the tool
-        arguments = None
-    return approval_question(str(approval.get("tool") or ""), arguments, language)
+        parked = {}
+    if parked.get("estimate"):
+        return plan_question(parked["estimate"], language)
+    return approval_question(str(approval.get("tool") or ""), parked.get("arguments"), language)
 
 
 async def try_decision(text: str, principal: Any, default_language: str = "it") -> Optional[Dict[str, Any]]:

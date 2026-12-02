@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.errors import (
     ApprovalRequiredError,
+    RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.models import (
@@ -314,7 +315,19 @@ class ResumeMixin:
                         principal,
                         limits,
                         capability_set,
+                        plan=worker_context.setdefault("plan", {}),
                     ),
+                )
+
+            except RunInterrupted as exc:
+                # A "no" to the estimate of the plan (Z4) ends the run here.
+                return self._stop_run(
+                    agent_run,
+                    exc,
+                    current_attempt,
+                    turn,
+                    worker_context,
+                    last_feedback,
                 )
 
             except ApprovalRequiredError as exc:

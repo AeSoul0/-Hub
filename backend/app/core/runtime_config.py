@@ -176,6 +176,24 @@ SPECS: Tuple[SettingSpec, ...] = (
         minimum=0,
         maximum=10,
     ),
+    # The estimate of a long task (Z4, ADR-054): over either limit the plan
+    # is confirmed before it starts.
+    SettingSpec(
+        name="AEHUB_PLAN_CONFIRM_COST",
+        group="limits",
+        label="Confirm a plan estimated over (USD)",
+        kind="number",
+        default="0.5",
+        help="A long task whose plan is estimated to cost more asks before starting. 0 never asks for the cost.",
+    ),
+    SettingSpec(
+        name="AEHUB_PLAN_CONFIRM_MINUTES",
+        group="limits",
+        label="Confirm a plan estimated over (minutes)",
+        kind="number",
+        default="10",
+        help="A long task whose plan is estimated to take longer asks before starting. 0 never asks for the time.",
+    ),
     SettingSpec(
         name="AEHUB_APPROVAL_TTL_SECONDS",
         group="limits",
