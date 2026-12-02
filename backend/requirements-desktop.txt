@@ -6,10 +6,10 @@
 # desktop app still starts with AEHUB_EMBEDDER=hash (ADR-020 point 9).
 # Keep the shared lines in step with requirements.txt.
 
-fastapi>=0.157.0
+fastapi==0.165.0
 uvicorn>=0.23.2
 # Pydantic AI 2 needs pydantic 2.12 or newer (P1, ADR-032).
-pydantic>=2.12
+pydantic==2.14.4
 pydantic-settings>=2.0.3
 
 # The model layer (P1, ADR-032): one request per turn, no tool runs here.
