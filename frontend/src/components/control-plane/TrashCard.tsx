@@ -19,7 +19,7 @@ import { timeOf } from "@/lib/time";
 
 export type TrashItem = Schemas["TrashItem"];
 
-const TEXT = catalog({
+const TEXT = catalog("TrashCard.TEXT", {
     en: {
         title: "Trash",
         help: (days: number) =>

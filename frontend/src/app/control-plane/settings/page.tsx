@@ -45,7 +45,7 @@ import {
     type Lang,
 } from "@/lib/i18n";
 
-const TEXT = catalog({
+const TEXT = catalog("control-plane.settings.page.TEXT", {
     en: {
         saved: "Saved: the next run uses these settings.",
         notSaved: "Not saved.",

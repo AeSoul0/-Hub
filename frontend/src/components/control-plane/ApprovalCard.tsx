@@ -18,7 +18,7 @@ import styles from "./control.module.css";
 import type { Schemas } from "@/lib/api/types";
 import { parseTime } from "@/lib/time";
 
-const TEXT = catalog({
+const TEXT = catalog("ApprovalCard.TEXT", {
     en: {
         approvalFor: (tool: string) => `Approval for ${tool}`,
         expiresIn: (seconds: number) => `expires in ${seconds} s`,

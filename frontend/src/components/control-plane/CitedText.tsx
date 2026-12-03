@@ -16,7 +16,7 @@ import { locatorLabel, splitCitations, type Passage } from "@/lib/api/memory";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { errorText } from "@/lib/nucleo/memory";
 
-const TEXT = catalog({
+const TEXT = catalog("CitedText.TEXT", {
     en: { passage: "Cited passage", loading: "Loading the passage…" },
     it: { passage: "Passaggio citato", loading: "Carico il passaggio…" },
 });

@@ -16,13 +16,13 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from app.core.runtime_config import config_value
+from app.core.runtime_config import INTERFACE_LANGUAGES, config_value
 
 
 LANGUAGE_SETTING = "AEHUB_UI_LANGUAGE"
 WARNING_SETTING = "AEHUB_VOICE_LANGUAGE_WARNING"
 
-LANGUAGES = ("en", "it")
+LANGUAGES = INTERFACE_LANGUAGES
 DEFAULT_LANGUAGE = "en"
 
 LANGUAGE_NAMES = {

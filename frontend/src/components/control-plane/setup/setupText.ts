@@ -4,7 +4,7 @@
  */
 import { catalog } from "@/lib/i18n";
 
-export const TEXT = catalog({
+export const TEXT = catalog("setupText.TEXT", {
     en: {
         steps: ["Model", "Folders", "Voice and check"],
         loading: "Loading…",

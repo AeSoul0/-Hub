@@ -15,7 +15,7 @@ export function message(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }
 
-export const TEXT = catalog({
+export const TEXT = catalog("voiceText.TEXT", {
     en: {
         off: "off",
         missing: (packages: string) => `missing ${packages}`,

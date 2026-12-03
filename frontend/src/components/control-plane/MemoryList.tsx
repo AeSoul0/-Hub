@@ -22,7 +22,7 @@ import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
 import { KIND_TEXT, kindLabel, sourceText } from "@/lib/nucleo/memory";
 import { timeOf } from "@/lib/time";
 
-const TEXT = catalog({
+const TEXT = catalog("MemoryList.TEXT", {
     en: {
         memoryText: "Text of the memory",
         kind: "Kind",

@@ -22,7 +22,7 @@ import type { Schemas } from "@/lib/api/types";
  */
 export type Timeline = Omit<Schemas["RunTimeline"], "events"> & { events: EngineEvent[] };
 
-const TEXT = catalog({
+const TEXT = catalog("RunTimeline.TEXT", {
     en: {
         empty: "No event recorded for this run.",
         truncated: "Only the most recent events.",

@@ -38,7 +38,7 @@ export type EvalState = Schemas["EvalState"];
 
 export type LogEntry = Schemas["LogEntry"];
 
-export const PARAMETER_LABELS = catalog<Record<string, string>>({
+export const PARAMETER_LABELS = catalog<Record<string, string>>("system.PARAMETER_LABELS", {
     en: {
         POSTGRES_URL: "Database",
         REDIS_URL: "Redis",
@@ -87,7 +87,7 @@ const API_PATHS = ["/docs", "/redoc", "/openapi.json", "/metrics", "/health"] as
 
 type ApiPath = (typeof API_PATHS)[number];
 
-const API_TEXT = catalog<Record<ApiPath, { label: string; help: string }>>({
+const API_TEXT = catalog<Record<ApiPath, { label: string; help: string }>>("system.API_TEXT", {
     en: {
         "/docs": { label: "API documentation", help: "every route, to try out (Swagger)" },
         "/redoc": { label: "API reference", help: "the same documentation, to read" },
@@ -118,12 +118,15 @@ export function apiPages(lang: Lang): { path: string; label: string; help: strin
     return API_PATHS.map((path) => ({ path, ...API_TEXT[lang][path] }));
 }
 
-export const SOURCE_LABELS = catalog<Record<StartupParameter["source"], string>>({
-    en: { environment: "from the environment", default: "default", unset: "not set" },
-    it: { environment: "dall'ambiente", default: "predefinito", unset: "non impostato" },
-});
+export const SOURCE_LABELS = catalog<Record<StartupParameter["source"], string>>(
+    "system.SOURCE_LABELS",
+    {
+        en: { environment: "from the environment", default: "default", unset: "not set" },
+        it: { environment: "dall'ambiente", default: "predefinito", unset: "non impostato" },
+    }
+);
 
-export const MEMORY_LABELS = catalog<Record<MemoryKind, string>>({
+export const MEMORY_LABELS = catalog<Record<MemoryKind, string>>("system.MEMORY_LABELS", {
     en: {
         backend: "Backend (voice included)",
         postgres: "PostgreSQL",
@@ -152,7 +155,7 @@ const EVAL_TONES: Record<EvalState["status"], EvalTone> = {
     error: "bad",
 };
 
-const EVAL_LABELS = catalog<Record<EvalState["status"], string>>({
+const EVAL_LABELS = catalog<Record<EvalState["status"], string>>("system.EVAL_LABELS", {
     en: {
         idle: "never run",
         running: "running",
@@ -176,7 +179,7 @@ export function evalStatus(
     return { label: EVAL_LABELS[lang][status], tone: EVAL_TONES[status] };
 }
 
-export const METRIC_LABELS = catalog<Record<string, string>>({
+export const METRIC_LABELS = catalog<Record<string, string>>("system.METRIC_LABELS", {
     en: {
         cases: "Cases",
         success_rate: "Success",

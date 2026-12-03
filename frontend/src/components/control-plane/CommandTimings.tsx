@@ -30,7 +30,7 @@ export type TimingsView = Schemas["TimingsView"];
 
 const ORDER: RequestClass[] = ["instant", "simple", "tools", "agentic"];
 
-const TEXT = catalog({
+const TEXT = catalog("CommandTimings.TEXT", {
     en: {
         help: "Since the backend started, the last {kept} commands at most: the median and, after the slash, the time 95 commands in 100 stay under.",
         none: "No command yet since the backend started.",

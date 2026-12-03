@@ -9,7 +9,7 @@ import { catalog, type Lang } from "@/lib/i18n";
 type SettingText = Record<string, { label: string; help: string }>;
 
 /** Label and help of each setting; the backend's text is the fallback. */
-export const SETTING_TEXT = catalog<SettingText>({
+export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
     en: {
         OPENAI_MODEL: {
             label: "Default model",

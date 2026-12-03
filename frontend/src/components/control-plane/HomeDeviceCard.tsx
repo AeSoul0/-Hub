@@ -25,7 +25,7 @@ import {
 import { catalog, useLanguage } from "@/lib/i18n";
 import { FORMAT_LABEL, stateLabel, stateSource, stateTone, TYPE_LABEL } from "@/lib/nucleo/home";
 
-const TEXT = catalog({
+const TEXT = catalog("HomeDeviceCard.TEXT", {
     en: {
         fromFile: "from the file",
         addedHere: "added from here",

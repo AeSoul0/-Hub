@@ -38,7 +38,7 @@ import {
 
 const DISMISSED_KEY = "aehub.voice-notice-dismissed";
 
-const TEXT = catalog({
+const TEXT = catalog("InterfaceProvider.TEXT", {
     en: {
         title: "The voice speaks another language",
         body: (ui: string, voice: string, name: string) =>

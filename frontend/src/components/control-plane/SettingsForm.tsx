@@ -14,7 +14,7 @@ import { catalog, useLanguage } from "@/lib/i18n";
 import { SOURCE_LABELS } from "@/lib/nucleo/models";
 import { settingText } from "@/lib/nucleo/settingText";
 
-const TEXT = catalog({
+const TEXT = catalog("SettingsForm.TEXT", {
     en: {
         save: "Save",
         reset: "reset",

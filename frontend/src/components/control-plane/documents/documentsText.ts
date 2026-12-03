@@ -4,7 +4,7 @@
  */
 import { catalog } from "@/lib/i18n";
 
-export const TEXT = catalog({
+export const TEXT = catalog("documentsText.TEXT", {
     en: {
         noFolder: "The working folder does not exist.",
         added: (count: number) => `${count} added`,

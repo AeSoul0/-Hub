@@ -41,7 +41,7 @@ function kindOf(name: string): LogKind {
     return "other";
 }
 
-const TEXT = catalog({
+const TEXT = catalog("engineLog.TEXT", {
     en: {
         attempt: (attempt: number, max?: number) =>
             max === undefined ? `attempt ${attempt}` : `attempt ${attempt} of ${max}`,

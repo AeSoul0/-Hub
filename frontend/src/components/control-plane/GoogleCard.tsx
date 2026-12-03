@@ -22,7 +22,7 @@ import type { Schemas } from "@/lib/api/types";
 
 export type GoogleStatus = Schemas["GoogleStatus"];
 
-const TEXT = catalog({
+const TEXT = catalog("GoogleCard.TEXT", {
     en: {
         title: "Google",
         help: "Your Google Calendar and Gmail for the agents: reading events and mail is low risk, creating an event medium, sending an email always waits for your yes.",

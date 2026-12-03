@@ -8,7 +8,7 @@ import type { DeviceFormat, DeviceState, DeviceType, KnownState } from "@/lib/ap
 import { catalog, localeOf, type Lang } from "@/lib/i18n";
 import { timeOf } from "@/lib/time";
 
-export const TYPE_LABEL = catalog<Record<DeviceType, string>>({
+export const TYPE_LABEL = catalog<Record<DeviceType, string>>("home.TYPE_LABEL", {
     en: { light: "Light", lock: "Lock" },
     it: { light: "Luce", lock: "Serratura" },
 });
@@ -18,7 +18,7 @@ export const FORMAT_LABEL: Record<DeviceFormat, string> = {
     tasmota: "Tasmota",
 };
 
-const TEXT = catalog({
+const TEXT = catalog("home.TEXT", {
     en: {
         states: { on: "on", off: "off", locked: "locked", unlocked: "unlocked" } as Record<
             DeviceState,

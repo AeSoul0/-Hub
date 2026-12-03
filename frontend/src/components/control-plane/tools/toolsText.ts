@@ -19,7 +19,7 @@ export const MCP_TONES: Record<McpServerStatus["state"], Tone> = {
     waiting: "warn",
 };
 
-export const TEXT = catalog({
+export const TEXT = catalog("toolsText.TEXT", {
     en: {
         riskChoices: { high: "high: always asks", medium: "medium", low: "low" } as Record<
             Risk,

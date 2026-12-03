@@ -36,7 +36,7 @@ type AuditView = Schemas["AuditView"];
 // runs: audit is fail-closed).
 const DECISIONS = ["", "ALLOW", "DENY", "EXECUTING", "CACHED", "ERROR", "CANCELLED"] as const;
 
-const TEXT = catalog({
+const TEXT = catalog("control-plane.security.page.TEXT", {
     en: {
         title: "SECURITY",
         unavailable: "Audit not available:",

@@ -37,7 +37,7 @@ export interface Announced {
 /** The month's spend the Nucleo shows, from GET /api/runs/stats. */
 export type Budget = Pick<Schemas["Budget"], "month_spent" | "monthly_budget">;
 
-export const TEXT = catalog({
+export const TEXT = catalog("nucleoText.TEXT", {
     en: {
         denied: "denied · the call does not start",
         allowed: "allowed",

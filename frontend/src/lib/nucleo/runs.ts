@@ -45,7 +45,7 @@ export const initialRuns: RunsState = {
 export const isEnded = (run: TrackedRun) => ENDED.has(run.status);
 export const canStop = (run: TrackedRun) => run.status === "running" || run.status === "waiting";
 
-export const STATUS_LABELS = catalog<Record<RunStatus, string>>({
+export const STATUS_LABELS = catalog<Record<RunStatus, string>>("runs.STATUS_LABELS", {
     en: {
         running: "running",
         waiting: "waiting for approval",
