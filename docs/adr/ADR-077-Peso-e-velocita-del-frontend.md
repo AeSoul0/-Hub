@@ -19,6 +19,8 @@
 2. **Lighthouse ≥ 90** in Performance su cinque pagine principali (Nucleo, Control Plane, Run, Impostazioni, Documenti):
    - sul **profilo telefono**, cioè CPU e rete lente: è il predefinito di Lighthouse e il più severo, ed è quello che servirà quando ÆHub arriverà su altri dispositivi;
    - Lighthouse è fissato alla versione 13.6.0 e lo scarica `npx`;
+   - **il telefono è lo stesso su ogni macchina.** Lighthouse rallenta la CPU 4 volte, e così un desktop veloce (benchmarkIndex 1500–2000) diventa un telefono di fascia media. Su una macchina più lenta, come il runner della CI, gli stessi 4 volte simulano un telefono molto più lento di uno vero. La documentazione di Lighthouse (`docs/throttling.md`) chiede di tarare il moltiplicatore sul benchmarkIndex della macchina. Il controllo quindi fa una prima misura per leggerlo e misura le pagine con `benchmarkIndex / 450`, almeno 1: circa 4 volte su un desktop veloce e 2 su uno lento, come la tabella della documentazione;
+   - una pagina sotto la soglia viene misurata altre due volte e conta la mediana, perché una misura singola varia di qualche punto;
    - nella CI il passo «Frontend Weight and Lighthouse» avvia la build con `next start` e lancia il controllo.
 3. **Il campo di stelle è più leggero**, con lo stesso aspetto:
    - parte quando la pagina è caricata e ferma (`requestIdleCallback`; su Safari, dopo 300 ms);
@@ -38,7 +40,9 @@
 
   - Sul Nucleo il lavoro sul thread principale passa da 4,8 s a 0,6 s, e il Largest Contentful Paint da 3,4 s a 0,9 s.
 - **Test:** `tests/unit/test_frontend_perf.py` controlla:
+  - la taratura: 4 volte su un desktop veloce, circa 2 su uno lento, mai meno di 1;
   - la pagina pesata con gzip come la riceve il browser;
   - una pagina sopra il tetto, o con un `.wasm` caricato subito, che fa fallire il controllo.
 - **Una dipendenza nuova** che fa superare 240 KB a una pagina fa fallire la CI. A quel punto la si carica su richiesta, oppure si alza il tetto, motivandolo nella PR.
+- **Prima prova nella CI** (con il moltiplicatore fisso): il Nucleo prendeva 78, con un TBT di 980 ms, contro 96–99 qui. Il compito lungo è l'avvio di React e Next.js, uguale su ogni pagina, e non il campo di stelle: senza canvas, a CPU rallentata, il compito restava identico. La differenza veniva dalla macchina, ed è il motivo della taratura.
 - **Le pagine senza backend:** Lighthouse misura pagine che non ricevono dati (nella CI il backend non c'è). Il caricamento dei dati arriva dopo il primo disegno, quindi la misura del primo disegno resta valida.

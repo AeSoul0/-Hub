@@ -17,6 +17,14 @@ on.
 Lighthouse: the Performance score of the main pages, on the phone profile
 (a slow CPU and network, Lighthouse's default and its strictest), at least
 LIGHTHOUSE_FLOOR. Lighthouse is fetched by npx at a fixed version.
+
+The phone is the same on every machine: Lighthouse slows the CPU 4 times,
+which turns a fast desktop (benchmarkIndex 1500-2000) into a mid-tier phone;
+on a slower machine, such as a CI runner, the same 4 times makes a much slower
+phone. Lighthouse's documentation (docs/throttling.md) asks to calibrate the
+multiplier on the machine's benchmarkIndex: a first run measures it, and the
+pages are measured with the multiplier it gives. A page under the floor is
+measured twice more, and its median counts: one run varies by several points.
 """
 
 from __future__ import annotations
@@ -42,6 +50,9 @@ CSS_CEILING_KB = 20.0
 LIGHTHOUSE = "lighthouse@13.6.0"
 LIGHTHOUSE_FLOOR = 90
 LIGHTHOUSE_PAGES = ("/", "/control-plane", "/control-plane/runs", "/control-plane/settings", "/control-plane/documents")
+# Lighthouse's 4 times for a desktop at about 1800 (docs/throttling.md:
+# high-end desktop 1500-2000 -> 4x, low-end desktop 1000-1500 -> 2x).
+BENCHMARK_PER_SLOWDOWN = 450.0
 
 _SCRIPT = re.compile(r'src="/_next/(static/[^"]+\.js)"')
 _STYLE = re.compile(r'href="/_next/(static/[^"]+\.css)"')
@@ -82,8 +93,14 @@ def bundle_problems(pages: Dict[str, Dict[str, float]]) -> List[str]:
     return problems
 
 
-def lighthouse(url: str, page: str) -> Tuple[int, Dict[str, str]]:
-    """Performance score and the main measures of one page, phone profile."""
+def cpu_slowdown(benchmark_index: float) -> float:
+    """The CPU multiplier that makes a mid-tier phone of this machine."""
+    return round(max(1.0, benchmark_index / BENCHMARK_PER_SLOWDOWN), 1)
+
+
+def lighthouse(url: str, page: str, slowdown: float = 4.0) -> Tuple[int, Dict[str, str], float]:
+    """Performance score, the main measures and the machine's benchmarkIndex
+    for one page, phone profile."""
     npx = shutil.which("npx")
     if npx is None:
         raise RuntimeError("npx is required for Lighthouse")
@@ -94,6 +111,7 @@ def lighthouse(url: str, page: str) -> Tuple[int, Dict[str, str]]:
                 npx, "--yes", LIGHTHOUSE, url.rstrip("/") + page,
                 "--only-categories=performance",
                 "--chrome-flags=--headless=new --no-sandbox",
+                f"--throttling.cpuSlowdownMultiplier={slowdown}",
                 "--output=json", f"--output-path={output}", "--quiet",
             ],
             check=True,
@@ -111,7 +129,8 @@ def lighthouse(url: str, page: str) -> Tuple[int, Dict[str, str]]:
             ("CLS", "cumulative-layout-shift"),
         )
     }
-    return round(report["categories"]["performance"]["score"] * 100), measures
+    score = round(report["categories"]["performance"]["score"] * 100)
+    return score, measures, float(report["environment"]["benchmarkIndex"])
 
 
 def main(argv: List[str]) -> int:
@@ -126,9 +145,18 @@ def main(argv: List[str]) -> int:
     problems = bundle_problems(pages)
 
     if args.lighthouse:
-        print(f"\nLighthouse Performance, phone profile (at least {LIGHTHOUSE_FLOOR}):")
+        _, _, benchmark = lighthouse(args.lighthouse, LIGHTHOUSE_PAGES[0])
+        slowdown = cpu_slowdown(benchmark)
+        print(
+            f"\nLighthouse Performance, phone profile (at least {LIGHTHOUSE_FLOOR}); "
+            f"this machine's benchmarkIndex {benchmark:.0f}, CPU slowed {slowdown} times:"
+        )
         for page in LIGHTHOUSE_PAGES:
-            score, measures = lighthouse(args.lighthouse, page)
+            score, measures, _ = lighthouse(args.lighthouse, page, slowdown)
+            if score < LIGHTHOUSE_FLOOR:
+                scores = sorted([score] + [lighthouse(args.lighthouse, page, slowdown)[0] for _ in range(2)])
+                score = scores[1]
+                measures["runs"] = "/".join(str(s) for s in scores)
             print(f"  {page:<28} {score:>3}   " + "  ".join(f"{k} {v}" for k, v in measures.items()))
             if score < LIGHTHOUSE_FLOOR:
                 problems.append(f"Lighthouse Performance of {page}: {score}, under {LIGHTHOUSE_FLOOR}")

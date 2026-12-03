@@ -46,3 +46,11 @@ def test_a_heavy_page_or_a_wasm_at_load_fails(tmp_path):
     assert any("of JavaScript at load" in problem for problem in problems)
     assert any(".wasm" in problem for problem in problems)
     assert check.bundle_problems({}) == ["no prerendered page found: run npm run build first"]
+
+
+def test_the_phone_is_the_same_on_a_slower_machine():
+    # Lighthouse's own calibration (docs/throttling.md): a fast desktop is
+    # slowed 4 times, a low-end one about 2, and never below 1.
+    assert check.cpu_slowdown(1800) == 4.0
+    assert check.cpu_slowdown(1000) == 2.2
+    assert check.cpu_slowdown(300) == 1.0

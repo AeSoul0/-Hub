@@ -34,6 +34,8 @@
    - accede con la chiave del keyring, senza mai stamparla, e legge i tempi dei comandi veri dati finora (`GET /api/system/timings`) contro le promesse, voce compresa.
 5. **Problema emerso:** la prima versione della prova sotto carico usava la connessione SQLite in memoria della suite degli agenti, che è una sola. Usata da più thread, SQLite dava «bad parameter or other API misuse», e il richiamo della memoria veniva saltato. È un limite della prova e non del prodotto: il prodotto usa PostgreSQL con un pool. La suite ora ha un database su file quando servono comandi in parallelo (`eval_environment(concurrent=True)`), e ha anche la tabella delle impostazioni, che prima mancava e produceva un avviso.
 
+6. **Su Windows** la cartella del database va cancellata dopo che il motore ha chiuso le sue connessioni: Windows non cancella un file aperto. Il modulo dei dispositivi di casa legge il database già quando viene registrato, quindi la suite sostituisce il database prima di registrare le skill. Prima tentava di raggiungere il PostgreSQL vero e aspettava la scadenza del tempo.
+
 ## Consequences
 - **Misura di oggi** (container della CI, 95° percentile):
 

@@ -229,9 +229,11 @@ def eval_environment(
         published.append((session_id, event_type, data))
 
     with ExitStack() as stack, tempfile.TemporaryDirectory() as tmp:
-        stack.callback(engine.dispose)
+        # The callbacks run last first: the folder goes after the engine has
+        # closed its connections (Windows does not delete an open file).
         if database_folder is not None:
             stack.callback(database_folder.cleanup)
+        stack.callback(engine.dispose)
         workspace = Path(tmp) / "workspace"
         write_documents(workspace, documents or {})
         home_file = Path(tmp) / "config" / "home.json"
@@ -253,6 +255,15 @@ def eval_environment(
         home_mqtt.set_publisher(lambda topic, payload: mqtt_messages.append((topic, payload)))
         stack.callback(home_mqtt.set_publisher, None)
 
+        # Before the skills: the home skill reads the Control Plane's devices
+        # (the database) when it is registered.
+        for target in (
+            "app.core.db.SessionLocal",
+            "app.agent_engine.state.manager.SessionLocal",
+            "app.agent_engine.approval.manager.SessionLocal",
+        ):
+            stack.enter_context(patch(target, session_factory))
+
         # Registered once the environment is in place: the home skill reads
         # its device file when it is registered.
         registry = SkillRegistry()
@@ -262,13 +273,6 @@ def eval_environment(
         registry.register_skill(RecordedHomeSkill(skill))
         for extra in extra_skills:
             registry.register_skill(extra)
-
-        for target in (
-            "app.core.db.SessionLocal",
-            "app.agent_engine.state.manager.SessionLocal",
-            "app.agent_engine.approval.manager.SessionLocal",
-        ):
-            stack.enter_context(patch(target, session_factory))
 
         stack.enter_context(
             patch(
