@@ -8,6 +8,7 @@ Docker Compose (M12).
     python scripts/aehub.py down        stop the stack
     python scripts/aehub.py secrets     which keys are set (never their values)
     python scripts/aehub.py login-key   print the Control Plane login key
+    python scripts/aehub.py perf        RAM, CPU and response times of the running stack (Z9)
 
 Keys never touch the disk: `up` reads them from the keyring and hands them to
 `docker compose` through its environment, and docker-compose.yaml passes them
@@ -28,13 +29,15 @@ from __future__ import annotations
 import argparse
 import base64
 import getpass
+import json
 import os
 import secrets as token_source
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Protocol, Tuple
+from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple
+from urllib import request as urllib_request
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -556,6 +559,87 @@ def up(store: SecretStore, build: bool = True, services: Optional[List[str]] = N
     return env
 
 
+# ==============================================================================
+# PERFORMANCE (Z9, ADR-076)
+# ==============================================================================
+
+BACKEND_URL = "http://localhost:3002"
+PERF_IN_CONTAINER = "import sys; from app.evaluation.perf import run; sys.exit(run([]))"
+
+
+def container_usage() -> List[str]:
+    """RAM and CPU of the stack's containers, from `docker stats`."""
+    ids = subprocess.run(
+        ["docker", "compose", "ps", "-q"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split()
+    if not ids:
+        return ["  The stack is not running: python scripts/aehub.py up"]
+    rows = subprocess.run(
+        ["docker", "stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}", *ids],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    return [f"  {name:<28} RAM {memory:<24} CPU {cpu}" for name, memory, cpu in (row.split("\t") for row in rows if row)]
+
+
+def _api(path: str, cookie: str = "", body: Optional[Dict[str, Any]] = None) -> Tuple[Any, str]:
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {"Content-Type": "application/json"} if data else {}
+    if cookie:
+        headers["Cookie"] = cookie
+    call = urllib_request.Request(BACKEND_URL + path, data=data, headers=headers, method="POST" if data else "GET")
+    with urllib_request.urlopen(call, timeout=15) as answer:  # nosec B310 - the local backend
+        set_cookie = answer.headers.get("Set-Cookie", "")
+        return json.loads(answer.read() or b"null"), set_cookie.split(";", 1)[0]
+
+
+def live_timings(key: str) -> List[str]:
+    """The times of the commands given since the backend started (GET /api/system/timings)."""
+    _, cookie = _api("/api/auth/login", body={"key": key})
+    view, _ = _api("/api/system/timings", cookie=cookie)
+    lines = [f"  {view['commands']} commands since the backend started"]
+    for name, item in view["classes"].items():
+        if not item["count"]:
+            lines.append(f"  {name:<9} no commands yet")
+            continue
+        verdict = "within the promise" if item["within"] else "OVER the promise"
+        lines.append(
+            f"  {name:<9} {item['count']:>3} commands  whole p95 {item['total_p95']} s, "
+            f"first sign p95 {item['visible_p95']} s: {verdict}"
+        )
+    voice = view.get("voice") or {}
+    if voice.get("count"):
+        lines.append(f"  voice     {voice['count']:>3} commands  first word p95 {voice.get('p95')} s")
+    return lines
+
+
+def perf(store: SecretStore) -> int:
+    """
+    The performance of the running stack on this PC: ÆHub's own times
+    measured inside the backend container, RAM and CPU of each container,
+    and the times of the real commands given so far. Sends no command to a
+    model, so it costs nothing.
+    """
+    key = store.get("AEHUB_SECRET_KEY")
+    if not key:
+        raise LauncherError("No login key yet: run python scripts/aehub.py setup first.")
+    print("ÆHub's own times on this PC (inside the backend container):")
+    try:
+        compose(["exec", "-T", "backend", "python", "-c", PERF_IN_CONTAINER], compose_env(store))
+        own = 0
+    except subprocess.CalledProcessError as exc:
+        own = exc.returncode or 1
+    print("\nContainers right now:")
+    print("\n".join(container_usage()))
+    print("\nThe commands given so far (SISTEMA -> Tempi delle risposte):")
+    try:
+        print("\n".join(live_timings(key)))
+    except OSError as exc:
+        print(f"  Not readable: {exc}. Is the stack running?")
+    return own
+
+
 def secrets_report(store: SecretStore) -> List[str]:
     return [
         f"  {key:<22} {'set' if store.get(key) else 'not set':<8} {purpose}"
@@ -577,6 +661,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     commands.add_parser("down", help="stop the stack")
     commands.add_parser("secrets", help="which keys are set (never their values)")
     commands.add_parser("login-key", help="print the Control Plane login key")
+    commands.add_parser("perf", help="RAM, CPU and response times of the running stack")
     args = parser.parse_args(argv)
 
     try:
@@ -591,6 +676,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif args.command == "up":
             up(store, build=not args.no_build)
             print("  Control Plane: http://localhost:3000/control-plane")
+        elif args.command == "perf":
+            return perf(store)
         elif args.command == "secrets":
             print(f"Keyring: {store.name}")
             print("\n".join(secrets_report(store)))
