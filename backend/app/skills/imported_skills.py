@@ -115,7 +115,7 @@ async def use_skill(name: str) -> str:
     instructions = _skill.instructions(name)
 
     if instructions is None:
-        raise ValueError(f"No enabled imported skill is called '{name}'.")
+        raise ValueError(f"No enabled imported skill is called '{name}': check the name, or turn the skill on in SKILLS.")
 
     return instructions
 

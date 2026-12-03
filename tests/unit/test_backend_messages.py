@@ -68,10 +68,12 @@ PLAIN_ERROR_MODULES = (
     "home/",
     "instant/apps.py",
     "memory/store.py",
-    "skills/skill_md.py",
+    "skills/",
     "system/",
     "voice/",
 )
+# Errors only the start of ÆHub raises, written to the log, never to a page.
+NOT_SHOWN = ("skills/registry.py",)
 # Where a run's stop reason, a tool's error or the failure of a command is
 # written: `reason=`, `error=`, or {"error": ...} / {"detail": ...} in an event.
 REASON_MODULES = ("agent_engine/", "runtime/", "api/runs.py", "api/approvals.py", "api/home.py", "agents/orchestrator.py")
@@ -165,7 +167,8 @@ def user_messages() -> Iterator[Tuple[str, str]]:
                             if isinstance(key, ast.Constant) and key.value == "detail":
                                 found += _template(value)
             elif node.args and (
-                name in USER_FACING_ERRORS or (name in PLAIN_ERRORS and _in(relative, PLAIN_ERROR_MODULES))
+                name in USER_FACING_ERRORS
+                or (name in PLAIN_ERRORS and _in(relative, PLAIN_ERROR_MODULES) and not _in(relative, NOT_SHOWN))
             ):
                 found += _template(node.args[0])
             if _in(relative, REASON_MODULES):

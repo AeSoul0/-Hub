@@ -473,7 +473,7 @@ def validate_path(raw_path: str) -> Path:
     root = next((root for root in roots if _is_inside(resolved, root)), None)
     if root is None:
         raise GuardrailException(
-            f"Path rejected: '{raw_path}' is outside the allowed directories."
+            f"Path rejected: '{raw_path}' is outside the allowed directories: use a path inside one, or add its folder in TOOLS."
         )
 
     in_working_folder = any(_is_inside(resolved, folder) for folder in working_directories())
