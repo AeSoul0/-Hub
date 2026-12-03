@@ -10,6 +10,7 @@ import inspect
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.delegation import (
     DELEGATE_TOOL,
     DelegationScope,
@@ -60,7 +61,7 @@ DEFAULT_MAX_OUTPUT = 4000
 DEFAULT_TOOL_COST = 0.0
 
 
-class ToolsMixin:
+class ToolsMixin(RuntimeHost):
     """
     Tool resolution and execution for AgentRuntime: specs built from the
     registered metadata, the tools exposed to the model, and each proposal

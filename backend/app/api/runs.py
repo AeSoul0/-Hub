@@ -254,7 +254,7 @@ def _plan_of(snapshot: Dict[str, Any]) -> List[Dict[str, str]]:
         {
             "text": str(step.get("text", "")),
             # A status the plan skill does not know is shown as still to do.
-            "status": step.get("status") if step.get("status") in PLAN_STATUSES else "pending",
+            "status": str(step.get("status")) if step.get("status") in PLAN_STATUSES else "pending",
             "note": str(step.get("note", "")),
         }
         for step in plan.get("steps") or []

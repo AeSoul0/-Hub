@@ -385,7 +385,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         """
         del orchestrator
 
-        self._check_execution_arguments(
+        principal = self._check_execution_arguments(
             principal=principal,
             session_id=session_id,
             workspace_id=workspace_id,
@@ -634,7 +634,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         loop: _RunLoop,
         *,
         cancellation_token: Optional[Any],
-        capability_set: SubagentCapabilitySet,
+        capability_set: Optional[SubagentCapabilitySet],
         limits: RunLimits,
         max_tool_calls: int,
         max_total_tool_calls: int,
@@ -952,7 +952,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         loop: _RunLoop,
         *,
         cancellation_token: Optional[Any],
-        capability_set: SubagentCapabilitySet,
+        capability_set: Optional[SubagentCapabilitySet],
         limits: RunLimits,
         principal: Principal,
         proposals: List[ToolProposal],
@@ -1443,10 +1443,10 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         max_turns: int,
         max_tool_calls: int,
         max_total_tool_calls: int,
-    ) -> None:
+    ) -> Principal:
         """
-        Refuse a run without an authenticated Principal of the execution
-        workspace, without a session, or with a limit below one.
+        The authenticated Principal of the run. Refuse a run without one of
+        the execution workspace, without a session, or with a limit below one.
         """
         if principal is None:
             raise PermissionError(
@@ -1497,6 +1497,8 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
             raise ValueError(
                 "max_total_tool_calls must be greater than zero."
             )
+
+        return principal
 
     async def _start_run(
         self,

@@ -118,7 +118,7 @@ async def plan_step(step: int, status: str, note: str = "") -> str:
     return render(plan)
 
 
-TOOLS = [plan_steps, plan_step]
+TOOLS: List[Callable[..., Any]] = [plan_steps, plan_step]
 
 
 class PlanSkill(BaseSkill):

@@ -926,6 +926,7 @@ async def process_orchestration_text(
                 principal.id,
             )
 
+        intent: str | list = text
         if image:
             image_bytes = await image.read()
 
@@ -933,7 +934,7 @@ async def process_orchestration_text(
                 image_bytes
             ).decode("utf-8")
 
-            text = [
+            intent = [
                 {
                     "type": "text",
                     "text": text,
@@ -950,7 +951,7 @@ async def process_orchestration_text(
             ]
 
         return await generate_ai_response(
-            text,
+            intent,
             AESOUL_SYSTEM_PROMPT,
             ui_context,
             conversation_session(principal.id, conversation),

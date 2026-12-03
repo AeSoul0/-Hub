@@ -217,8 +217,8 @@ async def list_reminders() -> str:
     return "\n".join(f"{_when(item.due)}: {item.text}" for item in waiting)
 
 
-DESKTOP_TOOLS = [media_control, lock_screen, take_screenshot]
-REMINDER_TOOLS = [set_timer, set_reminder, list_reminders]
+DESKTOP_TOOLS: List[Callable[..., Any]] = [media_control, lock_screen, take_screenshot]
+REMINDER_TOOLS: List[Callable[..., Any]] = [set_timer, set_reminder, list_reminders]
 
 
 class SystemSkill(BaseSkill):

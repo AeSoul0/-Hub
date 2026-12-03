@@ -107,7 +107,9 @@ def _openrouter(payload: Any) -> List[Dict[str, Any]]:
         if isinstance(parameters, list) and "tools" not in parameters:
             continue
 
-        pricing = item.get("pricing") if isinstance(item.get("pricing"), dict) else {}
+        pricing = item.get("pricing")
+        if not isinstance(pricing, dict):
+            pricing = {}
         input_price = _per_million(pricing.get("prompt"))
         output_price = _per_million(pricing.get("completion"))
 

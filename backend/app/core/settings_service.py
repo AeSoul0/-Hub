@@ -397,8 +397,8 @@ def check_configuration() -> List[ConfigIssue]:
             )
 
     try:
-        run_cost = float(config_value("AEHUB_RUN_MAX_COST", "2.0"))
-        monthly = float(config_value("AEHUB_MONTHLY_BUDGET", "30.0"))
+        run_cost = float(config_value("AEHUB_RUN_MAX_COST", "2.0") or "2.0")
+        monthly = float(config_value("AEHUB_MONTHLY_BUDGET", "30.0") or "30.0")
     except ValueError:
         run_cost = monthly = 0.0
 
@@ -564,17 +564,24 @@ def routed_models() -> List[Dict[str, object]]:
 
     priced = configured_price_models()
     models: Dict[str, Dict[str, object]] = {}
+    providers: Dict[str, List[str]] = {}
+    roles: Dict[str, List[str]] = {}
 
     for role, chain in routing.chains.items():
         for target in chain:
-            entry = models.setdefault(
-                target.model,
-                {"model": target.model, "providers": [], "roles": [], "priced": target.model in priced},
-            )
-            if target.provider not in entry["providers"]:
-                entry["providers"].append(target.provider)
-            if role.value not in entry["roles"]:
-                entry["roles"].append(role.value)
+            if target.model not in models:
+                providers[target.model] = []
+                roles[target.model] = []
+                models[target.model] = {
+                    "model": target.model,
+                    "providers": providers[target.model],
+                    "roles": roles[target.model],
+                    "priced": target.model in priced,
+                }
+            if target.provider not in providers[target.model]:
+                providers[target.model].append(target.provider)
+            if role.value not in roles[target.model]:
+                roles[target.model].append(role.value)
 
     return sorted(models.values(), key=lambda entry: str(entry["model"]))
 

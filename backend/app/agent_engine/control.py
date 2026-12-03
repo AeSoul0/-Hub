@@ -210,14 +210,14 @@ run_registry = RunRegistry()
 
 def _env_float(name: str, default: float) -> float:
     try:
-        return float(config_value(name, str(default)))
+        return float(config_value(name, str(default)) or default)
     except ValueError:
         return default
 
 
 def _env_int(name: str, default: int) -> int:
     try:
-        return int(config_value(name, str(default)))
+        return int(config_value(name, str(default)) or default)
     except ValueError:
         return default
 

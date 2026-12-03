@@ -12,6 +12,7 @@ import logging
 import time
 from typing import Any, Dict, Optional, Tuple
 
+from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.control import (
     RunLimits,
     SpendLedger,
@@ -99,7 +100,7 @@ def _usage_now(agent_run: AgentRun) -> Dict[str, Any]:
     return usage_view(agent_run.usage, _active_seconds(agent_run))
 
 
-class LimitsMixin:
+class LimitsMixin(RuntimeHost):
     """
     Run limits for AgentRuntime: what a subagent may do, the per-run limits,
     the checks before and after each tool call, spend and usage, and the

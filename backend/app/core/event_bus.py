@@ -18,6 +18,7 @@ subscriber queues of this process.
 import asyncio
 import json
 import os
+from typing import Optional
 
 import redis.asyncio as redis
 
@@ -47,12 +48,12 @@ class EventBus:
     Fan-out of Redis Pub/Sub messages to in-process subscriber queues.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.local = in_process()
         self.redis = None if self.local else redis.from_url(REDIS_URL, decode_responses=True)
-        self.pubsub = None if self.local else self.redis.pubsub()
+        self.pubsub = None if self.local else self.client().pubsub()
         self.listeners: dict[str, list[asyncio.Queue]] = {}
-        self._listener_task = None
+        self._listener_task: Optional[asyncio.Task] = None
 
     async def _listen_to_redis(self):
         await self.pubsub.psubscribe("session:*", "workspace:*")
@@ -68,9 +69,15 @@ class EventBus:
         if not self.local and not self._listener_task:
             self._listener_task = asyncio.create_task(self._listen_to_redis())
 
-        queue = asyncio.Queue()
+        queue: asyncio.Queue = asyncio.Queue()
         self.listeners.setdefault(channel, []).append(queue)
         return queue
+
+    def client(self) -> redis.Redis:
+        """The Redis client; only a bus that is not in process has one."""
+        if self.redis is None:
+            raise RuntimeError("The event bus runs in process: it has no Redis.")
+        return self.redis
 
     def _unsubscribe(self, channel: str, queue: asyncio.Queue):
         queues = self.listeners.get(channel)
@@ -112,9 +119,9 @@ class EventBus:
                 self._deliver(workspace_channel(workspace_id), message)
             return
 
-        await self.redis.publish(session_channel(session_id), message)
+        await self.client().publish(session_channel(session_id), message)
         if workspace_id:
-            await self.redis.publish(workspace_channel(workspace_id), message)
+            await self.client().publish(workspace_channel(workspace_id), message)
 
 
 # Global event bus instance

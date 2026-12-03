@@ -9,7 +9,9 @@ and never in the database: a copy of the database alone reads nothing.
 
 from __future__ import annotations
 
-from sqlalchemy import Column, LargeBinary, String
+from datetime import datetime
+from sqlalchemy import LargeBinary, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.clock import UTCDateTime, utc_now
 from app.domain.models.identity import Base
@@ -18,10 +20,10 @@ from app.domain.models.identity import Base
 class VaultSecret(Base):
     __tablename__ = "vault_secrets"
 
-    name = Column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
     # nonce (12 bytes) + ciphertext + tag, bound to the name.
-    sealed = Column(LargeBinary, nullable=False)
-    updated_at = Column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    sealed: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
 __all__ = ["VaultSecret"]

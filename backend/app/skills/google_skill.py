@@ -80,7 +80,7 @@ async def gmail_send(to: str, subject: str, body: str) -> str:
     return f"Email sent to {sent['to']}."
 
 
-TOOLS = [calendar_list_events, calendar_create_event, gmail_search, gmail_read, gmail_send]
+TOOLS: List[Callable[..., Any]] = [calendar_list_events, calendar_create_event, gmail_search, gmail_read, gmail_send]
 
 
 class GoogleSkill(BaseSkill):

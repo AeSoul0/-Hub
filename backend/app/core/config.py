@@ -21,4 +21,6 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-settings = Settings()
+# The two settings without a default come from the environment or .env:
+# pydantic-settings reads them, mypy cannot see it.
+settings = Settings()  # type: ignore[call-arg]

@@ -3,7 +3,10 @@
 @description Audit models: the audit log, its hash chain and the approval records of HIGH tool calls.
 """
 import uuid
-from sqlalchemy import Column, String, Boolean, Integer, Text
+from typing import Optional
+from datetime import datetime
+from sqlalchemy import String, Boolean, Integer, Text
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
@@ -15,21 +18,21 @@ class AuditLog(Base):
     """
     __tablename__ = "audit_logs"
     
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    timestamp = Column(UTCDateTime, default=utc_now, nullable=False)
-    session_id = Column(String, nullable=False, index=True)
-    run_id = Column(String, nullable=True)
-    tool_call_id = Column(String, nullable=True)
-    principal_id = Column(String, nullable=False)
-    workspace_id = Column(String, nullable=False)
-    tool_name = Column(String, nullable=False)
-    risk = Column(String, nullable=False, default="low")
-    arguments_hash = Column(String, nullable=True)
-    decision = Column(String, nullable=True)
-    success = Column(Boolean, nullable=False)
-    execution_result = Column(Text, nullable=True)
-    duration = Column(String, nullable=True)
-    error = Column(Text, nullable=True)
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    timestamp: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
+    session_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    run_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    tool_call_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    principal_id: Mapped[str] = mapped_column(String, nullable=False)
+    workspace_id: Mapped[str] = mapped_column(String, nullable=False)
+    tool_name: Mapped[str] = mapped_column(String, nullable=False)
+    risk: Mapped[str] = mapped_column(String, nullable=False, default="low")
+    arguments_hash: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    decision: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    success: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    execution_result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    duration: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 class AuditChainLink(Base):
     """
@@ -42,29 +45,29 @@ class AuditChainLink(Base):
     """
     __tablename__ = "audit_chain"
 
-    seq = Column(Integer, primary_key=True, autoincrement=False)
-    audit_id = Column(String, nullable=False, unique=True, index=True)
-    prev_hash = Column(String(64), nullable=False)
-    record_hash = Column(String(64), nullable=False)
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    audit_id: Mapped[str] = mapped_column(String, nullable=False, unique=True, index=True)
+    prev_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    record_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     # Every CHECKPOINT_EVERY links: HMAC of seq and record_hash under a key
     # that is never in the database (ADR-064), so a chain rewritten with
     # recomputed hashes cannot carry valid checkpoints.
-    checkpoint_mac = Column(String(64), nullable=True)
+    checkpoint_mac: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
 class ApprovalRecord(Base):
     """One approval request of a HIGH tool call, bound to its arguments' hash, and its decision."""
     __tablename__ = "approvals"
     
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    run_id = Column(String, nullable=True)
-    session_id = Column(String, nullable=False)
-    workspace_id = Column(String, nullable=False)
-    tool = Column(String, nullable=False)
-    arguments_hash = Column(String, nullable=False)
-    risk = Column(String, nullable=False, default="low")
-    requested_by = Column(String, nullable=False)
-    requested_at = Column(UTCDateTime, default=utc_now, nullable=False)
-    expires_at = Column(UTCDateTime, nullable=False)
-    decision = Column(String, nullable=True)
-    decided_by = Column(String, nullable=True)
-    decided_at = Column(UTCDateTime, nullable=True)
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    run_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    session_id: Mapped[str] = mapped_column(String, nullable=False)
+    workspace_id: Mapped[str] = mapped_column(String, nullable=False)
+    tool: Mapped[str] = mapped_column(String, nullable=False)
+    arguments_hash: Mapped[str] = mapped_column(String, nullable=False)
+    risk: Mapped[str] = mapped_column(String, nullable=False, default="low")
+    requested_by: Mapped[str] = mapped_column(String, nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    decision: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    decided_by: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)

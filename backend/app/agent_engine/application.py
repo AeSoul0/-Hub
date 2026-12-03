@@ -244,6 +244,8 @@ class AgentEngine:
         """
         if self.worker is not None:
             return self.worker
+        if self.router is None:
+            raise RuntimeError("No worker and no model router: the engine was built without models.")
 
         return NativeAgentWorker(
             model_provider=self.router.provider_for(triage_role(task, role)),

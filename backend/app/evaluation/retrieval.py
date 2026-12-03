@@ -77,7 +77,8 @@ def _session_factory() -> Any:
     from app.domain.models.memory import MemoryChunk
 
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine, tables=[MemoryChunk.__table__, DocumentFile.__table__])
+    tables = Base.metadata.tables
+    Base.metadata.create_all(engine, tables=[tables[MemoryChunk.__tablename__], tables[DocumentFile.__tablename__]])
     return sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 

@@ -509,7 +509,7 @@ class ContextManager:
                 report.recalled += len(lines)
 
         for block in blocks:
-            report.tokens[block["level"]] += estimate_tokens(render_block(block))
+            report.tokens[str(block["level"])] += estimate_tokens(render_block(block))
 
         # L4: the window since the last snapshot boundary, newest first,
         # within what the other levels leave free.

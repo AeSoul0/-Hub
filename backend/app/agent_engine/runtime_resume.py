@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.errors import (
     ApprovalRequiredError,
@@ -27,7 +28,7 @@ from app.core.security import (
 )
 
 
-class ResumeMixin:
+class ResumeMixin(RuntimeHost):
     """
     Human-in-the-loop for AgentRuntime: park the run with the pending call
     and the rest of its turn, then resume it once the approval is decided.

@@ -11,6 +11,7 @@ import math
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.control import (
     RunLimits,
@@ -40,7 +41,7 @@ from app.core.clock import utc_now
 
 
 
-class SubagentsMixin:
+class SubagentsMixin(RuntimeHost):
     """
     Native subagent creation for AgentRuntime.
     """
@@ -171,7 +172,7 @@ class SubagentsMixin:
                 f"Unable to allocate resources for subagent execution: {exc}"
             ) from exc
 
-        runtime_seconds = resource_profile.max_runtime
+        runtime_seconds: float = resource_profile.max_runtime
 
         if deadline is not None:
             remaining = (

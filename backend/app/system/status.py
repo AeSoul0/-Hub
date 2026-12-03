@@ -73,7 +73,7 @@ def _short_error(exc: BaseException) -> str:
 
 
 def startup_parameters() -> List[Dict[str, Any]]:
-    items = []
+    items: List[Dict[str, Any]] = []
 
     for name, default in STARTUP_PARAMETERS:
         value = os.environ.get(name)
@@ -143,7 +143,7 @@ async def bus_status() -> Dict[str, Any]:
         return {"kind": "memory", "ok": True, "error": None}
 
     try:
-        await asyncio.wait_for(event_bus.redis.ping(), timeout=BUS_TIMEOUT_SECONDS)
+        await asyncio.wait_for(event_bus.client().ping(), timeout=BUS_TIMEOUT_SECONDS)
     except Exception as exc:  # noqa: BLE001 - a status probe reports the error instead of raising
         return {"kind": "redis", "ok": False, "error": _short_error(exc)}
 

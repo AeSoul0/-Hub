@@ -25,7 +25,7 @@ import logging
 import asyncio
 import os
 import secrets
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel
 
@@ -174,7 +174,8 @@ class EphemeralSandboxManager:
             done_reading = asyncio.gather(*readers)
             stop = asyncio.create_task(overflow.wait())
             try:
-                await asyncio.wait({done_reading, stop}, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+                waiting: List["asyncio.Future[Any]"] = [done_reading, stop]
+                await asyncio.wait(waiting, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
             finally:
                 stop.cancel()
 
@@ -216,7 +217,8 @@ class EphemeralSandboxManager:
 
         outcome.stdout = readers[0].result() if readers and readers[0].done() and not readers[0].cancelled() else b""
         outcome.stderr = readers[1].result() if readers and readers[1].done() and not readers[1].cancelled() else b""
-        outcome.exit_code = 124 if outcome.timed_out else (process.returncode if finished and process else 1)
+        returncode = process.returncode if finished and process else None
+        outcome.exit_code = 124 if outcome.timed_out else (returncode if returncode is not None else 1)
         return outcome
 
     def _result(self, outcome: _Outcome) -> SandboxResult:
