@@ -3,6 +3,10 @@
  * @description The sky behind every page: stars in three slow layers, a
  * faint nebula and, now and then, a shooting star. Still under
  * prefers-reduced-motion.
+ *
+ * Light on the CPU (Z9, ADR-077): it starts once the page has loaded and is
+ * idle, draws 30 frames a second (the drift is a few pixels a second), and
+ * the small stars are squares, much cheaper than circles at that size.
  */
 "use client";
 
@@ -21,6 +25,9 @@ interface Star {
 
 const DRIFT = [1.2, 2.4, 4]; // px per second, per layer
 const STAR_COLORS = ["#c9d8ff", "#c9d8ff", "#ffffff"];
+const FRAME_MS = 1000 / 30;
+// Below this radius a star is a square: the eye cannot tell at that size.
+const ROUND_FROM = 0.9;
 
 function rgb(hex: string): [number, number, number] {
     const n = parseInt(hex.replace("#", ""), 16);
@@ -109,7 +116,11 @@ export default function StarField() {
         let shoot: { x: number; y: number; angle: number; life: number } | null = null;
 
         const draw = (now: number) => {
-            const dt = Math.min(0.05, (now - last) / 1000);
+            frame = requestAnimationFrame(draw);
+            if (now - last < FRAME_MS) {
+                return;
+            }
+            const dt = Math.min(0.1, (now - last) / 1000);
             last = now;
             t += dt;
 
@@ -125,9 +136,14 @@ export default function StarField() {
                     ? star.a
                     : star.a * (0.65 + 0.35 * Math.sin(t * star.twinkle + star.phase));
                 ctx.fillStyle = star.warm ? "#ffe2b8" : STAR_COLORS[star.layer];
-                ctx.beginPath();
-                ctx.arc(x, star.y * height, star.r, 0, Math.PI * 2);
-                ctx.fill();
+                if (star.r < ROUND_FROM) {
+                    const side = star.r * 2;
+                    ctx.fillRect(x - star.r, star.y * height - star.r, side, side);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(x, star.y * height, star.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
 
             if (!reduce) {
@@ -165,12 +181,32 @@ export default function StarField() {
             }
 
             ctx.globalAlpha = 1;
-            frame = requestAnimationFrame(draw);
         };
 
-        frame = requestAnimationFrame(draw);
+        // The sky waits for the page: the first paint and the first input
+        // come before it.
+        let idle = 0;
+        const start = () => {
+            last = performance.now() - FRAME_MS;
+            frame = requestAnimationFrame(draw);
+        };
+        // Safari has no requestIdleCallback: a short wait instead.
+        const idleApi: Partial<Pick<Window, "requestIdleCallback" | "cancelIdleCallback">> = window;
+        const whenIdle = () => {
+            idle = idleApi.requestIdleCallback
+                ? idleApi.requestIdleCallback(start, { timeout: 1500 })
+                : window.setTimeout(start, 300);
+        };
+        if (document.readyState === "complete") {
+            whenIdle();
+        } else {
+            window.addEventListener("load", whenIdle, { once: true });
+        }
 
         return () => {
+            window.removeEventListener("load", whenIdle);
+            idleApi.cancelIdleCallback?.(idle);
+            window.clearTimeout(idle);
             cancelAnimationFrame(frame);
             window.removeEventListener("resize", build);
         };

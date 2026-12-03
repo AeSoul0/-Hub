@@ -176,6 +176,8 @@ def eval_environment(
     skill: EvalSkill,
     extra_env: Optional[Dict[str, str]] = None,
     documents: Optional[Dict[str, str]] = None,
+    extra_skills: Sequence[Any] = (),
+    concurrent: bool = False,
 ) -> Iterator[SimpleNamespace]:
     """
     Isolated engine environment: in-memory database, recorded event bus, the
@@ -187,14 +189,25 @@ def eval_environment(
     from app.domain.models.identity import Base
     from app.domain.models.memory import MemoryChunk
     from app.domain.models.runtime_state import AgentRun, MonthlySpend
+    from app.domain.models.settings import AppSetting
     from app.skills.memory_skill import MemorySkill
     from app.skills.registry import SkillRegistry
 
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+    # One in-memory connection for the cases, run one at a time. Commands at
+    # the same time (the performance measure, ADR-076) need a connection per
+    # thread, as PostgreSQL's pool gives: a database file.
+    database_folder = tempfile.TemporaryDirectory() if concurrent else None
+    if database_folder is not None:
+        engine = create_engine(
+            f"sqlite:///{Path(database_folder.name) / 'eval.sqlite3'}",
+            connect_args={"check_same_thread": False, "timeout": 30},
+        )
+    else:
+        engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
     Base.metadata.create_all(
         engine,
         tables=[
@@ -205,6 +218,8 @@ def eval_environment(
             ApprovalRecord.__table__,
             MemoryChunk.__table__,
             DocumentFile.__table__,
+            # The settings of the Control Plane (home devices, apps): read, empty.
+            AppSetting.__table__,
         ],
     )
     session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -214,6 +229,11 @@ def eval_environment(
         published.append((session_id, event_type, data))
 
     with ExitStack() as stack, tempfile.TemporaryDirectory() as tmp:
+        # The callbacks run last first: the folder goes after the engine has
+        # closed its connections (Windows does not delete an open file).
+        if database_folder is not None:
+            stack.callback(database_folder.cleanup)
+        stack.callback(engine.dispose)
         workspace = Path(tmp) / "workspace"
         write_documents(workspace, documents or {})
         home_file = Path(tmp) / "config" / "home.json"
@@ -235,6 +255,15 @@ def eval_environment(
         home_mqtt.set_publisher(lambda topic, payload: mqtt_messages.append((topic, payload)))
         stack.callback(home_mqtt.set_publisher, None)
 
+        # Before the skills: the home skill reads the Control Plane's devices
+        # (the database) when it is registered.
+        for target in (
+            "app.core.db.SessionLocal",
+            "app.agent_engine.state.manager.SessionLocal",
+            "app.agent_engine.approval.manager.SessionLocal",
+        ):
+            stack.enter_context(patch(target, session_factory))
+
         # Registered once the environment is in place: the home skill reads
         # its device file when it is registered.
         registry = SkillRegistry()
@@ -242,13 +271,8 @@ def eval_environment(
         registry.register_skill(MemorySkill())
         registry.register_skill(RecordedDocumentsSkill(skill))
         registry.register_skill(RecordedHomeSkill(skill))
-
-        for target in (
-            "app.core.db.SessionLocal",
-            "app.agent_engine.state.manager.SessionLocal",
-            "app.agent_engine.approval.manager.SessionLocal",
-        ):
-            stack.enter_context(patch(target, session_factory))
+        for extra in extra_skills:
+            registry.register_skill(extra)
 
         stack.enter_context(
             patch(

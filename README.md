@@ -124,6 +124,7 @@ The launcher (`scripts/aehub.py`, Python standard library only) keeps every secr
 | `up` / `down` | Starts / stops the stack. `up` reads the keys from the keyring and hands them to `docker compose` through its process environment; `docker-compose.yaml` passes them to the backend container. |
 | `secrets` | Which keys are set (never their values). |
 | `login-key` | Prints the Control Plane login key. |
+| `perf` | RAM, CPU and response times of the running stack: ÆHub's own times measured on this PC, each container's memory, and the real commands' times against their promises. Sends nothing to a model (Z9, ADR-076). |
 
 On Windows the launcher talks to Credential Manager directly. Elsewhere it needs the `keyring` package (`pip install keyring`), which it also prefers on Windows when installed; both read the same entries (service `aehub`).
 
