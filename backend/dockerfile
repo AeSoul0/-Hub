@@ -7,7 +7,7 @@
 # offers no tool and the rest of ÆHub (web search, files, voice, memory,
 # home) works as before.
 # ==============================================================================
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 # 1: install Chromium (headless shell) and its system libraries for the
 # browser skill; 0: no browser.

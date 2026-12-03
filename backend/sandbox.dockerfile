@@ -6,7 +6,7 @@
 # ==============================================================================
 FROM docker:27.5.1-cli AS docker-cli
 
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
