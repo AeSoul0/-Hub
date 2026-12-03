@@ -36,6 +36,7 @@ export interface WakeOptions {
 }
 
 type Ort = typeof import("onnxruntime-web");
+type Session = Awaited<ReturnType<Ort["InferenceSession"]["create"]>>;
 
 async function modelBytes(name: string): Promise<Uint8Array> {
     const response = await fetchApi(`/api/voice/wake/${encodeURIComponent(name)}`);
@@ -56,10 +57,23 @@ async function loadModels(
     word: string
 ): Promise<{ models: WakeModels; release: () => void }> {
     ort.env.wasm.numThreads = 1;
-    const [mel, embed, score] = await Promise.all(
+    const loaded = await Promise.allSettled(
         ["melspectrogram", "embedding_model", word].map(async (name) =>
             ort.InferenceSession.create(await modelBytes(name), { executionProviders: ["wasm"] })
         )
+    );
+    // One model missing: the others are freed, not left in memory (Z10).
+    const failed = loaded.find((result) => result.status === "rejected");
+    if (failed) {
+        for (const result of loaded) {
+            if (result.status === "fulfilled") {
+                void result.value.release();
+            }
+        }
+        throw failed.reason;
+    }
+    const [mel, embed, score] = loaded.map(
+        (result) => (result as PromiseFulfilledResult<Session>).value
     );
     const run = async (session: typeof mel, data: Float32Array, dims: number[]) => {
         const output = await session.run({

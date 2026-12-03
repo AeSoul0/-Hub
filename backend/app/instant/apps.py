@@ -24,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -133,7 +134,10 @@ def _detached(command: List[str]) -> None:
         options["start_new_session"] = True
     # A list and no shell: the configured program runs with exactly its
     # arguments, nothing the user says is interpreted.
-    subprocess.Popen(command, **options)  # noqa: S603 - program from the owner's own app list
+    process = subprocess.Popen(command, **options)  # noqa: S603 - program from the owner's own app list
+    # Reaped when the app closes, whenever that is: no zombie process is left
+    # behind on Linux and macOS (Z10).
+    threading.Thread(target=process.wait, name="aehub-app-reaper", daemon=True).start()
 
 
 def _is_document_or_uri(target: str) -> bool:

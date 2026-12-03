@@ -220,11 +220,13 @@ jobs:
         run: |
           npm run format:check
 
-      # Component and hook tests (Vitest + Testing Library, jsdom).
-      - name: Frontend Unit Tests (Vitest)
+      # Component and hook tests (Vitest + Testing Library, jsdom). Z10
+      # (ADR-078): at least 75% of the source covered, and a test that writes
+      # to console.error or console.warn without expecting it fails.
+      - name: Frontend Unit Tests and Coverage (Vitest)
         working-directory: frontend
         run: |
-          npm test
+          npm run test:coverage
 
       # =========================================================================
       # FRONTEND SECURITY AUDIT

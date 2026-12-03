@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import subprocess
 from datetime import datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, List
 from unittest.mock import AsyncMock
@@ -89,7 +90,7 @@ def _record(monkeypatch, platform: str) -> List[List[str]]:
         calls.append(command)
         if command[0] in ("screencapture", "grim") or "Save(" in command[-1]:
             target = command[-1] if command[0] != "powershell" else command[-1].split("Save('")[1].split("'")[0]
-            open(target, "wb").write(b"png")
+            Path(target).write_bytes(b"png")
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(system_skill.subprocess, "run", run)

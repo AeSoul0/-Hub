@@ -200,7 +200,9 @@ export default function SkillsPage() {
                 </div>
                 <div className={styles.filters}>
                     {mode === "url" ? (
-                        <Field className={styles.grow}>
+                        // A key per field: the link's text input and the file input
+                        // are two elements, not one changed from controlled to not.
+                        <Field key="url" className={styles.grow}>
                             {t.link}
                             <input
                                 value={url}
@@ -210,7 +212,7 @@ export default function SkillsPage() {
                             />
                         </Field>
                     ) : (
-                        <Field className={styles.grow}>
+                        <Field key="file" className={styles.grow}>
                             {t.file}
                             <input
                                 type="file"

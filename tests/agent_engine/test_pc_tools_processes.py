@@ -15,6 +15,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List
@@ -127,6 +128,14 @@ def test_an_app_starts_detached_with_its_arguments(tmp_path, monkeypatch):
         time.sleep(0.05)
     [call] = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     assert call["argv"] == ["--open", document]
+
+    # Z10: once the app closes it is reaped, not left as a zombie process.
+    def reapers():
+        return [thread for thread in threading.enumerate() if thread.name == "aehub-app-reaper"]
+
+    while reapers() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert reapers() == []
 
 
 def test_an_app_that_is_not_there_is_named(monkeypatch):
