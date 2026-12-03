@@ -11,13 +11,13 @@ from typing import Any, Dict, List, Optional
 
 from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.approval.manager import ApprovalManager
-from app.agent_engine.errors import (
+from app.contracts.errors import (
     ApprovalRequiredError,
     RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.plan_estimate import PLAN_TOOL, not_confirmed
-from app.agent_engine.models import (
+from app.contracts.models import (
     AgentRun,
     AgentRunStatus,
     ToolProposal,

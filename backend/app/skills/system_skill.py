@@ -125,7 +125,7 @@ def _lock() -> str:
 
 
 def _screenshot() -> str:
-    from app.agent_engine.guardrails import validate_path
+    from app.core.guardrails import validate_path
     from app.documents.index import documents_root
 
     folder = documents_root()

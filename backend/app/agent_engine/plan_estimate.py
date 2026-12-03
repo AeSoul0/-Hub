@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from app.agent_engine.errors import RunCancelledError
+from app.contracts.errors import RunCancelledError
 from app.core.runtime_config import config_value
 
 CALLS_PER_STEP = 2

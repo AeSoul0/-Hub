@@ -219,7 +219,7 @@ async def test_run_stops_at_total_tool_call_cap(
     A model that keeps calling tools is stopped by the per-run cap instead
     of looping until max_turns.
     """
-    from app.agent_engine.errors import MaxTurnsReachedError
+    from app.contracts.errors import MaxTurnsReachedError
 
     worker = fake_model.adapter(
         [

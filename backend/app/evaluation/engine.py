@@ -46,8 +46,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.agent_engine.context import estimate_tokens
-from app.agent_engine.errors import AgentEngineError
-from app.agent_engine.guardrails import GuardrailException
+from app.contracts.errors import AgentEngineError
+from app.core.guardrails import GuardrailException
 from app.agent_engine.resources import PROFILES, TaskClass
 from app.core.security import Permission, Principal, RoleEnum
 from app.documents.index import DocumentIndex, find_citations, missing_citations

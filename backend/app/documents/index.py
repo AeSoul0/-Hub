@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.agent_engine.guardrails import agent_folders, allowed_directories
+from app.core.guardrails import agent_folders, allowed_directories
 from app.core import db as core_db
 from app.core.runtime_config import config_value
 from app.domain.models.documents import DocumentFile

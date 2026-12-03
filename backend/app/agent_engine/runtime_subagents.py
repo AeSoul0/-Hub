@@ -16,7 +16,7 @@ from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.control import (
     RunLimits,
 )
-from app.agent_engine.errors import (
+from app.contracts.errors import (
     BudgetExceededError,
     TaskTimeoutError,
 )

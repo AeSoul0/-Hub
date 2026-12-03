@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 
-from app.agent_engine.models import ToolSpec
+from app.contracts.models import ToolSpec
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import AuditChainLink, AuditLog
 from app.runtime.audit_chain import (

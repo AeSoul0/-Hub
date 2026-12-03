@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/guardrails.py
+@file backend/app/core/guardrails.py
 @description Input, output and tool guardrails for the native agent engine.
 
 - InputGuardrail rejects obvious direct prompt-injection phrases in a task.

@@ -194,7 +194,7 @@ def test_an_unexpected_error_stays_in_the_log(api, caplog):
 
 
 def test_the_engine_s_own_errors_still_reach_the_user(api):
-    from app.agent_engine.errors import TaskTimeoutError
+    from app.contracts.errors import TaskTimeoutError
 
     _, client = api
     with patch(

@@ -24,9 +24,9 @@ from pydantic import BaseModel, Field
 
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.budget import BudgetManager
-from app.agent_engine.errors import ApprovalRequiredError
-from app.agent_engine.guardrails import ToolGuardrail, redact_secrets
-from app.agent_engine.models import ToolProposal, ToolSpec
+from app.contracts.errors import ApprovalRequiredError
+from app.core.guardrails import ToolGuardrail, redact_secrets
+from app.contracts.models import ToolProposal, ToolSpec
 from app.agent_engine.timings import tool_time
 from app.agent_engine.state.idempotency import BUSY, DONE, IdempotencyManager
 from app.core.security import (

@@ -35,7 +35,7 @@ from app.agent_engine.control import (
     usage_view,
 )
 from app.agent_engine.events import EventDispatcher
-from app.agent_engine.models import AgentRunStatus
+from app.contracts.models import AgentRunStatus
 from app.api.approvals import record_decision
 from app.api.run_shapes import (
     LiveView,

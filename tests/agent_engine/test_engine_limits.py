@@ -27,7 +27,7 @@ from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.control import run_registry
 from app.agent_engine import events as events_module
 from app.agent_engine import runtime as runtime_module
-from app.agent_engine.errors import TaskTimeoutError
+from app.contracts.errors import TaskTimeoutError
 from app.agent_engine.resources import PROFILES, TaskClass
 from app.agent_engine.runtime import AgentRuntime
 from app.core.security import Principal, RoleEnum

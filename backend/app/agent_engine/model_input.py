@@ -24,7 +24,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterable, List, Tuple
 
 from app.agent_engine.context import render_block
-from app.agent_engine.models import ToolProposal
+from app.contracts.models import ToolProposal
 
 
 # Prepended to tool output whose provenance is untrusted (web, files, MCP).

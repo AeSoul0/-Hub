@@ -16,7 +16,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.core.clock import utc_now
-from app.agent_engine.models import (
+from app.contracts.models import (
     AgentRun,
     AgentRunStatus,
 )

@@ -15,11 +15,11 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.agent_engine.errors import (
+from app.contracts.errors import (
     MaxTurnsReachedError,
     TaskTimeoutError,
 )
-from app.agent_engine.models import (
+from app.contracts.models import (
     CheckerDecision,
     CheckerDecisionEnum,
     ToolProposal,

@@ -31,7 +31,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from app.agent_engine.models import Observation
+from app.contracts.models import Observation
 from app.core.runtime_config import config_value
 
 

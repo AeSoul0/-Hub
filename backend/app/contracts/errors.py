@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/errors.py
+@file backend/app/contracts/errors.py
 @description The engine's exceptions: tool failures, policy violations, limits, approvals and state recovery.
 """
 class AgentEngineError(Exception):

@@ -59,7 +59,7 @@ def _seconds(variable: str, default: float) -> float:
 async def _ask(system_prompt: str, prompt: str, timeout: float) -> Optional[str]:
     """One answer of the fast worker at the lowest effort, or None."""
     from app.agent_engine.adapters.pydantic_ai_adapter import QUICK_EFFORT
-    from app.agent_engine.guardrails import OutputGuardrail
+    from app.core.guardrails import OutputGuardrail
     from app.agent_engine.routing import ModelRouter, Role
     from app.agent_engine.spoken import plain_words
     from app.agent_engine.streaming import streaming_answer

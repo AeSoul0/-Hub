@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List
 
 from app.documents.office import OFFICE_SUFFIXES, office_text
-from app.agent_engine.guardrails import GuardrailException, allowed_directories, validate_path
+from app.core.guardrails import GuardrailException, allowed_directories, validate_path
 from app.core.stopping import check_stop, run_stoppable
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata

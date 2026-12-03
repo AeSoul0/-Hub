@@ -6,7 +6,7 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from app.core.messages import translate
-from app.agent_engine.guardrails import contains_secret
+from app.core.guardrails import contains_secret
 import urllib.parse
 
 API_CSP = "default-src 'self'; frame-ancestors 'none';"

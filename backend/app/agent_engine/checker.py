@@ -21,7 +21,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
-from app.agent_engine.models import (
+from app.contracts.models import (
     CheckerDecision,
     CheckerDecisionEnum,
     CheckerIssue,

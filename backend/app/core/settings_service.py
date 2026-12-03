@@ -120,7 +120,7 @@ def _check_value(name: str, value: str) -> Optional[str]:
                 return "Role routing must be a JSON object."
 
         elif spec.kind == "prices":
-            from app.agent_engine.pricing import parse_prices
+            from app.llm_config.pricing import parse_prices
 
             parse_prices(value)
 
@@ -130,14 +130,14 @@ def _check_value(name: str, value: str) -> Optional[str]:
             parse_apps(value)
 
         elif spec.kind == "folders":
-            from app.agent_engine.guardrails import parse_agent_folders
+            from app.core.guardrails import parse_agent_folders
 
             missing = [folder for folder in parse_agent_folders(value) if not os.path.isdir(os.path.expanduser(folder))]
             if missing:
                 return f"These folders do not exist here: {', '.join(missing)}."
 
         elif spec.kind == "price_pair":
-            from app.agent_engine.pricing import parse_price_pair
+            from app.llm_config.pricing import parse_price_pair
 
             parse_price_pair(value)
 
@@ -332,8 +332,8 @@ def check_configuration() -> List[ConfigIssue]:
     """
     Everything that would stop or surprise a run, with how to fix it.
     """
-    from app.agent_engine.guardrails import allowed_directories
-    from app.agent_engine.pricing import FALLBACK_PRICE, configured_price_models
+    from app.core.guardrails import allowed_directories
+    from app.llm_config.pricing import FALLBACK_PRICE, configured_price_models
     from app.agent_engine.routing import (
         RoutingConfig,
         RoutingConfigError,
@@ -554,7 +554,7 @@ def routed_models() -> List[Dict[str, object]]:
     Every model the current routing can call, with its roles and whether it
     has a configured price. Empty when the routing is invalid.
     """
-    from app.agent_engine.pricing import configured_price_models
+    from app.llm_config.pricing import configured_price_models
     from app.agent_engine.routing import RoutingConfig, RoutingConfigError
 
     try:
@@ -635,7 +635,7 @@ def settings_view(db: DBSession) -> Dict[str, object]:
     """
     What the Settings page shows. Secrets appear only as configured or not.
     """
-    from app.agent_engine.guardrails import allowed_directories
+    from app.core.guardrails import allowed_directories
 
     issues = check_configuration()
     completed_at = onboarding_completed_at(db)

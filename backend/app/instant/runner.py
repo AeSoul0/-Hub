@@ -107,7 +107,7 @@ async def try_instant(
     Run the text as an instant command. Returns the reply and what was done,
     or None when the engine must handle it.
     """
-    from app.agent_engine.errors import ApprovalRequiredError
+    from app.contracts.errors import ApprovalRequiredError
     from app.runtime.direct_tool import needs_approval, run_tool, tool_spec
 
     started = time.perf_counter()

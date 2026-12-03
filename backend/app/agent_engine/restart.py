@@ -20,7 +20,7 @@ import json
 import logging
 from typing import Any, Callable, List, Optional
 
-from app.agent_engine.models import AgentRunStatus
+from app.contracts.models import AgentRunStatus
 from app.core.clock import utc_now
 
 logger = logging.getLogger(__name__)

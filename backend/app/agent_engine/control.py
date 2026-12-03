@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Awaitable, Dict, List, Optional, TypeVar
 
-from app.agent_engine.errors import RunCancelledError
+from app.contracts.errors import RunCancelledError
 from app.core.runtime_config import config_value
 from app.core.clock import utc_now
 

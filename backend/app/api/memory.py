@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.agent_engine.guardrails import (
+from app.core.guardrails import (
     GuardrailException,
     InputGuardrail,
     contains_secret,

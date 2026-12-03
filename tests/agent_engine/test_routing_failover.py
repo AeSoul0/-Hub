@@ -20,7 +20,7 @@ from openai.types.chat import ChatCompletion
 
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.application import AgentEngine
-from app.agent_engine.errors import MaxTurnsReachedError
+from app.contracts.errors import MaxTurnsReachedError
 from app.agent_engine.routing import (
     CircuitBreaker,
     ModelRouter,

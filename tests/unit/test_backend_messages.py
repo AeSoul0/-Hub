@@ -61,7 +61,7 @@ USER_FACING_ERRORS = {
 # Plain errors, in the modules whose ValueError or similar the API shows.
 PLAIN_ERRORS = {"ValueError", "FileExistsError", "RuntimeError", "LookupError"}
 PLAIN_ERROR_MODULES = (
-    "agent_engine/pricing.py",
+    "llm_config/pricing.py",
     "documents/",
     "files/",
     "google/",
@@ -76,7 +76,7 @@ PLAIN_ERROR_MODULES = (
 NOT_SHOWN = ("skills/registry.py",)
 # Where a run's stop reason, a tool's error or the failure of a command is
 # written: `reason=`, `error=`, or {"error": ...} / {"detail": ...} in an event.
-REASON_MODULES = ("agent_engine/", "runtime/", "api/runs.py", "api/approvals.py", "api/home.py", "agents/orchestrator.py")
+REASON_MODULES = ("agent_engine/", "contracts/", "core/guardrails.py", "llm_config/", "runtime/", "api/runs.py", "api/approvals.py", "api/home.py", "agents/orchestrator.py")
 REASON_NAMES = {"reason", "error"}
 # A value in a message: an f-string field becomes its expression between these.
 VALUE = "\x00"

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 
-from app.agent_engine.errors import AgentEngineError
+from app.contracts.errors import AgentEngineError
 from app.agent_engine.routing import ProviderUnavailableError, RoutingConfigError
 
 logger = logging.getLogger(__name__)

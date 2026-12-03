@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from app.agent_engine.guardrails import allowed_directories
+from app.core.guardrails import allowed_directories
 from app.core.runtime_config import config_value
 
 TRASH_NAME = ".aehub-trash"
@@ -151,7 +151,7 @@ def restore(item_id: str) -> str:
         raise TrashError(f"The folder {original.parent} no longer exists.")
     # Still a place the file tools may write: inside an allowed folder, not
     # ÆHub's own files, not hidden (item.json is not trusted blindly).
-    from app.agent_engine.guardrails import GuardrailException, validate_path
+    from app.core.guardrails import GuardrailException, validate_path
 
     try:
         original = validate_path(str(original))

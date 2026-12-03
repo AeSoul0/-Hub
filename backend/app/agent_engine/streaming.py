@@ -136,7 +136,7 @@ class DraftStream:
 
     async def _speak(self, shown: str, finished: bool) -> None:
         """Say the sentences finished since the last time, while the text stays speakable."""
-        from app.agent_engine.guardrails import OutputGuardrail
+        from app.core.guardrails import OutputGuardrail
         from app.agent_engine.spoken import plain_words, readable_aloud
 
         if self.hushed:

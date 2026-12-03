@@ -12,7 +12,7 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.agent_engine.runtime_host import RuntimeHost
-from app.agent_engine.models import (
+from app.contracts.models import (
     AgentRun,
     Observation,
 )
