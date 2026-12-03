@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.agent_engine.runtime import _simple_answer
+from app.agent_engine.runtime_loop import _simple_answer
 
 
 @pytest.fixture(autouse=True)

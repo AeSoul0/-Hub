@@ -179,10 +179,11 @@ def test_the_runtime_and_the_gateway_feed_the_clock():
     """The Critic's call runs inside its phase; the gateway adds each tool's time."""
     import inspect
 
-    from app.agent_engine import events, runtime
+    from app.agent_engine import events, runtime_critic
     from app.runtime import tool_gateway
 
-    source = inspect.getsource(runtime)
+    # The Critic's verdict lives in its own part of the runtime (ADR-081).
+    source = inspect.getsource(runtime_critic)
     assert 'with timing_phase("critic"):' in source
     assert source.index('with timing_phase("critic"):') < source.index("checker.evaluate(")
     assert inspect.getsource(tool_gateway).count("tool_time(duration_ms / 1000)") == 3

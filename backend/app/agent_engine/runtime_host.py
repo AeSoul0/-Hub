@@ -33,6 +33,12 @@ class RuntimeHost:
         _build_tool_spec: Callable[..., Any]
         _file_target: Callable[..., Any]
         execute_task: Callable[..., Any]
+        context_manager: Any
+        _recall: Callable[..., Any]
+        _check_spend: Callable[..., Any]
+        _record_usage: Callable[..., Any]
+        _index_episode: Callable[..., Any]
+        _retry_context: Callable[..., Any]
 
 
 __all__ = ["RuntimeHost"]
