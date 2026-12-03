@@ -19,7 +19,7 @@ import { catalog, refreshInterface, useText } from "@/lib/i18n";
 import common from "./control.module.css";
 import styles from "./shell.module.css";
 
-const TEXT = catalog({
+const TEXT = catalog("AuthGate.TEXT", {
     en: {
         wrongKey: "Wrong access key.",
         tooMany: "Too many attempts: wait a few minutes.",

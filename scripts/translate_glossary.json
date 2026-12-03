@@ -1,0 +1,59 @@
+{
+  "keep": [
+    "ÆHub",
+    "Aurora",
+    "A.U.R.O.R.A.",
+    "Nucleo",
+    "Control Plane",
+    "Critic",
+    "Architect",
+    "fast worker",
+    "MCP",
+    "OCR",
+    "JSON",
+    "API",
+    "OpenAI",
+    "OpenRouter",
+    "Anthropic",
+    "Gemini",
+    "Groq",
+    "Ollama",
+    "LM Studio",
+    "Piper",
+    "ElevenLabs",
+    "SpaceXAI",
+    "Whisper",
+    "Docker",
+    "PostgreSQL",
+    "Redis",
+    "Google",
+    "Gmail",
+    "MQTT",
+    "processing",
+    "refining",
+    "final",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+  ],
+  "terms": {
+    "fr": {
+      "run": "exécution",
+      "approval": "approbation",
+      "skill": "compétence",
+      "settings": "réglages"
+    },
+    "es": {
+      "run": "ejecución",
+      "approval": "aprobación",
+      "settings": "ajustes"
+    },
+    "de": {
+      "run": "Ausführung",
+      "approval": "Freigabe",
+      "settings": "Einstellungen"
+    }
+  }
+}

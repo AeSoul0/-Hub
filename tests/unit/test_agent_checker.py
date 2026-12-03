@@ -9,7 +9,7 @@ ensures valid provider responses are converted into deterministic decisions.
 import pytest
 
 from app.agent_engine.checker import AgentChecker
-from app.agent_engine.models import CheckerDecisionEnum
+from app.contracts.models import CheckerDecisionEnum
 
 
 class StubModelProvider:

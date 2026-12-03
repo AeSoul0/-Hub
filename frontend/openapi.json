@@ -1192,6 +1192,17 @@
             ],
             "title": "Speak"
           },
+          "spoken_live": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spoken Live"
+          },
           "stopped": {
             "anyOf": [
               {
@@ -7972,7 +7983,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute text or multimodal Aurora input.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick.",
+        "description": "Authenticate the request and execute a text command (an image is refused).\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick.",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {

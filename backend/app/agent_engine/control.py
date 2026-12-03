@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Awaitable, Dict, List, Optional, TypeVar
 
-from app.agent_engine.errors import RunCancelledError
+from app.contracts.errors import RunCancelledError
 from app.core.runtime_config import config_value
 from app.core.clock import utc_now
 
@@ -210,14 +210,14 @@ run_registry = RunRegistry()
 
 def _env_float(name: str, default: float) -> float:
     try:
-        return float(config_value(name, str(default)))
+        return float(config_value(name, str(default)) or default)
     except ValueError:
         return default
 
 
 def _env_int(name: str, default: int) -> int:
     try:
-        return int(config_value(name, str(default)))
+        return int(config_value(name, str(default)) or default)
     except ValueError:
         return default
 

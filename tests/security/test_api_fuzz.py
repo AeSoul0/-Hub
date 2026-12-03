@@ -194,7 +194,7 @@ def test_an_unexpected_error_stays_in_the_log(api, caplog):
 
 
 def test_the_engine_s_own_errors_still_reach_the_user(api):
-    from app.agent_engine.errors import TaskTimeoutError
+    from app.contracts.errors import TaskTimeoutError
 
     _, client = api
     with patch(
@@ -204,3 +204,15 @@ def test_the_engine_s_own_errors_still_reach_the_user(api):
         answer = client.post("/api/orchestrator/ask", data={"text": "ciao"})
 
     assert "120 s" in answer.json()["detail"]
+
+
+def test_an_image_is_refused_not_dropped(api):
+    """The engine reads text only: an image is refused, never read and lost (Python check, ADR-081)."""
+    _, client = api
+    answer = client.post(
+        "/api/orchestrator/ask",
+        data={"text": "cosa vedi?"},
+        files={"image": ("photo.png", b"\x89PNG not really", "image/png")},
+    )
+    assert answer.status_code == 422
+    assert "Images are not supported" in answer.text or "immagini" in answer.text.lower()

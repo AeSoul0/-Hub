@@ -50,7 +50,7 @@ const SAVED_TONES: Record<string, Tone> = {
     expired: "bad",
 };
 
-const SAVED_LABELS = catalog<Record<string, string>>({
+const SAVED_LABELS = catalog<Record<string, string>>("runHistory.SAVED_LABELS", {
     en: {
         queued: "queued",
         running: "running",
@@ -89,24 +89,27 @@ const STATUS_FILTER_VALUES = [
     "queued,running,waiting_tool,retrying",
 ] as const;
 
-const STATUS_FILTER_LABELS = catalog<Record<(typeof STATUS_FILTER_VALUES)[number], string>>({
-    en: {
-        "": "all",
-        completed: "completed",
-        "failed,expired": "failed or expired",
-        cancelled: "stopped",
-        waiting_approval: "waiting for approval",
-        "queued,running,waiting_tool,retrying": "running",
-    },
-    it: {
-        "": "tutti",
-        completed: "completate",
-        "failed,expired": "fallite o scadute",
-        cancelled: "fermate",
-        waiting_approval: "in attesa di approvazione",
-        "queued,running,waiting_tool,retrying": "in corso",
-    },
-});
+const STATUS_FILTER_LABELS = catalog<Record<(typeof STATUS_FILTER_VALUES)[number], string>>(
+    "runHistory.STATUS_FILTER_LABELS",
+    {
+        en: {
+            "": "all",
+            completed: "completed",
+            "failed,expired": "failed or expired",
+            cancelled: "stopped",
+            waiting_approval: "waiting for approval",
+            "queued,running,waiting_tool,retrying": "running",
+        },
+        it: {
+            "": "tutti",
+            completed: "completate",
+            "failed,expired": "fallite o scadute",
+            cancelled: "fermate",
+            waiting_approval: "in attesa di approvazione",
+            "queued,running,waiting_tool,retrying": "in corso",
+        },
+    }
+);
 
 export function savedStatusFilters(lang: Lang): { value: string; label: string }[] {
     return STATUS_FILTER_VALUES.map((value) => ({

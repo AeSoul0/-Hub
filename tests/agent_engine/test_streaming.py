@@ -256,7 +256,8 @@ async def test_commands_running_together_are_told_apart(monkeypatch, published):
     answers = [(kind, data) for kind, data, _ in published if kind.startswith("answer.")]
     # Its class first (Z1-B), then its drafts and its end: all with its id.
     assert answers[0][0] == "answer.class" and answers[0][1]["command_id"] == "c-1"
-    assert answers[1] == ("answer.delta", {"text": "Ciao", "command_id": "c-1"})
+    # A draft outside a run is being worked on (ADR-079).
+    assert answers[1] == ("answer.delta", {"text": "Ciao", "state": "processing", "command_id": "c-1"})
     assert answers[-1][1]["command_id"] == "c-1"
     # A voice command says what was heard, for a request that was cut.
     assert answers[-1][1]["heard"] == "ciao"

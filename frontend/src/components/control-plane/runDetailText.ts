@@ -4,7 +4,7 @@
  */
 import { catalog } from "@/lib/i18n";
 
-export const TEXT = catalog({
+export const TEXT = catalog("runDetailText.TEXT", {
     en: {
         trusted: "trusted",
         untrusted: "untrusted",

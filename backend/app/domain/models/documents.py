@@ -10,7 +10,10 @@ modification time or content changed, and drops the chunks of deleted files.
 
 import uuid
 
-from sqlalchemy import Column, Float, Integer, String, Text, UniqueConstraint
+from typing import Optional
+from datetime import datetime
+from sqlalchemy import Float, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
@@ -27,14 +30,14 @@ class DocumentFile(Base):
     __tablename__ = "document_files"
     __table_args__ = (UniqueConstraint("workspace_id", "path", name="uq_document_files_path"),)
 
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    workspace_id = Column(String, nullable=False, index=True)
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    workspace_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
     # POSIX path relative to the working folder, or the full path of a file
     # in an agent folder (N3); also the citation name.
-    path = Column(String(1024), nullable=False)
-    sha256 = Column(String(64), nullable=False)
-    size = Column(Integer, nullable=False)
-    mtime = Column(Float, nullable=False)
-    chunks = Column(Integer, nullable=False, default=0)
-    error = Column(Text, nullable=True)
-    indexed_at = Column(UTCDateTime, default=utc_now, nullable=False)
+    path: Mapped[str] = mapped_column(String(1024), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    mtime: Mapped[float] = mapped_column(Float, nullable=False)
+    chunks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    indexed_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)

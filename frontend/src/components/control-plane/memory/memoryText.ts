@@ -5,7 +5,7 @@
 import { catalog } from "@/lib/i18n";
 import type { MemoryKind } from "@/lib/api/memory";
 
-export const TEXT = catalog({
+export const TEXT = catalog("memoryText.TEXT", {
     en: {
         saved: {
             fact: "Fact saved.",

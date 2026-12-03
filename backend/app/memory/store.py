@@ -863,7 +863,7 @@ class MemoryStore:
             stemmed_terms(terms),
             {row.id: [stem(token) for token in _QUERY_TERM_PATTERN.findall(row.content.lower())] for row in rows},
         )
-        lexical = sorted(lexical_scores, key=lexical_scores.get, reverse=True)[:candidates]
+        lexical = sorted(lexical_scores, key=lambda key: lexical_scores[key], reverse=True)[:candidates]
 
         semantic: List[str] = []
 
@@ -883,7 +883,7 @@ class MemoryStore:
                 if similarity >= minimum:
                     similarities[row.id] = similarity
 
-            semantic = sorted(similarities, key=similarities.get, reverse=True)[:candidates]
+            semantic = sorted(similarities, key=lambda key: similarities[key], reverse=True)[:candidates]
 
         return lexical, semantic
 

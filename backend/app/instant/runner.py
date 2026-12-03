@@ -78,7 +78,8 @@ def enabled() -> bool:
 
 def _home_devices() -> Tuple[List[Tuple[str, str]], List[Tuple[str, str]]]:
     """(id, name) of the declared lights and locks; none when the file is invalid."""
-    from app.home.devices import DeviceConfigError, load_devices
+    from app.home.devices import DeviceConfigError
+    from app.home.store import load_devices
 
     try:
         devices = load_devices()
@@ -107,7 +108,7 @@ async def try_instant(
     Run the text as an instant command. Returns the reply and what was done,
     or None when the engine must handle it.
     """
-    from app.agent_engine.errors import ApprovalRequiredError
+    from app.contracts.errors import ApprovalRequiredError
     from app.runtime.direct_tool import needs_approval, run_tool, tool_spec
 
     started = time.perf_counter()

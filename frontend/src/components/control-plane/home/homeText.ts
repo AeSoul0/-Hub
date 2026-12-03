@@ -4,7 +4,7 @@
  */
 import { catalog } from "@/lib/i18n";
 
-export const TEXT = catalog({
+export const TEXT = catalog("homeText.TEXT", {
     en: {
         device: "Device",
         name: "Name",

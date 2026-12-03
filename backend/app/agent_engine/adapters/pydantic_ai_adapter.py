@@ -15,6 +15,9 @@ Providers, each with its native Pydantic AI model:
   as Ollama or LM Studio): Chat Completions on their address;
 - groq, anthropic, google (Gemini).
 
+Every request carries the effort chosen in the settings (AEHUB_MODEL_EFFORT,
+or the one a quick call asks for), as Pydantic AI's `thinking` setting.
+
 The input is rebuilt from the durable context on every turn
 (`model_input.build_input`), so a run can change provider mid-way.
 
@@ -32,29 +35,46 @@ from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.model_input import DEFAULT_SYSTEM_PROMPT, build_input, tool_proposals
-from app.agent_engine.pricing import usage_from_response
+from app.llm_config.pricing import usage_from_response
 from app.agent_engine.streaming import DraftStream, current_draft
 from app.agent_engine.timings import model_time
 from app.core.runtime_config import config_value
+from app.llm_config.providers import (
+    LOCAL_BASE_URL,
+    LOCAL_KEY_VARIABLE,
+    OPENROUTER_BASE_URL,
+    PROVIDER_KEYS,
+    PROVIDERS,
+)
 
 logger = logging.getLogger(__name__)
 
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-LOCAL_BASE_URL = "http://localhost:11434/v1"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 
-# Provider -> the variable (keyring or environment) holding its key.
-PROVIDER_KEYS: Dict[str, str] = {
-    "openai": "OPENAI_API_KEY",
-    "openrouter": "OPENROUTER_API_KEY",
-    "groq": "GROQ_API_KEY",
-    "anthropic": "ANTHROPIC_API_KEY",
-    "google": "GEMINI_API_KEY",
-}
 
-# The local server needs no key, but the OpenAI SDK requires one.
-LOCAL_KEY_VARIABLE = "AEHUB_LOCAL_API_KEY"
-PROVIDERS = ("openai", "openrouter", "local", "groq", "anthropic", "google")
+
+# How hard the model thinks (IMPOSTAZIONI -> Modelli), from the least to the
+# most. Pydantic AI's `thinking` setting sends it in each provider's own form;
+# a level a model lacks goes to the nearest one it has, and a model that does
+# not reason is sent nothing (ADR-079).
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+# Quick calls (the spoken version, "Fatto: ...") always think as little as possible.
+QUICK_EFFORT = "low"
+
+
+def effort_level(requested: Optional[str] = None) -> Optional[str]:
+    """The effort of a request: the one asked, else the setting; None for the model's own default."""
+    value = (requested or config_value("AEHUB_MODEL_EFFORT") or "").strip().lower()
+    return value if value in EFFORTS else None
+
+
+def model_settings(timeout: float, requested_effort: Optional[str] = None) -> Dict[str, Any]:
+    """The settings of one request: its timeout and, when one is chosen, its effort."""
+    settings: Dict[str, Any] = {"timeout": timeout}
+    effort = effort_level(requested_effort)
+    if effort is not None:
+        settings["thinking"] = effort
+    return settings
 
 
 def _seconds(variable: str, default: float) -> float:
@@ -154,10 +174,18 @@ class PydanticAIAdapter(ModelProvider):
 
             return OpenAIResponsesModel(self.model_name, provider=OpenAIProvider(openai_client=self._openai_client()))
 
+        if provider == "openrouter" and "/" in self.model_name:
+            # OpenRouter's own model: it sends the effort as OpenRouter
+            # expects it (`reasoning: {effort}`), which plain Chat Completions
+            # do not. It refuses names without a vendor prefix, which
+            # OpenRouter itself accepts: those go on as plain Chat Completions.
+            from pydantic_ai.models.openrouter import OpenRouterModel
+            from pydantic_ai.providers.openrouter import OpenRouterProvider
+
+            return OpenRouterModel(self.model_name, provider=OpenRouterProvider(openai_client=self._openai_client()))
+
         if provider in ("openrouter", "local"):
-            # Plain Chat Completions on the provider's address, as before P1:
-            # Pydantic AI's OpenRouterModel refuses names without a vendor
-            # prefix, which OpenRouter itself accepts (e.g. "openrouter/auto").
+            # Plain Chat Completions on the provider's address.
             from pydantic_ai.models.openai import OpenAIChatModel
             from pydantic_ai.providers.openai import OpenAIProvider
 
@@ -296,7 +324,7 @@ class PydanticAIAdapter(ModelProvider):
         arguments: Dict[str, Any] = {
             "model": self._get_model(),
             "messages": self.to_messages(system_prompt, build_input(context)),
-            "model_settings": {"timeout": self._timeout},
+            "model_settings": model_settings(self._timeout, context.get("effort")),
             "model_request_parameters": ModelRequestParameters(
                 function_tools=self.to_tools(context.get("tools") or [])
             ),
@@ -331,7 +359,7 @@ class PydanticAIAdapter(ModelProvider):
             if calls:
                 await draft.reset()
             else:
-                await draft.flush()
+                await draft.finish()
 
         return {
             "output": text,
@@ -342,9 +370,13 @@ class PydanticAIAdapter(ModelProvider):
 
 
 __all__ = [
+    "EFFORTS",
     "LOCAL_BASE_URL",
     "OPENROUTER_BASE_URL",
     "PROVIDERS",
     "PROVIDER_KEYS",
     "PydanticAIAdapter",
+    "QUICK_EFFORT",
+    "effort_level",
+    "model_settings",
 ]

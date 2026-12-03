@@ -8,7 +8,7 @@ import { catalog, type Lang } from "@/lib/i18n";
 
 import type { PlanStep } from "./runTypes";
 
-const TEXT = catalog({
+const TEXT = catalog("progressVoice.TEXT", {
     en: {
         start: "Working on it.",
         step: (index: number, total: number, text: string) => `Step ${index} of ${total}: ${text}`,

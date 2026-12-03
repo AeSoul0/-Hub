@@ -3,7 +3,7 @@
 @description Unit tests for the canonical PolicyEngine contract.
 """
 
-from app.agent_engine.models import ToolProposal, ToolSpec
+from app.contracts.models import ToolProposal, ToolSpec
 from app.core.security import (
     BudgetState,
     PolicyEngine,

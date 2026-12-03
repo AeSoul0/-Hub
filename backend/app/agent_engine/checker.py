@@ -21,9 +21,10 @@ import json
 from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
-from app.agent_engine.models import (
+from app.contracts.models import (
     CheckerDecision,
     CheckerDecisionEnum,
+    CheckerIssue,
 )
 
 
@@ -218,7 +219,7 @@ Rules:
                 instruction="The checker issues field must be a JSON array.",
             )
 
-        issues = []
+        issues: List[CheckerIssue] = []
         for item in raw_issues:
             if not isinstance(item, dict):
                 return cls._failure(
@@ -241,12 +242,7 @@ Rules:
                     instruction="Each checker issue requires a non-empty severity.",
                 )
 
-            issues.append(
-                {
-                    "code": code.strip(),
-                    "severity": severity.strip().upper(),
-                }
-            )
+            issues.append(CheckerIssue(code=code.strip(), severity=severity.strip().upper()))
 
         retry_instruction = payload.get("retry_instruction")
         if retry_instruction is not None and not isinstance(
@@ -294,11 +290,6 @@ Rules:
         """
         return CheckerDecision(
             status=CheckerDecisionEnum.FAIL,
-            issues=[
-                {
-                    "code": code,
-                    "severity": "HIGH",
-                }
-            ],
+            issues=[CheckerIssue(code=code, severity="HIGH")],
             retry_instruction=instruction,
         )

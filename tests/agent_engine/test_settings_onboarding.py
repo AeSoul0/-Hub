@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 
 from app.agent_engine.application import get_agent_engine, reset_agent_engine
 from app.agent_engine.control import RunLimits
-from app.agent_engine.pricing import price_for
+from app.llm_config.pricing import price_for
 from app.api import settings as settings_api
 from app.core.runtime_config import (
     candidate_values,

@@ -11,7 +11,10 @@ ADR-031).
 from __future__ import annotations
 
 
-from sqlalchemy import Column, String, Text
+from typing import Optional
+from datetime import datetime
+from sqlalchemy import String, Text
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
@@ -20,22 +23,22 @@ from app.core.clock import UTCDateTime, utc_now
 class AppSetting(Base):
     __tablename__ = "app_settings"
 
-    key = Column(
+    key: Mapped[str] = mapped_column(
         String(64),
         primary_key=True,
     )
 
-    value = Column(
+    value: Mapped[str] = mapped_column(
         Text,
         nullable=False,
     )
 
-    updated_by = Column(
+    updated_by: Mapped[Optional[str]] = mapped_column(
         String,
         nullable=True,
     )
 
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime,
         default=utc_now,
         onupdate=utc_now,

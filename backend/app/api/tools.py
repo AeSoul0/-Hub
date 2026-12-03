@@ -125,7 +125,7 @@ def sandbox_status() -> Dict[str, Any]:
 async def list_tools(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
-    from app.agent_engine.guardrails import agent_folders, working_directories
+    from app.core.guardrails import agent_folders, working_directories
     from app.agent_engine.tool_selection import selection_status
     from app.core.runtime_config import source_of
     from app.core.security import allowed_hosts, disabled_tools

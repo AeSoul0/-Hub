@@ -40,10 +40,10 @@ from app.home.devices import (
     DeviceConfigError,
     device_file,
     file_devices,
-    load_devices,
     parse_state,
     state_request,
 )
+from app.home.store import load_devices
 from app.home.store import activity, record_command, record_reading, save_devices, stored_devices
 
 
@@ -266,7 +266,7 @@ async def command(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
     from app.agent_engine.approval.manager import ApprovalManager
-    from app.agent_engine.errors import ApprovalRequiredError
+    from app.contracts.errors import ApprovalRequiredError
     from app.runtime.direct_tool import needs_approval, run_tool, tool_spec
 
     _require_admin(principal)

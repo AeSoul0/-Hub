@@ -56,9 +56,9 @@ def find_bin_dir(explicit: Optional[str] = None) -> Path:
 
     candidates.append(Path(sys.prefix).parent / "postgres" / "bin")
 
-    for folder in os.getenv("PATH", "").split(os.pathsep):
-        if folder:
-            candidates.append(Path(folder))
+    for entry in os.getenv("PATH", "").split(os.pathsep):
+        if entry:
+            candidates.append(Path(entry))
 
     for folder in candidates:
         if (folder / f"initdb{suffix}").is_file() and (folder / f"pg_ctl{suffix}").is_file():

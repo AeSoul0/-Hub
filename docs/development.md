@@ -121,6 +121,13 @@ make eval-baseline   # re-record the baseline after an intended change
 
 Without them the job only says what is missing.
 
+### Generated documentation
+
+Two parts of the documentation are generated, and CI checks them (Z11, ADR-083):
+
+* **The API reference**, [`docs/api.md`](api.md), from the OpenAPI schema. After changing a route: `python scripts/export_openapi.py` and `python scripts/api_docs.py`, then commit both.
+* **The guide's screenshots**, `docs/images/`, taken from the real pages with the real backend (in this process, on an in-memory database, signed in as the owner). With the production build running (`cd frontend && npm run build && npx next start`): `python scripts/screenshots.py --url http://localhost:3000`. CI takes them again on every run and uploads them as `guide-screenshots`, to compare with the committed ones.
+
 CI runs the same gate on every push and pull request and uploads `eval-report.json`. It also runs `pip-audit`, `bandit`, Trivy and TruffleHog, checks the Compose file and builds both images. Third-party actions are pinned to commit SHAs.
 
 

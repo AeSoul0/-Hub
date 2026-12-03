@@ -185,7 +185,7 @@ export function orbMode(state: NucleoState, local: LocalActivity, now: number): 
     return "idle";
 }
 
-export const MODE_LABELS = catalog<Record<OrbMode, string>>({
+export const MODE_LABELS = catalog<Record<OrbMode, string>>("engine.MODE_LABELS", {
     en: {
         idle: "WAITING",
         listening: "LISTENING",
@@ -204,7 +204,7 @@ export const MODE_LABELS = catalog<Record<OrbMode, string>>({
     },
 });
 
-const MODE_TEXT = catalog({
+const MODE_TEXT = catalog("engine.MODE_TEXT", {
     en: {
         idle: "Speak or type a command",
         listening: "microphone on · press again to send",

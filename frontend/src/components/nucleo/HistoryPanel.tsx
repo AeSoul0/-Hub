@@ -23,7 +23,7 @@ import { timeOf } from "@/lib/time";
 export type ConversationSummary = Schemas["ConversationSummary"];
 export type ConversationTurn = Schemas["ConversationTurn"];
 
-const TEXT = catalog({
+const TEXT = catalog("HistoryPanel.TEXT", {
     en: {
         search: "Search the conversations",
         placeholder: "search commands and answers…",

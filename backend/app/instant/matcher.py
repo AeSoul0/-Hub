@@ -30,7 +30,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from app.instant.apps import FOLDERS
 
@@ -100,7 +100,7 @@ _FILLER = {
 
 
 # The computer's controls (N4): fixed sentences -> (tool, arguments, reply).
-_SYSTEM: Dict[str, Tuple[str, str, Dict[str, object], str]] = {}
+_SYSTEM: Dict[str, Tuple[str, str, Mapping[str, object], str]] = {}
 for _language, _phrases, _tool, _arguments, _reply in [
     ("it", ["alza il volume", "alza volume", "volume su", "piu volume", "aumenta il volume"], "media_control", {"action": "volume_up"}, "volume_up"),
     ("it", ["abbassa il volume", "abbassa volume", "volume giu", "meno volume", "diminuisci il volume"], "media_control", {"action": "volume_down"}, "volume_down"),

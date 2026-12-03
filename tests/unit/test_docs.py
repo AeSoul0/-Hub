@@ -1,0 +1,74 @@
+"""
+@file tests/unit/test_docs.py
+@description Z11 (ADR-083): the documentation that is generated stays true.
+
+- docs/api.md is what scripts/api_docs.py writes from the OpenAPI schema;
+- every picture the guide shows exists, and every page the screenshot script
+  takes is in the guide (no picture lost, none left unused);
+- a schema change shows up in the reference: a route and a shape appear in it.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+api_docs = _script("api_docs")
+screenshots = _script("screenshots")
+
+
+def test_the_api_reference_matches_the_schema():
+    schema = json.loads((ROOT / "frontend" / "openapi.json").read_text(encoding="utf-8"))
+    expected = api_docs.render(schema)
+    assert (ROOT / "docs" / "api.md").read_text(encoding="utf-8") == expected, (
+        "docs/api.md is out of date: python scripts/api_docs.py"
+    )
+    # Every route of the schema has its entry.
+    for path, operations in schema["paths"].items():
+        for method in operations:
+            if method in api_docs.METHODS:
+                assert f"### `{method.upper()} {path}`" in expected
+
+
+def test_the_reference_links_the_shapes():
+    schema = {
+        "paths": {
+            "/api/things/{id}": {
+                "get": {
+                    "tags": ["things"],
+                    "description": "One thing.",
+                    "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}],
+                    "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Thing"}}}}},
+                }
+            }
+        },
+        "components": {"schemas": {"Thing": {"properties": {"name": {"type": "string"}}, "required": ["name"]}}},
+    }
+    text = api_docs.render(schema)
+    assert "### `GET /api/things/{id}`" in text
+    assert "**Answers** 200: [Thing](#thing)" in text
+    assert "| `name` | `string` | yes |" in text
+
+
+def test_the_guide_shows_every_screenshot_and_nothing_missing():
+    guide = (ROOT / "docs" / "guida.md").read_text(encoding="utf-8")
+    shown = set(re.findall(r"\]\(images/([^)]+)\)", guide))
+    taken = {name for _, name in screenshots.PAGES}
+    assert shown == taken
+    for name in taken:
+        picture = ROOT / "docs" / "images" / name
+        assert picture.exists(), f"docs/images/{name}: python scripts/screenshots.py"
+        # Pictures stay light: JPEG, well under half a megabyte each.
+        assert picture.stat().st_size < 400_000

@@ -19,7 +19,7 @@ import styles from "./nucleo.module.css";
 import runs from "./runs.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
 
-const TEXT = catalog({
+const TEXT = catalog("ApprovalPrompt.TEXT", {
     en: {
         approvalFor: (tool: string) => `Approval for ${tool}`,
         announce: (tool: string, risk: string) =>

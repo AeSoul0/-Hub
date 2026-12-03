@@ -33,7 +33,7 @@ const PATHS = [
 
 type Section = (typeof PATHS)[number];
 
-const TEXT = catalog({
+const TEXT = catalog("layout.TEXT", {
     en: {
         sections: {
             approvals: "APPROVALS",

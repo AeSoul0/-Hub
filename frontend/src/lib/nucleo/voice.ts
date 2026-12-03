@@ -51,7 +51,7 @@ const STT_SIZES: Record<string, { download: string; ram: string }> = {
     "large-v3": { download: "3.1 GB", ram: "1.8 GB" },
 };
 
-const STT_LABELS = catalog<Record<string, string>>({
+const STT_LABELS = catalog<Record<string, string>>("voice.STT_LABELS", {
     en: {
         tiny: "fastest, least accurate",
         base: "fast, good for commands",
@@ -91,7 +91,7 @@ export function sttModels(
 }
 
 /** The spoken languages speech recognition can expect. */
-export const LANGUAGES = catalog<Record<string, string>>({
+export const LANGUAGES = catalog<Record<string, string>>("voice.LANGUAGES", {
     en: {
         it: "Italian",
         en: "English",
@@ -124,7 +124,7 @@ export const PIPER_VOICES = [
     "pt_BR-faber-medium",
 ];
 
-export const ELEVENLABS_MODELS = catalog<Record<string, string>>({
+export const ELEVENLABS_MODELS = catalog<Record<string, string>>("voice.ELEVENLABS_MODELS", {
     en: {
         eleven_flash_v2_5: "Flash v2.5: the fastest and cheapest",
         eleven_multilingual_v2: "Multilingual v2: more expressive",
@@ -138,7 +138,7 @@ export const ELEVENLABS_MODELS = catalog<Record<string, string>>({
 });
 
 /** The two SpaceXAI voices ÆHub offers (ADR-038). */
-export const SPACEXAI_VOICES = catalog<Record<string, string>>({
+export const SPACEXAI_VOICES = catalog<Record<string, string>>("voice.SPACEXAI_VOICES", {
     en: {
         eve: "eve · energetic and cheerful, British accent (default)",
         altair: "altair · formal, elegant, premium",

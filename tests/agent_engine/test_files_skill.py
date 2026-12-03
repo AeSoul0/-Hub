@@ -20,9 +20,9 @@ import json
 
 import pytest
 
-from app.agent_engine import guardrails
-from app.agent_engine.errors import ApprovalRequiredError
-from app.agent_engine.guardrails import GuardrailException, allowed_directories, validate_path
+from app.core import guardrails
+from app.contracts.errors import ApprovalRequiredError
+from app.core.guardrails import GuardrailException, allowed_directories, validate_path
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, RoleEnum
 from app.core.settings_service import SettingsValidationError, validate_changes

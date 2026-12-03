@@ -16,7 +16,7 @@ import { catalog, useText } from "@/lib/i18n";
 
 import styles from "./control.module.css";
 
-const TEXT = catalog({
+const TEXT = catalog("AppListEditor.TEXT", {
     en: {
         name: "Name you say",
         program: "Program, path or link",

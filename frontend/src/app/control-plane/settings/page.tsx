@@ -45,7 +45,7 @@ import {
     type Lang,
 } from "@/lib/i18n";
 
-const TEXT = catalog({
+const TEXT = catalog("control-plane.settings.page.TEXT", {
     en: {
         saved: "Saved: the next run uses these settings.",
         notSaved: "Not saved.",
@@ -117,6 +117,7 @@ const TEXT = catalog({
 const DEFAULT_MODELS = [
     "OPENAI_MODEL",
     "AEHUB_CHECKER_MODEL",
+    "AEHUB_MODEL_EFFORT",
     "AEHUB_FORCE_ROLE",
     "AEHUB_LOCAL_BASE_URL",
 ];

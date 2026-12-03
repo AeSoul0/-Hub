@@ -14,7 +14,7 @@ from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session as DBSession
 
-from app.agent_engine.models import (
+from app.contracts.models import (
     PolicyDecision,
     PolicyDecisionEnum,
     ToolProposal,

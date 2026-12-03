@@ -9,7 +9,7 @@ import { catalog, type Lang } from "@/lib/i18n";
 type SettingText = Record<string, { label: string; help: string }>;
 
 /** Label and help of each setting; the backend's text is the fallback. */
-export const SETTING_TEXT = catalog<SettingText>({
+export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
     en: {
         OPENAI_MODEL: {
             label: "Default model",
@@ -22,6 +22,10 @@ export const SETTING_TEXT = catalog<SettingText>({
         AEHUB_MODEL_ROLES: {
             label: "Role chains (JSON)",
             help: 'Role → list of "provider:model", tried in order. The role editor writes it.',
+        },
+        AEHUB_MODEL_EFFORT: {
+            label: "Model effort",
+            help: 'How hard the models think before answering: low, medium, high, xhigh, max. More effort, better answers on hard tasks, but slower and dearer. Quick calls (the spoken reply, "Done: …") always use low.',
         },
         AEHUB_FORCE_ROLE: {
             label: "Forced role",
@@ -116,6 +120,10 @@ export const SETTING_TEXT = catalog<SettingText>({
         AEHUB_MODEL_ROLES: {
             label: "Catene dei ruoli (JSON)",
             help: 'Ruolo → elenco di "provider:modello", provati in ordine. Lo scrive l\'editor dei ruoli.',
+        },
+        AEHUB_MODEL_EFFORT: {
+            label: "Impegno dei modelli",
+            help: "Quanto ragionano i modelli prima di rispondere: low, medium, high, xhigh, max. Più impegno, risposte migliori sui compiti difficili, ma più lente e care. Le chiamate rapide (la risposta parlata, «Fatto: …») usano sempre low.",
         },
         AEHUB_FORCE_ROLE: {
             label: "Ruolo forzato",

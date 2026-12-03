@@ -5,7 +5,9 @@
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import DDL, Boolean, Column, String, Text, event, func, literal_column
+from typing import Any, Optional
+from sqlalchemy import DDL, Boolean, String, Text, event, func, literal_column
+from sqlalchemy.orm import Mapped, mapped_column
 from pgvector.sqlalchemy import Vector
 from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
@@ -46,19 +48,19 @@ class MemoryChunk(Base):
 
     __tablename__ = "memory_chunks"
 
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    workspace_id = Column(String, nullable=False, index=True)
-    principal_id = Column(String, nullable=False, index=True)
-    session_id = Column(String, nullable=True)
-    run_id = Column(String, nullable=True)
-    kind = Column(String, nullable=False, index=True)
-    content = Column(Text, nullable=False)
-    content_hash = Column(String(64), nullable=False, index=True)
-    embedding = Column(Vector(384), nullable=True)
-    embedder = Column(String, nullable=True)
-    trusted = Column(Boolean, nullable=False, default=True)
-    source = Column(String, nullable=True)
-    created_at = Column(UTCDateTime, default=created_now, index=True)
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    workspace_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    principal_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    session_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    run_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    embedding: Mapped[Optional[Any]] = mapped_column(Vector(384), nullable=True)
+    embedder: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    trusted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    source: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, default=created_now, index=True)
 
 
 def memory_tsvector(content_column):

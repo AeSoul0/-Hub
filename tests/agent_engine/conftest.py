@@ -302,7 +302,7 @@ def agent_infrastructure(db_session_factory, tmp_path):
             for skill in skills:
                 registry.register_skill(skill)
             # The loop picks the run's tools, the tools part resolves them (Q1).
-            for module in ("runtime", "runtime_tools"):
+            for module in ("runtime_start", "runtime_tools"):
                 stack.enter_context(
                     patch(f"app.agent_engine.{module}.skill_registry", registry)
                 )

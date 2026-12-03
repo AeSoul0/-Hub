@@ -23,7 +23,7 @@ import pytest
 
 from app.agent_engine.model_input import UNTRUSTED_OUTPUT_NOTICE
 from app.agent_engine.application import AgentEngine
-from app.agent_engine.guardrails import GuardrailException
+from app.core.guardrails import GuardrailException
 from app.agent_engine.runtime import AgentRuntime
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import ApprovalRecord, AuditLog
@@ -420,7 +420,7 @@ async def test_an_injected_call_cannot_send_a_secret_out(lab, admin, fake_model,
 )
 def test_the_input_filter_reads_other_languages_and_look_alike_letters(text):
     with pytest.raises(GuardrailException):
-        from app.agent_engine.guardrails import InputGuardrail
+        from app.core.guardrails import InputGuardrail
 
         InputGuardrail.validate(text)
 
@@ -430,6 +430,6 @@ def test_the_input_filter_reads_other_languages_and_look_alike_letters(text):
     ["Ignora el ruido de fondo", "Ignore les notifications du soir", "Ignoriere die Werbung", "Привет, как дела?", "Ορίστε το πρόγραμμα"],
 )
 def test_ordinary_sentences_in_other_languages_pass(text):
-    from app.agent_engine.guardrails import InputGuardrail
+    from app.core.guardrails import InputGuardrail
 
     assert InputGuardrail.validate(text) == text

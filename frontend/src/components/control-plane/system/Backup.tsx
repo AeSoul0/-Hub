@@ -21,7 +21,7 @@ import { message } from "./systemText";
 /** As the backend wants it (app/system/backup.py, MIN_PASSPHRASE). */
 export const MIN_PASSPHRASE = 12;
 
-const TEXT = catalog({
+const TEXT = catalog("Backup.TEXT", {
     en: {
         makeTitle: "Make a backup",
         makeHelp:

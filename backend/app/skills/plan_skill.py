@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List
 
 from app.agent_engine.delegation import current_delegation_scope
+from app.agent_engine.plan_view import FINISHED, STATUSES, next_step, render
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from app.core.clock import utc_now
@@ -29,9 +30,6 @@ MAX_STEPS = 12
 MIN_STEPS = 2
 MAX_STEP_CHARS = 200
 MAX_NOTE_CHARS = 300
-STATUSES = ("pending", "doing", "done", "failed", "skipped")
-# A step in one of these needs nothing more.
-FINISHED = ("done", "skipped")
 
 
 def _plan() -> Dict[str, Any]:
@@ -53,28 +51,6 @@ def _publish(plan: Dict[str, Any]) -> None:
         # The estimate of the task (Z4), written when the first plan arrives.
         details={"steps": plan.get("steps", []), "estimate": plan.get("estimate")},
     )
-
-
-def render(plan: Dict[str, Any]) -> str:
-    """The plan as the model reads it: one line per step, with its state."""
-    lines = []
-    for number, step in enumerate(plan.get("steps") or [], start=1):
-        note = f" — {step['note']}" if step.get("note") else ""
-        lines.append(f"{number}. [{step.get('status', 'pending')}] {step.get('text', '')}{note}")
-    pending = next_step(plan)
-    if pending:
-        lines.append(f"Go on with step {pending}.")
-    elif lines:
-        lines.append("Every step is finished: give the final answer.")
-    return "\n".join(lines)
-
-
-def next_step(plan: Dict[str, Any]) -> int:
-    """The number of the first step not finished, or 0."""
-    for number, step in enumerate(plan.get("steps") or [], start=1):
-        if step.get("status") not in FINISHED:
-            return number
-    return 0
 
 
 async def plan_steps(steps: List[str]) -> str:
@@ -118,7 +94,7 @@ async def plan_step(step: int, status: str, note: str = "") -> str:
     return render(plan)
 
 
-TOOLS = [plan_steps, plan_step]
+TOOLS: List[Callable[..., Any]] = [plan_steps, plan_step]
 
 
 class PlanSkill(BaseSkill):

@@ -27,7 +27,7 @@ import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
 import type { Schemas } from "@/lib/api/types";
 
-const TEXT = catalog({
+const TEXT = catalog("control-plane.runs.view.page.TEXT", {
     en: {
         all: "← ALL RUNS",
         none: "No run selected.",

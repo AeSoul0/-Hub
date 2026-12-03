@@ -15,15 +15,16 @@ from app.core import interface
 from app.core.runtime_config import config_value, replace_stored
 from app.core.security import Principal, RoleEnum
 from app.skills import interface_skill
+from app.voice import languages
 
 
 @pytest.fixture(autouse=True)
 def clean_settings():
     replace_stored({})
-    interface._elevenlabs_languages.clear()
+    languages._elevenlabs_languages.clear()
     yield
     replace_stored({})
-    interface._elevenlabs_languages.clear()
+    languages._elevenlabs_languages.clear()
 
 
 def test_english_by_default_and_the_voice_language_follows_the_voice():
@@ -43,7 +44,7 @@ def test_an_elevenlabs_voice_has_the_language_of_its_labels():
     replace_stored({"AEHUB_TTS_ENGINE": "elevenlabs", "AEHUB_ELEVENLABS_VOICE": "abcdefgh12"})
     assert interface.voice_language() is None
 
-    interface.remember_elevenlabs_languages(
+    languages.remember_elevenlabs_languages(
         [
             {"voice_id": "abcdefgh12", "labels": {"language": "Italian"}},
             {"voice_id": "zzzzzzzz99", "labels": {"accent": "american"}},

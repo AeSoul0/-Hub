@@ -21,7 +21,7 @@ import { catalog, useLanguage } from "@/lib/i18n";
 import { SECRET_TEXT } from "@/lib/nucleo/models";
 import type { Schemas } from "@/lib/api/types";
 
-const TEXT = catalog({
+const TEXT = catalog("DesktopKeys.TEXT", {
     en: {
         saved: "Saved safely: they cannot be seen again.",
         form: "Add keys",

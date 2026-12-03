@@ -18,7 +18,6 @@ from __future__ import annotations
 import logging
 
 import asyncio
-import base64
 import os
 import re
 from contextvars import ContextVar
@@ -37,7 +36,8 @@ from fastapi import (
 
 from app.core.public_errors import failure_detail
 from app.api.command_shapes import CommandReply
-from app.agent_engine.timings import CommandTiming, command_guess, current_timing, estimate, timing_command
+from app.agent_engine.classes import command_guess
+from app.agent_engine.timings import CommandTiming, current_timing, estimate, timing_command
 from app.core.event_bus import event_bus
 from app.core.messages import translate
 from app.runtime.aurora import get_aurora_app
@@ -261,6 +261,13 @@ async def _instant_reply(
         f"[System] Instant command {instant['tool']} in {instant['ms']} ms",
     )
     reply = clean_text_for_speech(instant["text"])
+    if instant["success"] and input_channel == "voice":
+        # ADR-079: a spoken command is answered "Fatto: ...", by the fast
+        # worker when it answers in time, else with the command's own line.
+        from app.agent_engine.voice_version import done_line
+        from app.core.interface import interface_language
+
+        reply = clean_text_for_speech(await done_line(reply, interface_language()))
     base64_audio, audio_mime = await _voice(reply)
     return {
         "transcription": reply,
@@ -738,12 +745,20 @@ async def _generate_ai_response(
 
     # Z2b: the conversation shows and the voice says the spoken version; the
     # full answer, with every step, is in the run's history.
+    from app.core.interface import interface_language
+
     if slot.spoken is not None:
         spoken, more = slot.spoken, slot.more
     else:
-        from app.core.interface import interface_language
-
         _, spoken, more = spoken_answer(ai_response_text, interface_language())
+
+    spoken_whole = draft is not None and draft.spoken_whole
+    if slot.by_rule and slot.full and not spoken_whole:
+        # ADR-079: a report with no spoken version of its own is said as
+        # the fast worker rewrites it, not as its first sentence.
+        from app.agent_engine.voice_version import voice_version
+
+        spoken = await voice_version(slot.full, interface_language()) or spoken
 
     clean_response = clean_text_for_speech(
         spoken
@@ -759,6 +774,9 @@ async def _generate_ai_response(
         "audio_base64": base64_audio,
         "audio_mime": audio_mime,
     }
+    if spoken_whole:
+        # Said sentence by sentence while it was written: not again.
+        reply["spoken_live"] = True
     run_id = slot.run_id or final_state.get("run_id")
     if run_id:
         reply["run_id"] = run_id
@@ -877,7 +895,7 @@ async def process_orchestration_text(
     ),
 ):
     """
-    Authenticate the request and execute text or multimodal Aurora input.
+    Authenticate the request and execute a text command (an image is refused).
 
     The client-provided X-Session-ID header is intentionally ignored.
     `role` picks the worker role for this command (F8); empty lets triage
@@ -891,6 +909,11 @@ async def process_orchestration_text(
         command_role(role)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if image is not None:
+        # The engine reads text only: an image would be dropped without a word,
+        # and its bytes read into memory with no limit.
+        raise HTTPException(status_code=422, detail="Images are not supported yet: send the command as text.")
 
     try:
         from app.core.db import SessionLocal
@@ -907,29 +930,6 @@ async def process_orchestration_text(
                 text,
                 principal.id,
             )
-
-        if image:
-            image_bytes = await image.read()
-
-            img_b64 = base64.b64encode(
-                image_bytes
-            ).decode("utf-8")
-
-            text = [
-                {
-                    "type": "text",
-                    "text": text,
-                },
-                {
-                    "type": "image_url",
-                    "image_url": {
-                        "url": (
-                            f"data:{image.content_type};"
-                            f"base64,{img_b64}"
-                        )
-                    },
-                },
-            ]
 
         return await generate_ai_response(
             text,

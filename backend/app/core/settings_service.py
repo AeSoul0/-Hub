@@ -20,7 +20,7 @@ import math
 import os
 import re
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Literal, Mapping, Optional
+from typing import Any, Callable, Dict, List, Literal, Mapping, Optional
 
 from sqlalchemy.orm import Session as DBSession
 
@@ -32,7 +32,7 @@ from app.core.runtime_config import (
     replace_stored,
     source_of,
 )
-from app.agent_engine.adapters.pydantic_ai_adapter import PROVIDER_KEYS
+from app.llm_config.providers import PROVIDER_KEYS
 from app.domain.models.settings import AppSetting
 from app.core.clock import utc_now
 
@@ -120,7 +120,7 @@ def _check_value(name: str, value: str) -> Optional[str]:
                 return "Role routing must be a JSON object."
 
         elif spec.kind == "prices":
-            from app.agent_engine.pricing import parse_prices
+            from app.llm_config.pricing import parse_prices
 
             parse_prices(value)
 
@@ -130,14 +130,14 @@ def _check_value(name: str, value: str) -> Optional[str]:
             parse_apps(value)
 
         elif spec.kind == "folders":
-            from app.agent_engine.guardrails import parse_agent_folders
+            from app.core.guardrails import parse_agent_folders
 
             missing = [folder for folder in parse_agent_folders(value) if not os.path.isdir(os.path.expanduser(folder))]
             if missing:
                 return f"These folders do not exist here: {', '.join(missing)}."
 
         elif spec.kind == "price_pair":
-            from app.agent_engine.pricing import parse_price_pair
+            from app.llm_config.pricing import parse_price_pair
 
             parse_price_pair(value)
 
@@ -194,7 +194,7 @@ def validate_changes(changes: Mapping[str, Optional[str]]) -> Dict[str, Optional
     """
     Return the normalized changes or raise SettingsValidationError.
     """
-    from app.agent_engine.routing import (
+    from app.llm_config.routing import (
         RoutingConfig,
         RoutingConfigError,
         validate_critic_independence,
@@ -273,17 +273,25 @@ def save_settings(
     return normalized
 
 
+# What the engine built from the settings registers to forget it (ADR-081):
+# the engine, the Aurora graph, the circuit breakers. The core never imports
+# the engine; a part that was never loaded has nothing to forget.
+_ENGINE_RESETS: List[Callable[[], None]] = []
+
+
+def on_engine_rebuild(reset: Callable[[], None]) -> Callable[[], None]:
+    """Register a reset to run when the model settings change (usable as a decorator)."""
+    if reset not in _ENGINE_RESETS:
+        _ENGINE_RESETS.append(reset)
+    return reset
+
+
 def rebuild_engine() -> None:
     """
     The next request builds the engine from the new model settings.
     """
-    from app.agent_engine.application import reset_agent_engine
-    from app.agent_engine.routing import reset_breakers
-    from app.runtime.aurora import reset_aurora_app
-
-    reset_agent_engine()
-    reset_aurora_app()
-    reset_breakers()
+    for reset in _ENGINE_RESETS:
+        reset()
 
 
 # ==============================================================================
@@ -332,9 +340,9 @@ def check_configuration() -> List[ConfigIssue]:
     """
     Everything that would stop or surprise a run, with how to fix it.
     """
-    from app.agent_engine.guardrails import allowed_directories
-    from app.agent_engine.pricing import FALLBACK_PRICE, configured_price_models
-    from app.agent_engine.routing import (
+    from app.core.guardrails import allowed_directories
+    from app.llm_config.pricing import FALLBACK_PRICE, configured_price_models
+    from app.llm_config.routing import (
         RoutingConfig,
         RoutingConfigError,
         validate_critic_independence,
@@ -397,8 +405,8 @@ def check_configuration() -> List[ConfigIssue]:
             )
 
     try:
-        run_cost = float(config_value("AEHUB_RUN_MAX_COST", "2.0"))
-        monthly = float(config_value("AEHUB_MONTHLY_BUDGET", "30.0"))
+        run_cost = float(config_value("AEHUB_RUN_MAX_COST", "2.0") or "2.0")
+        monthly = float(config_value("AEHUB_MONTHLY_BUDGET", "30.0") or "30.0")
     except ValueError:
         run_cost = monthly = 0.0
 
@@ -504,7 +512,8 @@ def check_configuration() -> List[ConfigIssue]:
             )
         )
 
-    from app.home.devices import DeviceConfigError, load_devices
+    from app.home.devices import DeviceConfigError
+    from app.home.store import load_devices
     from app.home.mqtt import MqttNotConfigured, broker
 
     try:
@@ -554,8 +563,8 @@ def routed_models() -> List[Dict[str, object]]:
     Every model the current routing can call, with its roles and whether it
     has a configured price. Empty when the routing is invalid.
     """
-    from app.agent_engine.pricing import configured_price_models
-    from app.agent_engine.routing import RoutingConfig, RoutingConfigError
+    from app.llm_config.pricing import configured_price_models
+    from app.llm_config.routing import RoutingConfig, RoutingConfigError
 
     try:
         routing = RoutingConfig.from_env()
@@ -564,17 +573,24 @@ def routed_models() -> List[Dict[str, object]]:
 
     priced = configured_price_models()
     models: Dict[str, Dict[str, object]] = {}
+    providers: Dict[str, List[str]] = {}
+    roles: Dict[str, List[str]] = {}
 
     for role, chain in routing.chains.items():
         for target in chain:
-            entry = models.setdefault(
-                target.model,
-                {"model": target.model, "providers": [], "roles": [], "priced": target.model in priced},
-            )
-            if target.provider not in entry["providers"]:
-                entry["providers"].append(target.provider)
-            if role.value not in entry["roles"]:
-                entry["roles"].append(role.value)
+            if target.model not in models:
+                providers[target.model] = []
+                roles[target.model] = []
+                models[target.model] = {
+                    "model": target.model,
+                    "providers": providers[target.model],
+                    "roles": roles[target.model],
+                    "priced": target.model in priced,
+                }
+            if target.provider not in providers[target.model]:
+                providers[target.model].append(target.provider)
+            if role.value not in roles[target.model]:
+                roles[target.model].append(role.value)
 
     return sorted(models.values(), key=lambda entry: str(entry["model"]))
 
@@ -585,7 +601,7 @@ def role_view() -> Dict[str, Dict[str, object]]:
     in AEHUB_MODEL_ROLES ("custom") or falls back to the default model. Empty
     chains when the routing is invalid (the issue says why).
     """
-    from app.agent_engine.routing import Role, RoutingConfig, RoutingConfigError
+    from app.llm_config.routing import Role, RoutingConfig, RoutingConfigError
 
     try:
         routing: Optional[RoutingConfig] = RoutingConfig.from_env()
@@ -628,7 +644,7 @@ def settings_view(db: DBSession) -> Dict[str, object]:
     """
     What the Settings page shows. Secrets appear only as configured or not.
     """
-    from app.agent_engine.guardrails import allowed_directories
+    from app.core.guardrails import allowed_directories
 
     issues = check_configuration()
     completed_at = onboarding_completed_at(db)

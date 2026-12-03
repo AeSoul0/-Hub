@@ -1,0 +1,383 @@
+"""
+@file backend/app/agent_engine/runtime_critic.py
+@description The end of an attempt: the Critic's verdict on the answer, the output
+guardrail and the spoken version (ADR-081).
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, Optional
+
+from app.agent_engine.control import (
+    RunLimits,
+    run_interruptible,
+)
+from app.contracts.errors import (
+    RunInterrupted,
+    MaxTurnsReachedError,
+)
+from app.agent_engine.events import EventDispatcher
+from app.core.guardrails import OutputGuardrail
+from app.contracts.models import (
+    AgentRunStatus,
+    CheckerDecision,
+    CheckerDecisionEnum,
+)
+from app.agent_engine.routing import Role
+from app.agent_engine.timings import timing_phase
+from app.core.security import (
+    Principal,
+)
+
+
+logger = logging.getLogger(__name__)
+
+from app.agent_engine.runtime_loop import (
+    VERDICT_CHARS,
+    _Ended,
+    _mark_draft,
+    _RunLoop,
+    _simple_answer,
+)
+from app.agent_engine.runtime_host import RuntimeHost
+
+
+class CriticMixin(RuntimeHost):
+    """The end of an attempt: the Critic's verdict on the answer, the output"""
+
+    def _end_incomplete_attempt(
+        self,
+        loop: _RunLoop,
+        *,
+        run_id: str,
+    ) -> Optional[_Ended]:
+        """
+        An attempt that ended without an answer: the run waits on an approval,
+        or it fails because the turns ran out.
+        Returns _Ended when the run ends here.
+        """
+        if not loop.worker_completed:
+            if (
+                loop.agent_run.status
+                == AgentRunStatus.WAITING_APPROVAL
+            ):
+                return _Ended({
+                    "status": "WAITING_APPROVAL",
+                    "run_id": run_id,
+                })
+
+            # Failed already (the worker's model, an invalid payload, too
+            # many tool calls): that error is the reason, not the turns.
+            cause = (
+                loop.agent_run.errors[-1]
+                if loop.agent_run.status == AgentRunStatus.FAILED
+                and loop.agent_run.errors
+                else "maximum turns reached."
+            )
+
+            if loop.agent_run.status != AgentRunStatus.FAILED:
+                loop.agent_run.status = AgentRunStatus.FAILED
+                loop.agent_run.errors.append(
+                    "Maximum turns reached."
+                )
+
+            self._save(
+                loop.agent_run,
+                loop.current_attempt,
+                loop.turn,
+                loop.worker_context,
+                loop.last_feedback,
+            )
+
+            raise MaxTurnsReachedError(
+                f"Task {run_id} failed: {cause}"
+            )
+
+        return None
+
+    async def _critic_verdict(
+        self,
+        loop: _RunLoop,
+        *,
+        cancellation_token: Optional[Any],
+        checker: Any,
+        limits: RunLimits,
+        max_attempts: int,
+        principal: Principal,
+        run_id: str,
+        session_id: str,
+        workspace_id: str,
+    ) -> Optional[_Ended]:
+        """
+        The Critic's verdict on the worker's answer: accepted (guarded, indexed
+        in memory, announced), failed for good, or rejected with feedback for
+        the next attempt.
+        Returns _Ended when the run ends here.
+        """
+        trace = self.context_manager.fit_trace(
+            [
+                {
+                    "tool_call_id": observation.tool_call_id,
+                    "content": observation.content,
+                }
+                for observation in loop.worker_context.get(
+                    "observations",
+                    [],
+                )
+            ]
+        )
+
+        spend_stop = self._check_spend(
+            loop.agent_run,
+            principal.id,
+            limits,
+        )
+
+        if spend_stop is not None:
+            return _Ended(self._stop_run(
+                loop.agent_run,
+                spend_stop,
+                loop.current_attempt,
+                loop.turn,
+                loop.worker_context,
+                loop.last_feedback,
+            ))
+
+        skipped = _simple_answer(loop.worker_context)
+        if not skipped:
+            # The Critic is checking the answer: it may still send it back.
+            await _mark_draft("refining")
+
+        try:
+            # The Critic's model requests count as its own phase (Z1).
+            with timing_phase("critic"):
+                checker_decision = (
+                    CheckerDecision(status=CheckerDecisionEnum.ACCEPT, issues=[], retry_instruction=None)
+                    if skipped
+                    else await run_interruptible(
+                        checker.evaluate(
+                            task=loop.task,
+                            result=loop.worker_result,
+                            trace=trace,
+                        ),
+                        cancellation_token,
+                    )
+                )
+
+        except RunInterrupted as exc:
+            return _Ended(self._stop_run(
+                loop.agent_run,
+                exc,
+                loop.current_attempt,
+                loop.turn,
+                loop.worker_context,
+                loop.last_feedback,
+            ))
+
+        except Exception as exc:
+            loop.agent_run.status = AgentRunStatus.FAILED
+            loop.agent_run.errors.append(
+                f"Checker failed: {exc}"
+            )
+
+            self._save(
+                loop.agent_run,
+                loop.current_attempt,
+                loop.turn,
+                loop.worker_context,
+                loop.last_feedback,
+            )
+
+            raise MaxTurnsReachedError(
+                f"Task {run_id} failed because the checker "
+                "could not produce a trusted decision."
+            ) from exc
+
+        usage_stop = self._record_usage(
+            loop.agent_run,
+            getattr(checker_decision, "usage", None),
+            role=Role.CRITIC.value,
+            principal_id=principal.id,
+            limits=limits,
+        )
+
+        if usage_stop is not None:
+            return _Ended(self._stop_run(
+                loop.agent_run,
+                usage_stop,
+                loop.current_attempt,
+                loop.turn,
+                loop.worker_context,
+                loop.last_feedback,
+            ))
+
+        if checker_decision.status == CheckerDecisionEnum.ACCEPT:
+            guarded_result = OutputGuardrail.validate(
+                str(loop.worker_result)
+            )
+
+            # Z2b: the full answer is the run's result, the spoken one goes
+            # to the conversation and the voice.
+            guarded_result = self._keep_spoken(loop, run_id, guarded_result)
+            await _mark_draft("final")
+
+            loop.agent_run.status = AgentRunStatus.COMPLETED
+            loop.agent_run.result = guarded_result
+            loop.agent_run.error = None
+
+            await self._index_episode(
+                workspace_id=workspace_id,
+                principal_id=principal.id,
+                session_id=session_id,
+                run_id=run_id,
+                goal=str(loop.task.get("description", loop.task)),
+                result=guarded_result,
+                trusted=not loop.worker_context.get("untrusted_context"),
+            )
+
+            # The Critic's verdicts in the timeline (F8): which attempt
+            # out of how many.
+            EventDispatcher().dispatch(
+                "checker.skipped" if skipped else "checker.accepted",
+                run_id=run_id,
+                session_id=session_id,
+                workspace_id=workspace_id,
+                attempt=loop.current_attempt,
+                details={"max_attempts": max_attempts},
+            )
+
+            EventDispatcher().dispatch(
+                "run.completed",
+                run_id=run_id,
+                session_id=session_id,
+                workspace_id=workspace_id,
+                tokens=int(loop.agent_run.usage.get("total_tokens", 0)),
+                cost=float(loop.agent_run.usage.get("cost", 0.0)),
+            )
+
+            self._save(
+                loop.agent_run,
+                loop.current_attempt,
+                loop.turn,
+                loop.worker_context,
+                loop.last_feedback,
+            )
+
+            return _Ended(guarded_result)
+
+        # Not accepted: the draft of this attempt leaves the Nucleo (N1).
+        from app.agent_engine.streaming import current_draft
+
+        draft = current_draft()
+        if draft is not None:
+            await draft.reset()
+
+        if checker_decision.status == CheckerDecisionEnum.FAIL:
+            loop.agent_run.status = AgentRunStatus.FAILED
+            loop.agent_run.error = (
+                checker_decision.retry_instruction
+                or "Checker rejected the result as unrecoverable."
+            )
+
+            loop.agent_run.errors.append(
+                loop.agent_run.error
+            )
+
+            EventDispatcher().dispatch(
+                "checker.failed",
+                run_id=run_id,
+                session_id=session_id,
+                workspace_id=workspace_id,
+                attempt=loop.current_attempt,
+                details={
+                    "max_attempts": max_attempts,
+                    "reason": loop.agent_run.error[:VERDICT_CHARS],
+                },
+            )
+
+            self._save(
+                loop.agent_run,
+                loop.current_attempt,
+                loop.turn,
+                loop.worker_context,
+                loop.last_feedback,
+            )
+
+            return _Ended(None)
+
+        loop.last_feedback = (
+            checker_decision.retry_instruction
+            or (
+                "The previous result did not satisfy "
+                "the checker criteria."
+            )
+        )
+
+        EventDispatcher().dispatch(
+            "checker.rejected",
+            run_id=run_id,
+            session_id=session_id,
+            workspace_id=workspace_id,
+            attempt=loop.current_attempt,
+            details={
+                "max_attempts": max_attempts,
+                "retry_instruction": loop.last_feedback[:VERDICT_CHARS],
+            },
+        )
+
+        EventDispatcher().dispatch(
+            "retry.requested",
+            run_id=run_id,
+            session_id=session_id,
+            workspace_id=workspace_id,
+            attempt=loop.current_attempt + 1,
+            details={"max_attempts": max_attempts},
+        )
+
+        loop.current_attempt += 1
+        loop.turn = 0
+
+        loop.worker_context = self._retry_context(
+            loop.worker_context,
+            task=loop.task,
+            last_feedback=loop.last_feedback,
+            principal=principal,
+            session_id=session_id,
+            workspace_id=workspace_id,
+            run_id=run_id,
+        )
+
+        self._save(
+            loop.agent_run,
+            loop.current_attempt,
+            loop.turn,
+            loop.worker_context,
+            loop.last_feedback,
+        )
+
+        return None
+
+    @staticmethod
+    def _keep_spoken(loop: _RunLoop, run_id: str, accepted: str) -> str:
+        """
+        Split the accepted answer (Z2b): the full one is returned for the
+        run's result; the spoken one is kept with the run and, for the
+        command's own run (not a subagent), handed to the orchestrator.
+        """
+        from app.agent_engine.spoken import current_slot, spoken_answer, spoken_by_rule
+        from app.core.interface import interface_language
+
+        full, spoken, more = spoken_answer(accepted, interface_language())
+        loop.worker_context["spoken"] = spoken
+
+        slot = current_slot()
+        if slot is not None and loop.agent_run.parent_run_id is None:
+            slot.run_id = run_id
+            slot.spoken = spoken
+            slot.more = more
+            slot.full = full
+            slot.by_rule = spoken_by_rule(accepted)
+
+        return full
+

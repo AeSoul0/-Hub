@@ -25,7 +25,7 @@ import { notifyState, showsApprovals, titleWithCount, wouldMiss } from "@/lib/no
 
 const BODY_LIMIT = 180;
 
-const TEXT = catalog({
+const TEXT = catalog("ApprovalNotifier.TEXT", {
     en: {
         title: "ÆHub · approval requested",
         expires: (minutes: number) =>

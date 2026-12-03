@@ -10,6 +10,7 @@ import inspect
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.delegation import (
     DELEGATE_TOOL,
     DelegationScope,
@@ -19,14 +20,14 @@ from app.agent_engine.delegation import (
 from app.agent_engine.control import (
     RunLimits,
 )
-from app.agent_engine.errors import (
+from app.contracts.errors import (
     ApprovalRequiredError,
     RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.plan_estimate import PLAN_TOOL, estimate_plan, not_confirmed, over_limit
 from app.agent_engine.runtime_limits import live_active_seconds
-from app.agent_engine.models import (
+from app.contracts.models import (
     AgentRun,
     Observation,
     ToolProposal,
@@ -60,7 +61,7 @@ DEFAULT_MAX_OUTPUT = 4000
 DEFAULT_TOOL_COST = 0.0
 
 
-class ToolsMixin:
+class ToolsMixin(RuntimeHost):
     """
     Tool resolution and execution for AgentRuntime: specs built from the
     registered metadata, the tools exposed to the model, and each proposal

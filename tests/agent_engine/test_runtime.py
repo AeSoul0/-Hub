@@ -15,11 +15,11 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.agent_engine.errors import (
+from app.contracts.errors import (
     MaxTurnsReachedError,
     TaskTimeoutError,
 )
-from app.agent_engine.models import (
+from app.contracts.models import (
     CheckerDecision,
     CheckerDecisionEnum,
     ToolProposal,
@@ -224,11 +224,11 @@ def _patch_runtime_dependencies(
     """
     return (
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch.object(
@@ -247,7 +247,7 @@ def _patch_runtime_dependencies(
             return_value=tool_spec,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     )
@@ -285,15 +285,15 @@ def test_task_without_tool(
 
     patches = [
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     ]
@@ -571,15 +571,15 @@ def test_timeout(
 
     patches = [
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     ]
@@ -636,15 +636,15 @@ def test_cancellation(
 
     patches = [
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     ]
@@ -753,15 +753,15 @@ def test_model_failure(
 
     patches = [
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     ]
@@ -822,15 +822,15 @@ def test_checker_reject_and_retry(
 
     patches = [
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     ]
@@ -888,15 +888,15 @@ def test_max_attempts(
 
     patches = [
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     ]
@@ -950,15 +950,15 @@ def test_checker_failure(
 
     patches = [
         patch(
-            "app.agent_engine.runtime.AgentStateManager.load_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.AgentStateManager.save_agent_run",
+            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
             return_value=None,
         ),
         patch(
-            "app.agent_engine.runtime.EventDispatcher.dispatch",
+            "app.agent_engine.events.EventDispatcher.dispatch",
             return_value=None,
         ),
     ]

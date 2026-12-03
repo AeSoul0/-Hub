@@ -10,7 +10,7 @@ import { catalog, useText } from "@/lib/i18n";
 
 const TONES: Record<ConnectionState, string> = { connecting: "", live: "ok", offline: "bad" };
 
-const LABELS = catalog<Record<ConnectionState, string>>({
+const LABELS = catalog<Record<ConnectionState, string>>("LiveBadge.LABELS", {
     en: { connecting: "connecting…", live: "online", offline: "offline, reconnecting" },
     it: { connecting: "connessione…", live: "in linea", offline: "offline, riconnessione" },
 });

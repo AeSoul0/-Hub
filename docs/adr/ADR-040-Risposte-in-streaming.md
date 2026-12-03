@@ -1,7 +1,7 @@
 # ADR-040: Risposte in streaming e voce frase per frase (N1)
 
 ## Status
-**Accepted** (2026-11-26; Roadmap 2, punto N1, richiesto dall'utente)
+**Accepted** (2026-11-26; Roadmap 2, punto N1, richiesto dall'utente). Aggiornato dall'ADR-079: la bozza ha uno stato, e la risposta che non cambia più (`final`) si legge frase per frase mentre si scrive.
 
 ## Context
 - **Prima la risposta arrivava tutta insieme.** Il modello la scriveva per intero, il Critic la controllava, la voce la sintetizzava tutta. Solo dopo compariva e si sentiva qualcosa.

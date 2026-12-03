@@ -11,7 +11,8 @@ import asyncio
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.agent_engine.models import (
+from app.agent_engine.runtime_host import RuntimeHost
+from app.contracts.models import (
     AgentRun,
     Observation,
 )
@@ -30,7 +31,7 @@ PREFERENCE_LIMIT = 30
 NOTIFY_TIMEOUT_SECONDS = 0.5
 
 
-class StateMixin:
+class StateMixin(RuntimeHost):
     """
     Events, memory and persistence for AgentRuntime.
     """

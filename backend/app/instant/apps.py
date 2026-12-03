@@ -26,7 +26,7 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from app.core.runtime_config import config_value
 
@@ -122,7 +122,7 @@ def _opener() -> Optional[List[str]]:
 
 def _detached(command: List[str]) -> None:
     """Start a program and return at once, with no console window and no output kept."""
-    options: Dict[str, object] = {
+    options: Dict[str, Any] = {
         "stdin": subprocess.DEVNULL,
         "stdout": subprocess.DEVNULL,
         "stderr": subprocess.DEVNULL,

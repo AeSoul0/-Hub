@@ -38,11 +38,10 @@ Security invariants enforced here include:
 from __future__ import annotations
 
 import asyncio
-import dataclasses
 import logging
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from app.agent_engine.context import ContextManager
 from app.agent_engine.delegation import (
@@ -53,33 +52,24 @@ from app.agent_engine.control import (
     run_interruptible,
     run_registry,
 )
-from app.agent_engine.errors import (
+from app.contracts.errors import (
     RunCancelledError,
     RunInterrupted,
     ApprovalRequiredError,
     MaxTurnsReachedError,
     TaskTimeoutError,
 )
-from app.agent_engine.events import EventDispatcher
-from app.agent_engine.guardrails import InputGuardrail, OutputGuardrail
-from app.agent_engine.models import (
-    AgentRun,
+from app.contracts.models import (
     AgentRunStatus,
-    CheckerDecision,
-    CheckerDecisionEnum,
     Observation,
     ToolProposal,
 )
-from app.agent_engine.routing import Role
 from app.agent_engine.state.manager import AgentStateManager
-from app.agent_engine.timings import timing_phase
-from app.agent_engine.tool_selection import select_tools
 from app.core.security import (
     Principal,
     SubagentCapabilitySet,
 )
 from app.runtime.tool_gateway import ToolGateway
-from app.skills.registry import skill_registry
 from app.agent_engine.runtime_limits import (
     _ACTIVE_SEGMENTS,
     _LIVE_USAGE,
@@ -94,108 +84,31 @@ from app.agent_engine.runtime_resume import ResumeMixin
 from app.agent_engine.runtime_state import StateMixin
 from app.agent_engine.runtime_subagents import SubagentsMixin
 from app.agent_engine.runtime_tools import ToolsMixin
-from app.core.clock import utc_now
 
 
 logger = logging.getLogger(__name__)
 
-# ==============================================================================
-# EXECUTION DEFAULTS
-# ==============================================================================
-
-DEFAULT_MAX_ATTEMPTS = 3
-DEFAULT_MAX_TURNS = 10
-DEFAULT_MAX_TOOL_CALLS = 5
-DEFAULT_MAX_TOTAL_TOOL_CALLS = 20
-# How much of a Critic's instruction the timeline shows (F8).
-VERDICT_CHARS = 500
-
-# A run with a plan (N7) gets two more turns per step, up to this many in
-# all: a long task is bounded by its cost and time limits, not by 10 turns.
-PLAN_TOOLS = frozenset({"plan_steps", "plan_step"})
-PLAN_TURNS_PER_STEP = 2
-PLAN_MAX_TURNS = 30
-
-
-def _turn_limit(worker_context: Dict[str, Any], max_turns: int) -> int:
-    steps = len((worker_context.get("plan") or {}).get("steps") or [])
-    if not steps:
-        return max_turns
-    return max(max_turns, min(PLAN_MAX_TURNS, max_turns + PLAN_TURNS_PER_STEP * steps))
-
-
-# Tools that only read: a simple request answered with these (or none) does
-# not wait for the Critic.
-READ_ONLY_TOOLS = frozenset({"search_documents"})
-# The roles of simple requests: short plain ones (triage) and quick jobs.
-SIMPLE_ROLES = frozenset({Role.TRIAGE.value, Role.FAST_WORKER.value})
-
-
-def _simple_answer(worker_context: Dict[str, Any]) -> bool:
-    """
-    Whether the Critic can be skipped: a simple request (triage or fast
-    worker) answered with no tool call, or only read-only ones, on trusted
-    context. Nothing was changed, so there is nothing to check but the text;
-    on a slow model (a CPU) the Critic's call is a third of the wait.
-    AEHUB_CRITIC_SIMPLE=check keeps the Critic for these too.
-    """
-    from app.core.runtime_config import config_value
-
-    if (config_value("AEHUB_CRITIC_SIMPLE") or "skip").strip().lower() != "skip":
-        return False
-    if worker_context.get("worker_role") not in SIMPLE_ROLES:
-        return False
-    if worker_context.get("untrusted_context"):
-        return False
-    return all(tool in READ_ONLY_TOOLS for tool in worker_context.get("tools_used", []))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@dataclasses.dataclass
-class _RunLoop:
-    """
-    What changes while one run executes, shared by the parts of
-    `_execute_task`: the persisted run, its task and worker context, the
-    attempt and turn, the Critic's last feedback, and the current attempt's
-    answer.
-    """
-
-    agent_run: AgentRun
-    task: Dict[str, Any]
-    worker_context: Dict[str, Any] = dataclasses.field(default_factory=dict)
-    current_attempt: int = 1
-    turn: int = 0
-    last_feedback: Optional[str] = None
-    worker_completed: bool = False
-    worker_result: Any = None
-
-
-@dataclasses.dataclass
-class _Ended:
-    """A part of the run ended it: `_execute_task` returns `value`."""
-
-    value: Any
-
-
+from app.agent_engine.runtime_loop import (
+    DEFAULT_MAX_ATTEMPTS,
+    DEFAULT_MAX_TURNS,
+    DEFAULT_MAX_TOOL_CALLS,
+    DEFAULT_MAX_TOTAL_TOOL_CALLS,
+    PLAN_TOOLS,
+    _draft_state,
+    _Ended,
+    _mark_draft,
+    _RunLoop,
+    _turn_limit,
+)
+from app.agent_engine.runtime_critic import CriticMixin
+from app.agent_engine.runtime_start import StartMixin
 
 # ==============================================================================
 # AGENT RUNTIME
 # ==============================================================================
 
 
-class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMixin):
+class AgentRuntime(CriticMixin, StartMixin, ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMixin):
     """
     Native deterministic execution kernel.
 
@@ -360,7 +273,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         """
         del orchestrator
 
-        self._check_execution_arguments(
+        principal = self._check_execution_arguments(
             principal=principal,
             session_id=session_id,
             workspace_id=workspace_id,
@@ -609,7 +522,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         loop: _RunLoop,
         *,
         cancellation_token: Optional[Any],
-        capability_set: SubagentCapabilitySet,
+        capability_set: Optional[SubagentCapabilitySet],
         limits: RunLimits,
         max_tool_calls: int,
         max_total_tool_calls: int,
@@ -720,6 +633,8 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
                 int(loop.agent_run.usage.get("context_peak_tokens", 0)),
                 context_report.total_tokens,
             )
+
+            await _mark_draft(_draft_state(worker, loop.worker_context))
 
             try:
                 if timeout is not None:
@@ -925,7 +840,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         loop: _RunLoop,
         *,
         cancellation_token: Optional[Any],
-        capability_set: SubagentCapabilitySet,
+        capability_set: Optional[SubagentCapabilitySet],
         limits: RunLimits,
         principal: Principal,
         proposals: List[ToolProposal],
@@ -1067,575 +982,6 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
             )
 
         return None
-
-    def _end_incomplete_attempt(
-        self,
-        loop: _RunLoop,
-        *,
-        run_id: str,
-    ) -> Optional[_Ended]:
-        """
-        An attempt that ended without an answer: the run waits on an approval,
-        or it fails because the turns ran out.
-        Returns _Ended when the run ends here.
-        """
-        if not loop.worker_completed:
-            if (
-                loop.agent_run.status
-                == AgentRunStatus.WAITING_APPROVAL
-            ):
-                return _Ended({
-                    "status": "WAITING_APPROVAL",
-                    "run_id": run_id,
-                })
-
-            # Failed already (the worker's model, an invalid payload, too
-            # many tool calls): that error is the reason, not the turns.
-            cause = (
-                loop.agent_run.errors[-1]
-                if loop.agent_run.status == AgentRunStatus.FAILED
-                and loop.agent_run.errors
-                else "maximum turns reached."
-            )
-
-            if loop.agent_run.status != AgentRunStatus.FAILED:
-                loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Maximum turns reached."
-                )
-
-            self._save(
-                loop.agent_run,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            )
-
-            raise MaxTurnsReachedError(
-                f"Task {run_id} failed: {cause}"
-            )
-
-        return None
-
-    async def _critic_verdict(
-        self,
-        loop: _RunLoop,
-        *,
-        cancellation_token: Optional[Any],
-        checker: Any,
-        limits: RunLimits,
-        max_attempts: int,
-        principal: Principal,
-        run_id: str,
-        session_id: str,
-        workspace_id: str,
-    ) -> Optional[_Ended]:
-        """
-        The Critic's verdict on the worker's answer: accepted (guarded, indexed
-        in memory, announced), failed for good, or rejected with feedback for
-        the next attempt.
-        Returns _Ended when the run ends here.
-        """
-        trace = self.context_manager.fit_trace(
-            [
-                {
-                    "tool_call_id": observation.tool_call_id,
-                    "content": observation.content,
-                }
-                for observation in loop.worker_context.get(
-                    "observations",
-                    [],
-                )
-            ]
-        )
-
-        spend_stop = self._check_spend(
-            loop.agent_run,
-            principal.id,
-            limits,
-        )
-
-        if spend_stop is not None:
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                spend_stop,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
-
-        skipped = _simple_answer(loop.worker_context)
-
-        try:
-            # The Critic's model requests count as its own phase (Z1).
-            with timing_phase("critic"):
-                checker_decision = (
-                    CheckerDecision(status=CheckerDecisionEnum.ACCEPT, issues=[], retry_instruction=None)
-                    if skipped
-                    else await run_interruptible(
-                        checker.evaluate(
-                            task=loop.task,
-                            result=loop.worker_result,
-                            trace=trace,
-                        ),
-                        cancellation_token,
-                    )
-                )
-
-        except RunInterrupted as exc:
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                exc,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
-
-        except Exception as exc:
-            loop.agent_run.status = AgentRunStatus.FAILED
-            loop.agent_run.errors.append(
-                f"Checker failed: {exc}"
-            )
-
-            self._save(
-                loop.agent_run,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            )
-
-            raise MaxTurnsReachedError(
-                f"Task {run_id} failed because the checker "
-                "could not produce a trusted decision."
-            ) from exc
-
-        usage_stop = self._record_usage(
-            loop.agent_run,
-            getattr(checker_decision, "usage", None),
-            role=Role.CRITIC.value,
-            principal_id=principal.id,
-            limits=limits,
-        )
-
-        if usage_stop is not None:
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                usage_stop,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
-
-        if checker_decision.status == CheckerDecisionEnum.ACCEPT:
-            guarded_result = OutputGuardrail.validate(
-                str(loop.worker_result)
-            )
-
-            # Z2b: the full answer is the run's result, the spoken one goes
-            # to the conversation and the voice.
-            guarded_result = self._keep_spoken(loop, run_id, guarded_result)
-
-            loop.agent_run.status = AgentRunStatus.COMPLETED
-            loop.agent_run.result = guarded_result
-            loop.agent_run.error = None
-
-            await self._index_episode(
-                workspace_id=workspace_id,
-                principal_id=principal.id,
-                session_id=session_id,
-                run_id=run_id,
-                goal=str(loop.task.get("description", loop.task)),
-                result=guarded_result,
-                trusted=not loop.worker_context.get("untrusted_context"),
-            )
-
-            # The Critic's verdicts in the timeline (F8): which attempt
-            # out of how many.
-            EventDispatcher().dispatch(
-                "checker.skipped" if skipped else "checker.accepted",
-                run_id=run_id,
-                session_id=session_id,
-                workspace_id=workspace_id,
-                attempt=loop.current_attempt,
-                details={"max_attempts": max_attempts},
-            )
-
-            EventDispatcher().dispatch(
-                "run.completed",
-                run_id=run_id,
-                session_id=session_id,
-                workspace_id=workspace_id,
-                tokens=int(loop.agent_run.usage.get("total_tokens", 0)),
-                cost=float(loop.agent_run.usage.get("cost", 0.0)),
-            )
-
-            self._save(
-                loop.agent_run,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            )
-
-            return _Ended(guarded_result)
-
-        # Not accepted: the draft of this attempt leaves the Nucleo (N1).
-        from app.agent_engine.streaming import current_draft
-
-        draft = current_draft()
-        if draft is not None:
-            await draft.reset()
-
-        if checker_decision.status == CheckerDecisionEnum.FAIL:
-            loop.agent_run.status = AgentRunStatus.FAILED
-            loop.agent_run.error = (
-                checker_decision.retry_instruction
-                or "Checker rejected the result as unrecoverable."
-            )
-
-            loop.agent_run.errors.append(
-                loop.agent_run.error
-            )
-
-            EventDispatcher().dispatch(
-                "checker.failed",
-                run_id=run_id,
-                session_id=session_id,
-                workspace_id=workspace_id,
-                attempt=loop.current_attempt,
-                details={
-                    "max_attempts": max_attempts,
-                    "reason": loop.agent_run.error[:VERDICT_CHARS],
-                },
-            )
-
-            self._save(
-                loop.agent_run,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            )
-
-            return _Ended(None)
-
-        loop.last_feedback = (
-            checker_decision.retry_instruction
-            or (
-                "The previous result did not satisfy "
-                "the checker criteria."
-            )
-        )
-
-        EventDispatcher().dispatch(
-            "checker.rejected",
-            run_id=run_id,
-            session_id=session_id,
-            workspace_id=workspace_id,
-            attempt=loop.current_attempt,
-            details={
-                "max_attempts": max_attempts,
-                "retry_instruction": loop.last_feedback[:VERDICT_CHARS],
-            },
-        )
-
-        EventDispatcher().dispatch(
-            "retry.requested",
-            run_id=run_id,
-            session_id=session_id,
-            workspace_id=workspace_id,
-            attempt=loop.current_attempt + 1,
-            details={"max_attempts": max_attempts},
-        )
-
-        loop.current_attempt += 1
-        loop.turn = 0
-
-        loop.worker_context = self._retry_context(
-            loop.worker_context,
-            task=loop.task,
-            last_feedback=loop.last_feedback,
-            principal=principal,
-            session_id=session_id,
-            workspace_id=workspace_id,
-            run_id=run_id,
-        )
-
-        self._save(
-            loop.agent_run,
-            loop.current_attempt,
-            loop.turn,
-            loop.worker_context,
-            loop.last_feedback,
-        )
-
-        return None
-
-    # ==========================================================================
-    # START OF A RUN
-    # ==========================================================================
-
-    @staticmethod
-    def _keep_spoken(loop: _RunLoop, run_id: str, accepted: str) -> str:
-        """
-        Split the accepted answer (Z2b): the full one is returned for the
-        run's result; the spoken one is kept with the run and, for the
-        command's own run (not a subagent), handed to the orchestrator.
-        """
-        from app.agent_engine.spoken import current_slot, spoken_answer
-        from app.core.interface import interface_language
-
-        full, spoken, more = spoken_answer(accepted, interface_language())
-        loop.worker_context["spoken"] = spoken
-
-        slot = current_slot()
-        if slot is not None and loop.agent_run.parent_run_id is None:
-            slot.run_id = run_id
-            slot.spoken = spoken
-            slot.more = more
-
-        return full
-
-    @staticmethod
-    def _check_execution_arguments(
-        principal: Optional[Principal],
-        session_id: str,
-        workspace_id: str,
-        max_attempts: int,
-        max_turns: int,
-        max_tool_calls: int,
-        max_total_tool_calls: int,
-    ) -> None:
-        """
-        Refuse a run without an authenticated Principal of the execution
-        workspace, without a session, or with a limit below one.
-        """
-        if principal is None:
-            raise PermissionError(
-                "Authenticated Principal is required for agent execution."
-            )
-
-        if not isinstance(principal, Principal):
-            raise PermissionError(
-                "Execution Principal is invalid."
-            )
-
-        if not principal.id:
-            raise PermissionError(
-                "Execution Principal is missing an identity."
-            )
-
-        if not session_id:
-            raise ValueError(
-                "session_id is required."
-            )
-
-        if not workspace_id:
-            raise ValueError(
-                "workspace_id is required."
-            )
-
-        if principal.workspace_id != workspace_id:
-            raise PermissionError(
-                "Principal workspace does not match execution workspace."
-            )
-
-        if max_attempts <= 0:
-            raise ValueError(
-                "max_attempts must be greater than zero."
-            )
-
-        if max_turns <= 0:
-            raise ValueError(
-                "max_turns must be greater than zero."
-            )
-
-        if max_tool_calls <= 0:
-            raise ValueError(
-                "max_tool_calls must be greater than zero."
-            )
-
-        if max_total_tool_calls <= 0:
-            raise ValueError(
-                "max_total_tool_calls must be greater than zero."
-            )
-
-    async def _start_run(
-        self,
-        task: Dict[str, Any],
-        run_id: str,
-        parent_run_id: Optional[str],
-        session_id: str,
-        workspace_id: str,
-        principal: Principal,
-        capabilities: Optional[SubagentCapabilitySet],
-        max_cost: Optional[float],
-        inherit_untrusted: bool,
-        max_attempts: int,
-    ) -> Tuple[AgentRun, Dict[str, Any], Dict[str, Any], int, int, Optional[str]]:
-        """
-        A new run: the task through the input guardrail, preferences and
-        memories recalled, the tools picked from the task, the run saved and
-        announced. Returns the loop's starting state.
-        """
-
-        start_time = utc_now()
-        current_attempt = 1
-        turn = 0
-
-        validated_description = InputGuardrail.validate(
-            str(
-                task.get(
-                    "description",
-                    task,
-                )
-            )
-        )
-
-        task = {
-            **task,
-            "description": validated_description,
-        }
-
-        preferences, recalled = await self._recall(
-            workspace_id=workspace_id,
-            principal_id=principal.id,
-            query=validated_description,
-            session_id=session_id,
-        )
-
-        worker_context: Dict[str, Any] = {
-            "run_id": run_id,
-            "session_id": session_id,
-            "workspace_id": workspace_id,
-            "principal_id": principal.id,
-            "principal_role": principal.role.value,
-            "task": task,
-            "feedback": None,
-            "observations": [],
-            "resuming": False,
-            "preferences": preferences,
-            "recalled": recalled,
-            "subagent_capabilities": (
-                capabilities.model_dump()
-                if capabilities is not None
-                else None
-            ),
-            "max_cost": max_cost,
-            # A subagent starts tainted when its parent has read
-            # untrusted content, and so does a run that recalls an
-            # untrusted memory: an injection read in an earlier session
-            # (a web page, a document) is back in the prompt.
-            "untrusted_context": bool(inherit_untrusted)
-            or any(not item.get("trusted", False) for item in recalled),
-            # The tools this run may see and call, picked from the
-            # user's task alone (never from content read later); None
-            # means all of them (M15, ADR-021).
-            "exposed_tools": select_tools(
-                skill_registry,
-                validated_description,
-            ),
-        }
-
-        last_feedback: Optional[str] = None
-
-        agent_run = AgentRun(
-            run_id=run_id,
-            # The run tree (F8): a subagent keeps its parent.
-            parent_run_id=parent_run_id,
-            session_id=session_id,
-            workspace_id=workspace_id,
-            principal_id=principal.id,
-            role=principal.role.value,
-            status=AgentRunStatus.RUNNING,
-            task_attempts=current_attempt,
-            current_state={
-                "turn": turn,
-                "worker_context": worker_context,
-                "last_feedback": last_feedback,
-            },
-            created_at=start_time,
-        )
-
-        AgentStateManager.save_agent_run(
-            agent_run
-        )
-
-        EventDispatcher().dispatch(
-            "run.started",
-            run_id=run_id,
-            parent_run_id=parent_run_id,
-            session_id=session_id,
-            workspace_id=workspace_id,
-            # Only a role chosen for the command (F8); triage is not shown.
-            role=task.get("role"),
-            details={"max_attempts": max_attempts},
-        )
-
-        _ACTIVE_SEGMENTS[run_id] = (0.0, time.monotonic())
-        _LIVE_USAGE[run_id] = agent_run.usage
-
-        return (
-            agent_run,
-            task,
-            worker_context,
-            current_attempt,
-            turn,
-            last_feedback,
-        )
-
-    # ==========================================================================
-    # RETRY AFTER THE CRITIC
-    # ==========================================================================
-
-    @staticmethod
-    def _retry_context(
-        worker_context: Dict[str, Any],
-        task: Dict[str, Any],
-        last_feedback: Optional[str],
-        principal: Principal,
-        session_id: str,
-        workspace_id: str,
-        run_id: str,
-    ) -> Dict[str, Any]:
-        """
-        The worker context of the next attempt after a Critic rejection:
-        no observations, the Critic's feedback, and what the run keeps
-        (preferences, recalled memories, limits, taint, exposed tools).
-        """
-        return {
-            "run_id": run_id,
-            "session_id": session_id,
-            "workspace_id": workspace_id,
-            "principal_id": principal.id,
-            "principal_role": principal.role.value,
-            "task": task,
-            "feedback": last_feedback,
-            "observations": [],
-            "resuming": False,
-            "preferences": worker_context.get("preferences") or [],
-            "recalled": worker_context.get("recalled") or [],
-            "subagent_capabilities": worker_context.get(
-                "subagent_capabilities"
-            ),
-            "max_cost": worker_context.get("max_cost"),
-            # The checker feedback may echo untrusted content, so the
-            # taint survives a retry.
-            "untrusted_context": bool(
-                worker_context.get(
-                    "untrusted_context"
-                )
-            ),
-            "exposed_tools": worker_context.get("exposed_tools"),
-            # The plan and its steps already done survive a retry (N7).
-            "plan": worker_context.get("plan") or {},
-        }
-
 
 
 __all__ = [

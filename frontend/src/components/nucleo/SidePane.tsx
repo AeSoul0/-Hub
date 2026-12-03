@@ -12,7 +12,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styles from "./nucleo.module.css";
 import { catalog, useText } from "@/lib/i18n";
 
-const TEXT = catalog({
+const TEXT = catalog("SidePane.TEXT", {
     en: { height: (title: string) => `Height: ${title}`, standard: "standard height" },
     it: { height: (title: string) => `Altezza: ${title}`, standard: "altezza standard" },
 });

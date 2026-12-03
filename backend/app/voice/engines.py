@@ -194,7 +194,9 @@ def _ascii_path(path: Path) -> Path:
         import ctypes
 
         buffer = ctypes.create_unicode_buffer(32768)
-        if ctypes.windll.kernel32.GetShortPathNameW(str(path), buffer, len(buffer)) and buffer.value.isascii():
+        # windll exists only on Windows (the type stubs of Linux lack it).
+        kernel32 = getattr(ctypes, "windll").kernel32
+        if kernel32.GetShortPathNameW(str(path), buffer, len(buffer)) and buffer.value.isascii():
             return Path(buffer.value)
 
     copy = models_dir() / "espeak-ng-data"
@@ -417,7 +419,7 @@ def elevenlabs_voices() -> List[Dict[str, str]]:
     listed = response.json().get("voices") or []
 
     # The language of each voice, for the notice of the interface (ADR-034).
-    from app.core.interface import remember_elevenlabs_languages
+    from app.voice.languages import remember_elevenlabs_languages
 
     remember_elevenlabs_languages(listed)
 

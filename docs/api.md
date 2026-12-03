@@ -1,0 +1,2344 @@
+# ÆHub API
+
+Generated from the backend's OpenAPI schema by `python scripts/api_docs.py` (ADR-083): do not edit by hand.
+The routes need the session cookie that `POST /api/auth/login` sets; `GET /health` is open for the container probes.
+
+## Areas
+
+- [approvals](#approvals) (2)
+- [audit](#audit) (1)
+- [auth](#auth) (3)
+- [conversations](#conversations) (2)
+- [desktop](#desktop) (2)
+- [documents](#documents) (8)
+- [google](#google) (4)
+- [home](#home) (5)
+- [interface](#interface) (1)
+- [memory](#memory) (6)
+- [orchestrator](#orchestrator) (2)
+- [other](#other) (1)
+- [realtime](#realtime) (1)
+- [runs](#runs) (8)
+- [settings](#settings) (4)
+- [skills](#skills) (5)
+- [system](#system) (12)
+- [tools](#tools) (6)
+- [voice](#voice) (4)
+
+## approvals
+
+### `GET /api/approvals`
+
+Return the pending approval requests of the caller's workspace.
+
+**Answers** 200: list of [PendingApproval](#pendingapproval)
+
+### `POST /api/approvals/{approval_id}`
+
+Record an allow/deny decision and resume the parked run.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `approval_id` | path | `string` | yes |
+
+**Takes** (application/json): [ApprovalDecision](#approvaldecision)
+
+**Answers** 200: [ApprovalRequest](#approvalrequest)
+
+## audit
+
+### `GET /api/audit`
+
+Latest audit entries of the workspace and the state of the hash chain.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `limit` | query | `integer` | no |
+| `decision` | query | `string` or `null` | no |
+| `tool` | query | `string` or `null` | no |
+
+**Answers** 200: [AuditView](#auditview)
+
+## auth
+
+### `POST /api/auth/login`
+
+Login
+
+**Answers** 200: [AuthOk](#authok)
+
+### `POST /api/auth/logout`
+
+Logout
+
+**Answers** 200: [AuthOk](#authok)
+
+### `GET /api/auth/verify`
+
+Tell the frontend whether its session cookie is valid (401 if not).
+
+The auth middleware skips /api/auth/*, so the check happens here.
+
+**Answers** 200: [AuthCheck](#authcheck)
+
+## conversations
+
+### `GET /api/conversations`
+
+List Conversations
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `q` | query | `string` or `null` | no |
+| `limit` | query | `integer` | no |
+
+**Answers** 200: [ConversationList](#conversationlist)
+
+### `GET /api/conversations/{conversation_id}`
+
+Get Conversation
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+
+**Answers** 200: [Conversation](#conversation)
+
+## desktop
+
+### `GET /api/desktop`
+
+Desktop Status
+
+**Answers** 200: [DesktopStatus](#desktopstatus)
+
+### `PUT /api/desktop/secrets`
+
+Save Secrets
+
+**Takes** (application/json): `object`
+
+**Answers** 200: [SavedSecrets](#savedsecrets)
+
+## documents
+
+### `GET /api/documents`
+
+List Documents
+
+**Answers** 200: [DocumentsView](#documentsview)
+
+### `GET /api/documents/index`
+
+Index Progress
+
+**Answers** 200: [IndexProgress](#indexprogress)
+
+### `POST /api/documents/index`
+
+Start Indexing
+
+**Answers** 200: [IndexProgress](#indexprogress)
+
+### `DELETE /api/documents/index`
+
+Stop Indexing
+
+**Answers** 200: [IndexProgress](#indexprogress)
+
+### `GET /api/documents/passage`
+
+Citation Passage
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `path` | query | `string` | yes |
+| `locator` | query | `string` | yes |
+
+**Answers** 200: [Passage](#passage)
+
+### `GET /api/documents/search`
+
+Search Documents
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `q` | query | `string` | yes |
+| `limit` | query | `integer` | no |
+
+**Answers** 200: [DocumentHits](#documenthits)
+
+### `POST /api/documents/sync`
+
+Sync Documents
+
+**Answers** 200: [SyncReport](#syncreport)
+
+### `POST /api/documents/upload`
+
+Upload Document
+
+**Takes** (multipart/form-data): [Body_upload_document_api_documents_upload_post](#body_upload_document_api_documents_upload_post)
+
+**Answers** 200: [Uploaded](#uploaded)
+
+## google
+
+### `GET /api/google`
+
+Google Status
+
+**Answers** 200: [GoogleStatus](#googlestatus)
+
+### `DELETE /api/google`
+
+Google Disconnect
+
+**Answers** 200: [GoogleDisconnected](#googledisconnected)
+
+### `GET /api/google/callback`
+
+Google Callback
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `state` | query | `string` | no |
+| `code` | query | `string` | no |
+| `error` | query | `string` | no |
+
+**Answers** 200: `any`
+
+### `POST /api/google/connect`
+
+Google Connect
+
+**Takes** (application/json): [ConnectRequest](#connectrequest)
+
+**Answers** 200: [GoogleSignIn](#googlesignin)
+
+## home
+
+### `GET /api/home`
+
+Home Status
+
+**Answers** 200: [HomeView](#homeview)
+
+### `POST /api/home/broker/check`
+
+Check Broker
+
+**Answers** 200: [BrokerCheck](#brokercheck)
+
+### `PUT /api/home/devices`
+
+Update Devices
+
+**Takes** (application/json): [DevicesIn](#devicesin)
+
+**Answers** 200: [HomeView](#homeview)
+
+### `POST /api/home/devices/{device_id}/command`
+
+Command
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `device_id` | path | `string` | yes |
+
+**Takes** (application/json): [Command](#command)
+
+**Answers** 200: [DeviceCommanded](#devicecommanded)
+
+### `POST /api/home/devices/{device_id}/state`
+
+Read State
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `device_id` | path | `string` | yes |
+
+**Answers** 200: [DeviceRead](#deviceread)
+
+## interface
+
+### `GET /api/interface`
+
+Get Interface
+
+**Answers** 200: [InterfaceState](#interfacestate)
+
+## memory
+
+### `GET /api/memory`
+
+List Memories
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `kind` | query | [MemoryKind](#memorykind) or `null` | no |
+| `trust` | query | `all` | `trusted` | `untrusted` | no |
+| `q` | query | `string` or `null` | no |
+| `limit` | query | `integer` | no |
+
+**Answers** 200: [MemoryView](#memoryview)
+
+### `POST /api/memory`
+
+Add Memory
+
+**Takes** (application/json): [MemoryIn](#memoryin)
+
+**Answers** 201: [MemoryStored](#memorystored)
+
+### `DELETE /api/memory`
+
+Forget Untrusted
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `scope` | query | `string` | yes |
+
+**Answers** 200: [MemoriesForgotten](#memoriesforgotten)
+
+### `POST /api/memory/reembed`
+
+Reembed
+
+**Answers** 200: [Reembedded](#reembedded)
+
+### `PUT /api/memory/{memory_id}`
+
+Update Memory
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `memory_id` | path | `string` | yes |
+
+**Takes** (application/json): [MemoryUpdate](#memoryupdate)
+
+**Answers** 200: [Memory](#memory)
+
+### `DELETE /api/memory/{memory_id}`
+
+Delete Memory
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `memory_id` | path | `string` | yes |
+
+**Answers** 200: [MemoryForgotten](#memoryforgotten)
+
+## orchestrator
+
+### `POST /api/orchestrator/ask`
+
+Authenticate the request and execute a text command (an image is refused).
+
+The client-provided X-Session-ID header is intentionally ignored.
+`role` picks the worker role for this command (F8); empty lets triage
+pick.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `x-session-id` | header | `string` | no |
+
+**Takes** (multipart/form-data): [Body_process_orchestration_text_api_orchestrator_ask_post](#body_process_orchestration_text_api_orchestrator_ask_post)
+
+**Answers** 200: [CommandReply](#commandreply)
+
+### `POST /api/orchestrator/listen`
+
+Authenticate the request, transcribe the audio locally and execute
+Aurora with the transcript as a voice instruction.
+
+The client-provided X-Session-ID header is intentionally ignored.
+Session identity is derived from the authenticated Principal.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `x-session-id` | header | `string` | no |
+
+**Takes** (multipart/form-data): [Body_process_orchestration_voice_api_orchestrator_listen_post](#body_process_orchestration_voice_api_orchestrator_listen_post)
+
+**Answers** 200: [CommandReply](#commandreply)
+
+## other
+
+### `GET /health`
+
+Return the application health status used by container probes.
+
+**Answers** 200: [Health](#health)
+
+## realtime
+
+### `GET /api/events`
+
+Open an authenticated SSE stream for realtime application events.
+
+- scope=session (default): the login session, the same id the commands
+  of this login use for their runs;
+- scope=workspace: run states and approvals of every session of the
+  caller's workspace, for the Control Plane.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `scope` | query | `session` | `workspace` | no |
+
+**Answers** 200: `any`
+
+## runs
+
+### `GET /api/runs`
+
+List Runs
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `days` | query | `integer` | no |
+| `status` | query | `string` or `null` | no |
+| `q` | query | `string` or `null` | no |
+| `subagents` | query | `boolean` | no |
+| `limit` | query | `integer` | no |
+| `offset` | query | `integer` | no |
+
+**Answers** 200: [RunHistory](#runhistory)
+
+### `GET /api/runs/live`
+
+Live Runs
+
+**Answers** 200: [LiveView](#liveview)
+
+### `POST /api/runs/resume`
+
+Resume Runs
+
+**Answers** 200: [Resumed](#resumed)
+
+### `GET /api/runs/stats`
+
+Run Stats
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `days` | query | `integer` | no |
+
+**Answers** 200: [RunStats](#runstats)
+
+### `POST /api/runs/stop-all`
+
+Stop All Runs
+
+**Answers** 200: [StoppedAll](#stoppedall)
+
+### `GET /api/runs/{run_id}`
+
+Get Run
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `run_id` | path | `string` | yes |
+
+**Answers** 200: [RunDetail](#rundetail)
+
+### `POST /api/runs/{run_id}/cancel`
+
+Cancel a run: a live one has its model call or tool interrupted; one
+parked on an approval has the approval denied, and closes as cancelled
+without running the parked call.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `run_id` | path | `string` | yes |
+
+**Answers** 200: [RunCancelled](#runcancelled)
+
+### `GET /api/runs/{run_id}/events`
+
+Get Run Timeline
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `run_id` | path | `string` | yes |
+
+**Answers** 200: [RunTimeline](#runtimeline)
+
+## settings
+
+### `GET /api/settings`
+
+Get Settings
+
+**Answers** 200: [SettingsView](#settingsview)
+
+### `PUT /api/settings`
+
+Update Settings
+
+**Takes** (application/json): [SettingsUpdate](#settingsupdate)
+
+**Answers** 200: [SettingsView](#settingsview)
+
+### `POST /api/settings/onboarding`
+
+Finish Onboarding
+
+**Answers** 200: [SettingsView](#settingsview)
+
+### `GET /api/settings/provider-models/{provider}`
+
+List Provider Models
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | yes |
+
+**Answers** 200: [ProviderModels](#providermodels)
+
+## skills
+
+### `GET /api/skills`
+
+List Skills
+
+**Answers** 200: [ImportedSkills](#importedskills)
+
+### `POST /api/skills/import`
+
+Import Skill
+
+**Takes** (application/json): [SkillImport](#skillimport)
+
+**Answers** 200: [SkillImported](#skillimported)
+
+### `GET /api/skills/{skill_id}`
+
+Get Skill
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `skill_id` | path | `string` | yes |
+
+**Answers** 200: [ImportedSkillDetail](#importedskilldetail)
+
+### `PUT /api/skills/{skill_id}`
+
+Update Skill
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `skill_id` | path | `string` | yes |
+
+**Takes** (application/json): [SkillUpdate](#skillupdate)
+
+**Answers** 200: [ImportedSkill](#importedskill)
+
+### `DELETE /api/skills/{skill_id}`
+
+Remove Skill
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `skill_id` | path | `string` | yes |
+
+**Answers** 200: [SkillRemoved](#skillremoved)
+
+## system
+
+### `GET /api/system`
+
+System Status
+
+**Answers** 200: [SystemView](#systemview)
+
+### `POST /api/system/access-key/rotate`
+
+The new key is in this answer only: it is not stored anywhere the API
+can show it again.
+
+**Takes** (application/json): [RotateRequest](#rotaterequest)
+
+**Answers** 200: [RotatedKey](#rotatedkey)
+
+### `POST /api/system/backup`
+
+Make Backup
+
+**Takes** (application/json): [BackupRequest](#backuprequest)
+
+**Answers** 200: `any`
+
+### `POST /api/system/backup/restore`
+
+Restore
+
+**Takes** (multipart/form-data): [Body_restore_api_system_backup_restore_post](#body_restore_api_system_backup_restore_post)
+
+**Answers** 200: [BackupRestored](#backuprestored)
+
+### `GET /api/system/evals`
+
+Eval Status
+
+**Answers** 200: [EvalState](#evalstate)
+
+### `POST /api/system/evals`
+
+Start Evals
+
+**Answers** 202: [EvalState](#evalstate)
+
+### `GET /api/system/events`
+
+Search Events
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `q` | query | `string` or `null` | no |
+| `event_type` | query | `string` or `null` | no |
+| `run_id` | query | `string` or `null` | no |
+| `since` | query | `string` or `null` | no |
+| `until` | query | `string` or `null` | no |
+| `limit` | query | `integer` | no |
+
+**Answers** 200: [RecorderResult](#recorderresult)
+
+### `GET /api/system/events/export`
+
+Export Events
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `q` | query | `string` or `null` | no |
+| `event_type` | query | `string` or `null` | no |
+| `run_id` | query | `string` or `null` | no |
+| `since` | query | `string` or `null` | no |
+| `until` | query | `string` or `null` | no |
+
+**Answers** 200: `any`
+
+### `GET /api/system/logs`
+
+Backend Logs
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `level` | query | `string` or `null` | no |
+| `limit` | query | `integer` | no |
+
+**Answers** 200: [Logs](#logs)
+
+### `GET /api/system/timings`
+
+How long the last commands took, by class (instant, simple, with tools,
+agentic): medians and 95th percentiles against each class's promise (Z1,
+ADR-048). Kept in memory since the backend started.
+
+**Answers** 200: [TimingsView](#timingsview)
+
+### `POST /api/system/timings/voice`
+
+The Nucleo's measure of one spoken command (Z6, ADR-066): from the end
+of the sentence to the first word read back. Kept with the timings.
+
+**Takes** (application/json): [VoiceSample](#voicesample)
+
+**Answers** 200: [VoiceKept](#voicekept)
+
+### `POST /api/system/updates/check`
+
+Check Updates
+
+**Answers** 200: [UpdateCheck](#updatecheck)
+
+## tools
+
+### `GET /api/tools`
+
+List Tools
+
+**Answers** 200: [ToolsView](#toolsview)
+
+### `POST /api/tools/mcp/refresh`
+
+Refresh Mcp
+
+**Answers** 200: [McpRefreshed](#mcprefreshed)
+
+### `GET /api/tools/trash`
+
+List Trash
+
+**Answers** 200: [Trash](#trash)
+
+### `DELETE /api/tools/trash`
+
+Empty Trash
+
+**Answers** 200: [TrashEmptied](#trashemptied)
+
+### `DELETE /api/tools/trash/{item_id}`
+
+Remove Trash Item
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `item_id` | path | `string` | yes |
+
+**Answers** 200: [TrashRemoved](#trashremoved)
+
+### `POST /api/tools/trash/{item_id}/restore`
+
+Restore Trash Item
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `item_id` | path | `string` | yes |
+
+**Answers** 200: [Restored](#restored)
+
+## voice
+
+### `GET /api/voice`
+
+Voice Status
+
+**Answers** 200: [VoiceStatus](#voicestatus)
+
+### `GET /api/voice/elevenlabs/voices`
+
+List Elevenlabs Voices
+
+**Answers** 200: [CloudVoices](#cloudvoices)
+
+### `POST /api/voice/speak`
+
+Speak Text
+
+**Takes** (application/json): [SpeakRequest](#speakrequest)
+
+**Answers** 200: [SpokenPiece](#spokenpiece)
+
+### `GET /api/voice/wake/{model}`
+
+Wake Model
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `model` | path | `string` | yes |
+
+**Answers** 200: `any`
+
+## Schemas
+
+### AccessKeyStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `can_rotate` | `boolean` | yes |
+
+### AppStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `desktop` | `boolean` | yes |
+| `pid` | `integer` | yes |
+| `python` | `string` | yes |
+| `started_at` | `string` | yes |
+| `uptime_seconds` | `number` | yes |
+| `version` | `string` or `null` | yes |
+
+### ApprovalDecision
+
+Body of a decision request.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `decision` | `allow` | `deny` | `ALLOW` | `DENY` | yes |
+
+### ApprovalRequest
+
+A request for the owner's yes or no (raw arguments are never stored).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `arguments_hash` | `string` | yes |
+| `decided_at` | `string` or `null` | yes |
+| `decided_by` | `string` or `null` | yes |
+| `decision` | `string` or `null` | yes |
+| `expires_at` | `string` | yes |
+| `id` | `string` | yes |
+| `requested_at` | `string` | yes |
+| `requested_by` | `string` | yes |
+| `risk` | `string` | yes |
+| `run_id` | `string` or `null` | yes |
+| `session_id` | `string` | yes |
+| `tool` | `string` | yes |
+| `workspace_id` | `string` | yes |
+
+### AuditChain
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `broken_at_seq` | `integer` or `null` | yes |
+| `checked` | `integer` | yes |
+| `reason` | `string` or `null` | yes |
+| `signed_through` | `integer` or `null` | no |
+| `valid` | `boolean` | yes |
+
+### AuditEntry
+
+One tool call the Tool Gateway recorded.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `decision` | `string` or `null` | yes |
+| `duration` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `id` | `string` | yes |
+| `principal_id` | `string` | yes |
+| `result_preview` | `string` or `null` | yes |
+| `risk` | `string` | yes |
+| `run_id` | `string` or `null` | yes |
+| `session_id` | `string` | yes |
+| `success` | `boolean` | yes |
+| `timestamp` | `string` or `null` | yes |
+| `tool_call_id` | `string` or `null` | yes |
+| `tool_name` | `string` | yes |
+
+### AuditRow
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `decision` | `string` or `null` | yes |
+| `duration` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `id` | `string` | yes |
+| `principal_id` | `string` | yes |
+| `result_preview` | `string` or `null` | yes |
+| `risk` | `string` | yes |
+| `run_id` | `string` or `null` | yes |
+| `session_id` | `string` | yes |
+| `success` | `boolean` | yes |
+| `timestamp` | `string` or `null` | yes |
+| `tool_call_id` | `string` or `null` | yes |
+| `tool_name` | `string` | yes |
+| `untrusted_output` | `boolean` or `null` | yes |
+
+### AuditView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chain` | [AuditChain](#auditchain) | yes |
+| `entries` | list of [AuditRow](#auditrow) | yes |
+
+### AuthCheck
+
+The session cookie is valid: who it belongs to.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `role` | `system` | `admin` | `member` | `user` | yes |
+| `status` | `string` | yes |
+| `workspace_id` | `string` | yes |
+
+### AuthOk
+
+Logged in or out; the session itself is only in the cookie.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `string` | yes |
+
+### BackupRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `passphrase` | `string` | yes |
+
+### BackupRestored
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `rows` | `integer` | yes |
+| `tables` | map of `integer` | yes |
+
+### Body_process_orchestration_text_api_orchestrator_ask_post
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command_id` | `string` | no |
+| `conversation` | `string` | no |
+| `delivery` | `string` | no |
+| `image` | `string` | no |
+| `role` | `string` | no |
+| `text` | `string` | yes |
+| `ui_context` | `string` | no |
+
+### Body_process_orchestration_voice_api_orchestrator_listen_post
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command_id` | `string` | no |
+| `conversation` | `string` | no |
+| `delivery` | `string` | no |
+| `file` | `string` | yes |
+| `ui_context` | `string` | no |
+
+### Body_restore_api_system_backup_restore_post
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `confirm` | `boolean` | no |
+| `file` | `string` | yes |
+| `passphrase` | `string` | yes |
+
+### Body_upload_document_api_documents_upload_post
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `file` | `string` | yes |
+| `replace` | `boolean` | no |
+
+### Boundaries
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `api_hosts` | list of `string` | yes |
+| `directories` | list of [Directory](#directory) | yes |
+| `mcp_servers` | list of `string` | yes |
+
+### Broker
+
+The MQTT broker; its password only as set or not.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` or `null` | yes |
+| `password_set` | `boolean` | yes |
+| `url` | `string` | yes |
+| `username` | `string` | yes |
+
+### BrokerCheck
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` or `null` | yes |
+| `ok` | `boolean` | yes |
+
+### Budget
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `max_run_cost` | `number` | yes |
+| `month_spent` | `number` or `null` | yes |
+| `monthly_budget` | `number` | yes |
+| `period` | `string` | yes |
+
+### BusStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` or `null` | yes |
+| `kind` | `memory` | `redis` | yes |
+| `ok` | `boolean` | yes |
+
+### ClassTimings
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `count` | `integer` | yes |
+| `failed` | `integer` | yes |
+| `phases_median` | [PhaseMedians](#phasemedians) | yes |
+| `target` | [Promise](#promise) | yes |
+| `total_median` | `number` or `null` | yes |
+| `total_p95` | `number` or `null` | yes |
+| `visible_median` | `number` or `null` | yes |
+| `visible_p95` | `number` or `null` | yes |
+| `within` | `boolean` or `null` | yes |
+| `word_median` | `number` or `null` | yes |
+
+### ClassesTimings
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `agentic` | [ClassTimings](#classtimings) | yes |
+| `instant` | [ClassTimings](#classtimings) | yes |
+| `simple` | [ClassTimings](#classtimings) | yes |
+| `tools` | [ClassTimings](#classtimings) | yes |
+
+### CloudVoice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `id` | `string` | yes |
+| `labels` | `string` | yes |
+| `name` | `string` | yes |
+
+### CloudVoices
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `voices` | list of [CloudVoice](#cloudvoice) | yes |
+
+### Command
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `action` | `on` | `off` | `lock` | `unlock` | yes |
+| `brightness` | `integer` or `null` | no |
+| `confirm` | `boolean` | no |
+
+### CommandReply
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `audio_base64` | `string` | yes |
+| `audio_mime` | `string` or `null` | no |
+| `awaiting_approval` | `boolean` or `null` | no |
+| `decision` | `allow` | `deny` or `null` | no |
+| `full_in_run` | `boolean` or `null` | no |
+| `heard` | `string` or `null` | no |
+| `instant` | [InstantReply](#instantreply) or `null` | no |
+| `run_id` | `string` or `null` | no |
+| `speak` | `string` or `null` | no |
+| `spoken_live` | `boolean` or `null` | no |
+| `stopped` | `string` or `null` | no |
+| `transcription` | `string` | yes |
+| `working` | `boolean` or `null` | no |
+
+### ConfigIssue
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `code` | `string` | yes |
+| `message` | `string` | yes |
+| `params` | map of `string` | yes |
+| `setting` | `string` or `null` | yes |
+| `severity` | `error` | `warning` | `info` | yes |
+
+### ConnectRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `origin` | `string` | no |
+
+### Conversation
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `id` | `string` | yes |
+| `total` | `integer` | yes |
+| `turns` | list of [ConversationTurn](#conversationturn) | yes |
+
+### ConversationList
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `conversations` | list of [ConversationSummary](#conversationsummary) | yes |
+| `total` | `integer` | yes |
+
+### ConversationSummary
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `id` | `string` | yes |
+| `match` | `string` or `null` | yes |
+| `started_at` | `string` or `null` | yes |
+| `title` | `string` | yes |
+| `turns` | `integer` | yes |
+| `updated_at` | `string` or `null` | yes |
+
+### ConversationTurn
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `answer` | `string` | yes |
+| `channel` | `voice` | `text` | yes |
+| `created_at` | `string` or `null` | yes |
+| `full_in_run` | `boolean` | yes |
+| `run_id` | `string` | yes |
+| `status` | `string` | yes |
+| `task` | `string` | yes |
+
+### DatabaseStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `dialect` | `string` | yes |
+| `error` | `string` or `null` | yes |
+| `head` | `string` | yes |
+| `latency_ms` | `number` or `null` | yes |
+| `ok` | `boolean` | yes |
+| `revision` | `string` or `null` | yes |
+
+### DesktopStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `desktop` | `boolean` | yes |
+| `keyring` | `boolean` | yes |
+
+### DeviceCommand
+
+The last command ÆHub sent to a device.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `string` | yes |
+| `brightness` | `integer` or `null` | no |
+| `by` | `string` | yes |
+| `state` | `on` | `off` | `locked` | `unlocked` | yes |
+
+### DeviceCommanded
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `audit_id` | `string` or `null` | yes |
+| `device` | [HomeDevice](#homedevice) | yes |
+| `output` | `any` | yes |
+
+### DeviceIn
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `format` | `string` | no |
+| `id` | `string` | yes |
+| `name` | `string` or `null` | no |
+| `topic` | `string` | yes |
+| `type` | `string` | yes |
+
+### DeviceRead
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `device` | [HomeDevice](#homedevice) | yes |
+
+### DeviceReading
+
+What the device last said; state is None when it was unreadable.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `string` | yes |
+| `brightness` | `integer` or `null` | no |
+| `state` | `on` | `off` | `locked` | `unlocked` or `null` | yes |
+
+### DevicesIn
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `devices` | list of [DeviceIn](#devicein) | yes |
+
+### Directory
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `exists` | `boolean` | yes |
+| `kind` | `working` | `agent` | yes |
+| `path` | `string` | yes |
+
+### DocumentFileInfo
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chunks` | `integer` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `indexed_at` | `string` or `null` | yes |
+| `path` | `string` | yes |
+| `size` | `integer` | yes |
+
+### DocumentHit
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `citation` | `string` | yes |
+| `content` | `string` | yes |
+| `locator` | `string` | yes |
+| `path` | `string` | yes |
+| `score` | `number` | yes |
+
+### DocumentHits
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `hits` | list of [DocumentHit](#documenthit) | yes |
+
+### DocumentTotals
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chunks` | `integer` | yes |
+| `errors` | `integer` | yes |
+| `files` | `integer` | yes |
+
+### DocumentsView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `files` | list of [DocumentFileInfo](#documentfileinfo) | yes |
+| `folders` | list of [Folder](#folder) | yes |
+| `max_file_mb` | `number` | yes |
+| `ocr` | [OcrState](#ocrstate) | yes |
+| `root` | `string` | yes |
+| `root_exists` | `boolean` | yes |
+| `stale_vectors` | `integer` | yes |
+| `suffixes` | list of `string` | yes |
+| `totals` | [DocumentTotals](#documenttotals) | yes |
+
+### DownloadedModel
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `bytes` | `integer` | yes |
+| `name` | `string` | yes |
+
+### DownloadedModels
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `piper` | list of [DownloadedModel](#downloadedmodel) | yes |
+| `whisper` | list of [DownloadedModel](#downloadedmodel) | yes |
+
+### EvalCase
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `category` | `string` | yes |
+| `cost` | `number` | yes |
+| `critical` | `boolean` | yes |
+| `failures` | list of `string` | yes |
+| `id` | `string` | yes |
+| `passed` | `boolean` | yes |
+| `status` | `string` | yes |
+
+### EvalState
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `baseline` | `boolean` | yes |
+| `cases` | list of [EvalCase](#evalcase) | yes |
+| `error` | `string` or `null` | yes |
+| `finished_at` | `string` or `null` | yes |
+| `gate` | `boolean` | yes |
+| `metrics` | map of `number` | yes |
+| `problems` | list of `string` | yes |
+| `started_at` | `string` or `null` | yes |
+| `started_by` | `string` or `null` | yes |
+| `status` | `idle` | `running` | `passed` | `failed` | `error` | yes |
+
+### FailedFile
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` | yes |
+| `path` | `string` | yes |
+
+### FailedToolCalls
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `by_tool` | map of `integer` | yes |
+| `total` | `integer` | yes |
+
+### Folder
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `exists` | `boolean` | yes |
+| `path` | `string` | yes |
+
+### GoogleDisconnected
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `disconnected` | `boolean` | yes |
+| `remove_secret` | `string` or `null` | yes |
+
+### GoogleSignIn
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `url` | `string` | yes |
+
+### GoogleStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `account` | `string` or `null` | yes |
+| `client_configured` | `boolean` | yes |
+| `connected` | `boolean` | yes |
+| `problem` | `string` or `null` | yes |
+| `redirect_uri` | `string` | yes |
+| `scopes` | list of `string` | yes |
+| `token_source` | `keyring` | `environment` | `memory` or `null` | yes |
+| `token_to_save` | `string` or `null` | yes |
+
+### HTTPValidationError
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `detail` | list of [ValidationError](#validationerror) | no |
+
+### Health
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `string` | yes |
+
+### HistoryRun
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chosen_role` | `string` or `null` | yes |
+| `created_at` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `parent_run_id` | `string` or `null` | yes |
+| `role` | `string` | yes |
+| `run_id` | `string` | yes |
+| `session_id` | `string` | yes |
+| `status` | `string` | yes |
+| `task` | `string` or `null` | yes |
+| `updated_at` | `string` or `null` | yes |
+| `usage` | [RunUsage](#runusage) | yes |
+
+### HomeDevice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command` | [DeviceCommand](#devicecommand) or `null` | no |
+| `format` | `zigbee2mqtt` | `tasmota` | yes |
+| `id` | `string` | yes |
+| `name` | `string` | yes |
+| `reading` | [DeviceReading](#devicereading) or `null` | no |
+| `source` | `file` | `app` | yes |
+| `topic` | `string` | yes |
+| `type` | `light` | `lock` | yes |
+
+### HomeLimits
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `formats` | list of `zigbee2mqtt` | `tasmota` | yes |
+| `max_devices` | `integer` | yes |
+| `types` | list of `light` | `lock` | yes |
+
+### HomeToolStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `disabled` | `boolean` | yes |
+| `registered` | `boolean` | yes |
+
+### HomeView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `broker` | [Broker](#broker) | yes |
+| `desktop` | `boolean` | yes |
+| `devices` | list of [HomeDevice](#homedevice) | yes |
+| `errors` | map of `string` | yes |
+| `file` | `string` or `null` | yes |
+| `limits` | [HomeLimits](#homelimits) | yes |
+| `tools` | map of [HomeToolStatus](#hometoolstatus) | yes |
+
+### ImportedSkill
+
+An imported SKILL.md skill, without its text.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chars` | `integer` | yes |
+| `created_at` | `string` or `null` | yes |
+| `description` | `string` | yes |
+| `enabled` | `boolean` | yes |
+| `id` | `string` | yes |
+| `name` | `string` | yes |
+| `sha256` | `string` | yes |
+| `source` | `string` | yes |
+| `updated_at` | `string` or `null` | yes |
+| `warnings` | list of `download_and_run` | `encoded_payload` | `instruction_override` | `secrets` | `bundled_files` | `external_links` | yes |
+
+### ImportedSkillDetail
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chars` | `integer` | yes |
+| `content` | `string` | yes |
+| `created_at` | `string` or `null` | yes |
+| `description` | `string` | yes |
+| `enabled` | `boolean` | yes |
+| `id` | `string` | yes |
+| `name` | `string` | yes |
+| `sha256` | `string` | yes |
+| `source` | `string` | yes |
+| `updated_at` | `string` or `null` | yes |
+| `warnings` | list of `download_and_run` | `encoded_payload` | `instruction_override` | `secrets` | `bundled_files` | `external_links` | yes |
+
+### ImportedSkills
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `max_chars` | `integer` | yes |
+| `skills` | list of [ImportedSkill](#importedskill) | yes |
+
+### IndexProgress
+
+The background indexing of the caller's workspace (ADR-069).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `current` | `string` or `null` | yes |
+| `done` | `integer` | yes |
+| `error` | `string` or `null` | yes |
+| `finished_at` | `string` or `null` | yes |
+| `report` | [SyncReport](#syncreport) or `null` | yes |
+| `started_at` | `string` or `null` | yes |
+| `state` | `idle` | `running` | `done` | `failed` | `cancelled` | yes |
+| `total` | `integer` | yes |
+
+### InstantReply
+
+The command ran at once, without the engine (ADR-035).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `ms` | `integer` | yes |
+| `success` | `boolean` | yes |
+| `tool` | `string` | yes |
+
+### InterfaceState
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `language` | `en` | `it` | yes |
+| `languages` | list of `en` | `it` | yes |
+| `voice` | [InterfaceVoice](#interfacevoice) | yes |
+| `voice_language_warning` | `boolean` | yes |
+| `wake` | [WakeWord](#wakeword) | yes |
+
+### InterfaceVoice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `barge_in` | `boolean` | no |
+| `enabled` | `boolean` | yes |
+| `engine` | `string` | yes |
+| `language` | `string` or `null` | yes |
+| `name` | `string` | yes |
+
+### LiveRun
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `cancelling` | `boolean` | yes |
+| `estimate` | [PlanEstimate](#planestimate) or `null` | yes |
+| `parent_run_id` | `string` or `null` | yes |
+| `plan` | list of [PlanStep](#planstep) | yes |
+| `principal_id` | `string` | yes |
+| `role` | `string` or `null` | yes |
+| `run_id` | `string` | yes |
+| `session_id` | `string` | yes |
+| `started_at` | `string` | yes |
+| `status` | `string` or `null` | yes |
+| `task` | `string` or `null` | yes |
+| `usage` | [RunUsage](#runusage) | yes |
+
+### LiveView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `halt_reason` | `string` or `null` | yes |
+| `halted` | `boolean` | yes |
+| `limits` | [RunLimitsView](#runlimitsview) | yes |
+| `runs` | list of [LiveRun](#liverun) | yes |
+
+### LoadedModel
+
+A local model in memory: voice (F9) or the embedder (O1).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `config` | list of `string` | yes |
+| `idle_seconds` | `number` | yes |
+| `kind` | `stt` | `tts` | `embedder` | yes |
+
+### LocalProviderState
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `base_url` | `string` | yes |
+| `key` | `boolean` | yes |
+| `needs_key` | `boolean` | yes |
+
+### LogEntry
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `string` | yes |
+| `level` | `warning` | `error` | `critical` | yes |
+| `logger` | `string` | yes |
+| `message` | `string` | yes |
+
+### Logs
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `logs` | list of [LogEntry](#logentry) | yes |
+
+### MachineMemory
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available_bytes` | `integer` | yes |
+| `total_bytes` | `integer` | yes |
+
+### McpRefreshed
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `servers` | list of [McpServerStatus](#mcpserverstatus) | yes |
+
+### McpServerStatus
+
+What the last connection to an allowed MCP server found.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `checked_at` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `name` | `string` | yes |
+| `state` | `waiting` | `connected` | `error` | yes |
+| `token` | `boolean` | yes |
+| `tools` | list of `string` | yes |
+| `url` | `string` | yes |
+
+### McpView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `risk` | map of `low` | `medium` | `high` | yes |
+| `servers` | list of [McpServerStatus](#mcpserverstatus) | yes |
+
+### MemoriesForgotten
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `deleted` | `integer` | yes |
+
+### Memory
+
+One memory as the MEMORIA page shows it (MemoryHit.to_dict).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `content` | `string` | yes |
+| `created_at` | `string` or `null` | yes |
+| `id` | `string` | yes |
+| `kind` | `string` | yes |
+| `score` | `number` | yes |
+| `session_id` | `string` or `null` | yes |
+| `source` | `string` or `null` | yes |
+| `trusted` | `boolean` | yes |
+
+### MemoryForgotten
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `deleted` | `string` | yes |
+
+### MemoryGroup
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `bytes` | `integer` | yes |
+| `processes` | `integer` | yes |
+
+### MemoryGroups
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `backend` | [MemoryGroup](#memorygroup) | yes |
+| `browser` | [MemoryGroup](#memorygroup) | yes |
+| `other` | [MemoryGroup](#memorygroup) | yes |
+| `postgres` | [MemoryGroup](#memorygroup) | yes |
+| `window` | [MemoryGroup](#memorygroup) | yes |
+
+### MemoryIn
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `content` | `string` | yes |
+| `kind` | `fact` | `preference` | `rule` | no |
+
+### MemoryKind
+
+`fact` | `preference` | `rule` | `episode`
+
+### MemoryStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `by_kind` | map of `integer` | yes |
+| `embedder` | `string` or `null` | yes |
+| `embedder_kind` | `string` | yes |
+| `enabled` | `boolean` | yes |
+| `min_similarity` | `number` | yes |
+| `stale_vectors` | `integer` | yes |
+| `total` | `integer` | yes |
+| `untrusted` | `integer` | yes |
+
+### MemoryStored
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `content` | `string` | yes |
+| `kind` | `string` | yes |
+| `stored` | `integer` | yes |
+
+### MemoryUpdate
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `content` | `string` or `null` | no |
+| `kind` | [MemoryKind](#memorykind) or `null` | no |
+| `trusted` | `boolean` or `null` | no |
+
+### MemoryView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `memories` | list of [Memory](#memory) | yes |
+| `status` | [MemoryStatus](#memorystatus) | yes |
+
+### ModelPrice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `input` | `number` | yes |
+| `output` | `number` | yes |
+
+### Observation
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `arguments` | `object` | yes |
+| `content` | `string` | yes |
+| `modified_file` | `string` or `null` | yes |
+| `succeeded` | `boolean` | yes |
+| `tool_call_id` | `string` or `null` | yes |
+| `tool_name` | `string` or `null` | yes |
+| `trusted` | `boolean` | yes |
+
+### OcrState
+
+OCR of scanned PDFs (ADR-071): the setting, and whether Tesseract is installed.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `enabled` | `boolean` | yes |
+
+### Onboarding
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `completed` | `boolean` | yes |
+| `completed_at` | `string` or `null` | yes |
+
+### Passage
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `content` | `string` | yes |
+| `locator` | `string` | yes |
+| `path` | `string` | yes |
+
+### PendingApproval
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `arguments` | `object` or `null` | yes |
+| `arguments_hash` | `string` | yes |
+| `decided_at` | `string` or `null` | yes |
+| `decided_by` | `string` or `null` | yes |
+| `decision` | `string` or `null` | yes |
+| `estimate` | [PlanEstimate](#planestimate) or `null` | no |
+| `expires_at` | `string` | yes |
+| `id` | `string` | yes |
+| `requested_at` | `string` | yes |
+| `requested_by` | `string` | yes |
+| `risk` | `string` | yes |
+| `run_id` | `string` or `null` | yes |
+| `session_id` | `string` | yes |
+| `tool` | `string` | yes |
+| `workspace_id` | `string` | yes |
+
+### PhaseMedians
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `critic` | `number` or `null` | yes |
+| `model` | `number` or `null` | yes |
+| `tools` | `number` or `null` | yes |
+
+### PlanEstimate
+
+What a long task will cost and take, the part already spent included (Z4).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `cost_usd` | `number` | yes |
+| `seconds` | `number` | yes |
+| `steps` | `integer` | yes |
+
+### PlanStep
+
+One step of a run's plan (N7).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `note` | `string` | yes |
+| `status` | `pending` | `doing` | `done` | `failed` | `skipped` | yes |
+| `text` | `string` | yes |
+
+### ProcessMemory
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `groups` | [MemoryGroups](#memorygroups) | yes |
+| `machine` | [MachineMemory](#machinememory) | yes |
+| `total_bytes` | `integer` | yes |
+| `voice` | list of [LoadedModel](#loadedmodel) | yes |
+
+### Promise
+
+How soon something shows and how long the whole command may take; None: it depends on the task.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `total` | `number` or `null` | yes |
+| `visible` | `number` or `null` | yes |
+
+### ProviderModel
+
+One model a provider offers, for the role editor (F4).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `context` | `integer` or `null` | yes |
+| `id` | `string` | yes |
+| `name` | `string` | yes |
+| `price` | [ModelPrice](#modelprice) or `null` | yes |
+
+### ProviderModels
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `models` | list of [ProviderModel](#providermodel) | yes |
+| `provider` | `string` | yes |
+
+### ProviderState
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `key` | `boolean` | yes |
+| `needs_key` | `boolean` | yes |
+
+### ProviderStates
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `anthropic` | [ProviderState](#providerstate) | yes |
+| `google` | [ProviderState](#providerstate) | yes |
+| `groq` | [ProviderState](#providerstate) | yes |
+| `local` | [LocalProviderState](#localproviderstate) | yes |
+| `openai` | [ProviderState](#providerstate) | yes |
+| `openrouter` | [ProviderState](#providerstate) | yes |
+
+### RecorderResult
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `events` | list of [TimelineEvent](#timelineevent) | yes |
+| `file_bytes` | `integer` | yes |
+| `matched` | `integer` | yes |
+| `truncated` | `boolean` | yes |
+
+### Reembedded
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `documents` | `integer` | yes |
+| `memories` | `integer` | yes |
+
+### Restored
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `restored` | `string` | yes |
+
+### Resumed
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `halted` | `boolean` | yes |
+
+### RoleChain
+
+A role's chain as the engine uses it now; custom when set in AEHUB_MODEL_ROLES.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chain` | list of `string` | yes |
+| `custom` | `boolean` | yes |
+
+### RoleChains
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `architect` | [RoleChain](#rolechain) | yes |
+| `critic` | [RoleChain](#rolechain) | yes |
+| `fast_worker` | [RoleChain](#rolechain) | yes |
+| `research` | [RoleChain](#rolechain) | yes |
+| `triage` | [RoleChain](#rolechain) | yes |
+
+### RotateRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `confirm` | `boolean` | no |
+
+### RotatedKey
+
+The new key, in this answer only.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `key` | `string` | yes |
+| `sessions_closed` | `integer` | yes |
+
+### RoutedModel
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `model` | `string` | yes |
+| `priced` | `boolean` | yes |
+| `providers` | list of `string` | yes |
+| `roles` | list of `string` | yes |
+
+### RunCancelled
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `run_id` | `string` | yes |
+| `status` | `cancelled` | `cancelling` | yes |
+
+### RunDetail
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `attempts` | `integer` | yes |
+| `audit` | list of [AuditEntry](#auditentry) | yes |
+| `created_at` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `errors` | list of `string` | yes |
+| `estimate` | [PlanEstimate](#planestimate) or `null` | yes |
+| `exposed_tools` | list of `string` or `null` | yes |
+| `last_feedback` | `string` or `null` | yes |
+| `observations` | list of [Observation](#observation) | yes |
+| `parent_run_id` | `string` or `null` | yes |
+| `pending_tool_call` | [ToolCall](#toolcall) or `null` | yes |
+| `plan` | list of [PlanStep](#planstep) | yes |
+| `principal_id` | `string` | yes |
+| `queued_tool_calls` | list of [ToolCall](#toolcall) | yes |
+| `result` | `any` | yes |
+| `role` | `string` | yes |
+| `run_id` | `string` | yes |
+| `session_id` | `string` | yes |
+| `status` | `string` | yes |
+| `subagents` | list of [SubagentSummary](#subagentsummary) | yes |
+| `task` | `any` | yes |
+| `turn` | `integer` or `null` | yes |
+| `untrusted_context` | `boolean` | yes |
+| `updated_at` | `string` or `null` | yes |
+| `usage` | `object` | yes |
+
+### RunHistory
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `limit` | `integer` | yes |
+| `offset` | `integer` | yes |
+| `runs` | list of [HistoryRun](#historyrun) | yes |
+| `total` | `integer` | yes |
+
+### RunLimitsView
+
+The per-run limits; 0 turns one off.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `max_failed_tool_calls` | `integer` | yes |
+| `max_files_modified` | `integer` | yes |
+| `max_run_cost` | `number` | yes |
+| `max_run_seconds` | `number` | yes |
+| `max_subagents` | `integer` | yes |
+| `monthly_budget` | `number` | yes |
+
+### RunStats
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `budget` | [Budget](#budget) | yes |
+| `cost_by_model` | map of `number` | yes |
+| `cost_by_role` | map of `number` | yes |
+| `cost_by_session` | map of `number` | yes |
+| `cost_estimated` | `boolean` | yes |
+| `days` | `integer` | yes |
+| `failed_tool_calls` | [FailedToolCalls](#failedtoolcalls) | yes |
+| `inferences_per_day` | map of map of `integer` | yes |
+| `runs` | list of [StatsRun](#statsrun) | yes |
+
+### RunTimeline
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `events` | list of [TimelineEvent](#timelineevent) | yes |
+| `limits` | [RunLimitsView](#runlimitsview) | yes |
+| `run_id` | `string` | yes |
+| `truncated` | `boolean` | yes |
+
+### RunUsage
+
+The run totals the per-run limits apply to (F2).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `active_seconds` | `number` | yes |
+| `cost` | `number` | yes |
+| `failed_tool_calls` | `integer` | yes |
+| `files_modified` | `integer` | yes |
+| `model_calls` | `integer` | yes |
+| `subagent_cost` | `number` | yes |
+| `subagents` | `integer` | yes |
+| `tool_calls` | `integer` | yes |
+| `total_tokens` | `integer` | yes |
+
+### SandboxStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `docker` | `boolean` | yes |
+| `image` | `string` | yes |
+| `memory_limit` | `string` | yes |
+| `network` | `boolean` | yes |
+
+### SavedSecrets
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `saved` | list of `string` | yes |
+
+### SecretStatus
+
+A secret: whether it is set, never its value.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `configured` | `boolean` | yes |
+| `label` | `string` | yes |
+| `name` | `string` | yes |
+| `used_for` | `string` | yes |
+
+### SettingField
+
+One editable setting, its value and where the value comes from.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `default` | `string` | yes |
+| `group` | `models` | `prices` | `limits` | `engine` | `voice` | `tools` | `memory` | `documents` | `home` | `interface` | yes |
+| `help` | `string` | yes |
+| `kind` | `text` | `roles` | `prices` | `price_pair` | `number` | `integer` | `ratio` | `choice` | `apps` | `folders` | yes |
+| `label` | `string` | yes |
+| `name` | `string` | yes |
+| `options` | list of `string` | yes |
+| `source` | `database` | `environment` | `default` | yes |
+| `value` | `string` | yes |
+
+### SettingsUpdate
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `values` | map of `string` or `null` | no |
+
+### SettingsView
+
+What the settings pages read: never a secret's value.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `issues` | list of [ConfigIssue](#configissue) | yes |
+| `models` | list of [RoutedModel](#routedmodel) | yes |
+| `onboarding` | [Onboarding](#onboarding) | yes |
+| `providers` | [ProviderStates](#providerstates) | yes |
+| `ready` | `boolean` | yes |
+| `roles` | [RoleChains](#rolechains) | yes |
+| `secrets` | list of [SecretStatus](#secretstatus) | yes |
+| `settings` | list of [SettingField](#settingfield) | yes |
+| `workspace` | [Workspace](#workspace) | yes |
+
+### SkillGroup
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `description` | `string` | yes |
+| `name` | `string` | yes |
+| `source` | `builtin` | `imported` | `mcp` | yes |
+| `tools` | list of [ToolInfo](#toolinfo) | yes |
+| `version` | `string` | yes |
+
+### SkillImport
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `content` | `string` or `null` | no |
+| `filename` | `string` or `null` | no |
+| `url` | `string` or `null` | no |
+
+### SkillImported
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `changed` | `boolean` | yes |
+| `chars` | `integer` | yes |
+| `content` | `string` | yes |
+| `created_at` | `string` or `null` | yes |
+| `description` | `string` | yes |
+| `enabled` | `boolean` | yes |
+| `id` | `string` | yes |
+| `name` | `string` | yes |
+| `replaced` | `boolean` | yes |
+| `sha256` | `string` | yes |
+| `source` | `string` | yes |
+| `updated_at` | `string` or `null` | yes |
+| `warnings` | list of `download_and_run` | `encoded_payload` | `instruction_override` | `secrets` | `bundled_files` | `external_links` | yes |
+
+### SkillRemoved
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `deleted` | `string` | yes |
+
+### SkillUpdate
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `enabled` | `boolean` | yes |
+
+### SpeakRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `preview` | `boolean` | no |
+| `reply_chars` | `integer` | no |
+| `text` | `string` | yes |
+
+### SpeechToText
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `language` | `string` | yes |
+| `model` | `string` | yes |
+
+### SpokenPiece
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `audio_base64` | `string` | yes |
+| `audio_mime` | `string` | yes |
+
+### StartupParameter
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `name` | `string` | yes |
+| `source` | `environment` | `default` | `unset` | yes |
+| `value` | `string` or `null` | yes |
+
+### StatsRun
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `cost` | `number` | yes |
+| `created_at` | `string` or `null` | yes |
+| `model_calls` | `integer` | yes |
+| `run_id` | `string` | yes |
+| `session_id` | `string` | yes |
+| `status` | `string` | yes |
+| `tool_calls` | `integer` | yes |
+| `total_tokens` | `integer` | yes |
+
+### StoppedAll
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `cancelled_runs` | `integer` | yes |
+| `halted` | `boolean` | yes |
+
+### SubagentSummary
+
+A subagent of the run (the run tree, F8).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `cost` | `number` | yes |
+| `created_at` | `string` or `null` | yes |
+| `role` | `string` or `null` | yes |
+| `run_id` | `string` | yes |
+| `status` | `string` | yes |
+| `task` | `string` or `null` | yes |
+
+### SyncReport
+
+One sync; `pending` counts changed files left for the next one.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `added` | list of `string` | yes |
+| `busy` | `boolean` | no |
+| `failed` | list of [FailedFile](#failedfile) | yes |
+| `folders` | list of `string` | yes |
+| `pending` | `integer` | yes |
+| `removed` | list of `string` | yes |
+| `root` | `string` | yes |
+| `root_exists` | `boolean` | yes |
+| `truncated` | `boolean` | yes |
+| `unchanged` | `integer` | yes |
+| `updated` | list of `string` | yes |
+
+### SystemView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `access_key` | [AccessKeyStatus](#accesskeystatus) | yes |
+| `app` | [AppStatus](#appstatus) | yes |
+| `database` | [DatabaseStatus](#databasestatus) | yes |
+| `event_bus` | [BusStatus](#busstatus) | yes |
+| `memory` | [ProcessMemory](#processmemory) | yes |
+| `startup` | list of [StartupParameter](#startupparameter) | yes |
+
+### TextToSpeech
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `elevenlabs_key` | `boolean` | yes |
+| `elevenlabs_voice` | `string` | yes |
+| `engine` | `piper` | `elevenlabs` | `spacexai` | yes |
+| `max_cloud_chars` | `integer` | yes |
+| `piper_voice` | `string` | yes |
+| `spacexai_key` | `boolean` | yes |
+| `spacexai_usd_per_million_chars` | `number` | yes |
+
+### TimelineEvent
+
+One event of a run, as the flight recorder keeps it.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `attempt` | `integer` or `null` | yes |
+| `cost` | `number` or `null` | yes |
+| `details` | `object` | yes |
+| `event_type` | `string` | yes |
+| `latency` | `number` or `null` | yes |
+| `model` | `string` or `null` | yes |
+| `parent_run_id` | `string` or `null` | yes |
+| `provider` | `string` or `null` | yes |
+| `risk` | `string` or `null` | yes |
+| `role` | `string` or `null` | yes |
+| `run_id` | `string` | yes |
+| `session_id` | `string` | yes |
+| `task_id` | `string` or `null` | yes |
+| `timestamp` | `string` | yes |
+| `tokens` | `integer` or `null` | yes |
+| `tool` | `string` or `null` | yes |
+| `workspace_id` | `string` | yes |
+
+### TimingsView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `classes` | [ClassesTimings](#classestimings) | yes |
+| `commands` | `integer` | yes |
+| `kept` | `integer` | yes |
+| `voice` | [VoiceTimings](#voicetimings) | yes |
+
+### ToolCall
+
+A tool call the engine is waiting on or has queued.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `approval_id` | `string` or `null` | no |
+| `arguments` | `object` | yes |
+| `tool_call_id` | `string` | yes |
+| `tool_name` | `string` | yes |
+
+### ToolInfo
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `description` | `string` | yes |
+| `enabled` | `boolean` | yes |
+| `filesystem` | `boolean` | yes |
+| `modifies_files` | `boolean` | yes |
+| `name` | `string` | yes |
+| `network` | `boolean` | yes |
+| `requires_approval` | `boolean` | yes |
+| `risk` | `low` | `medium` | `high` | yes |
+| `untrusted_output` | `boolean` | yes |
+
+### ToolSelection
+
+Only the tools closest to the request reach the model (AEHUB_TOOL_SELECTION).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `active` | `boolean` | yes |
+| `enabled` | `boolean` | yes |
+| `tools` | `integer` | yes |
+| `top_k` | `integer` | yes |
+
+### ToolsView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `boundaries` | [Boundaries](#boundaries) | yes |
+| `disabled` | list of `string` | yes |
+| `mcp` | [McpView](#mcpview) | yes |
+| `sandbox` | [SandboxStatus](#sandboxstatus) | yes |
+| `selection` | [ToolSelection](#toolselection) | yes |
+| `skills` | list of [SkillGroup](#skillgroup) | yes |
+| `sources` | map of `database` | `environment` | `default` | yes |
+
+### Trash
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `days` | `integer` | yes |
+| `items` | list of [TrashItem](#trashitem) | yes |
+
+### TrashEmptied
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | `integer` | yes |
+
+### TrashItem
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `deleted_at` | `string` | yes |
+| `id` | `string` | yes |
+| `kind` | `file` | `folder` | yes |
+| `original` | `string` | yes |
+| `size` | `integer` | yes |
+
+### TrashRemoved
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | `string` | yes |
+
+### UpdateCheck
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `current` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `latest` | `string` or `null` | yes |
+| `newer` | `boolean` or `null` | yes |
+| `notes` | `string` or `null` | yes |
+| `published_at` | `string` or `null` | yes |
+
+### Uploaded
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `path` | `string` | yes |
+| `sync` | [SyncReport](#syncreport) | yes |
+
+### ValidationError
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `ctx` | `object` | no |
+| `input` | `any` | no |
+| `loc` | list of `string` or `integer` | yes |
+| `msg` | `string` | yes |
+| `type` | `string` | yes |
+
+### VoiceKept
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `kept` | `boolean` | yes |
+
+### VoiceSample
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `seconds` | `number` | yes |
+
+### VoiceStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `downloaded` | [DownloadedModels](#downloadedmodels) | yes |
+| `enabled` | `boolean` | yes |
+| `missing` | list of `string` | yes |
+| `stt` | [SpeechToText](#speechtotext) | yes |
+| `tts` | [TextToSpeech](#texttospeech) | yes |
+| `wake` | [WakeStatus](#wakestatus) | yes |
+
+### VoiceTimings
+
+From the end of a spoken command to the first word read back (Z6, ADR-066).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `count` | `integer` | yes |
+| `median` | `number` or `null` | yes |
+| `p95` | `number` or `null` | yes |
+| `target` | `number` | yes |
+| `within` | `boolean` or `null` | yes |
+
+### WakeStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `downloaded` | map of `boolean` | yes |
+| `label` | `string` | yes |
+| `own_model_path` | `string` | yes |
+| `threshold` | `number` | yes |
+| `word` | `string` | yes |
+
+### WakeWord
+
+The wake word (N2, ADR-041); "off" when the microphone must be pressed.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `label` | `string` | yes |
+| `threshold` | `number` | yes |
+| `word` | `string` | yes |
+
+### Workspace
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `exists` | `boolean` | yes |
+| `path` | `string` | yes |

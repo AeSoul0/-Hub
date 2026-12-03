@@ -19,7 +19,7 @@ import styles from "./runs.module.css";
 import stream from "./stream.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
 
-const TEXT = catalog({
+const TEXT = catalog("RunsPanel.TEXT", {
     en: {
         empty: "Runs start from your commands: here you see cost, time and limits while they work.",
         history: "Run history",

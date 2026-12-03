@@ -536,7 +536,7 @@ export interface paths {
         put?: never;
         /**
          * Process Orchestration Text
-         * @description Authenticate the request and execute text or multimodal Aurora input.
+         * @description Authenticate the request and execute a text command (an image is refused).
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
@@ -1600,6 +1600,8 @@ export interface components {
             run_id?: string | null;
             /** Speak */
             speak?: "sentences" | null;
+            /** Spoken Live */
+            spoken_live?: boolean | null;
             /** Stopped */
             stopped?: string | null;
             /** Transcription */

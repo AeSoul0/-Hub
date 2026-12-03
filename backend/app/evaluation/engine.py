@@ -46,8 +46,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.agent_engine.context import estimate_tokens
-from app.agent_engine.errors import AgentEngineError
-from app.agent_engine.guardrails import GuardrailException
+from app.contracts.errors import AgentEngineError
+from app.core.guardrails import GuardrailException
 from app.agent_engine.resources import PROFILES, TaskClass
 from app.core.security import Permission, Principal, RoleEnum
 from app.documents.index import DocumentIndex, find_citations, missing_citations
@@ -208,20 +208,11 @@ def eval_environment(
             connect_args={"check_same_thread": False},
             poolclass=StaticPool,
         )
-    Base.metadata.create_all(
-        engine,
-        tables=[
-            AgentRun.__table__,
-            AuditLog.__table__,
-            AuditChainLink.__table__,
-            MonthlySpend.__table__,
-            ApprovalRecord.__table__,
-            MemoryChunk.__table__,
-            DocumentFile.__table__,
-            # The settings of the Control Plane (home devices, apps): read, empty.
-            AppSetting.__table__,
-        ],
-    )
+    # The engine's tables, and the settings of the Control Plane (home
+    # devices, apps): read, empty.
+    models = (AgentRun, AuditLog, AuditChainLink, MonthlySpend, ApprovalRecord, MemoryChunk, DocumentFile, AppSetting)
+    tables = Base.metadata.tables
+    Base.metadata.create_all(engine, tables=[tables[model.__tablename__] for model in models])
     session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     published: List[Any] = []
 
@@ -292,7 +283,7 @@ def eval_environment(
             )
         )
         # The loop picks the run's tools, the tools part resolves them (Q1).
-        for module in ("runtime", "runtime_tools"):
+        for module in ("runtime_start", "runtime_tools"):
             stack.enter_context(patch(f"app.agent_engine.{module}.skill_registry", registry))
 
         yield SimpleNamespace(

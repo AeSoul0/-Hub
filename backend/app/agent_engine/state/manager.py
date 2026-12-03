@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, Optional
 
-from app.agent_engine.models import (
+from app.contracts.models import (
     AgentRun,
     AgentRunStatus,
 )

@@ -7,22 +7,30 @@
  * This browser keeps a copy only to paint the first screen in the right
  * language.
  *
- * Text sits next to the code that shows it, as a catalog with one entry per
- * language: `catalog({ en: {...}, it: {...} })`. The Italian entry must
- * have the shape of the English one, so a missing translation is a type
- * error. A new language is one more entry in each catalog and in LANGS.
+ * Text sits next to the code that shows it, as a catalog named by its area
+ * with one entry per language: `catalog("area", { en: {...}, it: {...} })`.
+ * The Italian entry must have the shape of the English one, so a missing
+ * translation is a type error.
+ *
+ * Other languages are generated from English (ADR-080):
+ * `python scripts/translate.py --lang fr` writes `src/locales/fr.json`, and
+ * one line in LANGS (and one in the backend's INTERFACE_LANGUAGES) offers it.
+ * A text it lacks stays English.
  */
 "use client";
 
 import { useSyncExternalStore } from "react";
 import type { Schemas } from "@/lib/api/types";
+import { translate } from "@/lib/translations";
+import { GENERATED } from "@/locales";
 
-export type Lang = "en" | "it";
+/** The interface languages: a generated one is one more line here. */
+export const LANGS = [
+    { value: "en", label: "English", locale: "en-GB" },
+    { value: "it", label: "Italiano", locale: "it-IT" },
+] as const;
 
-export const LANGS: { value: Lang; label: string }[] = [
-    { value: "en", label: "English" },
-    { value: "it", label: "Italiano" },
-];
+export type Lang = (typeof LANGS)[number]["value"];
 
 export const DEFAULT_LANG: Lang = "en";
 
@@ -35,6 +43,9 @@ const STORAGE_KEY = "aehub.language";
 export function isLang(value: unknown): value is Lang {
     return LANGS.some((lang) => lang.value === value);
 }
+
+/** The English text of every catalog, by area (tests/translations.test.ts writes it out). */
+export const ENGLISH = new Map<string, unknown>();
 
 function storedLanguage(): Lang {
     try {
@@ -136,9 +147,23 @@ export function useInterface(): InterfaceState | null {
 
 export type Catalog<T> = Record<Lang, T>;
 
-/** The text of one area in every language; Italian must match the English shape. */
-export function catalog<T>(texts: { en: T; it: NoInfer<T> }): Catalog<T> {
-    return texts;
+/**
+ * The text of one area in every language; Italian must match the English
+ * shape. A generated language is built from English on first use.
+ */
+export function catalog<T>(area: string, texts: { en: T; it: NoInfer<T> }): Catalog<T> {
+    ENGLISH.set(area, texts.en);
+    const all: Record<string, T> = { ...texts };
+    for (const { value } of LANGS) {
+        if (!(value in all)) {
+            let built: T | null = null;
+            Object.defineProperty(all, value, {
+                enumerable: true,
+                get: () => (built ??= translate(area, texts.en, GENERATED[value] ?? {})),
+            });
+        }
+    }
+    return all as Catalog<T>;
 }
 
 /** The text of a catalog in the current language. */
@@ -148,11 +173,11 @@ export function useText<T>(texts: Catalog<T>): T {
 
 /** The locale for dates and numbers. */
 export function localeOf(lang: Lang): string {
-    return lang === "it" ? "it-IT" : "en-GB";
+    return LANGS.find((entry) => entry.value === lang)?.locale ?? "en-GB";
 }
 
 /** Names of the languages a voice may speak, in each interface language. */
-export const LANGUAGE_NAMES = catalog<Record<string, string>>({
+export const LANGUAGE_NAMES = catalog<Record<string, string>>("i18n.LANGUAGE_NAMES", {
     en: {
         en: "English",
         it: "Italian",

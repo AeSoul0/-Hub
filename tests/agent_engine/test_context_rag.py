@@ -30,7 +30,7 @@ from app.agent_engine.context import (
     estimate_tokens,
     truncate_to_tokens,
 )
-from app.agent_engine.models import Observation
+from app.contracts.models import Observation
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
 from app.core.security import Principal, RoleEnum

@@ -5,7 +5,7 @@
  */
 import { catalog } from "@/lib/i18n";
 
-export const TEXT = catalog({
+export const TEXT = catalog("roleEditorText.TEXT", {
     en: {
         intro: "The role of each task is chosen by rules from its text, without calling a model. Each role tries its models in order: the first, then the fallbacks if the first does not answer.",
         noList: (providers: string) => `No model list for ${providers}: type the name by hand.`,

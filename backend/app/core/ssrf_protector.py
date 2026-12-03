@@ -49,7 +49,7 @@ class SSRFProtector:
         except (socket.gaierror, UnicodeError):
             raise SSRFError(f"DNS resolution failed for hostname: {hostname}")
 
-        addresses = sorted({info[4][0] for info in infos})
+        addresses = sorted({str(info[4][0]) for info in infos})
         if not addresses:
             raise SSRFError(f"DNS resolution failed for hostname: {hostname}")
 

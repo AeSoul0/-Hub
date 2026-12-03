@@ -43,47 +43,27 @@ os.environ.setdefault("AEHUB_TEST_POSTGRES_URL", os.environ["POSTGRES_URL"])
 
 
 # ==============================================================================
-# WINDOWS: CONNECTIONS FINISH CLOSING BEFORE THE TEST'S LOOP ENDS (Z10)
+# WINDOWS: A CONNECTION CLOSED AS THE TEST'S LOOP ENDS (Z10, ADR-078)
 # ==============================================================================
 
-import asyncio  # noqa: E402
-import gc  # noqa: E402
-import inspect  # noqa: E402
 import sys  # noqa: E402
-
-import pytest  # noqa: E402
 
 # On Windows (Proactor) a closed connection finishes closing on a later turn
 # of the loop, when the system confirms the cancelled read. pytest-asyncio
-# closes each test's loop as the test returns: a connection the test closed
-# last is then reported as left open when it is collected, in whatever test
-# runs at that moment (warnings are errors, ADR-078). The backend's loop lives
-# on, so the product never needs this. AEHUB_TEST_PROACTOR_PAUSE=1 turns the
-# pause on elsewhere too, to try it.
-PROACTOR_CLOSING_SECONDS = 0.2
+# closes each test's loop as the test returns, so a connection the test
+# closed last can still hold its socket when it is collected, and Python
+# reports it as left open in whichever test is running then. The backend's
+# loop lives on, so the product never meets this. A pause after each async
+# test and a collection after each test did not cover every case and made
+# the Windows run three times longer: these two warnings are ignored on
+# Windows only. Linux keeps them as errors, and catches a real leak.
+_PROACTOR_CLOSING = (
+    r"ignore:unclosed <socket\.socket:ResourceWarning",
+    r"ignore:unclosed transport <_Proactor:ResourceWarning",
+)
 
 
-@pytest.fixture
-async def _proactor_closes_connections():
-    yield
-    await asyncio.sleep(PROACTOR_CLOSING_SECONDS)
-
-
-@pytest.fixture
-def _collect_garbage():
-    yield
-    # Anything the test left open is reported now, in this test, not in
-    # whichever later test the garbage collector happens to run in.
-    gc.collect()
-
-
-def pytest_collection_modifyitems(config, items):
-    if sys.platform != "win32" and not os.getenv("AEHUB_TEST_PROACTOR_PAUSE"):
-        return
-    for item in items:
-        if inspect.iscoroutinefunction(getattr(item, "function", None)):
-            # First in, so last out: the pause runs after the test's own
-            # fixtures are undone (a test may stop the clock with monkeypatch).
-            item.fixturenames.insert(0, "_proactor_closes_connections")
-        if hasattr(item, "fixturenames"):
-            item.fixturenames.insert(0, "_collect_garbage")
+def pytest_configure(config):
+    if sys.platform == "win32":
+        for line in _PROACTOR_CLOSING:
+            config.addinivalue_line("filterwarnings", line)

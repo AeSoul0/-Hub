@@ -23,6 +23,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 from uuid import uuid4
 
+from app.core.settings_service import on_engine_rebuild
 from app.agent_engine.application import (
     AgentEngine,
     NativeAgentWorker,
@@ -87,6 +88,7 @@ async def get_aurora_app() -> NativeAuroraApplication:
     return _aurora_app
 
 
+@on_engine_rebuild
 def reset_aurora_app() -> None:
     """
     Drop the facade so the next request builds it from the current model

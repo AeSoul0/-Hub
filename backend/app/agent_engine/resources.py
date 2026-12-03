@@ -11,7 +11,6 @@ free and "image" for 8 GB, and the words were matched inside other words
 """
 import re
 from enum import Enum
-from typing import Optional
 
 import psutil
 
@@ -80,7 +79,7 @@ class ResourceManager:
         return cls.free_ram_mb() >= profile.max_ram_mb
         
     @classmethod
-    def allocate(cls, task_description: str) -> Optional[ResourceProfile]:
+    def allocate(cls, task_description: str) -> ResourceProfile:
         """The profile of the task; InsufficientResources when there is not enough free RAM for it."""
         task_class = cls.classify_task(task_description)
         profile = PROFILES.get(task_class, PROFILES[TaskClass.STANDARD])

@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/pricing.py
+@file backend/app/llm_config/pricing.py
 @description Model usage normalization and cost calculation.
 
 Prices are USD per 1M tokens and come from configuration, because provider

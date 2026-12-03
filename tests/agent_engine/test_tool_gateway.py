@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.agent_engine.models import ToolSpec
+from app.contracts.models import ToolSpec
 from app.core.security import Principal
 from app.runtime.tool_gateway import ToolGateway, ToolInvocation
 

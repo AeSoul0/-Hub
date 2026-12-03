@@ -26,7 +26,7 @@ import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
 import { askNotifyPermission, notifyState, type NotifyState } from "@/lib/notify";
 
-const TEXT = catalog({
+const TEXT = catalog("control-plane.approvals.page.TEXT", {
     en: {
         title: "APPROVALS",
         intro: "Each decision covers one call only, with the arguments shown: there is no permanent consent. Without an answer, the call is denied when it expires.",

@@ -21,7 +21,15 @@ import { keepLine, liveCommands, newCommandId, rememberConversation } from "@/li
 import { askNotifyPermissionOnce } from "@/lib/notify";
 import { useText } from "@/lib/i18n";
 
-import { detailOf, errorOf, TEXT, type Announced, type Reply, type Say } from "./nucleoText";
+import {
+    detailOf,
+    errorOf,
+    TEXT,
+    type Announced,
+    type DraftState,
+    type Reply,
+    type Say,
+} from "./nucleoText";
 
 interface Options {
     say: Say;
@@ -45,6 +53,8 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
     const [inFlight, setInFlight] = useState(() => liveCommands.size);
     // The answer of each command while the model writes it (N1), by command id.
     const [drafts, setDrafts] = useState<Record<string, string>>({});
+    // The state of each draft (ADR-079).
+    const [draftStates, setDraftStates] = useState<Record<string, DraftState>>({});
     // What each command looks like when it arrives, and how long such commands took (Z1-B).
     const [announced, setAnnounced] = useState<Record<string, Announced>>({});
     // Whether this page is on screen: a reply that comes after it was left
@@ -69,6 +79,7 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
         }
         setInFlight(liveCommands.size);
         setDrafts((current) => without(current, id));
+        setDraftStates((current) => without(current, id));
         setAnnounced((current) => without(current, id));
         return true;
     }, []);
@@ -89,7 +100,9 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
                     reply.full_in_run && reply.run_id ? reply.run_id : undefined
                 );
             }
-            if (reply.speak === "sentences" && reply.transcription) {
+            if (reply.spoken_live) {
+                // Already said sentence by sentence while it was written (ADR-079).
+            } else if (reply.speak === "sentences" && reply.transcription) {
                 await speakText(reply.transcription);
             } else if (reply.audio_base64) {
                 await playAudio(reply.audio_base64);
@@ -109,8 +122,16 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
     const draft = useCallback((id: string, text: string | null) => {
         if (text === null) {
             setDrafts((current) => without(current, id));
+            setDraftStates((current) => without(current, id));
         } else if (liveCommands.has(id)) {
             setDrafts((current) => ({ ...current, [id]: text }));
+        }
+    }, []);
+
+    /** The state of a command's draft (ADR-079). */
+    const draftState = useCallback((id: string, state: DraftState) => {
+        if (liveCommands.has(id)) {
+            setDraftStates((current) => ({ ...current, [id]: state }));
         }
     }, []);
 
@@ -295,6 +316,8 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
     return {
         sending: inFlight > 0,
         drafts,
+        draftStates,
+        draftState,
         announced,
         finish,
         streamBack,

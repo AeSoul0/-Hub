@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/models.py
+@file backend/app/contracts/models.py
 @description Core domain models and schemas for the native A.U.R.O.R.A. Agent Engine.
 
 This module defines the strongly typed contracts used by the orchestration runtime,

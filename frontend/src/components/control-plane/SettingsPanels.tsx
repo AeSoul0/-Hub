@@ -17,7 +17,7 @@ import { SECRET_TEXT, issueText } from "@/lib/nucleo/models";
 
 const TONES: Record<Severity, string> = { error: "bad", warning: "warn", info: "" };
 
-const TEXT = textCatalog({
+const TEXT = textCatalog("SettingsPanels.TEXT", {
     en: {
         severity: { error: "stops runs", warning: "to check", info: "note" } as Record<
             Severity,

@@ -49,7 +49,7 @@ export interface Meter {
     level: "ok" | "warn" | "over";
 }
 
-const METER_TEXT = catalog({
+const METER_TEXT = catalog("runMeters.METER_TEXT", {
     en: {
         noLimit: "no limit",
         cost: "cost",

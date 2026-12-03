@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List
 
 from app.documents.office import OFFICE_SUFFIXES, office_text
-from app.agent_engine.guardrails import GuardrailException, allowed_directories, validate_path
+from app.core.guardrails import GuardrailException, allowed_directories, validate_path
 from app.core.stopping import check_stop, run_stoppable
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
@@ -122,10 +122,11 @@ def _when(timestamp: float) -> str:
 
 
 def _size(count: int) -> str:
+    size: float = count
     for unit in ("B", "KB", "MB", "GB"):
-        if count < 1024 or unit == "GB":
-            return f"{count} {unit}" if unit == "B" else f"{count:.1f} {unit}"
-        count /= 1024
+        if size < 1024 or unit == "GB":
+            return f"{count} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
     return f"{count} B"
 
 
@@ -441,7 +442,7 @@ async def delete_path(path: str) -> str:
     return await asyncio.to_thread(_delete, path)
 
 
-TOOLS = [list_folder, find_files, search_in_files, read_file, write_file, make_folder, move_path, replace_file, delete_path]
+TOOLS: List[Callable[..., Any]] = [list_folder, find_files, search_in_files, read_file, write_file, make_folder, move_path, replace_file, delete_path]
 
 
 class FilesSkill(BaseSkill):

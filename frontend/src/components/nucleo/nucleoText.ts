@@ -14,6 +14,18 @@ import type { Schemas } from "@/lib/api/types";
  */
 export type Reply = Schemas["CommandReply"];
 
+/**
+ * The state of a draft (ADR-079), shown as it is, in English: the
+ * Architect's work, an answer the Critic may still send back, an answer that
+ * will not change.
+ */
+export const DRAFT_STATES = ["processing", "refining", "final"] as const;
+export type DraftState = (typeof DRAFT_STATES)[number];
+
+export function isDraftState(value: unknown): value is DraftState {
+    return DRAFT_STATES.includes(value as DraftState);
+}
+
 /** A command as announced by answer.class (Z1-B). */
 export interface Announced {
     guess: "simple" | "long";
@@ -25,7 +37,7 @@ export interface Announced {
 /** The month's spend the Nucleo shows, from GET /api/runs/stats. */
 export type Budget = Pick<Schemas["Budget"], "month_spent" | "monthly_budget">;
 
-export const TEXT = catalog({
+export const TEXT = catalog("nucleoText.TEXT", {
     en: {
         denied: "denied · the call does not start",
         allowed: "allowed",
@@ -40,7 +52,7 @@ export const TEXT = catalog({
             "The connection is back. If the command ended meanwhile, its answer is in the history.",
         reminder: "⏰ Reminder:",
         instant: "instant",
-        draft: "draft · being checked",
+        draft: "draft",
         fullInRun: "Full answer, step by step, in the run's history",
         working: {
             simple: "Answering",
@@ -113,7 +125,7 @@ export const TEXT = catalog({
             "La connessione è tornata. Se nel frattempo il comando è finito, la risposta è nella cronologia.",
         reminder: "⏰ Promemoria:",
         instant: "istantaneo",
-        draft: "bozza · in verifica",
+        draft: "bozza",
         fullInRun: "Risposta completa, passo per passo, nello storico della run",
         working: {
             simple: "Sto rispondendo",

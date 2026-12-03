@@ -46,6 +46,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 |---|---|---|---|---|
 | 19 | Modelli per ruolo con failover (`AEHUB_MODEL_ROLES`), sui provider OpenAI, OpenRouter, server locale e, da P1, Groq, Anthropic e Google Gemini | IMPOSTAZIONI → Modelli per ruolo (editor, con l'elenco dei modelli di ogni provider; i provider nuovi compaiono quando hanno la chiave) | ✓ | F4, P1 |
 | 20 | Modello del Critic | IMPOSTAZIONI → Modelli per ruolo e Modelli predefiniti | ✓ | M12, F4 |
+| 20b | Impegno dei modelli (`AEHUB_MODEL_EFFORT`: low · medium · high · xhigh · max) | IMPOSTAZIONI → Modelli predefiniti | ✓ | ADR-079 |
 | 21 | Prezzi dei modelli | IMPOSTAZIONI → Prezzi, anche dal listino di OpenRouter | ✓ | M12, F4 |
 | 22 | Budget mensile, soglia di avviso, limiti per run, soglie del preventivo dei compiti lunghi | IMPOSTAZIONI | ✓ | M12, Z4 |
 | 23 | Chiavi dei provider nel portachiavi del sistema (anche Groq, Anthropic e Gemini da P1) | Primo avvio e IMPOSTAZIONI → Chiavi (app desktop); launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
@@ -267,6 +268,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_MCP_TOOL_RISK` | 53 |
 | `AEHUB_MEMORY_ENABLED` | 36 |
 | `AEHUB_MEMORY_MIN_SIMILARITY` | 36 |
+| `AEHUB_MODEL_EFFORT` | 20b |
 | `AEHUB_MODEL_PRICES` | 21 |
 | `AEHUB_MODEL_ROLES` | 19 |
 | `AEHUB_MONTHLY_BUDGET` | 22 |
@@ -336,6 +338,8 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_CONFIRM_DELETIONS` | `off` toglie il «sì, elimina» a voce o scritto per eliminare e sovrascrivere (di default acceso) | 62 |
 | `AEHUB_TRASH_DAYS` | giorni in cui il cestino tiene quello che è stato eliminato (30 di default) | 62 |
 | `AEHUB_LOCAL_TIMEOUT_SECONDS` | attesa massima di una risposta del server locale (600 nel Codespace con Ollama, dallo script) | 24 |
+| `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` | attesa massima della versione parlata scritta dal fast worker per un report che non ne ha una (6 s); poi resta la prima frase (ADR-079) | 20b |
+| `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | attesa massima del «Fatto: …» di un comando istantaneo a voce (1,5 s); poi resta la frase fissa del comando (ADR-079) | 20b |
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | quanto aspetta la richiesta di un comando del Nucleo; poi la run continua fino al suo limite e la risposta arriva come evento (900 nel Codespace con Ollama, dallo script) | 24 |
 | `AEHUB_MQTT_PASSWORD` | password del broker, nel keyring | 40 |
 | `AEHUB_MCP_TOKENS` | token dei server MCP con login (`host=token`), nel keyring | 52 |

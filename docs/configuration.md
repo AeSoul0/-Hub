@@ -33,6 +33,9 @@ Environment only (`backend/.env`, the root `.env` for Compose).
 | `REDIS_URL` | Event bus and cache; `memory://` keeps them in the process | `redis://localhost:6379/0` |
 | `NEXT_PUBLIC_API_URL` | Address of the API for the frontend (build time) | `http://127.0.0.1:3002` |
 | `AEHUB_BROWSER` | Build time, root `.env`: `1` adds Chromium (headless shell) to the backend image for the browser skill; `0` leaves it out and the skill offers no tool (ADR-039) | `0` |
+| `AEHUB_BACKEND_MEM` | Root `.env`: memory ceiling of the backend container (ADR-082). It holds Whisper, Piper and, with `AEHUB_BROWSER=1`, Chromium; raise it for Whisper `medium` (about +1 GB) or the large models | `1g` |
+| `AEHUB_POSTGRES_MEM` | Root `.env`: memory ceiling of PostgreSQL, sized for its 256 MB of shared buffers (ADR-082) | `1g` |
+| `AEHUB_FRONTEND_MEM` | Root `.env`: memory ceiling of the frontend container (ADR-082) | `256m` |
 
 ## Engine, tools, memory, voice and home
 

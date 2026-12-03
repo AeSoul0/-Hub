@@ -10,8 +10,8 @@ a live PostgreSQL connection.
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from app.agent_engine.errors import ApprovalRequiredError
-from app.agent_engine.models import ToolSpec
+from app.contracts.errors import ApprovalRequiredError
+from app.contracts.models import ToolSpec
 from app.core.security import Principal
 from app.runtime.tool_gateway import ToolGateway, ToolInvocation
 

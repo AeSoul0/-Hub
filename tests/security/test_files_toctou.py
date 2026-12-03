@@ -14,7 +14,7 @@ import sys
 
 import pytest
 
-from app.agent_engine.guardrails import GuardrailException, validate_path
+from app.core.guardrails import GuardrailException, validate_path
 from app.skills import files_skill
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="symlinks need privileges on Windows")

@@ -28,42 +28,51 @@ export const PROVIDERS: ProviderName[] = [
 /** Always offered in the role editor. */
 export const BASE_PROVIDERS: ProviderName[] = ["openai", "openrouter", "local"];
 
-export const ROLE_INFO = catalog<Record<RoleName, { title: string; job: string }>>({
-    en: {
-        architect: { title: "Architect", job: "Long tasks: code, design, refactoring, debugging." },
-        research: { title: "Research", job: "Research, analysis and comparisons." },
-        critic: {
-            title: "Critic · supervisor",
-            job: "Checks the result of every run and has it redone when it is not right. Uses a model different from every other role.",
+export const ROLE_INFO = catalog<Record<RoleName, { title: string; job: string }>>(
+    "models.ROLE_INFO",
+    {
+        en: {
+            architect: {
+                title: "Architect",
+                job: "Long tasks: code, design, refactoring, debugging.",
+            },
+            research: { title: "Research", job: "Research, analysis and comparisons." },
+            critic: {
+                title: "Critic · supervisor",
+                job: "Checks the result of every run and has it redone when it is not right. Uses a model different from every other role.",
+            },
+            fast_worker: {
+                title: "Fast Worker",
+                job: "Repetitive work: tests, documents, conversions, extraction.",
+            },
+            triage: {
+                title: "Triage",
+                job: "Short, simple requests: the cheapest models go here.",
+            },
         },
-        fast_worker: {
-            title: "Fast Worker",
-            job: "Repetitive work: tests, documents, conversions, extraction.",
+        it: {
+            architect: {
+                title: "Architect",
+                job: "Compiti lunghi: codice, progettazione, refactoring, debug.",
+            },
+            research: { title: "Research", job: "Ricerche, analisi e confronti." },
+            critic: {
+                title: "Critic · supervisore",
+                job: "Controlla il risultato di ogni run e lo fa rifare se non va. Usa un modello diverso da tutti gli altri ruoli.",
+            },
+            fast_worker: {
+                title: "Fast Worker",
+                job: "Lavori ripetitivi: test, documenti, conversioni, estrazioni.",
+            },
+            triage: {
+                title: "Triage",
+                job: "Richieste brevi e semplici: qui vanno i modelli più economici.",
+            },
         },
-        triage: { title: "Triage", job: "Short, simple requests: the cheapest models go here." },
-    },
-    it: {
-        architect: {
-            title: "Architect",
-            job: "Compiti lunghi: codice, progettazione, refactoring, debug.",
-        },
-        research: { title: "Research", job: "Ricerche, analisi e confronti." },
-        critic: {
-            title: "Critic · supervisore",
-            job: "Controlla il risultato di ogni run e lo fa rifare se non va. Usa un modello diverso da tutti gli altri ruoli.",
-        },
-        fast_worker: {
-            title: "Fast Worker",
-            job: "Lavori ripetitivi: test, documenti, conversioni, estrazioni.",
-        },
-        triage: {
-            title: "Triage",
-            job: "Richieste brevi e semplici: qui vanno i modelli più economici.",
-        },
-    },
-});
+    }
+);
 
-export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>({
+export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PROVIDER_LABELS", {
     en: {
         openai: "OpenAI",
         openrouter: "OpenRouter",
@@ -97,7 +106,7 @@ export function offeredProviders(
     );
 }
 
-export const SOURCE_LABELS = catalog<Record<SettingSource, string>>({
+export const SOURCE_LABELS = catalog<Record<SettingSource, string>>("models.SOURCE_LABELS", {
     en: { database: "set here", environment: "from backend/.env", default: "default" },
     it: { database: "impostato qui", environment: "da backend/.env", default: "predefinito" },
 });
@@ -167,51 +176,83 @@ export function contextLabel(tokens: number | null): string {
 }
 
 /** Name and use of each key; the backend's text is the fallback. */
-export const SECRET_TEXT = catalog<Record<string, { label: string; use: string }>>({
-    en: {
-        OPENAI_API_KEY: { label: "OpenAI", use: "models of the openai provider" },
-        OPENROUTER_API_KEY: { label: "OpenRouter", use: "models of the openrouter provider" },
-        GROQ_API_KEY: { label: "Groq", use: "models of the groq provider (optional)" },
-        ANTHROPIC_API_KEY: {
-            label: "Anthropic",
-            use: "models of the anthropic provider (optional)",
+export const SECRET_TEXT = catalog<Record<string, { label: string; use: string }>>(
+    "models.SECRET_TEXT",
+    {
+        en: {
+            OPENAI_API_KEY: { label: "OpenAI", use: "models of the openai provider" },
+            OPENROUTER_API_KEY: { label: "OpenRouter", use: "models of the openrouter provider" },
+            GROQ_API_KEY: { label: "Groq", use: "models of the groq provider (optional)" },
+            ANTHROPIC_API_KEY: {
+                label: "Anthropic",
+                use: "models of the anthropic provider (optional)",
+            },
+            GEMINI_API_KEY: {
+                label: "Google Gemini",
+                use: "models of the google provider (optional)",
+            },
+            AEHUB_LOCAL_API_KEY: {
+                label: "Local server",
+                use: "local provider, if the server asks for one (optional)",
+            },
+            AEHUB_MQTT_PASSWORD: { label: "MQTT broker", use: "home devices (optional)" },
+            ELEVENLABS_API_KEY: { label: "ElevenLabs", use: "cloud voice (optional)" },
+            AEHUB_MCP_TOKENS: {
+                label: "MCP tokens",
+                use: "MCP servers with a login, as host=token,host=token (optional)",
+            },
+            XAI_API_KEY: { label: "SpaceXAI", use: "cloud voice SpaceXAI (optional)" },
+            GOOGLE_CLIENT_ID: {
+                label: "Google OAuth client id",
+                use: "Google Calendar and Gmail (optional)",
+            },
+            GOOGLE_CLIENT_SECRET: {
+                label: "Google OAuth client secret",
+                use: "Google Calendar and Gmail (optional)",
+            },
+            GOOGLE_REFRESH_TOKEN: {
+                label: "Google account",
+                use: "the connected account; STRUMENTI → Google writes it (optional)",
+            },
         },
-        GEMINI_API_KEY: { label: "Google Gemini", use: "models of the google provider (optional)" },
-        AEHUB_LOCAL_API_KEY: {
-            label: "Local server",
-            use: "local provider, if the server asks for one (optional)",
+        it: {
+            OPENAI_API_KEY: { label: "OpenAI", use: "modelli del provider openai" },
+            OPENROUTER_API_KEY: { label: "OpenRouter", use: "modelli del provider openrouter" },
+            GROQ_API_KEY: { label: "Groq", use: "modelli del provider groq (facoltativa)" },
+            ANTHROPIC_API_KEY: {
+                label: "Anthropic",
+                use: "modelli del provider anthropic (facoltativa)",
+            },
+            GEMINI_API_KEY: {
+                label: "Google Gemini",
+                use: "modelli del provider google (facoltativa)",
+            },
+            AEHUB_LOCAL_API_KEY: {
+                label: "Server locale",
+                use: "provider local, se il server la chiede (facoltativa)",
+            },
+            AEHUB_MQTT_PASSWORD: { label: "Broker MQTT", use: "dispositivi di casa (facoltativa)" },
+            ELEVENLABS_API_KEY: { label: "ElevenLabs", use: "voce nel cloud (facoltativa)" },
+            AEHUB_MCP_TOKENS: {
+                label: "Token MCP",
+                use: "server MCP con login, come host=token,host=token (facoltativa)",
+            },
+            XAI_API_KEY: { label: "SpaceXAI", use: "voce nel cloud SpaceXAI (facoltativa)" },
+            GOOGLE_CLIENT_ID: {
+                label: "Client id OAuth di Google",
+                use: "Google Calendar e Gmail (facoltativa)",
+            },
+            GOOGLE_CLIENT_SECRET: {
+                label: "Client secret OAuth di Google",
+                use: "Google Calendar e Gmail (facoltativa)",
+            },
+            GOOGLE_REFRESH_TOKEN: {
+                label: "Account Google",
+                use: "l'account collegato; lo scrive STRUMENTI → Google (facoltativa)",
+            },
         },
-        AEHUB_MQTT_PASSWORD: { label: "MQTT broker", use: "home devices (optional)" },
-        ELEVENLABS_API_KEY: { label: "ElevenLabs", use: "cloud voice (optional)" },
-        AEHUB_MCP_TOKENS: {
-            label: "MCP tokens",
-            use: "MCP servers with a login, as host=token,host=token (optional)",
-        },
-    },
-    it: {
-        OPENAI_API_KEY: { label: "OpenAI", use: "modelli del provider openai" },
-        OPENROUTER_API_KEY: { label: "OpenRouter", use: "modelli del provider openrouter" },
-        GROQ_API_KEY: { label: "Groq", use: "modelli del provider groq (facoltativa)" },
-        ANTHROPIC_API_KEY: {
-            label: "Anthropic",
-            use: "modelli del provider anthropic (facoltativa)",
-        },
-        GEMINI_API_KEY: {
-            label: "Google Gemini",
-            use: "modelli del provider google (facoltativa)",
-        },
-        AEHUB_LOCAL_API_KEY: {
-            label: "Server locale",
-            use: "provider local, se il server la chiede (facoltativa)",
-        },
-        AEHUB_MQTT_PASSWORD: { label: "Broker MQTT", use: "dispositivi di casa (facoltativa)" },
-        ELEVENLABS_API_KEY: { label: "ElevenLabs", use: "voce nel cloud (facoltativa)" },
-        AEHUB_MCP_TOKENS: {
-            label: "Token MCP",
-            use: "server MCP con login, come host=token,host=token (facoltativa)",
-        },
-    },
-});
+    }
+);
 
 type IssueParams = Record<string, string>;
 

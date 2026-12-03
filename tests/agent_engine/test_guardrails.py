@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.agent_engine.guardrails import (
+from app.core.guardrails import (
     GuardrailException,
     InputGuardrail,
     OutputGuardrail,

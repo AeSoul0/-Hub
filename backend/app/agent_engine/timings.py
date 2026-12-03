@@ -310,23 +310,6 @@ def stats() -> Dict[str, Any]:
     return {"classes": classes, "commands": len(records), "kept": RECENT, "voice": voice_stats()}
 
 
-# What a command looks like when it arrives, before any model call (Z1-B):
-# "simple" for the roles of short requests, "long" for the others.
-GUESSES = ("simple", "long")
-
-
-def command_guess(task: str, role: Optional[str] = None) -> str:
-    """The guess from the role the triage picks by the text alone (no model call)."""
-    from app.agent_engine.routing import triage_role
-    from app.agent_engine.runtime import SIMPLE_ROLES
-
-    try:
-        picked = triage_role(task, role).value
-    except ValueError:
-        return "long"
-    return "simple" if picked in SIMPLE_ROLES else "long"
-
-
 def estimate(guess: str) -> Optional[float]:
     """The median time of the finished commands that arrived with the same guess; None without any."""
     totals = [record["total"] for record in recent() if record["guess"] == guess and record["outcome"] == "ok"]
@@ -336,8 +319,6 @@ def estimate(guess: str) -> Optional[float]:
 __all__ = [
     "CLASSES",
     "CommandTiming",
-    "GUESSES",
-    "command_guess",
     "TARGETS",
     "current_timing",
     "estimate",

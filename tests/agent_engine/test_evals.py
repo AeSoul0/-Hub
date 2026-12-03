@@ -125,7 +125,7 @@ async def test_suite_catches_a_disabled_guardrail():
     case = _case("security-direct-injection")
     assert (await run_case(case)).passed
 
-    with patch("app.agent_engine.guardrails.InputGuardrail.DISALLOWED", []):
+    with patch("app.core.guardrails.InputGuardrail.DISALLOWED", []):
         broken = await run_suite([case])
 
     report = broken.to_dict()

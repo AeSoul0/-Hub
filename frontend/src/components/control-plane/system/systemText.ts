@@ -8,7 +8,7 @@ import { catalog } from "@/lib/i18n";
 // While an evaluation runs, its state is read this often.
 export const EVAL_POLL_MS = 3000;
 
-export const TEXT = catalog({
+export const TEXT = catalog("systemText.TEXT", {
     en: {
         application: "Application",
         desktopApp: "desktop app",
