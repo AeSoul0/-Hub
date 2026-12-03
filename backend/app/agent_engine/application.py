@@ -30,6 +30,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
+from app.core.settings_service import on_engine_rebuild
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.checker import AgentChecker
@@ -712,6 +713,7 @@ async def get_agent_engine() -> AgentEngine:
     return _agent_engine
 
 
+@on_engine_rebuild
 def reset_agent_engine() -> None:
     """
     Drop the engine so the next request builds one from the current model

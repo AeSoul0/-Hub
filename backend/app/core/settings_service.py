@@ -20,7 +20,7 @@ import math
 import os
 import re
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Literal, Mapping, Optional
+from typing import Any, Callable, Dict, List, Literal, Mapping, Optional
 
 from sqlalchemy.orm import Session as DBSession
 
@@ -32,7 +32,7 @@ from app.core.runtime_config import (
     replace_stored,
     source_of,
 )
-from app.agent_engine.adapters.pydantic_ai_adapter import PROVIDER_KEYS
+from app.llm_config.providers import PROVIDER_KEYS
 from app.domain.models.settings import AppSetting
 from app.core.clock import utc_now
 
@@ -194,7 +194,7 @@ def validate_changes(changes: Mapping[str, Optional[str]]) -> Dict[str, Optional
     """
     Return the normalized changes or raise SettingsValidationError.
     """
-    from app.agent_engine.routing import (
+    from app.llm_config.routing import (
         RoutingConfig,
         RoutingConfigError,
         validate_critic_independence,
@@ -273,17 +273,25 @@ def save_settings(
     return normalized
 
 
+# What the engine built from the settings registers to forget it (ADR-081):
+# the engine, the Aurora graph, the circuit breakers. The core never imports
+# the engine; a part that was never loaded has nothing to forget.
+_ENGINE_RESETS: List[Callable[[], None]] = []
+
+
+def on_engine_rebuild(reset: Callable[[], None]) -> Callable[[], None]:
+    """Register a reset to run when the model settings change (usable as a decorator)."""
+    if reset not in _ENGINE_RESETS:
+        _ENGINE_RESETS.append(reset)
+    return reset
+
+
 def rebuild_engine() -> None:
     """
     The next request builds the engine from the new model settings.
     """
-    from app.agent_engine.application import reset_agent_engine
-    from app.agent_engine.routing import reset_breakers
-    from app.runtime.aurora import reset_aurora_app
-
-    reset_agent_engine()
-    reset_aurora_app()
-    reset_breakers()
+    for reset in _ENGINE_RESETS:
+        reset()
 
 
 # ==============================================================================
@@ -334,7 +342,7 @@ def check_configuration() -> List[ConfigIssue]:
     """
     from app.core.guardrails import allowed_directories
     from app.llm_config.pricing import FALLBACK_PRICE, configured_price_models
-    from app.agent_engine.routing import (
+    from app.llm_config.routing import (
         RoutingConfig,
         RoutingConfigError,
         validate_critic_independence,
@@ -555,7 +563,7 @@ def routed_models() -> List[Dict[str, object]]:
     has a configured price. Empty when the routing is invalid.
     """
     from app.llm_config.pricing import configured_price_models
-    from app.agent_engine.routing import RoutingConfig, RoutingConfigError
+    from app.llm_config.routing import RoutingConfig, RoutingConfigError
 
     try:
         routing = RoutingConfig.from_env()
@@ -592,7 +600,7 @@ def role_view() -> Dict[str, Dict[str, object]]:
     in AEHUB_MODEL_ROLES ("custom") or falls back to the default model. Empty
     chains when the routing is invalid (the issue says why).
     """
-    from app.agent_engine.routing import Role, RoutingConfig, RoutingConfigError
+    from app.llm_config.routing import Role, RoutingConfig, RoutingConfigError
 
     try:
         routing: Optional[RoutingConfig] = RoutingConfig.from_env()

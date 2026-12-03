@@ -39,25 +39,18 @@ from app.llm_config.pricing import usage_from_response
 from app.agent_engine.streaming import DraftStream, current_draft
 from app.agent_engine.timings import model_time
 from app.core.runtime_config import config_value
+from app.llm_config.providers import (
+    LOCAL_BASE_URL,
+    LOCAL_KEY_VARIABLE,
+    OPENROUTER_BASE_URL,
+    PROVIDER_KEYS,
+    PROVIDERS,
+)
 
 logger = logging.getLogger(__name__)
 
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-LOCAL_BASE_URL = "http://localhost:11434/v1"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 
-# Provider -> the variable (keyring or environment) holding its key.
-PROVIDER_KEYS: Dict[str, str] = {
-    "openai": "OPENAI_API_KEY",
-    "openrouter": "OPENROUTER_API_KEY",
-    "groq": "GROQ_API_KEY",
-    "anthropic": "ANTHROPIC_API_KEY",
-    "google": "GEMINI_API_KEY",
-}
-
-# The local server needs no key, but the OpenAI SDK requires one.
-LOCAL_KEY_VARIABLE = "AEHUB_LOCAL_API_KEY"
-PROVIDERS = ("openai", "openrouter", "local", "groq", "anthropic", "google")
 
 
 # How hard the model thinks (IMPOSTAZIONI -> Modelli), from the least to the
