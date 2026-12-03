@@ -119,7 +119,7 @@ ANSWER_TIMEOUT_SECONDS = 45.0
 
 # The live commands that outlived their request, until they end: a task
 # nobody holds can be collected before it finishes.
-_FOLLOWED: set = set()
+_FOLLOWED: set["asyncio.Task[None]"] = set()
 
 
 def _answer_timeout() -> float:
@@ -392,7 +392,7 @@ def _stopped_note(content: Any) -> Optional[str]:
     return texts[status].format(reason=translate(reason).rstrip("."))
 
 
-async def _publish_outcome(args: tuple, kwargs: dict, event_type: str, data: dict) -> None:
+async def _publish_outcome(args: tuple[Any, ...], kwargs: dict[str, Any], event_type: str, data: dict[str, Any]) -> None:
     """
     The end of a live command on the workspace channel: the Nucleo still
     gets the answer (answer.final) or the error (answer.failed) when the
@@ -440,7 +440,7 @@ def _clock_out(timing: CommandTiming, work: "asyncio.Future[dict[str, Any]]") ->
         logger.warning("The time of a command was not recorded.", exc_info=True)
 
 
-async def _publish_reply(args: tuple, kwargs: dict, reply: dict[str, Any]) -> None:
+async def _publish_reply(args: tuple[Any, ...], kwargs: dict[str, Any], reply: dict[str, Any]) -> None:
     """The answer of a live command on the workspace channel, without the audio: the Nucleo speaks it."""
     reply["speak"] = "sentences"
     await _publish_outcome(
@@ -451,7 +451,7 @@ async def _publish_reply(args: tuple, kwargs: dict, reply: dict[str, Any]) -> No
     )
 
 
-async def _finish_later(work: "asyncio.Future[dict[str, Any]]", args: tuple, kwargs: dict) -> None:
+async def _finish_later(work: "asyncio.Future[dict[str, Any]]", args: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
     """A live command whose request stopped waiting: its end still reaches the Nucleo."""
     try:
         reply = await work
@@ -465,7 +465,7 @@ async def _finish_later(work: "asyncio.Future[dict[str, Any]]", args: tuple, kwa
     await _publish_reply(args, kwargs, reply)
 
 
-def _follow(work: "asyncio.Future[dict[str, Any]]", args: tuple, kwargs: dict) -> None:
+def _follow(work: "asyncio.Future[dict[str, Any]]", args: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
     # Created while the command's context (draft, command id) is set: the
     # task keeps a copy of it.
     follower = asyncio.ensure_future(_finish_later(work, args, kwargs))
@@ -478,7 +478,7 @@ STILL_WORKING: dict[str, Any] = {"transcription": "", "audio_base64": "", "audio
 
 
 async def generate_ai_response(
-    user_intent: str | list,
+    user_intent: str | list[Any],
     system_prompt: str,
     ui_context: str,
     session_id: str,
@@ -552,7 +552,7 @@ async def generate_ai_response(
 
 
 async def _generate_ai_response(
-    user_intent: str | list,
+    user_intent: str | list[Any],
     system_prompt: str,
     ui_context: str,
     session_id: str,
@@ -801,7 +801,7 @@ async def process_orchestration_voice(
     x_session_id: str = Header(
         default="default-session"
     ),
-):
+) -> dict[str, Any]:
     """
     Authenticate the request, transcribe the audio locally and execute
     Aurora with the transcript as a voice instruction.
@@ -889,11 +889,11 @@ async def process_orchestration_text(
     delivery: str = Form(default="full"),
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
-    image: UploadFile = File(default=None),
+    image: Optional[UploadFile] = File(default=None),
     x_session_id: str = Header(
         default="default-session"
     ),
-):
+) -> dict[str, Any]:
     """
     Authenticate the request and execute a text command (an image is refused).
 

@@ -77,7 +77,7 @@ def _pnm(image: Any) -> Optional[bytes]:
     bits = int(image.get("/BitsPerComponent", 8))
     space = image.get("/ColorSpace")
     space = str(space) if not isinstance(space, list) else ""
-    data = image.get_data()
+    data: bytes = image.get_data()
     if bits == 8 and space == "/DeviceGray" and len(data) >= width * height:
         return f"P5 {width} {height} 255\n".encode() + data[: width * height]
     if bits == 8 and space == "/DeviceRGB" and len(data) >= width * height * 3:

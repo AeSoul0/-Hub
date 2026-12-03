@@ -4,7 +4,7 @@
 """
 import hmac
 import os
-from typing import Literal
+from typing import Dict, Literal
 
 from fastapi import APIRouter, Request, Response, Depends
 from fastapi.responses import JSONResponse
@@ -77,7 +77,7 @@ def set_session_cookie(response: Response, session_token: str) -> None:
 
 
 @router.post("/login", response_model=AuthOk)
-async def login(request: Request, response: Response, db: Session = Depends(get_db)):
+async def login(request: Request, response: Response, db: Session = Depends(get_db)) -> JSONResponse:
 
     client_ip = request.client.host if request.client else "unknown"
     # Z5 (ADR-055): while the address is blocked the key is not even checked.
@@ -117,7 +117,7 @@ def _blocked(seconds: int) -> JSONResponse:
 
 
 @router.post("/logout", response_model=AuthOk)
-async def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+async def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> JSONResponse:
     cookie_token = request.cookies.get("aehub_session_token")
     if cookie_token:
         IdentityService.invalidate_session(db, cookie_token)
@@ -127,7 +127,7 @@ async def logout(request: Request, response: Response, db: Session = Depends(get
     return response_obj
 
 @router.get("/verify", response_model=AuthCheck)
-async def verify_auth(principal: Principal = Depends(resolve_principal)):
+async def verify_auth(principal: Principal = Depends(resolve_principal)) -> Dict[str, str]:
     """
     Tell the frontend whether its session cookie is valid (401 if not).
 

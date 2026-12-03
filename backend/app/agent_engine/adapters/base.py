@@ -11,7 +11,7 @@ class ModelProvider(ABC):
     The ÆHub Runtime interacts exclusively with this interface.
     """
     
-    def __init__(self, model_name: str, **kwargs):
+    def __init__(self, model_name: str, **kwargs: Any):
         """Keep the model name and the provider options."""
         self.model_name = model_name
         self.config = kwargs

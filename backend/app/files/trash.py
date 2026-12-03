@@ -23,7 +23,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from app.core.guardrails import allowed_directories
 from app.core.runtime_config import config_value
@@ -42,7 +42,7 @@ class TrashItem:
     size: int
     folder: Path
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "original": self.original,

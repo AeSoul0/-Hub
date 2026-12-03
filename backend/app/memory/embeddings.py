@@ -114,7 +114,7 @@ PINNED_MODELS: Dict[str, Dict[str, Any]] = {
 
 _COMMIT = re.compile(r"[0-9a-f]{7,40}")
 # Files already checked in this process: a reload after release skips the hash.
-_verified: set = set()
+_verified: set[str] = set()
 
 
 def model_source(model_name: str) -> Dict[str, Any]:

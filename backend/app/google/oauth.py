@@ -30,7 +30,10 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
+
+if TYPE_CHECKING:
+    from app.desktop.launch import SecretStore
 from urllib.parse import urlencode
 
 import httpx
@@ -102,7 +105,7 @@ def client_configured() -> bool:
     return bool(_env(CLIENT_ID) and _env(CLIENT_SECRET))
 
 
-def _store():
+def _store() -> Optional[SecretStore]:
     # The OS keyring in the desktop app, the encrypted vault with Docker (ADR-059).
     from app.core.vault import key_store
 
@@ -171,9 +174,10 @@ async def _token_request(data: Dict[str, str]) -> Dict[str, Any]:
     async with http_client() as client:
         response = await client.post(TOKEN_URL, data=data)
     try:
-        body = response.json()
+        parsed = response.json()
     except ValueError:
-        body = {}
+        parsed = None
+    body: Dict[str, Any] = parsed if isinstance(parsed, dict) else {}
     if response.status_code != 200:
         error = str(body.get("error") or f"HTTP {response.status_code}")
         if error in ("invalid_grant", "unauthorized_client", "invalid_client"):

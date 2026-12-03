@@ -622,9 +622,16 @@
             "type": "string"
           },
           "image": {
-            "contentMediaType": "application/octet-stream",
-            "title": "Image",
-            "type": "string"
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
           },
           "role": {
             "default": "",

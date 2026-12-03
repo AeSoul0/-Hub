@@ -20,6 +20,7 @@ import logging
 import asyncio
 import json
 import uuid
+from collections.abc import AsyncIterator, Callable
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -56,10 +57,10 @@ def stream_open() -> str:
 
 
 async def sse_event_generator(
-    queue: asyncio.Queue,
+    queue: asyncio.Queue[str],
     request: Request,
-    release,
-):
+    release: Callable[[], None],
+) -> AsyncIterator[str]:
     """
     Yield EventBus messages from a subscribed queue until the client leaves.
 
@@ -88,11 +89,11 @@ async def sse_event_generator(
         release()
 
 
-@router.get("/api/events")
+@router.get("/api/events", response_model=None)
 async def get_events_stream(
     request: Request,
     scope: Literal["session", "workspace"] = "session",
-):
+) -> StreamingResponse | JSONResponse:
     """
     Open an authenticated SSE stream for realtime application events.
 
@@ -131,12 +132,12 @@ async def get_events_stream(
 
         queue = event_bus.subscribe_workspace(workspace_id)
 
-        def release():
+        def release() -> None:
             event_bus.unsubscribe_workspace(workspace_id, queue)
     else:
         queue = event_bus.subscribe(session_id)
 
-        def release():
+        def release() -> None:
             event_bus.unsubscribe(session_id, queue)
 
     return StreamingResponse(

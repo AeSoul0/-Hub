@@ -21,13 +21,15 @@ import asyncio
 import os
 import sys
 from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
 from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agents import orchestrator
@@ -108,7 +110,7 @@ if is_short_access_key(AEHUB_SECRET_KEY):
 logger = logging.getLogger(__name__)
 
 
-def startup_db():
+def startup_db() -> None:
     """
     Initialize shared persistence and telemetry instrumentation. The schema
     comes from the Alembic revisions (D1, ADR-031): `upgrade head` creates
@@ -139,7 +141,7 @@ VOICE_SWEEP_SECONDS = 60
 @asynccontextmanager
 async def lifespan(
     app: FastAPI,
-):
+) -> AsyncIterator[None]:
     """
     Start and stop application-wide resources for the FastAPI process.
     """
@@ -243,7 +245,7 @@ app = FastAPI(
 
 
 @app.exception_handler(StarletteHTTPException)
-async def translated_http_error(request: Request, exc: StarletteHTTPException):
+async def translated_http_error(request: Request, exc: StarletteHTTPException) -> Response:
     """
     Every HTTP error in the language of the interface (Z2): the backend
     writes its messages in English, the user reads them in the chosen one.
@@ -275,8 +277,8 @@ UPLOADS_PER_MINUTE = 10
 @app.middleware("http")
 async def verify_api_key(
     request: Request,
-    call_next,
-):
+    call_next: RequestResponseEndpoint,
+) -> Response:
     """
     Validate the persistent authenticated session for protected API traffic.
 
@@ -400,8 +402,8 @@ app.add_middleware(
 @app.middleware("http")
 async def add_security_headers(
     request: Request,
-    call_next,
-):
+    call_next: RequestResponseEndpoint,
+) -> Response:
     """
     Add browser-facing response security headers.
     """
@@ -429,8 +431,8 @@ async def add_security_headers(
 @app.middleware("http")
 async def check_host_and_origin(
     request: Request,
-    call_next,
-):
+    call_next: RequestResponseEndpoint,
+) -> Response:
     """
     Loopback hardening (spec 5.3, ADR-020), outermost: answer only to our
     host names (DNS rebinding) and refuse state-changing requests from pages

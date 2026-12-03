@@ -37,6 +37,7 @@ from app.home.devices import (
     DEVICE_TYPES,
     FORMATS,
     MAX_DEVICES,
+    Device,
     DeviceConfigError,
     device_file,
     file_devices,
@@ -167,7 +168,7 @@ def _require_admin(principal: Principal) -> None:
         raise HTTPException(status_code=403, detail="Only an admin can control the home.")
 
 
-def _device(device_id: str):
+def _device(device_id: str) -> Device:
     try:
         devices = load_devices()
     except DeviceConfigError as exc:

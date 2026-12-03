@@ -6,7 +6,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
-from sqlalchemy import DDL, Boolean, String, Text, event, func, literal_column
+from sqlalchemy import Boolean, ColumnElement, ColumnExpressionArgument, Connection, String, Table, Text, event, func, literal_column, text
 from sqlalchemy.orm import Mapped, mapped_column
 from pgvector.sqlalchemy import Vector
 from app.domain.models.identity import Base
@@ -63,7 +63,7 @@ class MemoryChunk(Base):
     created_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, default=created_now, index=True)
 
 
-def memory_tsvector(content_column):
+def memory_tsvector(content_column: ColumnExpressionArgument[str]) -> ColumnElement[Any]:
     """
     The lexical document expression, identical to the GIN index expression
     below so the planner can use the index.
@@ -74,11 +74,15 @@ def memory_tsvector(content_column):
     )
 
 
-event.listen(
-    MemoryChunk.__table__,
-    "after_create",
-    DDL(
-        "CREATE INDEX IF NOT EXISTS ix_memory_chunks_fts ON memory_chunks "
-        "USING gin (to_tsvector('simple'::regconfig, content))"
-    ).execute_if(dialect="postgresql"),
-)
+def _create_fts_index(target: Table, connection: Connection, **kw: Any) -> None:
+    """After the table is created, on PostgreSQL only: the lexical GIN index."""
+    if connection.dialect.name == "postgresql":
+        connection.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_memory_chunks_fts ON memory_chunks "
+                "USING gin (to_tsvector('simple'::regconfig, content))"
+            )
+        )
+
+
+event.listen(MemoryChunk.__table__, "after_create", _create_fts_index)

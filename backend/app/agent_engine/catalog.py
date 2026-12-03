@@ -24,7 +24,7 @@ import math
 import os
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.core.runtime_config import config_value
 
@@ -38,7 +38,7 @@ GOOGLE_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pag
 ANTHROPIC_VERSION = "2023-06-01"
 
 # Provider -> the variable holding its key and how the key is sent.
-_KEYED = {
+_KEYED: Dict[str, Tuple[str, str, Callable[[str], Dict[str, str]]]] = {
     "groq": ("GROQ_API_KEY", GROQ_MODELS_URL, lambda key: {"Authorization": f"Bearer {key}"}),
     "anthropic": (
         "ANTHROPIC_API_KEY",
@@ -170,6 +170,7 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
     The models of `provider`, sorted by id. Raises CatalogUnavailable when
     the provider cannot be asked (no key, unreachable, error).
     """
+    headers: Optional[Dict[str, str]] = None
     if provider == "openrouter":
         url, key = OPENROUTER_MODELS_URL, os.getenv("OPENROUTER_API_KEY") or None
     elif provider == "openai":
@@ -181,10 +182,11 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
         base = (config_value("AEHUB_LOCAL_BASE_URL") or LOCAL_BASE_URL).rstrip("/")
         url, key = f"{base}/models", os.getenv("AEHUB_LOCAL_API_KEY") or None
     elif provider in _KEYED:
-        variable, url, _ = _KEYED[provider]
+        variable, url, keyed_headers = _KEYED[provider]
         key = os.getenv(variable) or None
         if not key:
             raise CatalogUnavailable(f"{variable} is not set.")
+        headers = keyed_headers(key)
     else:
         raise CatalogUnavailable(f"Unknown provider '{provider}'.")
 
@@ -196,7 +198,7 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
         if cached and now - cached[0] < CACHE_SECONDS:
             return cached[1]
 
-    payload = _get(url, key, _KEYED[provider][2](key) if provider in _KEYED else None)
+    payload = _get(url, key, headers)
 
     if provider == "openrouter":
         models = _openrouter(payload)

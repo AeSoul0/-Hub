@@ -10,6 +10,10 @@ ruff>=0.1.5
 pytest-cov>=6.0.0
 # Pinned: a new mypy finds new kinds of errors, and the list in pyproject.toml is for this one.
 mypy==2.4.1
+# The types of the libraries that ship none (strict mypy, ADR-084).
+types-psutil>=7.2.2
+types-psycopg2>=2.9.21
+types-jsonschema>=4.26.0
 schemathesis>=4.34.4
 # Export of the trained Aurora wake word to ONNX (scripts/aurora_wake.py, ADR-067).
 onnx>=1.17.0

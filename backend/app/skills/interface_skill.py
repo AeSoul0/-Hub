@@ -13,7 +13,7 @@ Low risk: nothing leaves the computer and the change is undone the same way.
 """
 from __future__ import annotations
 
-from typing import Callable, Dict, List
+from typing import Any, Callable, Dict, List
 
 from app.core.interface import LANGUAGE_NAMES, LANGUAGE_SETTING, LANGUAGES, WARNING_SETTING, interface_state
 
@@ -92,7 +92,7 @@ class InterfaceSkill(BaseSkill):
         )
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         return [set_interface_language, set_voice_language_warning]
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:

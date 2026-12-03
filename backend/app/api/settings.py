@@ -270,7 +270,7 @@ def _apply_app_changes(changes: Dict[str, Any]) -> None:
         skill_registry.refresh_skill("apps")
 
 
-_mcp_refreshes: set = set()
+_mcp_refreshes: set[asyncio.Task[Any]] = set()
 
 
 def _apply_mcp_changes(changes: Dict[str, Any]) -> None:

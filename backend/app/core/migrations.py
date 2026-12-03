@@ -40,7 +40,7 @@ VERSION_TABLE = "alembic_version"
 MANAGED_BY_HAND = {"ix_memory_chunks_fts"}
 
 
-def include_object(obj, name, type_, reflected, compare_to) -> bool:
+def include_object(obj: object, name: str | None, type_: str, reflected: bool, compare_to: object) -> bool:
     """Autogenerate filter: leave out the objects the revisions manage by hand."""
     return not (type_ == "index" and name in MANAGED_BY_HAND)
 

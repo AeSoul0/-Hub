@@ -32,7 +32,8 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.tool_shapes import McpRefreshed, Restored, ToolsView, Trash, TrashEmptied, TrashRemoved
-from app.core.security import Principal, RoleEnum, resolve_principal
+from app.core.security import Principal, resolve_principal
+from app.domain.models.identity import RoleEnum
 
 
 router = APIRouter(

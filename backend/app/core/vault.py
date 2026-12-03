@@ -22,10 +22,13 @@ import binascii
 import logging
 import os
 import secrets
-from typing import Dict, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+if TYPE_CHECKING:
+    from app.desktop.launch import SecretStore
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +113,7 @@ def vault_store() -> Optional[VaultStore]:
     return VaultStore(key) if key else None
 
 
-def key_store():
+def key_store() -> Optional[SecretStore]:
     """
     Where a key changed from the Control Plane is kept: the OS keyring in
     the desktop app, the vault with Docker, nowhere otherwise.
@@ -126,7 +129,7 @@ def key_store():
         return None
 
 
-def load_into_environment() -> list:
+def load_into_environment() -> List[str]:
     """
     At startup: the keys kept in the vault, over the environment. Returns
     their names. A key that cannot be read is left out, with a warning.

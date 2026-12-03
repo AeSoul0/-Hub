@@ -278,7 +278,7 @@ def missing_citations(
         return []
 
     sources = {_source(path, locator) for _, path, locator in cited if path and locator}
-    existing: set = set()
+    existing: set[str] = set()
 
     if sources:
         with (session_factory or core_db.SessionLocal)() as db:
@@ -400,7 +400,7 @@ class DocumentIndex:
 
     def _walk(self, report: SyncReport) -> List[Tuple[str, Path]]:
         found: List[Tuple[str, Path]] = []
-        seen: set = set()
+        seen: set[Path] = set()
         roots = [(self.root, False)] + [(folder, True) for folder in self.folders]
 
         for folder, absolute in roots:
@@ -416,7 +416,7 @@ class DocumentIndex:
         root: Path,
         absolute: bool,
         found: List[Tuple[str, Path]],
-        seen: set,
+        seen: set[Path],
         report: SyncReport,
     ) -> bool:
         """

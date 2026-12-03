@@ -93,7 +93,7 @@ class CacheService:
         return None
 
     @classmethod
-    async def set(cls, key: str, value: Any, expire_seconds: int = 3600):
+    async def set(cls, key: str, value: Any, expire_seconds: int = 3600) -> None:
         """Store `value` at `key` for `expire_seconds`; dicts and lists are stored as JSON."""
         # Serialize dictionaries or lists to JSON strings and store in Redis with expiration
         client = await cls.get_client()
@@ -102,7 +102,7 @@ class CacheService:
         await client.set(key, value, ex=expire_seconds)
 
     @classmethod
-    async def delete(cls, key: str):
+    async def delete(cls, key: str) -> None:
         """Remove `key` from the cache."""
         # Remove a specific key from the Redis cache
         client = await cls.get_client()

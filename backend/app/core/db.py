@@ -14,6 +14,7 @@ models are visible to the same engine and migration lifecycle.
 from __future__ import annotations
 
 import os
+from typing import Any, Dict
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
@@ -34,7 +35,7 @@ POSTGRES_URL = os.getenv(
 CONNECT_TIMEOUT_SECONDS = 5
 
 
-def connect_args(url: str) -> dict:
+def connect_args(url: str) -> Dict[str, Any]:
     """The driver options of the engine: a connection timeout for PostgreSQL, unless the URL sets one."""
     if not url.startswith("postgresql") or "connect_timeout=" in url:
         return {}

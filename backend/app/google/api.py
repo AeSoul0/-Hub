@@ -41,9 +41,10 @@ async def _call(method: str, url: str, **kwargs: Any) -> Dict[str, Any]:
     if response.status_code == 401:
         raise oauth.GoogleNotConnected("Google refused the token: connect again from STRUMENTI.")
     try:
-        body = response.json()
+        parsed = response.json()
     except ValueError:
-        body = {}
+        parsed = None
+    body: Dict[str, Any] = parsed if isinstance(parsed, dict) else {}
     if response.status_code >= 400:
         message = ((body.get("error") or {}) if isinstance(body.get("error"), dict) else {}).get("message")
         raise oauth.GoogleError(f"Google answered {response.status_code}: {message or response.reason_phrase}.")

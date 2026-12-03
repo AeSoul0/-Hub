@@ -28,14 +28,14 @@ import logging
 import random
 import time
 from pathlib import PureWindowsPath
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.instant.matcher import normalize
 
 logger = logging.getLogger(__name__)
 
 # Whole answers, after normalize() and the polite words around them.
-_ALLOW: Dict[str, set] = {
+_ALLOW: Dict[str, Set[str]] = {
     "it": {
         "si", "si si", "sì", "consenti", "consentito", "consenti pure", "approva", "approvato",
         "procedi", "procedi pure", "vai", "vai pure", "va bene", "fallo", "fai pure", "fallo pure",
@@ -47,7 +47,7 @@ _ALLOW: Dict[str, set] = {
         "do it", "confirm", "proceed", "sure", "yes please", "yes go ahead", "yes do it",
     },
 }
-_DENY: Dict[str, set] = {
+_DENY: Dict[str, Set[str]] = {
     "it": {
         "no", "no no", "nega", "negato", "non consentire", "annulla", "non farlo", "non lo fare",
         "lascia stare", "lascia perdere", "rifiuta", "no lascia stare", "no annulla", "no grazie",
@@ -112,7 +112,7 @@ _ACTIONS: Dict[str, Dict[str, str]] = {
 _QUESTION = {"it": "Posso {action}? Sì o no.", "en": "May I {action}? Yes or no."}
 
 # Deleting and overwriting need their own words (N5).
-_STRONG: Dict[str, Dict[str, set]] = {
+_STRONG: Dict[str, Dict[str, Set[str]]] = {
     "delete_path": {
         "it": {"si elimina", "elimina", "si eliminalo", "eliminalo", "si cancella", "cancella", "si cancellalo", "cancellalo"},
         "en": {"yes delete", "delete", "delete it", "yes delete it"},

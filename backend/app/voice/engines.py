@@ -35,9 +35,13 @@ import threading
 import time
 import wave
 from pathlib import Path
-from typing import Dict, List, Optional, Protocol, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Protocol, Tuple, Union, overload
 
 from app.core.runtime_config import config_value
+
+if TYPE_CHECKING:
+    import httpx
+    from piper import PiperVoice
 
 
 logger = logging.getLogger(__name__)
@@ -100,7 +104,7 @@ def models_dir() -> Path:
     return folder
 
 
-def missing_packages() -> list:
+def missing_packages() -> List[str]:
     """
     The engine packages that are not installed (none in a full install).
     """
@@ -154,10 +158,11 @@ class WhisperSTT:
         self.model_name = model_name
         self.language = language
         self.config = (model_name, language)
-        self._model = None
+        # faster-whisper ships no types.
+        self._model: Any = None
         self._lock = threading.Lock()
 
-    def _load(self):
+    def _load(self) -> Any:
         with self._lock:
             if self._model is None:
                 from faster_whisper import WhisperModel
@@ -211,15 +216,15 @@ class PiperTTS:
     def __init__(self, voice_name: str = DEFAULT_TTS_VOICE) -> None:
         self.voice_name = voice_name
         self.config: Tuple[str, ...] = ("piper", voice_name)
-        self._voice = None
+        self._voice: Optional[PiperVoice] = None
         self._lock = threading.Lock()
 
-    def _load(self):
+    def _load(self) -> PiperVoice:
         with self._lock:
             if self._voice is None:
                 from piper import PiperVoice
                 from piper.download_voices import download_voice
-                from piper.voice import ESPEAK_DATA_DIR
+                from piper.phonemize_espeak import ESPEAK_DATA_DIR
 
                 folder = models_dir() / "piper"
                 folder.mkdir(parents=True, exist_ok=True)
@@ -232,7 +237,8 @@ class PiperTTS:
                     model,
                     espeak_data_dir=_ascii_path(Path(ESPEAK_DATA_DIR)),
                 )
-        return self._voice
+            voice = self._voice
+        return voice
 
     def synthesize(self, text: str) -> Tuple[bytes, str]:
         # Loaded first: an error while loading (a voice that cannot be
@@ -360,7 +366,7 @@ class SpaceXAITTS:
             return self.fallback.synthesize(text)
 
 
-def _spacexai_error(response) -> str:
+def _spacexai_error(response: httpx.Response) -> str:
     """
     The API's own message ({"error": ...} or {"detail": ...}), short.
     """
@@ -378,7 +384,7 @@ def _spacexai_error(response) -> str:
     return str(detail or response.reason_phrase or "error")[:200]
 
 
-def _cloud_error(response) -> str:
+def _cloud_error(response: httpx.Response) -> str:
     """
     ElevenLabs' own message ({"detail": {"message": ...}}), short.
     """
@@ -475,11 +481,12 @@ def downloaded_models() -> Dict[str, List[Dict[str, object]]]:
 
 
 # Engines in use, rebuilt when their settings change; overrides set by tests.
-_engines: dict = {}
-_overrides: dict = {}
+_Engine = Union[WhisperSTT, PiperTTS, ElevenLabsTTS, SpaceXAITTS]
+_engines: Dict[str, _Engine] = {}
+_overrides: Dict[str, Union[SpeechToText, TextToSpeech, None]] = {}
 _engines_lock = threading.Lock()
 # When each engine was last asked for (time.monotonic()).
-_last_used: dict = {}
+_last_used: Dict[str, float] = {}
 
 
 def set_engines(stt: Optional[SpeechToText] = None, tts: Optional[TextToSpeech] = None) -> None:
@@ -492,7 +499,7 @@ def set_engines(stt: Optional[SpeechToText] = None, tts: Optional[TextToSpeech] 
         _engines.clear()
 
 
-def _build(kind: str, config: Tuple):
+def _build(kind: str, config: Tuple[Any, ...]) -> _Engine:
     if kind == "stt":
         return WhisperSTT(*config)
 
@@ -507,7 +514,11 @@ def _build(kind: str, config: Tuple):
     return PiperTTS(config[1])
 
 
-def _engine(kind: str):
+@overload
+def _engine(kind: Literal["stt"]) -> SpeechToText: ...
+@overload
+def _engine(kind: Literal["tts"]) -> TextToSpeech: ...
+def _engine(kind: str) -> Union[SpeechToText, TextToSpeech]:
     if not voice_enabled():
         raise VoiceUnavailable("Voice is off (AEHUB_VOICE=off).")
 

@@ -661,7 +661,7 @@ class MemoryStore:
             )
 
             latest: List[MemoryChunk] = []
-            runs: set = set()
+            runs: set[str] = set()
             for row in rows:
                 run = row.run_id or row.id
                 if run in runs:

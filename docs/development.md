@@ -33,9 +33,12 @@ Backend:
 ```bash
 cd backend
 ruff check .
+mypy                   # strict: app/, main.py and desktop.py (ADR-084)
 ```
 
 Ruff runs with `BLE001` (R1): a blind `except Exception` needs a reason in its `noqa` comment and, unless it re-raises or reports the error, a log line.
+
+mypy runs in strict mode with no error allowed. Every function is annotated, every generic has its arguments, and no `Any` is returned as a precise type. A new library without types needs its stubs in `requirements-dev.txt`, or, when none exist, its name in the override in `pyproject.toml`.
 
 Frontend:
 

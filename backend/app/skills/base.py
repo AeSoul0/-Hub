@@ -132,7 +132,7 @@ class BaseSkill:
         )
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         """
         Return the executable Python callables exposed by this skill.
         """

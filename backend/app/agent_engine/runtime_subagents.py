@@ -62,7 +62,7 @@ class SubagentsMixin(RuntimeHost):
         session_id: str = "",
         workspace_id: str = "",
         principal: Optional[Principal] = None,
-    ) -> Any:
+    ) -> Dict[str, Any]:
         """
         Run a native subagent with an explicitly bounded capability set.
 

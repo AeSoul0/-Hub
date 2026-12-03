@@ -35,7 +35,8 @@ from app.agent_engine.state.manager import AgentStateManager
 from app.api.run_shapes import ApprovalRequest, PendingApproval
 from app.core.event_bus import event_bus
 from app.core.messages import translate
-from app.core.security import Principal, RoleEnum, resolve_principal
+from app.core.security import Principal, resolve_principal
+from app.domain.models.identity import RoleEnum
 
 
 router = APIRouter(
@@ -44,7 +45,7 @@ router = APIRouter(
 )
 
 # Strong references keep background resumes alive until they finish.
-_resume_tasks: Set[asyncio.Task] = set()
+_resume_tasks: Set[asyncio.Task[Any]] = set()
 
 
 logger = logging.getLogger(__name__)
