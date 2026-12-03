@@ -50,3 +50,19 @@ def test_the_backend_image_does_not_run_as_root():
     assert users and users[-1] == "aehub"
     assert lines.index(f"USER {users[-1]}") > max(i for i, line in enumerate(lines) if line.startswith("COPY "))
     assert any("AEHUB_FLIGHT_RECORDER_PATH=/app/state/" in line for line in lines)
+
+
+def test_every_service_has_a_memory_ceiling():
+    """ADR-082: a process that grows stops in its own container, not the whole PC."""
+    services = _compose()["services"]
+    for name, service in services.items():
+        assert service.get("mem_limit"), name
+        # No swap beyond the ceiling: the limit is the limit.
+        assert service.get("memswap_limit") == service["mem_limit"], name
+    # Under pressure the backend goes before the database.
+    assert services["backend"]["oom_score_adj"] > services["postgres"]["oom_score_adj"]
+    # Redis keeps only the bus and short caches, and drops the least used.
+    assert "allkeys-lru" in services["redis"]["command"]
+    assert any(str(part).startswith("--requirepass") for part in services["redis"]["command"])
+    # PostgreSQL is sized for an 8 GB PC.
+    assert "shared_buffers=256MB" in services["postgres"]["command"]

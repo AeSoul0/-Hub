@@ -1226,7 +1226,7 @@
   "voiceText.TEXT.recognition": "Speech recognition",
   "voiceText.TEXT.model": "Model",
   "voiceText.TEXT.language": "Language",
-  "voiceText.TEXT.sttInfo": "Downloads {0} the first time, RAM {1} while transcribing. It runs on this computer: the audio never leaves.",
+  "voiceText.TEXT.sttInfo": "Downloads {0} the first time, RAM {1} while transcribing. It runs on this computer: the audio never leaves. On a PC with 8 GB, tiny or base; medium and the large ones need AEHUB_BACKEND_MEM raised in .env (Docker).",
   "voiceText.TEXT.replyVoice": "Voice of the replies",
   "voiceText.TEXT.engine": "Voice engine",
   "voiceText.TEXT.piper": "Piper · on this computer",

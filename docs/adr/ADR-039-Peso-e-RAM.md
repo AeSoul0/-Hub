@@ -2,6 +2,7 @@
 
 ## Status
 **Accepted** (2026-11-26; roadmap O1, misure del 2026-11-25. L'utente ha un PC con 7,7 GB di RAM.)
+Completato dall'ADR-082: un tetto di memoria per ogni container.
 
 ## Context
 Misure del 2026-11-25:

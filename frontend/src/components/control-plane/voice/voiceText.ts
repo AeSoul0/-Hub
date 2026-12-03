@@ -55,7 +55,7 @@ export const TEXT = catalog("voiceText.TEXT", {
         model: "Model",
         language: "Language",
         sttInfo: (download: string, ram: string) =>
-            `Downloads ${download} the first time, RAM ${ram} while transcribing. It runs on this computer: the audio never leaves.`,
+            `Downloads ${download} the first time, RAM ${ram} while transcribing. It runs on this computer: the audio never leaves. On a PC with 8 GB, tiny or base; medium and the large ones need AEHUB_BACKEND_MEM raised in .env (Docker).`,
         replyVoice: "Voice of the replies",
         engine: "Voice engine",
         piper: "Piper · on this computer",
@@ -138,7 +138,7 @@ export const TEXT = catalog("voiceText.TEXT", {
         model: "Modello",
         language: "Lingua",
         sttInfo: (download: string, ram: string) =>
-            `Download ${download} la prima volta, RAM ${ram} mentre trascrive. Gira su questo computer: l'audio non esce mai.`,
+            `Download ${download} la prima volta, RAM ${ram} mentre trascrive. Gira su questo computer: l'audio non esce mai. Su un PC da 8 GB, tiny o base; medium e i large chiedono di alzare AEHUB_BACKEND_MEM nel .env (Docker).`,
         replyVoice: "Voce delle risposte",
         engine: "Motore della voce",
         piper: "Piper · su questo computer",

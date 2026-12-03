@@ -55,6 +55,14 @@ RUN if [ "$AEHUB_BROWSER" = "1" ]; then \
 # SOURCE CODE SYNCHRONIZATION: Copy the entire backend source tree into the container
 COPY . .
 
+# BYTECODE, ONCE (ADR-082): the code is read-only to the user that runs it,
+# so Python could never write its .pyc and compiled every module again at
+# each start. They are compiled here, into the image.
+# The packages: a file a package ships as data (an old example, a template)
+# may not compile, and then stays as it is.
+RUN python -m compileall -q /app && \
+    (python -m compileall -q /opt/venv/lib/python3.12/site-packages || true)
+
 # NOT ROOT (ADR-063): the API runs as `aehub` (uid 1000, the first user of
 # most Linux machines, so the bind-mounted workspace keeps its owner; Docker
 # Desktop maps any uid). The code stays root-owned and read-only to it; it
