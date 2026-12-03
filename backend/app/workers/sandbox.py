@@ -156,8 +156,8 @@ class EphemeralSandboxManager:
         """
         process: Optional[asyncio.subprocess.Process] = None
         overflow = asyncio.Event()
-        readers: Tuple[asyncio.Task, ...] = ()
-        done_reading: Optional[asyncio.Future] = None
+        readers: Tuple[asyncio.Task[bytes], ...] = ()
+        done_reading: Optional[asyncio.Future[Any]] = None
         outcome = _Outcome()
         finished = False
 

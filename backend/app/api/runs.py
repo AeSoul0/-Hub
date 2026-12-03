@@ -48,7 +48,8 @@ from app.api.run_shapes import (
     StoppedAll,
 )
 from app.core.messages import translate, translate_detail
-from app.core.security import Principal, RoleEnum, resolve_principal
+from app.core.security import Principal, resolve_principal
+from app.domain.models.identity import RoleEnum
 from app.skills.plan_skill import STATUSES as PLAN_STATUSES
 from app.core.clock import utc_now
 
@@ -324,7 +325,7 @@ def _live_snapshots(run_ids: List[str]) -> Dict[str, Dict[str, Any]]:
 
 
 def live_view(principal: Principal) -> Dict[str, Any]:
-    from app.agent_engine.runtime import live_usage
+    from app.agent_engine.runtime_limits import live_usage
 
     active = run_registry.active(principal.workspace_id)
     snapshots = _live_snapshots([live.run_id for live in active])
@@ -623,8 +624,8 @@ async def list_runs(
 OBSERVATION_PREVIEW_CHARS = 1000
 
 
-def _preview(text: Any, limit: int = OBSERVATION_PREVIEW_CHARS) -> str:
-    text = text if isinstance(text, str) else json.dumps(text, default=str)
+def _preview(value: Any, limit: int = OBSERVATION_PREVIEW_CHARS) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, default=str)
 
     if len(text) <= limit:
         return text

@@ -872,7 +872,7 @@ Logged in or out; the session itself is only in the cookie.
 | `command_id` | `string` | no |
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
-| `image` | `string` | no |
+| `image` | `string` or `null` | no |
 | `role` | `string` | no |
 | `text` | `string` | yes |
 | `ui_context` | `string` | no |

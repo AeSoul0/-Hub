@@ -65,7 +65,7 @@ class ImportedSkillsSkill(BaseSkill):
         return entry[1] if entry else None
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         return [use_skill] if self._enabled else []
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:

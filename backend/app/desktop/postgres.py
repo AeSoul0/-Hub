@@ -39,7 +39,8 @@ def free_port() -> int:
     """
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+        port: int = probe.getsockname()[1]
+        return port
 
 
 def find_bin_dir(explicit: Optional[str] = None) -> Path:
@@ -80,7 +81,7 @@ class EmbeddedPostgres:
         suffix = ".exe" if sys.platform == "win32" else ""
         return str(self.bin_dir / f"{name}{suffix}")
 
-    def _run(self, args: List[str], timeout: int = START_TIMEOUT_SECONDS) -> subprocess.CompletedProcess:
+    def _run(self, args: List[str], timeout: int = START_TIMEOUT_SECONDS) -> subprocess.CompletedProcess[str]:
         # The server must not inherit the console of the app: on Windows a
         # console window would open for every child.
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -101,7 +102,9 @@ class EmbeddedPostgres:
         files an administrator creates can be owned by that group. An explicit
         grant to this account keeps the folder readable by the server.
         """
-        if sys.platform != "win32":
+        # os.name, not sys.platform: the type checker runs on Linux and would
+        # take the rest for unreachable.
+        if os.name != "nt":
             return
 
         account = os.getenv("USERNAME", "")

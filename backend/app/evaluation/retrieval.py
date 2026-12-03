@@ -61,7 +61,7 @@ class QuestionResult:
 
 
 def load_questions(path: Path = QUESTIONS_PATH) -> List[Dict[str, Any]]:
-    questions = json.loads(path.read_text(encoding="utf-8"))
+    questions: List[Dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
     ids = [question["id"] for question in questions]
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate question id in the retrieval benchmark.")

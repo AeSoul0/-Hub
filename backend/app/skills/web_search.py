@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 
 import json
-from typing import Callable, Dict, List
+from typing import Any, Callable, Dict, List
 
 from duckduckgo_search import DDGS
 
@@ -87,7 +87,7 @@ class WebSearchSkill(BaseSkill):
         )
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         """
         Return the executable web-search tool.
         """

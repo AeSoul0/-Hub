@@ -21,7 +21,8 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from app.api.shapes import Shape
-from app.core.security import SESSION_COOKIE, Principal, RoleEnum, resolve_principal
+from app.core.security import SESSION_COOKIE, Principal, resolve_principal
+from app.domain.models.identity import RoleEnum
 from app.system import backup
 
 router = APIRouter(prefix="/api/system/backup", tags=["system"])

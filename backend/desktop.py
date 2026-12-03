@@ -31,7 +31,11 @@ import sys
 import threading
 from pathlib import Path
 from types import ModuleType
-from typing import Dict, Optional
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING, Dict, List, Optional
+
+if TYPE_CHECKING:
+    from app.desktop.launch import SecretStore
 
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -42,8 +46,11 @@ def emit(event: str, **fields: object) -> None:
     """
     One JSON line for the shell; everything else goes to stderr.
     """
-    sys.__stdout__.write(json.dumps({"event": event, **fields}) + "\n")
-    sys.__stdout__.flush()
+    out = sys.__stdout__
+    if out is None:
+        return
+    out.write(json.dumps({"event": event, **fields}) + "\n")
+    out.flush()
 
 
 def default_data_dir() -> Path:
@@ -76,6 +83,8 @@ def load_launcher() -> ModuleType:
     for candidate in candidates:
         if candidate and Path(candidate).is_file():
             spec = importlib.util.spec_from_file_location("aehub_launcher", candidate)
+            if spec is None or spec.loader is None:
+                continue
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             return module
@@ -83,7 +92,7 @@ def load_launcher() -> ModuleType:
     raise RuntimeError("The ÆHub launcher (aehub.py) is missing from this installation.")
 
 
-def secret(store, key: str) -> str:
+def secret(store: SecretStore, key: str) -> str:
     """
     The value of a generated secret, created on first start.
     """
@@ -97,8 +106,8 @@ def secret(store, key: str) -> str:
 
 
 def desktop_environment(
-    store,
-    secret_names,
+    store: SecretStore,
+    secret_names: Iterable[str],
     postgres_url: str,
     api_port: int,
     frontend_dir: Optional[Path],
@@ -150,7 +159,7 @@ def desktop_environment(
     return env
 
 
-def watch_stdin(on_close) -> threading.Thread:
+def watch_stdin(on_close: Callable[[], None]) -> threading.Thread:
     """
     Call on_close when the shell closes our stdin (or dies).
     """
@@ -251,7 +260,7 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: Optional[list] = None) -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="ÆHub desktop sidecar")
     parser.add_argument("--data-dir", help="cluster and logs (default: per-user app data)")
     parser.add_argument("--pg-bin", help="folder with initdb and pg_ctl")

@@ -10,7 +10,7 @@ is an empty class and AgentRuntime supplies them all.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Dict
 
 
 class RuntimeHost:
@@ -24,7 +24,7 @@ class RuntimeHost:
         _run_limits: Callable[..., Any]
         _capabilities: Callable[..., Any]
         _check_before_tool: Callable[..., Any]
-        _stop_run: Callable[..., Any]
+        _stop_run: Callable[..., Dict[str, Any]]
         _execute_proposal: Callable[..., Any]
         _input_channel: Callable[..., Any]
         _delegation_scope: Callable[..., Any]

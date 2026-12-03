@@ -36,7 +36,7 @@ import re
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Iterator, List, Optional
+from typing import Any, Iterator, List, Optional
 
 from app.agent_engine.timings import note_word
 
@@ -84,7 +84,7 @@ class DraftStream:
         # not say it again at the end.
         self.spoken_whole = False
 
-    async def _publish(self, event_type: str, data: dict) -> None:
+    async def _publish(self, event_type: str, data: dict[str, Any]) -> None:
         from app.core.event_bus import event_bus
 
         if self.command_id:

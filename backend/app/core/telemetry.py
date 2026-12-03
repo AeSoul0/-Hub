@@ -11,6 +11,7 @@ import sys
 from typing import Optional
 
 from fastapi import FastAPI
+from sqlalchemy.engine import Engine
 from opentelemetry import trace
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.trace import TracerProvider
@@ -31,7 +32,7 @@ class JSONLogFormatter(logging.Formatter):
     Structured JSON formatter with OpenTelemetry trace IDs.
     """
 
-    def format(self, record):
+    def format(self, record: logging.LogRecord) -> str:
         span = trace.get_current_span()
         trace_id = span.get_span_context().trace_id
 
@@ -59,7 +60,7 @@ class JSONLogFormatter(logging.Formatter):
         return json.dumps(log_obj)
 
 
-def shutdown_telemetry():
+def shutdown_telemetry() -> None:
     """
     Flush and stop OpenTelemetry background exporters.
     """
@@ -79,7 +80,7 @@ def shutdown_telemetry():
         pass
 
 
-def setup_telemetry(app: FastAPI):
+def setup_telemetry(app: FastAPI) -> None:
     """
     Initialize OpenTelemetry, Prometheus metrics and structured logging.
     """
@@ -165,7 +166,7 @@ def setup_telemetry(app: FastAPI):
     )
 
 
-def instrument_sqlalchemy(engine):
+def instrument_sqlalchemy(engine: Engine) -> None:
     """
     Instrument SQLAlchemy with OpenTelemetry.
     """

@@ -452,3 +452,23 @@ def test_execute_budget_is_consumed_only_after_approval():
         "tester",
         2.5,
     )
+
+def test_execute_refuses_an_invocation_without_principal():
+    """The contract refuses a missing principal; one built without validation is refused by the gateway (fail closed)."""
+
+    valid = make_invocation()
+    invocation = ToolInvocation.model_construct(**{**valid.__dict__, "principal": None})
+
+    async def executor(**kwargs):
+        raise AssertionError("Executor must not run")
+
+    with patch(
+        "app.runtime.tool_gateway.ToolGateway._log_audit",
+        return_value="audit-deny",
+    ) as log_audit:
+        result = run_gateway(invocation, executor)
+
+    assert result.success is False
+    assert result.error == "Unauthorized: missing principal."
+    assert result.audit_id == "audit-deny"
+    assert log_audit.call_args.kwargs["decision"] == "DENY"

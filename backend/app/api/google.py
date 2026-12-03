@@ -29,7 +29,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app.api.shapes import Shape
-from app.core.security import Principal, RoleEnum, is_host_allowed, is_origin_allowed, resolve_principal
+from app.core.security import Principal, is_host_allowed, is_origin_allowed, resolve_principal
+from app.domain.models.identity import RoleEnum
 from app.google import oauth
 
 logger = logging.getLogger(__name__)
@@ -164,12 +165,12 @@ def _page(message: str) -> HTMLResponse:
     )
 
 
-@router.get("/callback")
+@router.get("/callback", response_model=None)
 async def google_callback(
     state: str = Query(default="", max_length=200),
     code: str = Query(default="", max_length=2000),
     error: str = Query(default="", max_length=200),
-):
+) -> HTMLResponse | RedirectResponse:
     flow = oauth.flow_of(state)
     if flow is None:
         return _page("Questo collegamento con Google è scaduto o è già stato usato.")

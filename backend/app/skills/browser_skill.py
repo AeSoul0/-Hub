@@ -20,9 +20,12 @@ import logging
 import os
 from urllib.parse import urljoin
 
-from typing import Callable, Dict, List
+from typing import TYPE_CHECKING, Any, Callable, Dict, List
 
 from bs4 import BeautifulSoup
+
+if TYPE_CHECKING:
+    from playwright.async_api import Route, WebSocketRoute
 
 from app.core.security import Permission
 from app.skills.base import (
@@ -60,7 +63,7 @@ async def is_allowed_request(url: str) -> bool:
     return True
 
 
-async def guard_request(route) -> None:
+async def guard_request(route: Route) -> None:
     """
     Playwright route handler: abort any request to a non-public address.
 
@@ -90,7 +93,7 @@ async def guard_request(route) -> None:
     await route.abort("blockedbyclient")
 
 
-async def guard_web_socket(ws) -> None:
+async def guard_web_socket(ws: WebSocketRoute) -> None:
     """Playwright WebSocket handler: connect only to public addresses."""
     if await is_allowed_request(ws.url.replace("ws", "http", 1)):
         ws.connect_to_server()
@@ -219,7 +222,7 @@ class BrowserSkill(BaseSkill):
         )
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         """
         Return the executable browser tools.
         """

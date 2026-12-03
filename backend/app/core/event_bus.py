@@ -18,7 +18,7 @@ subscriber queues of this process.
 import asyncio
 import json
 import os
-from typing import Optional
+from typing import Any, Optional
 
 import redis.asyncio as redis
 
@@ -52,10 +52,12 @@ class EventBus:
         self.local = in_process()
         self.redis = None if self.local else redis.from_url(REDIS_URL, decode_responses=True)
         self.pubsub = None if self.local else self.client().pubsub()
-        self.listeners: dict[str, list[asyncio.Queue]] = {}
-        self._listener_task: Optional[asyncio.Task] = None
+        self.listeners: dict[str, list[asyncio.Queue[str]]] = {}
+        self._listener_task: Optional[asyncio.Task[None]] = None
 
-    async def _listen_to_redis(self):
+    async def _listen_to_redis(self) -> None:
+        if self.pubsub is None:
+            return
         await self.pubsub.psubscribe("session:*", "workspace:*")
         async for message in self.pubsub.listen():
             if message["type"] == "pmessage":
@@ -65,11 +67,11 @@ class EventBus:
         for queue in list(self.listeners.get(channel, [])):
             queue.put_nowait(message)
 
-    def _subscribe(self, channel: str) -> asyncio.Queue:
+    def _subscribe(self, channel: str) -> asyncio.Queue[str]:
         if not self.local and not self._listener_task:
             self._listener_task = asyncio.create_task(self._listen_to_redis())
 
-        queue: asyncio.Queue = asyncio.Queue()
+        queue: asyncio.Queue[str] = asyncio.Queue()
         self.listeners.setdefault(channel, []).append(queue)
         return queue
 
@@ -79,7 +81,7 @@ class EventBus:
             raise RuntimeError("The event bus runs in process: it has no Redis.")
         return self.redis
 
-    def _unsubscribe(self, channel: str, queue: asyncio.Queue):
+    def _unsubscribe(self, channel: str, queue: asyncio.Queue[str]) -> None:
         queues = self.listeners.get(channel)
         if queues is None:
             return
@@ -88,25 +90,25 @@ class EventBus:
         if not queues:
             del self.listeners[channel]
 
-    def subscribe(self, session_id: str) -> asyncio.Queue:
+    def subscribe(self, session_id: str) -> asyncio.Queue[str]:
         return self._subscribe(session_channel(session_id))
 
-    def unsubscribe(self, session_id: str, queue: asyncio.Queue):
+    def unsubscribe(self, session_id: str, queue: asyncio.Queue[str]) -> None:
         self._unsubscribe(session_channel(session_id), queue)
 
-    def subscribe_workspace(self, workspace_id: str) -> asyncio.Queue:
+    def subscribe_workspace(self, workspace_id: str) -> asyncio.Queue[str]:
         return self._subscribe(workspace_channel(workspace_id))
 
-    def unsubscribe_workspace(self, workspace_id: str, queue: asyncio.Queue):
+    def unsubscribe_workspace(self, workspace_id: str, queue: asyncio.Queue[str]) -> None:
         self._unsubscribe(workspace_channel(workspace_id), queue)
 
     async def publish(
         self,
         session_id: str,
         event_type: str,
-        data: dict | str,
+        data: dict[str, Any] | str,
         workspace_id: str = "",
-    ):
+    ) -> None:
         """
         Publish to the session; with a workspace, also to the workspace
         channel the Control Plane listens on.

@@ -85,7 +85,7 @@ class AgentChecker:
         try:
             # The Critic's verdict is never part of the draft (N1).
             with streaming_answer(None):
-                response = await self.model.generate(
+                response: object = await self.model.generate(
                     {
                         "prompt": prompt,
                         "system_prompt": (
@@ -187,7 +187,7 @@ Rules:
 """.strip()
 
     @classmethod
-    def _decision_from_payload(cls, payload: Dict[str, Any]) -> CheckerDecision:
+    def _decision_from_payload(cls, payload: object) -> CheckerDecision:
         """
         Validate and convert a parsed provider payload into CheckerDecision.
         """

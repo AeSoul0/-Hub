@@ -140,8 +140,8 @@ jobs:
         run: |
           ruff check . ../tests ../scripts ../evals
 
-      # Types (mypy, configured in backend/pyproject.toml): no new error. The
-      # modules that had errors when the check came in are listed there.
+      # Types (mypy strict, configured in backend/pyproject.toml, ADR-084):
+      # app/, main.py and desktop.py, no error and no exception.
       - name: Type Check (mypy)
         working-directory: backend
         run: |

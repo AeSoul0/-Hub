@@ -34,7 +34,7 @@ from typing import Any, Dict, List, Optional
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-from sqlalchemy import DateTime, LargeBinary
+from sqlalchemy import DateTime, LargeBinary, Table
 from sqlalchemy.engine import Connection
 
 from app.core.clock import utc_now
@@ -64,7 +64,7 @@ def _derive(passphrase: str, salt: bytes, n: int, r: int, p: int) -> bytes:
     return Scrypt(salt=salt, length=32, n=n, r=r, p=p).derive(passphrase.encode("utf-8"))
 
 
-def _tables():
+def _tables() -> List[Table]:
     from app.domain.models import Base
 
     return [table for table in Base.metadata.sorted_tables if table.name not in SKIPPED]

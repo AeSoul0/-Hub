@@ -3,8 +3,8 @@
 @description HTTP middleware: blocks path traversal in URLs and adds the security headers.
 """
 from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.responses import JSONResponse, Response
 from app.core.messages import translate
 from app.core.guardrails import contains_secret
 import urllib.parse
@@ -28,7 +28,7 @@ class AdvancedSecurityMiddleware(BaseHTTPMiddleware):
     M1 Security & M16 Gates.
     Enforces SSRF defense, Path Traversal defense, and injects strict Security Headers.
     """
-    async def dispatch(self, request: Request, call_next):
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         """Block path traversal in the URL, then add the security headers to the response."""
         # Inspect raw URL paths to detect and block Path Traversal attempts
         

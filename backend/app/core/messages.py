@@ -40,7 +40,7 @@ def fields(template: str) -> List[str]:
 
 def _pattern(template: str) -> Pattern[str]:
     parts: List[str] = []
-    seen: set = set()
+    seen: set[str] = set()
     position = 0
     for match in _FIELD.finditer(template):
         parts.append(re.escape(template[position : match.start()]))

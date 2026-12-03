@@ -49,7 +49,8 @@ from app.agent_engine.context import estimate_tokens
 from app.contracts.errors import AgentEngineError
 from app.core.guardrails import GuardrailException
 from app.agent_engine.resources import PROFILES, TaskClass
-from app.core.security import Permission, Principal, RoleEnum
+from app.core.security import Permission, Principal
+from app.domain.models.identity import RoleEnum
 from app.documents.index import DocumentIndex, find_citations, missing_citations
 from app.evaluation.scripted import ScriptedModel
 from app.evaluation.tools import EvalSkill
@@ -149,7 +150,8 @@ class RecordedHomeSkill(HomeSkill):
         def recorded(tool: Any) -> Any:
             async def call(**arguments: Any) -> str:
                 self._recorder._record(tool.__name__, **arguments)
-                return await tool(**arguments)
+                result: str = await tool(**arguments)
+                return result
 
             call.__name__ = tool.__name__
             call.__signature__ = inspect.signature(tool)  # type: ignore[attr-defined]
@@ -366,7 +368,7 @@ class SuiteReport:
 
 def load_dataset(path: Path = DATASET_PATH) -> List[Dict[str, Any]]:
     with open(path, encoding="utf-8") as handle:
-        cases = json.load(handle)
+        cases: List[Dict[str, Any]] = json.load(handle)
 
     ids = [case["id"] for case in cases]
     if len(ids) != len(set(ids)):

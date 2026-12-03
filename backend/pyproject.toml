@@ -32,16 +32,24 @@ indent-style = "space"
 
 
 # ==============================================================================
-# TYPE CHECKING (MYPY): every module, no exceptions
+# TYPE CHECKING (MYPY): strict, every module, no exceptions
 # The 40 modules that were let through with 147 known errors (2026-12-02)
 # are clean (ADR-081): the models use SQLAlchemy 2.0's Mapped columns and
 # the runtime's mixins declare what they use of one another (RuntimeHost).
+# Strict since 2026-12-03 (ADR-084): every function typed, every generic
+# with its arguments, no Any returned as a typed value, and an import with
+# no types is an error, except the two libraries below that ship none.
 # ==============================================================================
 
 [tool.mypy]
 python_version = "3.12"
-packages = ["app"]
-ignore_missing_imports = true
+files = ["app", "main.py", "desktop.py"]
 explicit_package_bases = true
-warn_unused_ignores = false
+strict = true
+warn_unreachable = true
+
+# They ship no type information and no stubs exist for them.
+[[tool.mypy.overrides]]
+module = ["faster_whisper", "faster_whisper.*", "onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
 

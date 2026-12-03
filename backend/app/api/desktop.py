@@ -24,7 +24,8 @@ from sqlalchemy.orm import Session
 from app.api.auth import open_admin_session, set_session_cookie
 from app.api.shapes import Shape
 from app.core.db import get_db
-from app.core.security import IdentityService, Principal, RoleEnum, resolve_principal
+from app.core.security import IdentityService, Principal, resolve_principal
+from app.domain.models.identity import RoleEnum
 from app.core.settings_service import SECRETS, rebuild_engine
 from app.core.vault import key_store
 from app.desktop.launch import consume_launch_token, desktop_mode
@@ -44,8 +45,8 @@ _EXPIRED_PAGE = (
 )
 
 
-@router.get("/desktop/launch/{token}", include_in_schema=False)
-async def launch(token: str, request: Request, db: Session = Depends(get_db)):
+@router.get("/desktop/launch/{token}", include_in_schema=False, response_model=None)
+async def launch(token: str, request: Request, db: Session = Depends(get_db)) -> HTMLResponse | RedirectResponse:
     if consume_launch_token(token):
         response = RedirectResponse(APP_PATH, status_code=303)
         set_session_cookie(response, open_admin_session(db))

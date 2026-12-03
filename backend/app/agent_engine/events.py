@@ -16,7 +16,7 @@ from app.core.clock import utc_now
 # engine at work. Delivery is best effort and never slows a run.
 LIVE_EVENT_TYPE = "engine.event"
 LIVE_TIMEOUT_SECONDS = 0.5
-_live_tasks: set = set()
+_live_tasks: set[asyncio.Task[Any]] = set()
 
 
 logger = logging.getLogger(__name__)
@@ -85,9 +85,9 @@ class EventDispatcher:
     Writes structured events to a JSONL log for full run reconstructability.
     """
     
-    _instance = None
+    _instance: Optional["EventDispatcher"] = None
     
-    def __new__(cls):
+    def __new__(cls) -> "EventDispatcher":  # noqa: PYI034 - a singleton: the one instance, not a new Self
         """One dispatcher per process."""
         if cls._instance is None:
             cls._instance = super(EventDispatcher, cls).__new__(cls)
@@ -98,7 +98,7 @@ class EventDispatcher:
                  run_id: str, 
                  session_id: str,
                  workspace_id: str,
-                 **kwargs) -> RunEvent:
+                 **kwargs: Any) -> RunEvent:
                  
         """Append the event to the flight recorder (JSONL) and publish it live."""
         event = RunEvent(

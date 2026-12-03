@@ -21,6 +21,8 @@ from __future__ import annotations
 import secrets
 from typing import Optional, Tuple
 
+from sqlalchemy.orm import Session as DBSession
+
 from app.core.config import settings
 from app.core.security import hash_session_token
 from app.core.vault import key_store
@@ -37,7 +39,7 @@ def can_rotate() -> bool:
     return key_store() is not None
 
 
-def rotate(db, keep_session_token: Optional[str]) -> Tuple[str, int]:
+def rotate(db: DBSession, keep_session_token: Optional[str]) -> Tuple[str, int]:
     """
     The new key and how many sessions were closed.
     """

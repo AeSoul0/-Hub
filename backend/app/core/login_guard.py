@@ -64,7 +64,7 @@ async def record_failure(address: str) -> int:
 
     level = await client.incr(blocks)
     await client.expire(blocks, BLOCK_MEMORY)
-    seconds = min(FIRST_BLOCK * 2 ** (level - 1), LONGEST_BLOCK)
+    seconds = int(min(FIRST_BLOCK * 2 ** (int(level) - 1), LONGEST_BLOCK))
 
     await client.set(blocked, str(time.time() + seconds), ex=seconds)
     await client.delete(failures)

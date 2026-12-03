@@ -206,7 +206,10 @@ class ToolGateway:
         schema validation, budget checks, approval, and idempotency checks
         have completed successfully.
         """
-        if invocation.principal is None:
+        # The contract refuses an invocation without a principal; one built
+        # without validation (model_construct) is refused here too.
+        principal: object = invocation.principal
+        if principal is None:
             return ToolGateway._audit_and_fail(
                 invocation,
                 "Unauthorized: missing principal.",

@@ -20,7 +20,7 @@ from __future__ import annotations
 import os
 import ssl
 import threading
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlsplit
 
 from app.core.runtime_config import config_value
@@ -40,7 +40,7 @@ class MqttError(RuntimeError):
     pass
 
 
-def broker() -> dict:
+def broker() -> Dict[str, Any]:
     url = (config_value("AEHUB_MQTT_URL", "") or "").strip()
 
     if not url:
@@ -98,10 +98,11 @@ def publish(topic: str, payload: str) -> None:
     (_publisher or _paho_publish)(topic, payload)
 
 
-def _client(settings: dict) -> Any:
+def _client(settings: Dict[str, Any]) -> Any:
     from paho.mqtt import client as paho
+    from paho.mqtt.enums import CallbackAPIVersion
 
-    client = paho.Client(paho.CallbackAPIVersion.VERSION2)
+    client = paho.Client(CallbackAPIVersion.VERSION2)
 
     if settings["auth"]:
         client.username_pw_set(settings["auth"]["username"], settings["auth"]["password"])

@@ -29,12 +29,18 @@ import os
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from collections.abc import Awaitable
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, TypeVar
 from urllib.parse import urlsplit
+
+if TYPE_CHECKING:
+    import httpx2
 
 from app.core.runtime_config import config_value
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+
+_Result = TypeVar("_Result")
 
 
 logger = logging.getLogger(__name__)
@@ -204,7 +210,7 @@ class RemoteTool:
     input_schema: Dict[str, Any] = field(default_factory=dict)
 
 
-def _http_client(server_url: str):
+def _http_client(server_url: str) -> httpx2.AsyncClient:
     from mcp.shared._httpx_utils import create_mcp_http_client
 
     token = token_for(server_url)
@@ -212,7 +218,7 @@ def _http_client(server_url: str):
     return create_mcp_http_client(headers=headers)
 
 
-async def _with_client(server_url: str, action: Callable[[Any], Any]) -> Any:
+async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Result]]) -> _Result:
     """
     Open a connection to the server, run `action(client)`, close it.
     """
@@ -288,7 +294,7 @@ class MCPSkillWrapper(BaseSkill):
         self._server_name = server_name
         self._server_url = server_url
         self._description = description
-        self._tools: List[Callable] = []
+        self._tools: List[Callable[..., Any]] = []
         self._tool_metadata: Dict[str, ToolMetadata] = {}
 
     @property
@@ -310,11 +316,11 @@ class MCPSkillWrapper(BaseSkill):
         )
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         """The tools listed by the MCP server and bound with register_tool."""
         return self._tools
 
-    def register_tool(self, tool: Callable, metadata: ToolMetadata) -> None:
+    def register_tool(self, tool: Callable[..., Any], metadata: ToolMetadata) -> None:
         """
         Bind one tool listed by the MCP server.
 
@@ -440,7 +446,7 @@ class MCPSkill(BaseSkill):
         return result
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         allowed = allowed_mcp_servers()
         return [
             tool

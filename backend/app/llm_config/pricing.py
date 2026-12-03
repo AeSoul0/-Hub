@@ -105,7 +105,7 @@ def _configured_prices() -> Dict[str, Tuple[float, float]]:
         return {}
 
 
-def configured_price_models() -> set:
+def configured_price_models() -> set[str]:
     """
     Models with a configured (not estimated) price.
     """

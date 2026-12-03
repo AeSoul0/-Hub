@@ -73,7 +73,7 @@ class EvalRun:
 _state = EvalRun()
 _lock = threading.Lock()
 # The background run, kept so it is not garbage collected mid-way.
-_tasks: set = set()
+_tasks: set[asyncio.Task[Any]] = set()
 
 
 def child_environment() -> Dict[str, str]:

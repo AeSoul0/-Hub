@@ -9,7 +9,7 @@ an external tool-decorator framework.
 
 from __future__ import annotations
 
-from typing import Callable, Dict, List
+from typing import Any, Callable, Dict, List
 
 from app.workers.sandbox import sandbox_manager
 
@@ -98,7 +98,7 @@ class SandboxSkill(BaseSkill):
         )
 
     @property
-    def tools(self) -> List[Callable]:
+    def tools(self) -> List[Callable[..., Any]]:
         """
         Return the executable sandbox tools.
         """

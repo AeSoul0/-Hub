@@ -1410,7 +1410,7 @@ export interface components {
              */
             delivery: string;
             /** Image */
-            image?: string;
+            image?: string | null;
             /**
              * Role
              * @default
