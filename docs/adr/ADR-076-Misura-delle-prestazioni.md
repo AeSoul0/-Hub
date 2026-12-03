@@ -55,3 +55,4 @@
   - il comando `perf` del launcher, che legge i container e i tempi veri e non stampa la chiave.
 - **[PC] Da lanciare sul PC dell'utente:** `python scripts/aehub.py perf`, con i modelli veri e i 7,7 GB di RAM.
 - **Fuori da questa misura:** il tempo di avvio dei container dopo `up`, cioè build, PostgreSQL e Redis, dipende da Docker e dal disco. Il launcher lo vede già con il controllo di salute del backend.
+- **Correzione (2026-12-03): un giro di riscaldamento per classe.** Prima del conteggio ogni classe fa un giro non misurato. Il primo `tools` pagava il caricamento del proprio percorso (0,107 s contro 0,05 s a regime): con 2 ripetizioni su Windows quel solo campione era il 95° percentile e sforava. L'avvio a freddo resta misurato a parte, e i giri di riscaldamento entrano nel calcolo della CPU per comando. Il budget non cambia.

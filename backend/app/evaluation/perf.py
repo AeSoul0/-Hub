@@ -119,6 +119,13 @@ async def _measure(repeat: int, concurrent: int) -> Dict[str, Any]:
     # the first database session), then whether a local model was loaded.
     first = await _timed_run(STEPS["simple"])
     cold = {"first_command_seconds": round(first, 4), "done_at": time.time(), "models_loaded": _loaded_models()}
+    # One run of each class, not measured: its first time pays for loading
+    # its own path (the tools, the plan), which the cold start already
+    # counts; with few repeats that one sample would be the 95th percentile.
+    for name, step in STEPS.items():
+        if name != "simple":
+            await _timed_run(step)
+    await _instant(INSTANT[0])
     for _ in range(repeat):
         for name, step in STEPS.items():
             alone[name].append(await _timed_run(step))
@@ -163,7 +170,8 @@ def run_bench(repeat: int = REPEAT, concurrent: int = CONCURRENT) -> Dict[str, A
 
     cpu_after = process.cpu_times()
     rss_after = process.memory_info().rss
-    commands = repeat * (len(STEPS) + len(INSTANT)) + concurrent
+    # The measured commands, plus the warm-ups (one per class but simple, one instant).
+    commands = repeat * (len(STEPS) + len(INSTANT)) + concurrent + len(STEPS)
     cpu = (cpu_after.user - cpu_before.user) + (cpu_after.system - cpu_before.system)
     cold = times.pop("cold")
     # From the start of the process (Python, the imports, the skills) to the
