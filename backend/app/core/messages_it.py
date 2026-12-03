@@ -16,6 +16,9 @@ from typing import Dict
 ITALIAN: Dict[str, str] = {
     # --- Runs: stops, limits, budget --------------------------------------
     "Run cancelled.": "Run annullata.",
+    "Images are not supported yet: send the command as text.": (
+        "Le immagini non sono ancora supportate: manda il comando come testo."
+    ),
     "Cancelled by user.": "Annullata dall'utente.",
     "Cancelled by {id}.": "Annullata da {id}.",
     "Stopped by the global kill switch.": "Fermata da FERMA TUTTO.",
