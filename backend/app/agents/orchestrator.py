@@ -18,7 +18,6 @@ from __future__ import annotations
 import logging
 
 import asyncio
-import base64
 import os
 import re
 from contextvars import ContextVar
@@ -896,7 +895,7 @@ async def process_orchestration_text(
     ),
 ):
     """
-    Authenticate the request and execute text or multimodal Aurora input.
+    Authenticate the request and execute a text command (an image is refused).
 
     The client-provided X-Session-ID header is intentionally ignored.
     `role` picks the worker role for this command (F8); empty lets triage
@@ -910,6 +909,11 @@ async def process_orchestration_text(
         command_role(role)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if image is not None:
+        # The engine reads text only: an image would be dropped without a word,
+        # and its bytes read into memory with no limit.
+        raise HTTPException(status_code=422, detail="Images are not supported yet: send the command as text.")
 
     try:
         from app.core.db import SessionLocal
@@ -927,32 +931,8 @@ async def process_orchestration_text(
                 principal.id,
             )
 
-        intent: str | list = text
-        if image:
-            image_bytes = await image.read()
-
-            img_b64 = base64.b64encode(
-                image_bytes
-            ).decode("utf-8")
-
-            intent = [
-                {
-                    "type": "text",
-                    "text": text,
-                },
-                {
-                    "type": "image_url",
-                    "image_url": {
-                        "url": (
-                            f"data:{image.content_type};"
-                            f"base64,{img_b64}"
-                        )
-                    },
-                },
-            ]
-
         return await generate_ai_response(
-            intent,
+            text,
             AESOUL_SYSTEM_PROMPT,
             ui_context,
             conversation_session(principal.id, conversation),
