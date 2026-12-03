@@ -193,7 +193,7 @@ def _short_name(tool: str, arguments: Dict[str, Any]) -> str:
         return ""
     if tool == "home_unlock":
         try:
-            from app.home.devices import load_devices
+            from app.home.store import load_devices
 
             device = load_devices().get(value)
             value = device.name if device else value

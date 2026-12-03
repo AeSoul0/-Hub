@@ -32,7 +32,8 @@ from app.core.security import Principal, RoleEnum, resolve_principal
 from app.core.settings_service import SettingsValidationError, validate_changes
 from app.domain.models.audit import ApprovalRecord, AuditLog
 from app.home import mqtt
-from app.home.devices import Device, DeviceConfigError, load_devices, parse_state, state_request
+from app.home.devices import Device, DeviceConfigError, parse_state, state_request
+from app.home.store import load_devices
 from app.home.store import forget
 from app.skills import home_skill
 from app.skills.home_skill import HomeSkill

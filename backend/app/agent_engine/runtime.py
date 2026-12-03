@@ -70,6 +70,7 @@ from app.contracts.models import (
     Observation,
     ToolProposal,
 )
+from app.agent_engine.classes import READ_ONLY_TOOLS, SIMPLE_ROLES
 from app.agent_engine.routing import Role
 from app.agent_engine.state.manager import AgentStateManager
 from app.agent_engine.timings import timing_phase
@@ -124,11 +125,7 @@ def _turn_limit(worker_context: Dict[str, Any], max_turns: int) -> int:
     return max(max_turns, min(PLAN_MAX_TURNS, max_turns + PLAN_TURNS_PER_STEP * steps))
 
 
-# Tools that only read: a simple request answered with these (or none) does
-# not wait for the Critic.
-READ_ONLY_TOOLS = frozenset({"search_documents"})
-# The roles of simple requests: short plain ones (triage) and quick jobs.
-SIMPLE_ROLES = frozenset({Role.TRIAGE.value, Role.FAST_WORKER.value})
+# The classes of requests (simple roles, read-only tools) are in classes.py.
 
 
 def _simple_answer(worker_context: Dict[str, Any]) -> bool:

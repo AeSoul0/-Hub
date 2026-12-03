@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from app.voice.languages import elevenlabs_language
 from app.core.runtime_config import INTERFACE_LANGUAGES, config_value
 
 
@@ -34,20 +35,6 @@ LANGUAGE_NAMES = {
     "pt": "Portuguese",
 }
 
-# ElevenLabs labels name a language in several ways ("it", "italian", ...).
-_LABEL_CODES = {
-    "en": "en", "english": "en",
-    "it": "it", "italian": "it", "italiano": "it",
-    "es": "es", "spanish": "es",
-    "fr": "fr", "french": "fr",
-    "de": "de", "german": "de",
-    "pt": "pt", "portuguese": "pt",
-}
-
-# voice_id -> language code, from the last ElevenLabs voice list.
-_elevenlabs_languages: Dict[str, str] = {}
-
-
 def interface_language() -> str:
     value = (config_value(LANGUAGE_SETTING, DEFAULT_LANGUAGE) or DEFAULT_LANGUAGE).strip().lower()
     return value if value in LANGUAGES else DEFAULT_LANGUAGE
@@ -55,20 +42,6 @@ def interface_language() -> str:
 
 def voice_warning_enabled() -> bool:
     return (config_value(WARNING_SETTING, "on") or "on").strip().lower() != "off"
-
-
-def remember_elevenlabs_languages(voices: Any) -> None:
-    """
-    Keep the language of each listed ElevenLabs voice (ElevenLabs returns it
-    among the labels), so the voice language is known without a new request.
-    """
-    for voice in voices or []:
-        labels = voice.get("labels") if isinstance(voice, dict) else None
-        if not isinstance(labels, dict):
-            continue
-        code = _LABEL_CODES.get(str(labels.get("language") or "").strip().lower())
-        if code:
-            _elevenlabs_languages[str(voice.get("voice_id") or "")] = code
 
 
 def voice_language() -> Optional[str]:
@@ -79,7 +52,7 @@ def voice_language() -> Optional[str]:
 
     if engine == "elevenlabs":
         voice_id = config_value("AEHUB_ELEVENLABS_VOICE", "") or ""
-        return _elevenlabs_languages.get(voice_id)
+        return elevenlabs_language(voice_id)
 
     if engine == "spacexai":
         # Always an explicit code (ADR-038): the language the voice reads in.
@@ -160,7 +133,6 @@ __all__ = [
     "app_context",
     "interface_language",
     "interface_state",
-    "remember_elevenlabs_languages",
     "voice_language",
     "voice_warning_enabled",
 ]

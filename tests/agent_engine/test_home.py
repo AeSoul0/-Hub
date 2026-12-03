@@ -31,14 +31,8 @@ from app.core.security import Principal, RoleEnum
 from app.core.settings_service import check_configuration
 from app.domain.models.audit import ApprovalRecord
 from app.home import mqtt
-from app.home.devices import (
-    DeviceConfigError,
-    UnknownDevice,
-    light_message,
-    load_devices,
-    lock_message,
-    parse_devices,
-)
+from app.home.devices import DeviceConfigError, UnknownDevice, light_message, lock_message, parse_devices
+from app.home.store import load_devices
 from app.skills import home_skill
 from app.skills.home_skill import HomeSkill
 

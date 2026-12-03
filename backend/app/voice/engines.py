@@ -419,7 +419,7 @@ def elevenlabs_voices() -> List[Dict[str, str]]:
     listed = response.json().get("voices") or []
 
     # The language of each voice, for the notice of the interface (ADR-034).
-    from app.core.interface import remember_elevenlabs_languages
+    from app.voice.languages import remember_elevenlabs_languages
 
     remember_elevenlabs_languages(listed)
 

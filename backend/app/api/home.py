@@ -40,10 +40,10 @@ from app.home.devices import (
     DeviceConfigError,
     device_file,
     file_devices,
-    load_devices,
     parse_state,
     state_request,
 )
+from app.home.store import load_devices
 from app.home.store import activity, record_command, record_reading, save_devices, stored_devices
 
 

@@ -78,7 +78,8 @@ def enabled() -> bool:
 
 def _home_devices() -> Tuple[List[Tuple[str, str]], List[Tuple[str, str]]]:
     """(id, name) of the declared lights and locks; none when the file is invalid."""
-    from app.home.devices import DeviceConfigError, load_devices
+    from app.home.devices import DeviceConfigError
+    from app.home.store import load_devices
 
     try:
         devices = load_devices()

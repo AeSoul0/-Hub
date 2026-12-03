@@ -37,7 +37,8 @@ from fastapi import (
 
 from app.core.public_errors import failure_detail
 from app.api.command_shapes import CommandReply
-from app.agent_engine.timings import CommandTiming, command_guess, current_timing, estimate, timing_command
+from app.agent_engine.classes import command_guess
+from app.agent_engine.timings import CommandTiming, current_timing, estimate, timing_command
 from app.core.event_bus import event_bus
 from app.core.messages import translate
 from app.runtime.aurora import get_aurora_app

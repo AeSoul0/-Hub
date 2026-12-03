@@ -23,7 +23,7 @@ import json
 from types import SimpleNamespace
 from typing import Any, Dict, Iterable, List, Tuple
 
-from app.agent_engine.context import render_block
+from app.agent_engine.render import render_block
 from app.contracts.models import ToolProposal
 
 

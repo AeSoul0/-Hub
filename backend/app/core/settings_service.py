@@ -512,7 +512,8 @@ def check_configuration() -> List[ConfigIssue]:
             )
         )
 
-    from app.home.devices import DeviceConfigError, load_devices
+    from app.home.devices import DeviceConfigError
+    from app.home.store import load_devices
     from app.home.mqtt import MqttNotConfigured, broker
 
     try:

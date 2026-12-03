@@ -135,31 +135,6 @@ def parse_devices(raw: object, source: str = "file") -> Dict[str, Device]:
     return devices
 
 
-def load_devices(path: Optional[str] = None) -> Dict[str, Device]:
-    """
-    The devices the agent may control: those of AEHUB_HOME_DEVICES and those
-    declared in the Control Plane. With `path`, only that file's.
-    """
-    if path is not None:
-        return file_devices(path)
-
-    from app.home.store import stored_devices
-
-    declared = file_devices()
-    stored = stored_devices()
-    clash = sorted(set(declared) & set(stored))
-
-    if clash:
-        raise DeviceConfigError(
-            f"Declared both in the device file and in the Control Plane: {', '.join(clash)}."
-        )
-
-    if len(declared) + len(stored) > MAX_DEVICES:
-        raise DeviceConfigError(f"At most {MAX_DEVICES} devices.")
-
-    return {**declared, **stored}
-
-
 def device_file() -> str:
     return os.getenv("AEHUB_HOME_DEVICES", "").strip()
 
@@ -289,7 +264,6 @@ __all__ = [
     "file_devices",
     "find",
     "light_message",
-    "load_devices",
     "lock_message",
     "parse_devices",
     "parse_state",

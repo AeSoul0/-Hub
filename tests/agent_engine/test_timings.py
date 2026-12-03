@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from app.agent_engine import streaming, timings
+from app.agent_engine import classes, streaming, timings
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.streaming import DraftStream, streaming_answer
 from app.agent_engine.timings import CommandTiming, timing_command, timing_phase
@@ -284,11 +284,11 @@ async def test_a_failed_or_stopped_command_stays_out_of_the_medians(monkeypatch,
 
 
 def test_the_guess_comes_from_the_role_of_the_triage():
-    assert timings.command_guess("che ore sono?") == "simple"
-    assert timings.command_guess("progetta l'architettura del backend e scrivi un piano di migrazione") == "long"
+    assert classes.command_guess("che ore sono?") == "simple"
+    assert classes.command_guess("progetta l'architettura del backend e scrivi un piano di migrazione") == "long"
     # A role chosen for the command decides.
-    assert timings.command_guess("che ore sono?", "architect") == "long"
-    assert timings.command_guess("x", "no-such-role") == "long"
+    assert classes.command_guess("che ore sono?", "architect") == "long"
+    assert classes.command_guess("x", "no-such-role") == "long"
 
 
 async def test_a_live_command_announces_its_class_and_the_usual_time(monkeypatch, published):
