@@ -168,7 +168,7 @@ class SubagentsMixin:
             )
         except Exception as exc:
             raise RuntimeError(
-                "Unable to allocate resources for subagent execution."
+                f"Unable to allocate resources for subagent execution: {exc}"
             ) from exc
 
         runtime_seconds = resource_profile.max_runtime

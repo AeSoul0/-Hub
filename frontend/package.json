@@ -10,6 +10,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\"",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "api:types": "openapi-typescript openapi.json -o src/lib/api/gen/schema.ts && prettier --write src/lib/api/gen/schema.ts"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@types/node": "^26.6.10",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
+    "@vitest/coverage-v8": "4.1.12",
     "axe-core": "4.11.4",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",

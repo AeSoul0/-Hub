@@ -69,8 +69,9 @@ def sites(monkeypatch):
     # Only 127.0.0.1 counts as public for this test.
     monkeypatch.setattr(SSRFProtector, "is_safe_ip", staticmethod(lambda ip: ip == "127.0.0.1"))
     yield f"http://127.0.0.1:{public.server_address[1]}", public_handler, private_handler
-    public.shutdown()
-    private.shutdown()
+    for server in (public, private):
+        server.shutdown()
+        server.server_close()
 
 
 def test_private_addresses_are_refused_and_local_schemes_allowed(monkeypatch):
