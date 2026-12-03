@@ -28,6 +28,7 @@
 2. **Zero avvisi:**
    - **pytest:** `filterwarnings = error` in `pytest.ini`, compresi i `ResourceWarning`. È fissato anche `asyncio_default_fixture_loop_scope = function`, che pytest-asyncio segnalava;
    - **Vitest:** un test che scrive su `console.error` o `console.warn` senza aspettarselo fallisce (`tests/setup.ts`). jsdom non ha un canvas 2D, quindi `getContext` dà `null`, come un browser senza canvas.
+   - **Windows:** una connessione chiusa finisce di chiudersi solo a un giro successivo del loop (Proactor), mentre pytest-asyncio chiude il loop di ogni test appena il test finisce. Così la connessione veniva segnalata come lasciata aperta, in un test qualsiasi, quando veniva raccolta. Su Windows ogni test asincrono finisce con una pausa di 0,2 s (`tests/conftest.py`). Il backend vero ha un loop che resta acceso, quindi non ne ha bisogno.
 3. **File deboli del backend**, portati sopra il 95% con test nuovi: `resources.py`, `api/tools.py` (cestino e MCP), `home/mqtt.py`, `web_search.py`, `sandbox_skill.py`.
 
 ## Problemi trovati e corretti

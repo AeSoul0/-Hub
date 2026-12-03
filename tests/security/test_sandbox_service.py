@@ -16,7 +16,6 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-import anyio
 import pytest
 import yaml
 
@@ -116,12 +115,6 @@ async def test_the_backend_uses_the_service_when_it_is_configured(service, monke
     monkeypatch.setenv("AEHUB_SANDBOX_TOKEN", "wrong")
     refused = await client.execute_python("print(3)", timeout=7)
     assert refused.exit_code == 1 and "401" in refused.stderr
-    # On Windows (Proactor) a closed connection finishes closing on a later
-    # turn of the loop, when the system confirms the cancelled read. The
-    # test's loop ends with the module: give the last request that turn, or
-    # its socket is reported as left open (Z10, no warnings). The backend's
-    # loop lives on, so the product never needs this.
-    await anyio.sleep(0.2)
 
 
 @pytest.mark.anyio

@@ -582,9 +582,6 @@ jobs:
           AEHUB_SECRET_KEY: ci-test-secret-key
           AEHUB_TELEMETRY_CONSOLE: "0"
           PYTHONPATH: .
-          # Z10 (ADR-078): warnings are errors; an object left open names the
-          # line that created it.
-          PYTHONTRACEMALLOC: "15"
         run: |
           pytest ../tests/ -rs --durations=25 --import-mode=importlib
 

@@ -40,3 +40,37 @@ for _key, _value in _TEST_ENV_DEFAULTS.items():
 # Some legacy test modules overwrite POSTGRES_URL at import time; tests that
 # need the real database read this snapshot instead.
 os.environ.setdefault("AEHUB_TEST_POSTGRES_URL", os.environ["POSTGRES_URL"])
+
+
+# ==============================================================================
+# WINDOWS: CONNECTIONS FINISH CLOSING BEFORE THE TEST'S LOOP ENDS (Z10)
+# ==============================================================================
+
+import asyncio  # noqa: E402
+import inspect  # noqa: E402
+import sys  # noqa: E402
+
+import pytest  # noqa: E402
+
+# On Windows (Proactor) a closed connection finishes closing on a later turn
+# of the loop, when the system confirms the cancelled read. pytest-asyncio
+# closes each test's loop as the test returns: a connection the test closed
+# last is then reported as left open when it is collected, in whatever test
+# runs at that moment (warnings are errors, ADR-078). The backend's loop lives
+# on, so the product never needs this. AEHUB_TEST_PROACTOR_PAUSE=1 turns the
+# pause on elsewhere too, to try it.
+PROACTOR_CLOSING_SECONDS = 0.2
+
+
+@pytest.fixture
+async def _proactor_closes_connections():
+    yield
+    await asyncio.sleep(PROACTOR_CLOSING_SECONDS)
+
+
+def pytest_collection_modifyitems(config, items):
+    if sys.platform != "win32" and not os.getenv("AEHUB_TEST_PROACTOR_PAUSE"):
+        return
+    for item in items:
+        if inspect.iscoroutinefunction(getattr(item, "function", None)):
+            item.fixturenames.append("_proactor_closes_connections")
