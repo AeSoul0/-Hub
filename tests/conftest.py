@@ -47,6 +47,7 @@ os.environ.setdefault("AEHUB_TEST_POSTGRES_URL", os.environ["POSTGRES_URL"])
 # ==============================================================================
 
 import asyncio  # noqa: E402
+import gc  # noqa: E402
 import inspect  # noqa: E402
 import sys  # noqa: E402
 
@@ -68,6 +69,14 @@ async def _proactor_closes_connections():
     await asyncio.sleep(PROACTOR_CLOSING_SECONDS)
 
 
+@pytest.fixture
+def _collect_garbage():
+    yield
+    # Anything the test left open is reported now, in this test, not in
+    # whichever later test the garbage collector happens to run in.
+    gc.collect()
+
+
 def pytest_collection_modifyitems(config, items):
     if sys.platform != "win32" and not os.getenv("AEHUB_TEST_PROACTOR_PAUSE"):
         return
@@ -76,3 +85,5 @@ def pytest_collection_modifyitems(config, items):
             # First in, so last out: the pause runs after the test's own
             # fixtures are undone (a test may stop the clock with monkeypatch).
             item.fixturenames.insert(0, "_proactor_closes_connections")
+        if hasattr(item, "fixturenames"):
+            item.fixturenames.insert(0, "_collect_garbage")
