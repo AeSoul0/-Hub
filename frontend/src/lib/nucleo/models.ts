@@ -201,6 +201,19 @@ export const SECRET_TEXT = catalog<Record<string, { label: string; use: string }
                 label: "MCP tokens",
                 use: "MCP servers with a login, as host=token,host=token (optional)",
             },
+            XAI_API_KEY: { label: "SpaceXAI", use: "cloud voice SpaceXAI (optional)" },
+            GOOGLE_CLIENT_ID: {
+                label: "Google OAuth client id",
+                use: "Google Calendar and Gmail (optional)",
+            },
+            GOOGLE_CLIENT_SECRET: {
+                label: "Google OAuth client secret",
+                use: "Google Calendar and Gmail (optional)",
+            },
+            GOOGLE_REFRESH_TOKEN: {
+                label: "Google account",
+                use: "the connected account; STRUMENTI → Google writes it (optional)",
+            },
         },
         it: {
             OPENAI_API_KEY: { label: "OpenAI", use: "modelli del provider openai" },
@@ -223,6 +236,19 @@ export const SECRET_TEXT = catalog<Record<string, { label: string; use: string }
             AEHUB_MCP_TOKENS: {
                 label: "Token MCP",
                 use: "server MCP con login, come host=token,host=token (facoltativa)",
+            },
+            XAI_API_KEY: { label: "SpaceXAI", use: "voce nel cloud SpaceXAI (facoltativa)" },
+            GOOGLE_CLIENT_ID: {
+                label: "Client id OAuth di Google",
+                use: "Google Calendar e Gmail (facoltativa)",
+            },
+            GOOGLE_CLIENT_SECRET: {
+                label: "Client secret OAuth di Google",
+                use: "Google Calendar e Gmail (facoltativa)",
+            },
+            GOOGLE_REFRESH_TOKEN: {
+                label: "Account Google",
+                use: "l'account collegato; lo scrive STRUMENTI → Google (facoltativa)",
             },
         },
     }

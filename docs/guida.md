@@ -2,7 +2,7 @@
 
 ÆHub è un assistente che lavora sul tuo computer: gli chiedi qualcosa a voce o per scritto, e Aurora (il suo motore) lo fa con gli strumenti che gli hai dato. Prima di fare qualcosa di rischioso, chiede a te.
 
-Questa guida è per l'uso di tutti i giorni. Per installarlo leggi il [README](../README.md).
+Questa guida è per l'uso di tutti i giorni. Per installarlo leggi il [README](../README.md). Le immagini sono le pagine vere, riprese da `python scripts/screenshots.py`.
 
 **Su Windows** si avvia con un doppio clic su `AEHub.cmd` (nella cartella di ÆHub) o, dopo il primo avvio, sull'icona **ÆHub** del desktop: avvia Docker Desktop se serve, aspetta che ÆHub sia pronto e apre il browser. Per fermarlo: `AEHub.cmd -Stop`.
 
@@ -16,6 +16,12 @@ Questa guida è per l'uso di tutti i giorni. Per installarlo leggi il [README](.
 - **Il Control Plane** (in alto a destra, «Control Plane») contiene le impostazioni e le pagine di controllo: APPROVAZIONI, RUN, STRUMENTI, VOCE, MEMORIA, DOCUMENTI, IMPOSTAZIONI e le altre.
 
 La prima volta entri con la **chiave di accesso**: la stampa `python scripts/aehub.py login-key`, o nel Codespace `bash scripts/codespace.sh key`.
+
+![Il Nucleo: la sfera al centro, la conversazione a sinistra, eventi e run a destra](images/nucleo.jpg)
+
+Al primo avvio il Control Plane ti porta al **Primo avvio**: lingua, chiave di un provider di modelli, cartelle e voce, in tre passi.
+
+![Il primo avvio: la lingua e le chiavi dei provider](images/primo-avvio.jpg)
 
 ---
 
@@ -96,6 +102,8 @@ Se vai su un'altra pagina e torni, la conversazione è ancora lì, anche con le 
 - **Cosa resta sempre fuori:** i file di ÆHub, i file nascosti (come `.ssh` o `.env`) e AppData.
 - **La ricerca nei documenti** copre la cartella di lavoro e le cartelle che hai aggiunto. In DOCUMENTI vedi cosa è indicizzato e puoi aggiornarlo.
 
+![DOCUMENTI: la cartella di lavoro, il caricamento e la ricerca](images/documenti.jpg)
+
 ---
 
 ## 7. Voce, memoria e Google
@@ -104,6 +112,9 @@ Se vai su un'altra pagina e torni, la conversazione è ancora lì, anche con le 
   - accendi o spegni la voce e scegli quale voce legge le risposte (Piper, sul computer, oppure una voce online con la sua chiave);
   - scegli la lingua del riconoscimento e la parola di attivazione;
   - «Anteprima» fa sentire la voce.
+
+  ![VOCE: accensione, parola di attivazione, interruzione e riconoscimento](images/voce.jpg)
+
 - **MEMORIA:**
   - Aurora ricorda fatti, preferenze e regole tra una conversazione e l'altra;
   - qui li vedi, li correggi, ne aggiungi e li fai dimenticare;
@@ -122,6 +133,12 @@ Se vai su un'altra pagina e torni, la conversazione è ancora lì, anche con le 
 - Quando un limite o il budget finisce, la run si ferma da sola e te lo dice.
 - I limiti e il budget si cambiano in IMPOSTAZIONI.
 - Con i modelli locali (Ollama) non si spende niente, ma sono più lenti.
+
+![RUN: le run in corso, il budget del mese e lo storico](images/run.jpg)
+
+In IMPOSTAZIONI ci sono anche i controlli: cosa blocca le run e come rimediare, per esempio una chiave che manca.
+
+![IMPOSTAZIONI: lingua, controlli e chiavi](images/impostazioni.jpg)
 
 ---
 
