@@ -73,4 +73,6 @@ def pytest_collection_modifyitems(config, items):
         return
     for item in items:
         if inspect.iscoroutinefunction(getattr(item, "function", None)):
-            item.fixturenames.append("_proactor_closes_connections")
+            # First in, so last out: the pause runs after the test's own
+            # fixtures are undone (a test may stop the clock with monkeypatch).
+            item.fixturenames.insert(0, "_proactor_closes_connections")
