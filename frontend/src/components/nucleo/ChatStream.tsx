@@ -17,7 +17,7 @@ import type { ChatLine } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
 import { runHref } from "@/lib/routes";
 
-import { TEXT, type Announced } from "./nucleoText";
+import { TEXT, type Announced, type DraftState } from "./nucleoText";
 import { useStickToBottom } from "./useStickToBottom";
 import styles from "./stream.module.css";
 
@@ -25,10 +25,12 @@ interface Props {
     chat: ChatLine[];
     announced: Record<string, Announced>;
     drafts: Record<string, string>;
+    /** The state of each draft (ADR-079); a draft without one is being worked on. */
+    states?: Record<string, DraftState>;
     now: number;
 }
 
-export default function ChatStream({ chat, announced, drafts, now }: Props) {
+export default function ChatStream({ chat, announced, drafts, states = {}, now }: Props) {
     const t = useText(TEXT);
     const draftLength = Object.values(drafts).reduce((total, text) => total + text.length, 0);
     const list = useStickToBottom(`${chat.length}:${draftLength}`);
@@ -101,7 +103,10 @@ export default function ChatStream({ chat, announced, drafts, now }: Props) {
                             className={`${styles.msg} ${styles.draft}`}
                             data-testid="answer-draft"
                         >
-                            <span className={styles.who}>ÆHub · {t.draft}</span>
+                            <span className={styles.who}>
+                                ÆHub · {t.draft} ·{" "}
+                                <span data-testid="draft-state">{states[id] ?? "processing"}</span>
+                            </span>
                             <p>{text}</p>
                         </li>
                     ))}

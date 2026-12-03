@@ -150,6 +150,31 @@ def _simple_answer(worker_context: Dict[str, Any]) -> bool:
     return all(tool in READ_ONLY_TOOLS for tool in worker_context.get("tools_used", []))
 
 
+def _draft_state(worker: Any, worker_context: Dict[str, Any]) -> str:
+    """
+    The state of the text the worker is about to write (ADR-079): the
+    Architect's is `processing`; an answer the Critic will skip cannot change,
+    so it is `final` and is spoken while it is written; any other answer is
+    `refining`, until the Critic accepts it.
+    """
+    from app.agent_engine.streaming import FINAL, PROCESSING, REFINING
+
+    provider_role = getattr(getattr(worker, "model_provider", None), "role", None)
+    role = worker_context.get("worker_role") or getattr(provider_role, "value", provider_role)
+    if role == Role.ARCHITECT.value:
+        return PROCESSING
+    return FINAL if _simple_answer({**worker_context, "worker_role": role}) else REFINING
+
+
+async def _mark_draft(state: str) -> None:
+    """Tell the open draft of the command (if any) its state."""
+    from app.agent_engine.streaming import current_draft
+
+    draft = current_draft()
+    if draft is not None:
+        await draft.set_state(state)
+
+
 
 
 
@@ -721,6 +746,8 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
                 context_report.total_tokens,
             )
 
+            await _mark_draft(_draft_state(worker, loop.worker_context))
+
             try:
                 if timeout is not None:
                     elapsed = _active_seconds(loop.agent_run)
@@ -1167,6 +1194,9 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
             ))
 
         skipped = _simple_answer(loop.worker_context)
+        if not skipped:
+            # The Critic is checking the answer: it may still send it back.
+            await _mark_draft("refining")
 
         try:
             # The Critic's model requests count as its own phase (Z1).
@@ -1239,6 +1269,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
             # Z2b: the full answer is the run's result, the spoken one goes
             # to the conversation and the voice.
             guarded_result = self._keep_spoken(loop, run_id, guarded_result)
+            await _mark_draft("final")
 
             loop.agent_run.status = AgentRunStatus.COMPLETED
             loop.agent_run.result = guarded_result
@@ -1387,7 +1418,7 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
         run's result; the spoken one is kept with the run and, for the
         command's own run (not a subagent), handed to the orchestrator.
         """
-        from app.agent_engine.spoken import current_slot, spoken_answer
+        from app.agent_engine.spoken import current_slot, spoken_answer, spoken_by_rule
         from app.core.interface import interface_language
 
         full, spoken, more = spoken_answer(accepted, interface_language())
@@ -1398,6 +1429,8 @@ class AgentRuntime(ToolsMixin, LimitsMixin, ResumeMixin, StateMixin, SubagentsMi
             slot.run_id = run_id
             slot.spoken = spoken
             slot.more = more
+            slot.full = full
+            slot.by_rule = spoken_by_rule(accepted)
 
         return full
 

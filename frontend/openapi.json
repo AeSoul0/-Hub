@@ -1192,6 +1192,17 @@
             ],
             "title": "Speak"
           },
+          "spoken_live": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spoken Live"
+          },
           "stopped": {
             "anyOf": [
               {

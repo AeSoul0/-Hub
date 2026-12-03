@@ -12,6 +12,11 @@
  *
  * Z6 (ADR-066): `interrupt` stops what is being said at once, the sentence
  * playing and the ones after it (the speaker talked over the answer).
+ *
+ * ADR-079: `speakLive` says the sentences of a final answer as the backend
+ * sends them, while the rest is still being written: each one is synthesized
+ * as soon as it arrives and played after the one before. `hushLive` stops
+ * that voice (the answer turned into code or a list, or was not the answer).
  */
 import { useCallback, useRef, useState } from "react";
 
@@ -31,6 +36,8 @@ export function useSpeech() {
     const busy = useRef(false);
     // Stops the sound playing now (Z6).
     const playing = useRef<AbortController | null>(null);
+    // The command whose answer is being said live, its turn, and the sentences queued.
+    const live = useRef<{ id: string; turn: number; queue: Promise<void> } | null>(null);
 
     const play = useCallback((audio: string) => {
         const controller = new AbortController();
@@ -104,6 +111,55 @@ export function useSpeech() {
         busy.current = false;
     }, []);
 
+    /** A sentence of a final answer, said after the ones before it (ADR-079). */
+    const speakLive = useCallback(
+        (id: string, sentence: string) => {
+            let current = live.current;
+            if (!current || current.id !== id || current.turn !== voiceTurn.current) {
+                // A new answer: the voice of the older one stops.
+                playing.current?.abort();
+                current = { id, turn: ++voiceTurn.current, queue: Promise.resolve() };
+                live.current = current;
+            }
+            const entry = current;
+            // Synthesized now, while the sentence before plays.
+            const audio = postJson<SpokenPiece>("/api/voice/speak", {
+                text: sentence,
+                reply_chars: sentence.length,
+            }).catch(() => null);
+            entry.queue = entry.queue.then(async () => {
+                const piece = await audio;
+                if (!piece?.audio_base64 || voiceTurn.current !== entry.turn) {
+                    return;
+                }
+                setSpeaking(true);
+                busy.current = true;
+                try {
+                    await play(piece.audio_base64);
+                } catch {
+                    // The written answer is on screen.
+                } finally {
+                    if (voiceTurn.current === entry.turn) {
+                        setSpeaking(false);
+                        busy.current = false;
+                    }
+                }
+            });
+        },
+        [play]
+    );
+
+    /** Stop the live voice of this command, if it is the one speaking. */
+    const hushLive = useCallback(
+        (id: string) => {
+            if (live.current?.id === id) {
+                live.current = null;
+                interrupt();
+            }
+        },
+        [interrupt]
+    );
+
     /** A line of progress, said only when nothing else is being said. */
     const announce = useCallback(
         async (line: string) => {
@@ -119,5 +175,15 @@ export function useSpeech() {
         level.current = meter;
     }, []);
 
-    return { speaking, level, setLevel, playAudio, speakText, announce, interrupt };
+    return {
+        speaking,
+        level,
+        setLevel,
+        playAudio,
+        speakText,
+        speakLive,
+        hushLive,
+        announce,
+        interrupt,
+    };
 }

@@ -1600,6 +1600,8 @@ export interface components {
             run_id?: string | null;
             /** Speak */
             speak?: "sentences" | null;
+            /** Spoken Live */
+            spoken_live?: boolean | null;
             /** Stopped */
             stopped?: string | null;
             /** Transcription */

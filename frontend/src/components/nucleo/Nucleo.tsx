@@ -83,11 +83,21 @@ export default function Nucleo() {
 
     const { chat, say, conversation, leftTab, setLeftTab, openConversation, newConversation } =
         useConversation();
-    const { speaking, level, setLevel, playAudio, speakText, announce, interrupt } = useSpeech();
+    const {
+        speaking,
+        level,
+        setLevel,
+        playAudio,
+        speakText,
+        speakLive,
+        hushLive,
+        announce,
+        interrupt,
+    } = useSpeech();
     const controls = useRunControls(say, dispatch);
     const { runs, runsDispatch } = controls;
     const commands = useCommands({ say, conversation, role, playAudio, speakText });
-    const { sending, drafts, announced } = commands;
+    const { sending, drafts, draftStates, announced } = commands;
     const { connection, spark } = useNucleoStream({
         say,
         dispatch,
@@ -98,7 +108,10 @@ export default function Nucleo() {
         handleReply: commands.handleReply,
         announce: commands.announce,
         draft: commands.draft,
+        draftState: commands.draftState,
         speakText,
+        speakLive,
+        hushLive,
         announceAloud: announce,
         refreshApprovals: controls.refreshApprovals,
         refreshBudget: controls.refreshBudget,
@@ -218,7 +231,13 @@ export default function Nucleo() {
                         onNew={newConversation}
                     />
                 ) : (
-                    <ChatStream chat={chat} announced={announced} drafts={drafts} now={now} />
+                    <ChatStream
+                        chat={chat}
+                        announced={announced}
+                        drafts={drafts}
+                        states={draftStates}
+                        now={now}
+                    />
                 )}
             </SidePane>
 

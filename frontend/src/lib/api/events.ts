@@ -28,6 +28,11 @@ export type ControlEventType =
     // The draft of the answer while the model writes it, and its reset (N1).
     | "answer.delta"
     | "answer.reset"
+    // The state of the draft, and the sentences of a final one said while it
+    // is written; answer.hush stops that voice (ADR-079).
+    | "answer.state"
+    | "answer.speak"
+    | "answer.hush"
     // The end of a live command, for a request a proxy cut before it ended.
     | "answer.final"
     | "answer.failed"

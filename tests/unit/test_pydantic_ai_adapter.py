@@ -154,6 +154,8 @@ async def test_chat_providers_replay_the_run_in_chat_format():
             "object": "chat.completion",
             "created": 0,
             "model": "vendor/model",
+            # OpenRouter names the provider that answered (ADR-079: its own model reads it).
+            "provider": "Vendor",
             "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "Done."}}],
             "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10},
         }

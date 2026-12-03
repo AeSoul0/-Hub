@@ -23,6 +23,10 @@ export const SETTING_TEXT = catalog<SettingText>({
             label: "Role chains (JSON)",
             help: 'Role → list of "provider:model", tried in order. The role editor writes it.',
         },
+        AEHUB_MODEL_EFFORT: {
+            label: "Model effort",
+            help: 'How hard the models think before answering: low, medium, high, xhigh, max. More effort, better answers on hard tasks, but slower and dearer. Quick calls (the spoken reply, "Done: …") always use low.',
+        },
         AEHUB_FORCE_ROLE: {
             label: "Forced role",
             help: "Every task uses this role instead of choosing it from the text. Empty: by rules.",
@@ -116,6 +120,10 @@ export const SETTING_TEXT = catalog<SettingText>({
         AEHUB_MODEL_ROLES: {
             label: "Catene dei ruoli (JSON)",
             help: 'Ruolo → elenco di "provider:modello", provati in ordine. Lo scrive l\'editor dei ruoli.',
+        },
+        AEHUB_MODEL_EFFORT: {
+            label: "Impegno dei modelli",
+            help: "Quanto ragionano i modelli prima di rispondere: low, medium, high, xhigh, max. Più impegno, risposte migliori sui compiti difficili, ma più lente e care. Le chiamate rapide (la risposta parlata, «Fatto: …») usano sempre low.",
         },
         AEHUB_FORCE_ROLE: {
             label: "Ruolo forzato",

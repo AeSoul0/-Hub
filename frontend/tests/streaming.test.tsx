@@ -154,7 +154,8 @@ describe("the draft in the Nucleo", () => {
         act(() => stream.emit("answer.delta", { text: "Domani", command_id: id }));
         act(() => stream.emit("answer.delta", { text: "Domani piove", command_id: id }));
         const draft = await screen.findByTestId("answer-draft");
-        expect(draft).toHaveTextContent("bozza · in verifica");
+        // Without a state the draft is being worked on (ADR-079).
+        expect(draft).toHaveTextContent("bozza · processing");
         expect(draft).toHaveTextContent("Domani piove");
 
         // The Critic sent it back: the draft goes.

@@ -38,6 +38,8 @@ class CommandReply(Shape):
     awaiting_approval: Optional[bool] = None
     # "sentences": no audio here, the Nucleo speaks the answer piece by piece (N1).
     speak: Optional[Literal["sentences"]] = None
+    # Already said sentence by sentence while it was written (ADR-079): not again.
+    spoken_live: Optional[bool] = None
     # The run was stopped (by you, the global stop, a limit or the budget).
     stopped: Optional[str] = None
     # Still running when the request stopped waiting (Z1): the answer follows as answer.final.

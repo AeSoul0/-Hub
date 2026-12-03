@@ -23,7 +23,14 @@ import { resumedByVoice } from "@/lib/nucleo/voice";
 import { notifyNow } from "@/lib/notify";
 import { useInterface, useLanguage } from "@/lib/i18n";
 
-import { TEXT, type Announced, type Reply, type Say } from "./nucleoText";
+import {
+    TEXT,
+    isDraftState,
+    type Announced,
+    type DraftState,
+    type Reply,
+    type Say,
+} from "./nucleoText";
 
 export const NUCLEO_EVENTS: readonly ControlEventType[] = [
     "engine.event",
@@ -34,6 +41,9 @@ export const NUCLEO_EVENTS: readonly ControlEventType[] = [
     "answer.class",
     "answer.delta",
     "answer.reset",
+    "answer.state",
+    "answer.speak",
+    "answer.hush",
     "answer.final",
     "answer.failed",
     "reminder.due",
@@ -52,6 +62,12 @@ interface Handlers {
     handleReply: (reply: Reply) => Promise<void>;
     announce: (commandId: string, item: Announced) => void;
     draft: (commandId: string, text: string | null) => void;
+    /** The state of a command's draft: processing, refining or final (ADR-079). */
+    draftState: (commandId: string, state: DraftState) => void;
+    /** A sentence of a final answer, said while the rest is written (ADR-079). */
+    speakLive: (commandId: string, sentence: string) => void;
+    /** Stop the live voice of a command: the rest is said at the end, or not at all. */
+    hushLive: (commandId: string) => void;
     speakText: (reply: string) => Promise<void>;
     /** A line of progress (Z2b), said only when nothing else is being said. */
     announceAloud: (line: string) => Promise<void>;
@@ -124,10 +140,31 @@ export function useNucleoStream(handlers: Handlers) {
             }
             if (event.type === "answer.delta") {
                 draft(commandId, String(event.data.text ?? ""));
+                if (isDraftState(event.data.state)) {
+                    handlers.draftState(commandId, event.data.state);
+                }
+                return;
+            }
+            if (event.type === "answer.state") {
+                if (isDraftState(event.data.state)) {
+                    handlers.draftState(commandId, event.data.state);
+                }
+                return;
+            }
+            if (event.type === "answer.speak") {
+                const sentence = String(event.data.text ?? "");
+                if (voiceOn && sentence && liveCommands.has(commandId)) {
+                    handlers.speakLive(commandId, sentence);
+                }
+                return;
+            }
+            if (event.type === "answer.hush") {
+                handlers.hushLive(commandId);
                 return;
             }
             if (event.type === "answer.reset") {
                 draft(commandId, null);
+                handlers.hushLive(commandId);
                 return;
             }
 

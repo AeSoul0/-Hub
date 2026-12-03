@@ -117,6 +117,7 @@ const TEXT = catalog({
 const DEFAULT_MODELS = [
     "OPENAI_MODEL",
     "AEHUB_CHECKER_MODEL",
+    "AEHUB_MODEL_EFFORT",
     "AEHUB_FORCE_ROLE",
     "AEHUB_LOCAL_BASE_URL",
 ];

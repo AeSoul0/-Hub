@@ -261,6 +261,13 @@ async def _instant_reply(
         f"[System] Instant command {instant['tool']} in {instant['ms']} ms",
     )
     reply = clean_text_for_speech(instant["text"])
+    if instant["success"] and input_channel == "voice":
+        # ADR-079: a spoken command is answered "Fatto: ...", by the fast
+        # worker when it answers in time, else with the command's own line.
+        from app.agent_engine.voice_version import done_line
+        from app.core.interface import interface_language
+
+        reply = clean_text_for_speech(await done_line(reply, interface_language()))
     base64_audio, audio_mime = await _voice(reply)
     return {
         "transcription": reply,
@@ -738,12 +745,20 @@ async def _generate_ai_response(
 
     # Z2b: the conversation shows and the voice says the spoken version; the
     # full answer, with every step, is in the run's history.
+    from app.core.interface import interface_language
+
     if slot.spoken is not None:
         spoken, more = slot.spoken, slot.more
     else:
-        from app.core.interface import interface_language
-
         _, spoken, more = spoken_answer(ai_response_text, interface_language())
+
+    spoken_whole = draft is not None and draft.spoken_whole
+    if slot.by_rule and slot.full and not spoken_whole:
+        # ADR-079: a report with no spoken version of its own is said as
+        # the fast worker rewrites it, not as its first sentence.
+        from app.agent_engine.voice_version import voice_version
+
+        spoken = await voice_version(slot.full, interface_language()) or spoken
 
     clean_response = clean_text_for_speech(
         spoken
@@ -759,6 +774,9 @@ async def _generate_ai_response(
         "audio_base64": base64_audio,
         "audio_mime": audio_mime,
     }
+    if spoken_whole:
+        # Said sentence by sentence while it was written: not again.
+        reply["spoken_live"] = True
     run_id = slot.run_id or final_state.get("run_id")
     if run_id:
         reply["run_id"] = run_id

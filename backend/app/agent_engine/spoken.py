@@ -67,9 +67,26 @@ def split_spoken(text: str) -> Tuple[str, Optional[str]]:
     return full, spoken or None
 
 
+def readable_aloud(text: str) -> bool:
+    """Plain words, with no code, formulas, tables or lists, whatever the length."""
+    return _NOT_SPEAKABLE.search(text) is None
+
+
+def spoken_by_rule(text: str) -> bool:
+    """Whether the spoken version of this answer comes from the rule: no block, and too long or not plain."""
+    full, spoken = split_spoken(text)
+    return spoken is None and not speakable(full)
+
+
 def speakable(text: str) -> bool:
     """A short, plain answer that can be read aloud as it is."""
-    return len(text) <= SPEAKABLE_CHARS and _NOT_SPEAKABLE.search(text) is None
+    return len(text) <= SPEAKABLE_CHARS and readable_aloud(text)
+
+
+def plain_words(text: str) -> str:
+    """One line of words to say: no markdown marks, no space before a mark."""
+    plain = " ".join(re.sub(r"[#*_`>|]+", " ", text or "").split())
+    return re.sub(r"\s+([.,;:!?…])", r"\1", plain)
 
 
 def first_sentence(text: str) -> str:
@@ -119,6 +136,10 @@ class SpokenSlot:
     run_id: Optional[str] = None
     spoken: Optional[str] = None
     more: bool = False
+    # The full answer, and whether its spoken version came from the rule
+    # (no <spoken> block): the fast worker then writes one (ADR-079).
+    full: Optional[str] = None
+    by_rule: bool = False
 
 
 _current: ContextVar[Optional[SpokenSlot]] = ContextVar("aehub_spoken_slot", default=None)
@@ -149,8 +170,11 @@ __all__ = [
     "collecting_spoken",
     "current_slot",
     "first_sentence",
+    "plain_words",
+    "readable_aloud",
     "speakable",
     "split_spoken",
+    "spoken_by_rule",
     "spoken_answer",
     "visible_draft",
 ]

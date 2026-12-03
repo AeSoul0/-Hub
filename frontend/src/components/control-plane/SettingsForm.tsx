@@ -20,12 +20,14 @@ const TEXT = catalog({
         reset: "reset",
         resetLabel: (label: string) => `Reset ${label}`,
         byRules: "by rules (recommended)",
+        modelDefault: "each model's default",
     },
     it: {
         save: "Salva",
         reset: "ripristina",
         resetLabel: (label: string) => `Ripristina ${label}`,
         byRules: "per regole (consigliato)",
+        modelDefault: "predefinito di ogni modello",
     },
 });
 
@@ -44,7 +46,10 @@ export default function SettingsForm({
 }) {
     const lang = useLanguage();
     const t = TEXT[lang];
-    const choiceEmpty: Record<string, string> = { AEHUB_FORCE_ROLE: t.byRules };
+    const choiceEmpty: Record<string, string> = {
+        AEHUB_FORCE_ROLE: t.byRules,
+        AEHUB_MODEL_EFFORT: t.modelDefault,
+    };
     const [draft, setDraft] = useState<Record<string, string>>(() =>
         Object.fromEntries(fields.map((field) => [field.name, field.value]))
     );

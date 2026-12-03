@@ -1,0 +1,183 @@
+"""
+@file tests/unit/test_model_effort.py
+@description ADR-079: the effort chosen in IMPOSTAZIONI -> Modelli
+(AEHUB_MODEL_EFFORT) reaches every provider in its own form. Each test reads
+the HTTP body the adapter really sends, through a transport that answers
+nothing: the request is what is checked.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Dict, List
+
+import httpx
+import pytest
+
+from app.agent_engine.adapters.pydantic_ai_adapter import (
+    EFFORTS,
+    QUICK_EFFORT,
+    PydanticAIAdapter,
+    effort_level,
+    model_settings,
+)
+
+CONTEXT: Dict[str, Any] = {"prompt": "ciao", "system_prompt": "Sei ÆHub."}
+
+
+@pytest.fixture
+def bodies() -> List[Dict[str, Any]]:
+    return []
+
+
+def _handler(bodies: List[Dict[str, Any]]):
+    def handle(request: Any) -> Any:
+        bodies.append(json.loads(request.content or b"{}"))
+        # A refusal ends the call at once: only the request matters here.
+        if type(request).__module__.startswith("httpx2"):
+            return _httpx2_response()
+        return httpx.Response(400, json={"error": {"type": "invalid_request_error", "message": "test"}})
+
+    return handle
+
+
+def _httpx2_response() -> Any:
+    import httpx2
+
+    return httpx2.Response(400, json={"error": {"type": "invalid_request_error", "message": "test"}})
+
+
+def _client(provider: str, bodies: List[Dict[str, Any]]) -> Any:
+    if provider in ("openai", "openrouter", "local"):
+        from openai import AsyncOpenAI
+
+        base = {"openrouter": "https://openrouter.ai/api/v1", "local": "http://localhost:11434/v1"}.get(provider)
+        return AsyncOpenAI(
+            api_key="test-only",
+            base_url=base,
+            max_retries=0,
+            http_client=httpx.AsyncClient(transport=httpx.MockTransport(_handler(bodies))),
+        )
+    if provider == "groq":
+        from groq import AsyncGroq
+
+        return AsyncGroq(
+            api_key="test-only",
+            max_retries=0,
+            http_client=httpx.AsyncClient(transport=httpx.MockTransport(_handler(bodies))),
+        )
+    if provider == "anthropic":
+        import httpx2
+        from anthropic import AsyncAnthropic
+
+        return AsyncAnthropic(
+            api_key="test-only",
+            max_retries=0,
+            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(_handler(bodies))),
+        )
+    from google import genai
+    from google.genai.types import HttpOptions
+
+    return genai.Client(
+        api_key="test-only",
+        http_options=HttpOptions(
+            httpx_async_client=httpx.AsyncClient(transport=httpx.MockTransport(_handler(bodies)))
+        ),
+    )
+
+
+async def _sent(provider: str, model: str, bodies: List[Dict[str, Any]], effort: str | None = None) -> Dict[str, Any]:
+    adapter = PydanticAIAdapter(model, provider, api_key="test-only", client=_client(provider, bodies))
+    context = dict(CONTEXT, effort=effort) if effort else CONTEXT
+    with pytest.raises(Exception):
+        await adapter.generate(context)
+    assert bodies, f"{provider} sent no request"
+    return bodies[-1]
+
+
+# ==============================================================================
+# THE SETTING
+# ==============================================================================
+
+
+def test_the_levels_are_the_five_of_the_settings(monkeypatch):
+    from app.core.runtime_config import SPECS
+
+    [spec] = [spec for spec in SPECS if spec.name == "AEHUB_MODEL_EFFORT"]
+    assert spec.options == EFFORTS == ("low", "medium", "high", "xhigh", "max")
+    # Empty: each model keeps its own default.
+    assert spec.default == "" and spec.group == "models"
+
+
+def test_the_effort_of_a_request(monkeypatch):
+    monkeypatch.delenv("AEHUB_MODEL_EFFORT", raising=False)
+    assert effort_level() is None
+    assert model_settings(30.0) == {"timeout": 30.0}
+
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "XHigh ")
+    assert effort_level() == "xhigh"
+    assert model_settings(30.0) == {"timeout": 30.0, "thinking": "xhigh"}
+    # A quick call asks for its own, whatever the setting.
+    assert effort_level(QUICK_EFFORT) == "low"
+
+    # Anything else is not sent: the model keeps its default.
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "hard")
+    assert effort_level() is None
+
+
+# ==============================================================================
+# EVERY PROVIDER, IN ITS OWN FORM
+# ==============================================================================
+
+
+async def test_openai_gets_reasoning_effort(monkeypatch, bodies):
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "high")
+    assert (await _sent("openai", "gpt-5.5", bodies))["reasoning"]["effort"] == "high"
+    # A quick call thinks little, whatever the setting.
+    assert (await _sent("openai", "gpt-5.5", bodies, effort="low"))["reasoning"]["effort"] == "low"
+
+
+async def test_openrouter_gets_its_reasoning_object(monkeypatch, bodies):
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "max")
+    body = await _sent("openrouter", "anthropic/claude-sonnet-4.5", bodies)
+    assert body["reasoning"] == {"effort": "max", "enabled": True}
+    assert body["model"] == "anthropic/claude-sonnet-4.5"
+
+
+async def test_an_openrouter_name_without_vendor_still_works(monkeypatch, bodies):
+    """'openrouter/auto' style names go on as plain Chat Completions, as before."""
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "high")
+    body = await _sent("openrouter", "auto", bodies)
+    assert body["model"] == "auto"
+
+
+async def test_groq_gets_reasoning_effort_where_the_model_takes_it(monkeypatch, bodies):
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "medium")
+    assert (await _sent("groq", "openai/gpt-oss-120b", bodies))["reasoning_effort"] == "medium"
+    # Groq's levels end at high: max goes to the nearest one.
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "max")
+    assert (await _sent("groq", "openai/gpt-oss-120b", bodies))["reasoning_effort"] == "high"
+
+
+async def test_anthropic_gets_effort_or_a_thinking_budget(monkeypatch, bodies):
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "xhigh")
+    body = await _sent("anthropic", "claude-opus-4-8", bodies)
+    assert body["output_config"] == {"effort": "xhigh"}
+    assert body["thinking"] == {"type": "adaptive"}
+    # An older model takes a budget of thinking tokens instead.
+    body = await _sent("anthropic", "claude-sonnet-4-5", bodies)
+    assert body["thinking"]["type"] == "enabled" and body["thinking"]["budget_tokens"] > 0
+
+
+async def test_gemini_gets_a_thinking_level(monkeypatch, bodies):
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "low")
+    body = await _sent("google", "gemini-3-pro-preview", bodies)
+    assert body["generationConfig"]["thinkingConfig"]["thinking_level"] == "LOW"
+
+
+async def test_no_setting_sends_no_effort(monkeypatch, bodies):
+    monkeypatch.delenv("AEHUB_MODEL_EFFORT", raising=False)
+    # OpenAI always gets its reasoning context, but no effort.
+    assert "effort" not in (await _sent("openai", "gpt-5.5", bodies)).get("reasoning", {})
+    assert "reasoning" not in await _sent("openrouter", "anthropic/claude-sonnet-4.5", bodies)
+    assert "output_config" not in await _sent("anthropic", "claude-opus-4-8", bodies)

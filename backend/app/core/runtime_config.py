@@ -94,6 +94,18 @@ SPECS: Tuple[SettingSpec, ...] = (
         options=("architect", "research", "fast_worker", "triage"),
     ),
     SettingSpec(
+        name="AEHUB_MODEL_EFFORT",
+        group="models",
+        label="Model effort",
+        kind="choice",
+        default="",
+        help=(
+            "How hard the models think before answering: more effort, better answers on hard tasks, "
+            "but slower and dearer. Empty: each model's own default. Quick calls always use low."
+        ),
+        options=("low", "medium", "high", "xhigh", "max"),
+    ),
+    SettingSpec(
         name="AEHUB_LOCAL_BASE_URL",
         group="models",
         label="Local server",
