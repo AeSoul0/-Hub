@@ -151,6 +151,7 @@ class FakeModelServer:
 
     def __exit__(self, *exc: object) -> None:
         self.server.shutdown()
+        self.server.server_close()
 
 
 FAKE_LAUNCHER = '''
@@ -288,6 +289,9 @@ def running_sidecar(tmp_path: Path, frontend: Path):
             except subprocess.TimeoutExpired:
                 process.kill()
                 raise
+            finally:
+                if process.stdout:
+                    process.stdout.close()
 
 
 def configure_models(put, post) -> None:
