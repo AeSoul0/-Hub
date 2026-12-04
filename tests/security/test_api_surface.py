@@ -76,6 +76,10 @@ MANAGEMENT = {
     ("POST", "/api/google/connect"),
     ("GET", "/api/google/callback"),
     ("DELETE", "/api/google"),
+    # ADR-086: OAuth sign-in to an allowed MCP server; tokens stay in the keyring or vault.
+    ("POST", "/api/tools/mcp/oauth/connect"),
+    ("GET", "/api/tools/mcp/oauth/callback"),
+    ("DELETE", "/api/tools/mcp/oauth"),
     # M14: the desktop app's launch token and provider keys into the keyring.
     ("GET", "/desktop/launch/{token}"),
     ("GET", "/api/desktop"),

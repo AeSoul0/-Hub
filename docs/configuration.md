@@ -48,6 +48,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_CHECKER_MODEL` | Critic model when `AEHUB_MODEL_ROLES` does not set `critic`. The Critic must differ from every Implementer model, otherwise agent runs are refused. | none |
 | `AEHUB_CRITIC_SIMPLE` | `skip`: a simple request (triage or fast-worker role) answered with no tool call, or only read-only ones (`search_documents`), on trusted context, is not sent to the Critic (the timeline shows `checker.skipped`). `check`: the Critic checks these too | `skip` |
 | `AEHUB_GOOGLE_REDIRECT_URI` | Where Google sends the browser back after Connect, when it is not this API's own `…/api/google/callback` (behind a proxy); register the same address at Google (ADR-046) | the API's own address |
+| `AEHUB_MCP_REDIRECT_URI` | Where an MCP server's OAuth sign-in page sends the browser back, when it is not this API's own `…/api/tools/mcp/oauth/callback` (behind a proxy) (ADR-086) | the API's own address |
 | `AEHUB_TRASH_DAYS` | Days ÆHub's trash keeps what `delete_path` removed; it is restorable from STRUMENTI meanwhile (ADR-044) | `30` |
 | `AEHUB_CONFIRM_DELETIONS` | `on`: by voice or typed, deleting or overwriting needs "sì, elimina" / "sì, sovrascrivi", a plain yes is asked again; `off`: a plain yes is enough (ADR-044) | `on` |
 | `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `GROQ_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` | Keys of the providers (keyring); a provider shows up in the role editor once it has its key | none |

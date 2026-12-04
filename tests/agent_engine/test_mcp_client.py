@@ -153,6 +153,7 @@ async def test_tools_are_listed_high_risk_and_untrusted(mcp_server, registry):
             "error": None,
             "checked_at": status[0]["checked_at"],
             "token": False,
+            "signed_in": False,
         }
     ]
     assert registry.get_skill_tool_names("mcp") == status[0]["tools"]

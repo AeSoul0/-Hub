@@ -21,15 +21,15 @@ from __future__ import annotations
 import html
 import json
 import logging
-import os
 from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
+from app.api.callback_url import callback_url
 from app.api.shapes import Shape
-from app.core.security import Principal, is_host_allowed, is_origin_allowed, resolve_principal
+from app.core.security import Principal, is_origin_allowed, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.google import oauth
 
@@ -50,19 +50,7 @@ def _owner(principal: Principal) -> None:
 
 def redirect_uri(request: Request) -> str:
     """The address Google sends the browser back to: AEHUB_GOOGLE_REDIRECT_URI, else this API's own."""
-    configured = (os.getenv("AEHUB_GOOGLE_REDIRECT_URI") or "").strip()
-    if configured:
-        return configured
-    # ADR-064: forwarded headers are taken only when they name a host the
-    # API serves (AEHUB_ALLOWED_HOSTS, like the Host check) and http(s).
-    scheme = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
-    if scheme not in ("http", "https"):
-        scheme = request.url.scheme
-    forwarded = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
-    host = forwarded if forwarded and is_host_allowed(forwarded) else (request.headers.get("host") or request.url.netloc)
-    if not is_host_allowed(host):
-        raise HTTPException(status_code=400, detail="Host not allowed for the Google sign-in.")
-    return f"{scheme}://{host}{oauth.CALLBACK_PATH}"
+    return callback_url(request, oauth.CALLBACK_PATH, "AEHUB_GOOGLE_REDIRECT_URI", "Google")
 
 
 def _audit(owner_id: str, workspace_id: str, action: str, detail: Dict[str, Any]) -> None:

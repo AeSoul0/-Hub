@@ -131,6 +131,7 @@ function mcpView(risk: Record<string, "low" | "medium" | "high"> = {}): ToolsVie
                 error: null,
                 checked_at: "2026-11-25T12:00:00+00:00",
                 token: true,
+                signed_in: false,
             },
             {
                 url: "http://localhost:9000/mcp",
@@ -140,6 +141,7 @@ function mcpView(risk: Record<string, "low" | "medium" | "high"> = {}): ToolsVie
                 error: "ConnectError: All connection attempts failed",
                 checked_at: "2026-11-25T12:00:00+00:00",
                 token: false,
+                signed_in: false,
             },
         ],
         risk,
@@ -380,6 +382,66 @@ describe("Strumenti, server MCP", () => {
         fireEvent.click(screen.getByRole("button", { name: "Ricollega" }));
         expect(await screen.findByText("Server MCP ricontrollati.")).toBeInTheDocument();
         expect(refreshed).toBe(1);
+    });
+
+    it("signs in to a server that wants it, and out again (ADR-086)", async () => {
+        let current = mcpView();
+        current.mcp.servers[1] = {
+            ...current.mcp.servers[1],
+            state: "login",
+            error: "This server wants a sign-in.",
+        };
+        const assign = vi.fn();
+        vi.stubGlobal("location", { ...window.location, assign });
+        const fetchMock = stubFetch({
+            "GET /api/tools": () => ({ status: 200, body: current }),
+            "GET /api/settings": () => ({ status: 200, body: {} }),
+            "POST /api/tools/mcp/oauth/connect": () => ({
+                status: 200,
+                body: { url: "http://localhost:9000/authorize?state=s1", signed_in: false },
+            }),
+            "DELETE /api/tools/mcp/oauth": () => {
+                current = mcpView();
+                return { status: 200, body: { signed_out: true } };
+            },
+            "POST /api/tools/mcp/refresh": () => ({
+                status: 200,
+                body: { servers: current.mcp.servers },
+            }),
+        });
+
+        const page = render(<ToolsPage />);
+
+        const status = await screen.findByRole("list", { name: "Stato dei server MCP" });
+        expect(within(status).getByText("chiede l'accesso")).toBeInTheDocument();
+        fireEvent.click(within(status).getByRole("button", { name: "Accedi" }));
+        await waitFor(() =>
+            expect(assign).toHaveBeenCalledWith("http://localhost:9000/authorize?state=s1")
+        );
+        const connect = fetchMock.mock.calls.find(
+            ([url, init]) => String(url).includes("/oauth/connect") && init?.method === "POST"
+        );
+        expect(JSON.parse(String(connect?.[1]?.body))).toMatchObject({
+            url: "http://localhost:9000/mcp",
+        });
+
+        // Back from the server's page, signed in: the badge and Esci; Esci forgets the sign-in.
+        page.unmount();
+        current.mcp.servers[1] = {
+            ...current.mcp.servers[1],
+            state: "connected",
+            error: null,
+            signed_in: true,
+        };
+        render(<ToolsPage />);
+        expect(await screen.findByText("accesso fatto")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Esci" }));
+        expect(await screen.findByText("Uscito dal server MCP.")).toBeInTheDocument();
+        const signOut = fetchMock.mock.calls.find(([, init]) => init?.method === "DELETE");
+        expect(String(signOut?.[0])).toContain(
+            "/api/tools/mcp/oauth?url=" + encodeURIComponent("http://localhost:9000/mcp")
+        );
+        await waitFor(() => expect(screen.queryByText("accesso fatto")).not.toBeInTheDocument());
     });
 
     it("says what to do when no MCP server answered", async () => {

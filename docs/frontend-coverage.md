@@ -65,7 +65,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | 31 | Server MCP consentiti | STRUMENTI → Confini | ✓ | F5 |
 | 32 | Selezione dei tool (indice delle skill) | STRUMENTI → Indice delle skill; i tool scelti nella vista della run | ✓ | F5 |
 | 33 | Cartelle consentite ai tool: la cartella di lavoro (`AEHUB_ALLOWED_DIRS`, parametro di avvio) e le cartelle scelte per gli agenti (`AEHUB_AGENT_FOLDERS`) | STRUMENTI → Confini: la cartella di lavoro in sola lettura, le altre si aggiungono e si tolgono | ✓ | F5, F11 |
-| 52 | Client MCP: stato di ogni server consentito (collegato e con quanti tool, o l'errore; token sì o no) e il pulsante per ricollegarsi (`POST /api/tools/mcp/refresh`) | STRUMENTI → Server MCP | ✓ | ADR-033 |
+| 52 | Client MCP: stato di ogni server consentito (collegato e con quanti tool, o l'errore; token sì o no) e il pulsante per ricollegarsi (`POST /api/tools/mcp/refresh`); accesso OAuth ai server che lo chiedono, Accedi ed Esci (`POST /api/tools/mcp/oauth/connect`, `GET /api/tools/mcp/oauth/callback`, `DELETE /api/tools/mcp/oauth`) | STRUMENTI → Server MCP | ✓ | ADR-033, ADR-086 |
 | 53 | Rischio dei tool MCP: alto (approvazione a ogni chiamata) finché non lo abbassi, tool per tool (`AEHUB_MCP_TOOL_RISK`) | STRUMENTI → la scheda Server MCP del catalogo, un menu per tool | ✓ | ADR-033 |
 | 54 | Lingua dell'interfaccia: inglese (predefinita) o italiano (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); la cambia anche Aurora | IMPOSTAZIONI → Lingua; ogni pagina cambia subito | ✓ | ADR-034 |
 | 55 | Avviso quando la voce scelta parla un'altra lingua dell'interfaccia, con "non mostrare più" (`AEHUB_VOICE_LANGUAGE_WARNING`); lo riattivano IMPOSTAZIONI o Aurora | Avviso su ogni pagina; IMPOSTAZIONI → Lingua | ✓ | ADR-034 |
@@ -224,6 +224,9 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `POST /api/system/updates/check` | 43 |
 | `GET /api/tools` | 28, 29, 31–33, 52, 53 |
 | `POST /api/tools/mcp/refresh` | 52 |
+| `DELETE /api/tools/mcp/oauth` | 52 |
+| `GET /api/tools/mcp/oauth/callback` | 52 |
+| `POST /api/tools/mcp/oauth/connect` | 52 |
 | `GET /api/tools/trash` | 62 |
 | `DELETE /api/tools/trash` | 62 |
 | `DELETE /api/tools/trash/{item_id}` | 62 |

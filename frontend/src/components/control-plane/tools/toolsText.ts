@@ -16,6 +16,7 @@ export type Tone = "ok" | "warn" | "bad";
 export const MCP_TONES: Record<McpServerStatus["state"], Tone> = {
     connected: "ok",
     error: "bad",
+    login: "warn",
     waiting: "warn",
 };
 
@@ -28,6 +29,7 @@ export const TEXT = catalog("toolsText.TEXT", {
         mcpStates: {
             connected: "connected",
             error: "not answering",
+            login: "wants a sign-in",
             waiting: "not checked yet",
         } as Record<McpServerStatus["state"], string>,
         toolState: (name: string, enabled: boolean) => `${name} ${enabled ? "on" : "off"}`,
@@ -108,6 +110,15 @@ export const TEXT = catalog("toolsText.TEXT", {
         connectedTools: (label: string, count: number) => `${label} · ${count} tools`,
         tokenSet: "token in the keyring",
         noToken: "no token",
+        signIn: "Sign in",
+        signOut: "Sign out",
+        signedInBadge: "signed in",
+        signInHelp:
+            "A server that offers OAuth needs no token: Sign in opens its page, and ÆHub keeps the sign-in in the keyring (or the vault) and renews it by itself.",
+        signedIn: "Signed in to the MCP server.",
+        signInRefused: "The MCP server's sign-in was not allowed.",
+        signedOut: "Signed out of the MCP server.",
+        signInFailed: "Sign-in failed:",
         noServers: "No server allowed.",
         reconnect: "Reconnect",
         sandbox: "Docker sandbox",
@@ -127,6 +138,7 @@ export const TEXT = catalog("toolsText.TEXT", {
         mcpStates: {
             connected: "collegato",
             error: "non risponde",
+            login: "chiede l'accesso",
             waiting: "non ancora controllato",
         } as Record<McpServerStatus["state"], string>,
         toolState: (name: string, enabled: boolean) => `${name} ${enabled ? "attivo" : "spento"}`,
@@ -207,6 +219,15 @@ export const TEXT = catalog("toolsText.TEXT", {
         connectedTools: (label: string, count: number) => `${label} · ${count} tool`,
         tokenSet: "token nel keyring",
         noToken: "senza token",
+        signIn: "Accedi",
+        signOut: "Esci",
+        signedInBadge: "accesso fatto",
+        signInHelp:
+            "Un server che offre OAuth non ha bisogno di token: Accedi apre la sua pagina, e ÆHub tiene l'accesso nel keyring (o nella cassaforte) e lo rinnova da solo.",
+        signedIn: "Accesso al server MCP fatto.",
+        signInRefused: "L'accesso al server MCP non è stato concesso.",
+        signedOut: "Uscito dal server MCP.",
+        signInFailed: "Accesso non riuscito:",
         noServers: "Nessun server consentito.",
         reconnect: "Ricollega",
         sandbox: "Sandbox Docker",

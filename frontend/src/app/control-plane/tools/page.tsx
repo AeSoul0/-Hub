@@ -27,7 +27,8 @@ import { message, TEXT } from "@/components/control-plane/tools/toolsText";
 import TrashCard from "@/components/control-plane/TrashCard";
 import Badge from "@/components/ui/Badge";
 import { LoadError, Loading } from "@/components/ui/LoadState";
-import { getJson, postJson } from "@/lib/api/client";
+import { deleteJson, getJson, postJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
 import { useSettings, type SettingChanges } from "@/lib/api/settings";
 import { agentFolders, foldersValue, serversValue, type ToolsView } from "@/lib/api/tools";
 import { useText } from "@/lib/i18n";
@@ -61,9 +62,19 @@ export default function ToolsPage() {
     }, []);
 
     useEffect(() => {
-        const first = setTimeout(refresh, 0);
+        const first = setTimeout(() => {
+            // Back from an MCP server's sign-in page: ?mcp=signed_in | refused
+            const back = new URLSearchParams(window.location.search).get("mcp");
+            if (back) {
+                setNote(back === "signed_in" ? t.signedIn : t.signInRefused);
+                const url = new URL(window.location.href);
+                url.searchParams.delete("mcp");
+                window.history.replaceState(null, "", url.toString());
+            }
+            void refresh();
+        }, 0);
         return () => clearTimeout(first);
-    }, [refresh]);
+    }, [refresh, t]);
 
     const apply = async (changes: SettingChanges, done: string) => {
         setBusy(true);
@@ -99,6 +110,43 @@ export default function ToolsPage() {
 
     const tools = view.skills.flatMap((skill) => skill.tools);
     const active = tools.filter((tool) => tool.enabled).length;
+
+    const signIn = async (url: string) => {
+        setBusy(true);
+        setNote(null);
+        try {
+            const started = await postJson<Schemas["McpSignIn"]>("/api/tools/mcp/oauth/connect", {
+                url,
+                origin: window.location.origin,
+            });
+            if (started.url) {
+                // The server's sign-in page; it sends the browser back with ?mcp=…
+                window.location.assign(started.url);
+                return;
+            }
+            setNote(t.signedIn);
+            await refresh();
+        } catch (err) {
+            setNote(`${t.signInFailed} ${message(err)}`);
+        }
+        setBusy(false);
+    };
+
+    const signOut = async (url: string) => {
+        setBusy(true);
+        setNote(null);
+        try {
+            await deleteJson<Schemas["McpSignedOut"]>(
+                `/api/tools/mcp/oauth?url=${encodeURIComponent(url)}`
+            );
+            setNote(t.signedOut);
+            await refresh();
+        } catch (err) {
+            setNote(`${t.signInFailed} ${message(err)}`);
+        } finally {
+            setBusy(false);
+        }
+    };
 
     const reconnect = async () => {
         setBusy(true);
@@ -151,6 +199,8 @@ export default function ToolsPage() {
                 errors={errors}
                 apply={apply}
                 onReconnect={reconnect}
+                onSignIn={signIn}
+                onSignOut={signOut}
             />
 
             <GoogleCard />

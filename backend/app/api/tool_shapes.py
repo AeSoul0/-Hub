@@ -64,12 +64,15 @@ class McpServerStatus(Shape):
 
     url: str
     name: str
-    state: Literal["waiting", "connected", "error"]
+    # login: the server wants an OAuth sign-in (ADR-086).
+    state: Literal["waiting", "connected", "login", "error"]
     tools: List[str]
     error: Optional[str]
     checked_at: Optional[str]
     # A token for its host is in the keyring (AEHUB_MCP_TOKENS).
     token: bool
+    # Signed in with OAuth: its tokens are kept (ADR-086).
+    signed_in: bool
 
 
 class McpView(Shape):

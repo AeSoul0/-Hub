@@ -16,6 +16,9 @@ output untrusted.
   (AEHUB_MCP_TOOL_RISK, `tool=low|medium|high`).
 - **Login**: a bearer token per server host, from the OS keyring
   (AEHUB_MCP_TOKENS, `host=token,...`). It is sent only to that host.
+  A server without one may ask for an OAuth sign-in instead (ADR-086,
+  `mcp_oauth.py`): the owner signs in from the Tools page, and the tokens
+  are added and renewed on every connection.
 - **Calls**: each call opens its own connection and closes it, so there is
   no long-lived session to leak between runs.
 - **Limits** (MCP-001, MCP-003): every HTTP answer of a server is cut off
@@ -243,10 +246,34 @@ class ResponseTooLarge(Exception):
     """An MCP server sent more than MAX_RESPONSE_BYTES in one answer."""
 
 
-def _capped_transport(limit: int) -> Any:
+def _check_host(server_url: str, url: str) -> None:
+    """
+    Where a connection to an MCP server may go (ADR-086): https, or http on
+    this computer; and a host other than the server's own (its OAuth
+    authorization server, named by the server) only on public addresses.
+    """
+    problem = transport_problem(url)
+    if problem:
+        raise PermissionError(f"{urlsplit(url).netloc}: {problem}")
+
+    host = (urlsplit(url).hostname or "").lower()
+    own = (urlsplit(server_url.strip()).hostname or "").lower()
+    if host == own or (_is_loopback(host) and _is_loopback(own)):
+        return
+
+    from app.core.ssrf_protector import SSRFError, SSRFProtector
+
+    try:
+        SSRFProtector.resolve_and_validate(host)
+    except SSRFError as exc:
+        raise PermissionError(f"{host}: not a public address ({exc}).") from exc
+
+
+def _capped_transport(limit: int, server_url: str = "") -> Any:
     """
     The HTTP transport of the MCP client, with every answer counted while it
     is read: past `limit` bytes the read stops with ResponseTooLarge (MCP-001).
+    Each request is checked first by `_check_host`.
     """
     import httpx2
 
@@ -268,9 +295,16 @@ def _capped_transport(limit: int) -> Any:
     class CappedTransport(httpx2.AsyncBaseTransport):
         def __init__(self) -> None:
             self._inner = httpx2.AsyncHTTPTransport()
+            # The server answered 401: it wants a login (the SDK reports
+            # only "an error response").
+            self.unauthorized = False
 
         async def handle_async_request(self, request: Any) -> Any:
+            if server_url:
+                await asyncio.to_thread(_check_host, server_url, str(request.url))
             response = await self._inner.handle_async_request(request)
+            if response.status_code == 401:
+                self.unauthorized = True
             return httpx2.Response(
                 response.status_code,
                 headers=response.headers,
@@ -285,24 +319,31 @@ def _capped_transport(limit: int) -> Any:
     return CappedTransport()
 
 
-def _http_client(server_url: str) -> httpx2.AsyncClient:
+def _http_client(server_url: str, auth: Any = None, transport: Any = None) -> httpx2.AsyncClient:
     """
     The client of `create_mcp_http_client` (its timeouts, no redirect
-    followed by httpx), with the capped transport and the host's token.
+    followed by httpx), with the capped transport and the server's login:
+    the host's fixed token, else the OAuth sign-in when there is one
+    (`auth`, or the silent provider of mcp_oauth).
     """
     import httpx2
     from mcp.shared._httpx_utils import MCP_DEFAULT_SSE_READ_TIMEOUT, MCP_DEFAULT_TIMEOUT
 
+    from .mcp_oauth import provider
+
     token = token_for(server_url)
     headers = {"Authorization": f"Bearer {token}"} if token else None
+    if token is None and auth is None:
+        auth = provider(server_url)
     return httpx2.AsyncClient(
         timeout=httpx2.Timeout(MCP_DEFAULT_TIMEOUT, read=MCP_DEFAULT_SSE_READ_TIMEOUT),
         headers=headers,
-        transport=_capped_transport(MAX_RESPONSE_BYTES),
+        auth=auth if token is None else None,
+        transport=transport or _capped_transport(MAX_RESPONSE_BYTES, server_url),
     )
 
 
-async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Result]]) -> _Result:
+async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Result]], auth: Any = None) -> _Result:
     """
     Open a connection to the server, run `action(client)`, close it.
     """
@@ -313,12 +354,20 @@ async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Resul
     if problem:
         raise PermissionError(problem)
 
-    async with _http_client(server_url) as http:
-        async with Client(streamable_http_client(server_url, http_client=http)) as client:
-            return await action(client)
+    from .mcp_oauth import LoginNeeded
+
+    transport = _capped_transport(MAX_RESPONSE_BYTES, server_url)
+    try:
+        async with _http_client(server_url, auth, transport) as http:
+            async with Client(streamable_http_client(server_url, http_client=http)) as client:
+                return await action(client)
+    except Exception as exc:
+        if transport.unauthorized and not isinstance(exc, LoginNeeded):
+            raise LoginNeeded(server_url) from exc
+        raise
 
 
-async def _list_remote_tools(server_url: str) -> List[Any]:
+async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
     async def list_all(client: Any) -> List[Any]:
         tools: List[Any] = []
         cursor: Optional[str] = None
@@ -331,7 +380,7 @@ async def _list_remote_tools(server_url: str) -> List[Any]:
                 break
         return tools
 
-    return await _with_client(server_url, list_all)
+    return await _with_client(server_url, list_all, auth)
 
 
 def _result_text(result: Any) -> str:
@@ -486,7 +535,7 @@ class ServerStatus:
 
     url: str
     name: str
-    state: str = "waiting"  # waiting | connected | error
+    state: str = "waiting"  # waiting | connected | login | error
     tools: List[str] = field(default_factory=list)
     error: Optional[str] = None
     checked_at: Optional[str] = None
@@ -500,7 +549,14 @@ class ServerStatus:
             "error": self.error,
             "checked_at": self.checked_at,
             "token": token_for(self.url) is not None,
+            "signed_in": _signed_in(self.url),
         }
+
+
+def _signed_in(url: str) -> bool:
+    from .mcp_oauth import signed_in
+
+    return signed_in(url)
 
 
 class MCPSkill(BaseSkill):
@@ -681,6 +737,13 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
             if isinstance(listed, BaseException):
                 if not isinstance(listed, Exception):
                     raise listed
+                from .mcp_oauth import needs_login
+
+                if needs_login(listed):
+                    # Not an error of the server: the owner signs in from the Tools page.
+                    entry.state, entry.error = "login", "This server wants a sign-in."
+                    logger.info("MCP server %s wants a sign-in.", url)
+                    continue
                 entry.state = "error"
                 entry.error = f"{type(listed).__name__}: {listed}"[:300] if str(listed) else type(listed).__name__
                 logger.warning("MCP server %s did not answer: %s", url, entry.error)
