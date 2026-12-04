@@ -1,27 +1,27 @@
-# ADR-051: Date con fuso orario (Z4)
+# ADR-051: Time-zone-aware dates (Z4)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z4, ultima voce).
+**Accepted** (2026-12-02; Roadmap 3, item Z4, last entry).
 
 ## Context
-- Il backend creava le date con `datetime.utcnow()`: ore in UTC ma senza fuso. Python la sta togliendo, e la suite dei test dava più di 4.000 avvisi.
-- Le date arrivavano al frontend senza fuso, e ogni pagina le leggeva a modo suo.
-  - Alcune aggiungevano una `Z`.
-  - Altre no, e il browser leggeva l'ora come locale. Lo storico delle conversazioni mostrava così l'ora UTC come se fosse quella italiana: una o due ore indietro.
-- Mischiare date con e senza fuso fa fallire i confronti (`TypeError`). Serviva farlo ovunque nello stesso momento.
+- The backend created dates with `datetime.utcnow()`: UTC times but with no zone. Python is removing it, and the test suite gave more than 4,000 warnings.
+- Dates reached the frontend without a zone, and each page read them its own way.
+  - Some added a `Z`.
+  - Others did not, and the browser read the time as local. So the conversation history showed the UTC time as if it were Italian time: one or two hours behind.
+- Mixing dates with and without a zone breaks comparisons (`TypeError`). It had to be done everywhere at once.
 
 ## Decision
-1. **Un orologio solo:** `app/core/clock.py`. `utc_now()` restituisce l'ora attuale con il fuso UTC. `utcnow()` e `utcfromtimestamp()` non si usano più; lo controlla `tests/unit/test_dates_have_a_zone.py`.
-2. **Colonne del database: `UTCDateTime`.**
-   - In Postgres la colonna resta un `timestamp` in UTC: nessuna migrazione.
-   - Quello che entra viene convertito in UTC.
-   - Quello che esce porta il fuso.
-   - Una data vecchia senza fuso vale come UTC, com'era scritta.
-3. **Verso il frontend:** ISO 8601 con lo scostamento (`+00:00`). Il frontend legge ogni data con `lib/time.ts` (`parseTime`, `timeOf`). Accetta `Z`, `+00:00` e le date senza fuso dei file vecchi, sempre come UTC.
-4. **La catena dell'audit non cambia.** Nell'hash la data entra sempre nella forma di prima: UTC senza fuso. Così i record scritti prima di questa modifica si verificano ancora (lo controlla un test).
-5. **Le ore locali restano locali** dove sono volute: promemoria, nomi degli screenshot, calendario Google.
+1. **A single clock:** `app/core/clock.py`. `utc_now()` returns the current time with the UTC zone. `utcnow()` and `utcfromtimestamp()` are no longer used; `tests/unit/test_dates_have_a_zone.py` checks it.
+2. **Database columns: `UTCDateTime`.**
+   - In Postgres the column stays a `timestamp` in UTC: no migration.
+   - What goes in is converted to UTC.
+   - What comes out carries the zone.
+   - An old date without a zone counts as UTC, as it was written.
+3. **Towards the frontend:** ISO 8601 with the offset (`+00:00`). The frontend reads every date with `lib/time.ts` (`parseTime`, `timeOf`). It accepts `Z`, `+00:00` and the zone-less dates of old files, always as UTC.
+4. **The audit chain does not change.** In the hash the date always enters in its old form: UTC without a zone. So the records written before this change still verify (a test checks it).
+5. **Local times stay local** where they are meant to: reminders, screenshot names, Google Calendar.
 
 ## Consequences
-- I test non danno più avvisi: da 4.340 a 0.
-- Le ore mostrate nel Control Plane sono giuste in ogni fuso.
-- Una nuova colonna di date va dichiarata `UTCDateTime`; un test lo controlla.
+- The tests give no more warnings: from 4,340 to 0.
+- The times shown in the Control Plane are right in every zone.
+- A new date column must be declared `UTCDateTime`; a test checks it.

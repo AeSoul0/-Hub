@@ -1,28 +1,28 @@
-# ADR-055: Limite di tentativi e blocco della chiave di accesso (Z5)
+# ADR-055: Attempt limit and lockout of the access key (Z5)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z5, voce «Accesso protetto: limite di tentativi e blocco temporaneo sulla chiave d'accesso»).
+**Accepted** (2026-12-02; Roadmap 3, item Z5, entry «Protected access: attempt limit and temporary lockout on the access key»).
 
 ## Context
-- Il login (`POST /api/auth/login`) aveva un limite di 5 richieste in 5 minuti per indirizzo. Questo limite:
-  - contava anche i login riusciti, quindi chi entrava e usciva più volte veniva fermato;
-  - finiti i 5 minuti, ripartiva da capo: chi prova chiavi a caso poteva fare 5 tentativi ogni 5 minuti, per sempre, cioè circa 1.440 al giorno;
-  - non diceva quanto aspettare.
+- The login (`POST /api/auth/login`) had a limit of 5 requests in 5 minutes per address. That limit:
+  - counted successful logins too, so whoever signed in and out several times was stopped;
+  - after the 5 minutes, started over: whoever tries random keys could make 5 attempts every 5 minutes, forever, that is about 1,440 a day;
+  - did not say how long to wait.
 
 ## Decision
-1. **Contano solo le chiavi sbagliate**, per indirizzo (`app/core/login_guard.py`). La chiave giusta azzera il conteggio. Le chiavi sbagliate più vecchie di 15 minuti si dimenticano.
-2. **Dopo 5 chiavi sbagliate l'indirizzo è bloccato per 5 minuti.** Ogni nuovo blocco nelle 24 ore successive raddoppia il tempo: 5, 10, 20, 40 minuti, poi 1 ora (il massimo).
-   - Così chi prova a caso fa al massimo una trentina di tentativi al giorno, non più circa 1.440.
-   - L'utente che sbaglia per distrazione aspetta al massimo 5 minuti.
-3. **Durante il blocco la chiave non si controlla nemmeno**: neanche quella giusta passa. Un tentativo fatto durante il blocco non può riuscire, quindi non dà informazioni.
-4. **La risposta è 429**, con l'header `Retry-After` (in secondi) e il messaggio «Troppe chiavi di accesso sbagliate: riprova tra N min.» (o la versione inglese). Il modulo di accesso lo mostra così com'è.
-5. **Lo stato sta nella cache:** in Redis, oppure nel processo per l'app desktop. Un riavvio del backend non lo azzera, un riavvio di Redis sì. Ogni blocco finisce anche nel log, come avviso.
-6. Il blocco è **per indirizzo, non globale.** ÆHub ascolta solo su `127.0.0.1`, quindi in pratica c'è un indirizzo solo. Un blocco globale non darebbe più protezione, e permetterebbe a chiunque di chiudere fuori l'utente.
+1. **Only wrong keys count**, per address (`app/core/login_guard.py`). The right key resets the count. Wrong keys older than 15 minutes are forgotten.
+2. **After 5 wrong keys the address is locked for 5 minutes.** Each new lockout within the next 24 hours doubles the time: 5, 10, 20, 40 minutes, then 1 hour (the maximum).
+   - So whoever guesses makes at most about thirty attempts a day, no longer about 1,440.
+   - A user who mistypes waits at most 5 minutes.
+3. **During the lockout the key is not even checked**: not even the right one gets through. An attempt made during the lockout cannot succeed, so it gives no information.
+4. **The answer is 429**, with the `Retry-After` header (in seconds) and the message «Too many wrong access keys: try again in N min.» (or the Italian version). The sign-in form shows it as it is.
+5. **The state lives in the cache:** in Redis, or in the process for the desktop app. A backend restart does not reset it, a Redis restart does. Every lockout also goes to the log, as a warning.
+6. The lockout is **per address, not global.** ÆHub listens only on `127.0.0.1`, so in practice there is a single address. A global lockout would give no more protection, and would let anyone lock the user out.
 
 ## Consequences
-- `tests/security/test_login_guard.py` controlla:
-  - il blocco dopo 5 chiavi sbagliate e il raddoppio fino a un'ora;
-  - che la chiave giusta azzeri il conteggio e che le chiavi sbagliate vecchie si dimentichino;
-  - che, sulla rotta, anche la chiave giusta riceva 429 durante il blocco, con `Retry-After` e il messaggio in italiano, e che dopo il blocco si entri.
-- `tests/test_auth.py` sostituisce il blocco solo nei suoi test. Prima sostituiva `check_rate_limit` per tutta la sessione dei test, spegnendo anche il limite delle richieste dell'API negli altri test.
-- Il limite delle richieste per utente sulle altre rotte (`main.py`) resta com'era.
+- `tests/security/test_login_guard.py` checks:
+  - the lockout after 5 wrong keys and the doubling up to an hour;
+  - that the right key resets the count and that old wrong keys are forgotten;
+  - that, on the route, even the right key gets 429 during the lockout, with `Retry-After` and the localised message, and that after the lockout you get in.
+- `tests/test_auth.py` replaces the lockout only in its own tests. Before, it replaced `check_rate_limit` for the whole test session, switching off the API's request limit in the other tests too.
+- The per-user request limit on the other routes (`main.py`) stays as it was.

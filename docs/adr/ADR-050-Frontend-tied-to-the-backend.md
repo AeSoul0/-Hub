@@ -1,41 +1,41 @@
-# ADR-050: Frontend collegato a tutto il backend (Z3)
+# ADR-050: A frontend tied to the whole backend (Z3)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z3). Prima parte: la WebSocket `/ws/orchestrator` (punto 1). Seconda parte: l'inventario nei due sensi, gli eventi mostrati, le impostazioni con l'errore accanto al campo e i ripieghi nascosti (punti 2, 4, 5 e 6). Terza parte: i tipi generati dallo schema OpenAPI (punto 3). Z3 è completo.
+**Accepted** (2026-12-02; Roadmap 3, item Z3). First part: the `/ws/orchestrator` WebSocket (item 1). Second part: the inventory both ways, the events shown, settings with the error next to the field and the hidden fallbacks (items 2, 4, 5 and 6). Third part: the types generated from the OpenAPI schema (item 3). Z3 is complete.
 
 ## Context
-- Z3 chiede che il frontend usi tutto il backend dove serve, e che il backend non abbia parti che nessuno chiama.
-- La WebSocket `/ws/orchestrator` era il terzo modo di dare un comando, dopo `POST /api/orchestrator/ask` (testo) e `/listen` (voce). Era rimasta da F1 per «altri client»: i canali C1 (T3 Code) e C2 (Telegram).
-- Nessuno la usava: né il Nucleo, né il Control Plane, né il launcher, né l'app desktop.
-- Era indietro rispetto a `/ask`:
-  - la risposta arrivava solo alla fine, senza bozza in diretta;
-  - un solo comando alla volta;
-  - niente classe della richiesta né stima del tempo (ADR-048);
-  - niente versione parlata (ADR-049).
-- Era comunque una superficie da difendere: Origin, cookie di sessione, audio in base64.
+- Z3 asks that the frontend use the whole backend where it is needed, and that the backend have no parts nobody calls.
+- The `/ws/orchestrator` WebSocket was the third way to give a command, after `POST /api/orchestrator/ask` (text) and `/listen` (voice). It was left over from F1 for «other clients»: channels C1 (T3 Code) and C2 (Telegram).
+- Nobody used it: not the Nucleo, nor the Control Plane, nor the launcher, nor the desktop app.
+- It lagged behind `/ask`:
+  - the answer arrived only at the end, with no live draft;
+  - one command at a time;
+  - no request class nor time estimate (ADR-048);
+  - no spoken version (ADR-049).
+- It was still a surface to defend: Origin, session cookie, base64 audio.
 
 ## Decision
-1. **La WebSocket si toglie**, insieme a ciò che serviva solo a lei: la decodifica dell'audio in base64 e i suoi test.
-2. **I comandi entrano solo da `/ask` e `/listen`.** Il loro avanzamento e le risposte tornano come eventi su `GET /api/events` (SSE), come già fa il Nucleo.
-3. **I canali C1 e C2**, quando arriveranno, useranno le stesse due route, oppure un adattatore lato server con il proprio ADR. Non si riapre una terza strada che resta indietro.
-4. `tests/security/test_api_surface.py` controlla che nessuna route `/ws/` torni senza revisione.
-5. **Inventario nei due sensi** (`tests/security/test_frontend_api_routes.py`): ogni indirizzo che il frontend chiama è una route (R1), e ogni route, con ciascuno dei suoi metodi, ha un chiamante nel frontend oppure una ragione scritta in `NOT_FROM_THE_FRONTEND` (il ritorno da Google, il lancio dell'app desktop, `/health` e la documentazione dell'API). Una route nuova senza interfaccia fa fallire la CI.
-6. **Ogni evento ha la sua resa** (`tests/unit/test_event_renderings.py`): il test legge dal backend i tipi di evento pubblicati (bus, dispatcher, `_notify` del motore, `LIVE_EVENT_TYPE`) e dal frontend quelli gestiti. Un evento senza resa fallisce, e così un gestore di un evento che non esiste più. Oggi l'elenco delle eccezioni (`NOT_SHOWN`) è vuoto.
-7. **Ogni impostazione si cambia dalla sua pagina, con l'errore accanto al campo** (`tests/unit/test_settings_pages.py`). Il test legge `SPECS` del backend e le pagine del frontend. Un'impostazione va bene se SettingsForm la disegna nella pagina SETTINGS (un gruppo intero o un elenco con `pick`), oppure se una pagina la nomina e mostra il suo errore con `FieldError`. In DOCUMENTS, MEMORY e TOOLS l'errore finiva in una nota in cima o in fondo: ora sta accanto al campo, come in VOICE e HOME. Lo stesso vale per la lingua, l'avviso della voce e il motore della voce. `FieldError` è un componente unico in `components/control-plane/FieldError.tsx`.
-8. **Niente dati finti.** Se il backend non risponde l'interfaccia lo dice, con il motivo e «Riprova». Il controllo dei blocchi `catch` del frontend ha trovato un solo ripiego nascosto: la pagina VOICE, senza `/api/voice`, nascondeva lo stato e diceva che non c'erano modelli scaricati. Ora mostra l'errore e scrive che i modelli non si conoscono. Restano best-effort, per scelta: il conteggio delle approvazioni (il Nucleo mostra già «offline»), la lettura di `sessionStorage` e le frasi lette ad alta voce, il cui testo resta comunque sullo schermo.
-9. **I tipi del frontend vengono dallo schema OpenAPI del backend.**
-   - Ogni risposta JSON dichiara il suo corpo con modelli `Shape` (`backend/app/api/shapes.py`, `extra="forbid"`). Un campo mandato e non dichiarato fa fallire la risposta, così lo schema non resta indietro: i test che chiamano la route lo trovano.
-   - `scripts/export_openapi.py` scrive lo schema in `frontend/openapi.json`. `npm run api:types` genera da lì `frontend/src/lib/api/gen/schema.ts` (openapi-typescript). Le pagine nominano un corpo come `Schemas["VoiceStatus"]` (`lib/api/types.ts`), mai a mano.
-   - In CI: se lo schema o i tipi generati differiscono da quelli nel repository, il passo «API Schema and Generated Types» fallisce. Se il frontend usa un campo che il backend non manda più, fallisce il controllo dei tipi.
-   - `tests/security/test_api_types.py`: ogni route JSON dichiara il suo corpo. Fanno eccezione solo le route che rispondono altro (uno stream, un file, una pagina), elencate in `NOT_JSON` con quello che rispondono. Nel frontend nessuna chiamata ha il corpo scritto in linea (`getJson<{ ... }>`), e nessun tipo scritto a mano prende il nome di un corpo dello schema.
-   - `fastapi` e `pydantic` hanno versione fissa, perché lo schema dipende da loro: aggiornarle vuol dire rigenerare lo schema.
-   - Prima parte: voce, interfaccia, app desktop, Google, conversazioni, audit e `/health`. Generare i tipi ha già trovato le fixture dei test che non corrispondevano al backend (campi mancanti in VOICE e nell'interfaccia).
-   - Seconda parte: run (stato dal vivo, storico, statistiche, dettaglio, timeline), approvazioni, memoria, documenti e impostazioni. Dove il motore tiene dati liberi (il compito, il risultato, l'uso grezzo, i dettagli di un evento) il campo resta un oggetto. Lo stato di un passo del piano sconosciuto diventa `pending`. Anche qui le fixture non corrispondevano: limiti senza `max_subagents`, problemi di configurazione senza `params` (così i test leggevano il messaggio inglese invece del testo italiano che l'utente vede), provider mancanti, punteggio di memoria `null` che il backend non manda mai.
-   - Terza parte: casa, accesso, risposta di un comando, strumenti, cestino, skill e SYSTEM. Ora ogni route JSON del backend è tipizzata. La risposta di un comando ha un corpo solo, con i campi presenti quando dicono qualcosa (`response_model_exclude_none`). La ricerca nel flight recorder legge ogni riga come la scrive il motore: a una riga di una versione vecchia si aggiungono i campi che le mancano, e una riga che non è un evento non si mostra. In HOME un dispositivo ha sempre `command` e `reading`, che valgono `null` finché non c'è niente.
+1. **The WebSocket is removed**, with what only it needed: decoding base64 audio and its tests.
+2. **Commands come in only through `/ask` and `/listen`.** Their progress and answers come back as events on `GET /api/events` (SSE), as the Nucleo already does.
+3. **Channels C1 and C2**, when they come, will use the same two routes, or a server-side adapter with its own ADR. No third path that lags behind is reopened.
+4. `tests/security/test_api_surface.py` checks that no `/ws/` route comes back without review.
+5. **Inventory both ways** (`tests/security/test_frontend_api_routes.py`): every address the frontend calls is a route (R1), and every route, with each of its methods, has a caller in the frontend or a reason written in `NOT_FROM_THE_FRONTEND` (the return from Google, the desktop app launch, `/health` and the API documentation). A new route with no interface fails CI.
+6. **Every event has its rendering** (`tests/unit/test_event_renderings.py`): the test reads from the backend the event types published (bus, dispatcher, the engine's `_notify`, `LIVE_EVENT_TYPE`) and from the frontend those handled. An event with no rendering fails, and so does a handler for an event that no longer exists. Today the exception list (`NOT_SHOWN`) is empty.
+7. **Every setting is changed from its page, with the error next to the field** (`tests/unit/test_settings_pages.py`). The test reads the backend's `SPECS` and the frontend's pages. A setting is fine if SettingsForm draws it on the SETTINGS page (a whole group or a list with `pick`), or if a page names it and shows its error with `FieldError`. On DOCUMENTS, MEMORY and TOOLS the error ended up in a note at the top or bottom: now it sits next to the field, as on VOICE and HOME. The same holds for the language, the voice notice and the voice engine. `FieldError` is a single component in `components/control-plane/FieldError.tsx`.
+8. **No fake data.** If the backend does not answer the interface says so, with the reason and «Retry». The check of the frontend's `catch` blocks found a single hidden fallback: the VOICE page, without `/api/voice`, hid the state and said no models were downloaded. Now it shows the error and writes that the models are unknown. These stay best-effort, by choice: the approval count (the Nucleo already shows «offline»), reading `sessionStorage` and the sentences read aloud, whose text stays on screen anyway.
+9. **The frontend's types come from the backend's OpenAPI schema.**
+   - Every JSON response declares its body with `Shape` models (`backend/app/api/shapes.py`, `extra="forbid"`). A field sent and not declared fails the response, so the schema does not fall behind: the tests that call the route find it.
+   - `scripts/export_openapi.py` writes the schema to `frontend/openapi.json`. `npm run api:types` generates `frontend/src/lib/api/gen/schema.ts` from it (openapi-typescript). Pages name a body as `Schemas["VoiceStatus"]` (`lib/api/types.ts`), never by hand.
+   - In CI: if the schema or the generated types differ from those in the repository, the «API Schema and Generated Types» step fails. If the frontend uses a field the backend no longer sends, the type check fails.
+   - `tests/security/test_api_types.py`: every JSON route declares its body. The only exceptions are the routes that answer something else (a stream, a file, a page), listed in `NOT_JSON` with what they answer. In the frontend no call has its body written inline (`getJson<{ ... }>`), and no hand-written type takes the name of a schema body.
+   - `fastapi` and `pydantic` are pinned, because the schema depends on them: updating them means regenerating the schema.
+   - First part: voice, interface, desktop app, Google, conversations, audit and `/health`. Generating the types already found test fixtures that did not match the backend (missing fields on VOICE and in the interface).
+   - Second part: runs (live state, history, stats, detail, timeline), approvals, memory, documents and settings. Where the engine keeps free-form data (the task, the result, raw usage, an event's details) the field stays an object. An unknown plan step state becomes `pending`. Here too the fixtures did not match: limits without `max_subagents`, configuration issues without `params` (so the tests read the English message instead of the localised text the user sees), missing providers, a `null` memory score the backend never sends.
+   - Third part: home, access, a command's answer, tools, recycle bin, skills and SYSTEM. Now every JSON route of the backend is typed. A command's answer has a single body, with the fields present when they say something (`response_model_exclude_none`). The flight recorder search reads each line as the engine writes it: a line from an old version gets the fields it lacks, and a line that is not an event is not shown. On HOME a device always has `command` and `reading`, which are `null` until there is something.
 
 ## Consequences
-- Una strada sola per i comandi: ogni miglioramento di `/ask` (streaming, attese, risposta parlata) vale per tutti.
-- Una superficie in meno: un ingresso audio e un controllo dell'Origin in meno da mantenere.
-- La copertura dell'interfaccia passa da 66 a 65 righe, sempre al 100% (`docs/frontend-coverage.md`).
-- Tre test in più in CI tengono il frontend e il backend allineati: le route, gli eventi e le impostazioni non possono più restare senza interfaccia.
-- Gli ADR-019 e ADR-021 nominano ancora la WebSocket: sono storia, e restano come sono.
+- A single path for commands: every improvement to `/ask` (streaming, waits, spoken answer) applies to all.
+- One surface fewer: one audio input and one Origin check fewer to maintain.
+- Interface coverage goes from 66 to 65 rows, still 100% (`docs/frontend-coverage.md`).
+- Three more tests in CI keep frontend and backend aligned: routes, events and settings can no longer be left without an interface.
+- ADR-019 and ADR-021 still name the WebSocket: they are history, and stay as they are.

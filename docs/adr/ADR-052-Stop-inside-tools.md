@@ -1,33 +1,33 @@
-# ADR-052: Lo stop ferma anche gli strumenti in un thread (Z4)
+# ADR-052: Stop also halts tools running in a thread (Z4)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z4, voce «Un comando fermato a metà di uno strumento lento si ferma subito»).
+**Accepted** (2026-12-02; Roadmap 3, item Z4, entry «A command stopped in the middle of a slow tool stops at once»).
 
 ## Context
-- Fermare una run (il tasto nel Nucleo, FERMA TUTTO) annulla il suo task asyncio. Il passo in corso viene annullato subito (`run_interruptible`, ADR del kill switch).
-- Per gli strumenti asincroni basta questo:
-  - la sandbox uccide il processo;
-  - il browser chiude pagina e Chromium nei suoi `finally`.
-- Gli strumenti sincroni invece girano in un thread (`asyncio.to_thread`), e un thread non si annulla da fuori. La run risultava fermata, ma il lavoro continuava in background:
-  - la ricerca nei documenti poteva indicizzare file per altri 40 secondi;
-  - la ricerca dei file poteva scorrere ancora migliaia di cartelle.
-- Un secondo comando poteva così trovare l'indice ancora occupato (`_SYNC_LOCK`).
+- Stopping a run (the button in the Nucleo, STOP ALL) cancels its asyncio task. The current step is cancelled at once (`run_interruptible`, the kill switch's ADR).
+- For asynchronous tools that is enough:
+  - the sandbox kills the process;
+  - the browser closes the page and Chromium in its `finally` blocks.
+- Synchronous tools, though, run in a thread (`asyncio.to_thread`), and a thread cannot be cancelled from outside. The run showed as stopped, but the work went on in the background:
+  - the document search could index files for another 40 seconds;
+  - the file search could still walk thousands of folders.
+- So a second command could find the index still busy (`_SYNC_LOCK`).
 
 ## Decision
-1. **Un segnale di stop per i thread** (`app/core/stopping.py`).
-   - `run_stoppable()` avvia la funzione in un thread con un segnale suo, passato con una `ContextVar`.
-   - Quando chi aspetta viene annullato, alza il segnale e dà al thread fino a `STOP_GRACE_SECONDS` (3 s) per arrivare al controllo successivo, poi lascia andare l'annullamento. I 3 s sono meno dei 5 s di `CANCEL_GRACE_SECONDS`: la run finisce dopo lo strumento, non prima.
-2. **Ogni strumento sincrono passa da lì.** `_execute_registered_tool` usa `run_stoppable` al posto di `asyncio.to_thread`. Lo fanno anche `find_files` e `search_in_files`.
-3. **Gli strumenti si fermano tra un'unità di lavoro e la successiva, mai a metà** (`check_stop()`):
-   - l'indice dei documenti si ferma tra una cartella e l'altra, tra un file e l'altro e tra un pezzo e l'altro dello stesso file. Ogni file viene salvato da solo: quelli finiti restano, del file in corso non resta niente (la sessione non salvata si annulla) e la prossima ricerca lo riprende;
-   - la ricerca dei file si ferma tra una cartella e l'altra, la ricerca nel testo tra un file e l'altro.
-4. Fuori da `run_stoppable` il segnale non è mai alzato. La sincronizzazione chiesta dalla pagina DOCUMENTS resta com'è.
+1. **A stop signal for threads** (`app/core/stopping.py`).
+   - `run_stoppable()` starts the function in a thread with a signal of its own, passed through a `ContextVar`.
+   - When the waiter is cancelled, it raises the signal and gives the thread up to `STOP_GRACE_SECONDS` (3 s) to reach its next check, then lets the cancellation through. The 3 s are less than the 5 s of `CANCEL_GRACE_SECONDS`: the run ends after the tool, not before.
+2. **Every synchronous tool goes through it.** `_execute_registered_tool` uses `run_stoppable` instead of `asyncio.to_thread`. So do `find_files` and `search_in_files`.
+3. **Tools stop between one unit of work and the next, never in the middle** (`check_stop()`):
+   - the document index stops between one folder and the next, one file and the next and one chunk and the next of the same file. Each file is saved on its own: the finished ones stay, nothing of the current file stays (the unsaved session is rolled back) and the next search picks it up;
+   - the file search stops between one folder and the next, the text search between one file and the next.
+4. Outside `run_stoppable` the signal is never raised. The synchronisation asked by the DOCUMENTS page stays as it is.
 
 ## Consequences
-- Dopo uno stop il thread finisce entro il tempo di un'unità di lavoro, e il registro di audit segna lo strumento come `CANCELLED`, come prima.
-- Il test `tests/unit/test_stopping.py` controlla che:
-  - il thread si fermi;
-  - una run fermata fermi il suo strumento;
-  - la ricerca dei file non legga cartelle dopo lo stop.
-- Un test in `test_documents.py` controlla che l'indice tenga i file finiti e niente di quello in corso. Se il segnale non viene alzato, falliscono tutti e quattro (verificato).
-- Resta senza controllo interno solo ciò che è una chiamata unica: una ricerca web (DuckDuckGo, che ha già il suo timeout) o la scrittura di un file. Le scritture e gli spostamenti sono una sola operazione e non restano a metà. La ricerca web, se fermata, finisce da sola e la sua risposta si scarta.
+- After a stop the thread ends within the time of one unit of work, and the audit log marks the tool `CANCELLED`, as before.
+- The test `tests/unit/test_stopping.py` checks that:
+  - the thread stops;
+  - a stopped run stops its tool;
+  - the file search reads no folders after the stop.
+- A test in `test_documents.py` checks that the index keeps the finished files and nothing of the current one. If the signal is not raised, all four fail (verified).
+- Only what is a single call stays without an internal check: a web search (DuckDuckGo, which already has its timeout) or writing a file. Writes and moves are a single operation and are never left halfway. A stopped web search ends by itself and its answer is discarded.
