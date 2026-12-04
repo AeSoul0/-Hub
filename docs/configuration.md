@@ -19,7 +19,7 @@ app, never in a file. The backend reads them from its environment.
 | `ELEVENLABS_API_KEY` | Optional cloud voice (ADR-024) |
 | `XAI_API_KEY` | Optional SpaceXAI (xAI) cloud voice (ADR-038) |
 | `AEHUB_MQTT_PASSWORD` | Home MQTT broker, when it needs one |
-| `AEHUB_MCP_TOKENS` | Bearer tokens of MCP servers that need a login, as `host=token,host=token` (host with its port, if any); each is sent only to its host (ADR-033) |
+| `AEHUB_MCP_TOKENS` | Bearer tokens of MCP servers that need a login, as `host=token,host=token` (host with its port, if any), or as a JSON object `{"host": "token"}` for a token that holds a comma; each is sent only to its host (ADR-033, ADR-085) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The owner's own Google OAuth client ("Web application"), for Calendar and Gmail (ADR-046) |
 | `GOOGLE_REFRESH_TOKEN` | The connected Google account. STRUMENTI → Google writes it to the keyring in the desktop app; elsewhere it shows it once, to save here (a codespace secret, or `scripts/aehub.py setup`) |
 

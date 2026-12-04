@@ -35,7 +35,7 @@ router = APIRouter(tags=["desktop"])
 
 SECRET_NAMES = {name for name, _label, _purpose in SECRETS}
 MAX_SECRET_LENGTH = 512
-# AEHUB_MCP_TOKENS holds one token per MCP server (host=token,...).
+# AEHUB_MCP_TOKENS holds one token per MCP server (host=token,... or JSON).
 LONG_SECRETS = {"AEHUB_MCP_TOKENS": 8192}
 APP_PATH = "/control-plane"
 

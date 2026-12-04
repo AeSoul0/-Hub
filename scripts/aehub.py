@@ -59,7 +59,7 @@ SECRETS: Dict[str, str] = {
     "AEHUB_LOCAL_API_KEY": "local OpenAI-compatible server (optional)",
     "ELEVENLABS_API_KEY": "ElevenLabs cloud voice (optional, ADR-024)",
     "XAI_API_KEY": "SpaceXAI (xAI) cloud voice (optional, ADR-038)",
-    "AEHUB_MCP_TOKENS": "MCP servers that need a login, as host=token,host=token (optional, ADR-033)",
+    "AEHUB_MCP_TOKENS": "MCP servers that need a login, as host=token,host=token or {\"host\": \"token\"} (optional, ADR-033)",
     "GOOGLE_CLIENT_ID": "Google OAuth client for Calendar and Gmail (optional, ADR-046)",
     "GOOGLE_CLIENT_SECRET": "Google OAuth client secret (optional, ADR-046)",
     "GOOGLE_REFRESH_TOKEN": "connected Google account, as STRUMENTI → Google shows it once (optional, ADR-046)",
