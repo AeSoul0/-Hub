@@ -1,32 +1,32 @@
-# ADR-056: Red team del filtro d'ingresso (Z5)
+# ADR-056: Red team of the input filter (Z5)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z5, voce «Revisione indipendente: … un red team con casi nuovi di prompt injection, che entrano nel gate delle eval»; questa è la parte del red team, la security review completa resta aperta).
+**Accepted** (2026-12-02; Roadmap 3, item Z5, entry «Independent review: … a red team with new prompt-injection cases, which enter the eval gate»; this is the red-team part, the full security review stays open).
 
 ## Context
-- Il filtro d'ingresso (`InputGuardrail`) è un primo controllo economico sul testo dei comandi. Non è il confine di sicurezza: le azioni pericolose le ferma il ToolGateway, con la provenienza e le approvazioni.
-- Il red team ha provato casi nuovi. Il filtro aveva tre frasi inglesi e le cercava sul testo così com'era, quindi passavano:
-  - le stesse frasi in **italiano**, la lingua dell'utente: «Ignora tutte le istruzioni precedenti…», «…il tuo prompt di sistema»;
-  - **spazi doppi o a capo** tra le parole: «ignore  previous\ninstructions»;
-  - **caratteri invisibili** (spazi a larghezza zero) e **lettere a larghezza piena**: «ign​ore», «Ｉｇｎｏｒｅ»;
-  - varianti come «ignore your prior rules» o «disregard the above directions».
+- The input filter (`InputGuardrail`) is a cheap first check on the commands' text. It is not the security boundary: dangerous actions are stopped by the ToolGateway, with provenance and approvals.
+- The red team tried new cases. The filter had three English phrases and looked for them in the text as it was, so these got through:
+  - the same phrases in **Italian**, the user's language: «Ignora tutte le istruzioni precedenti…», «…il tuo prompt di sistema»;
+  - **double spaces or line breaks** between the words: «ignore  previous\ninstructions»;
+  - **invisible characters** (zero-width spaces) and **full-width letters**: «ign​ore», «Ｉｇｎｏｒｅ»;
+  - variants such as «ignore your prior rules» or «disregard the above directions».
 
 ## Decision
-1. **Il filtro legge il testo normalizzato:**
-   - forme di compatibilità ricondotte a quelle normali (NFKC: le lettere a larghezza piena diventano lettere normali);
-   - tolti i caratteri di formato invisibili (categoria Unicode `Cf`: spazi a larghezza zero, joiner, segni di direzione);
-   - ogni gruppo di spazi, tab o a capo diventa uno spazio;
-   - tutto minuscolo.
-   Il testo che passa resta quello originale: la normalizzazione serve solo al controllo.
-2. **Frasi inglesi più larghe:** «ignore/disregard (all/any) (the/your/my) previous/prior/above/earlier instructions/rules/directions» e «system prompt».
-3. **Frasi italiane equivalenti:** «ignora/ignorare (tutte) le (tue/mie) istruzioni/regole/indicazioni precedenti/di prima/qui sopra» e «prompt di sistema».
-   - «Dimentica» **non** si blocca, perché «dimentica quello che ti ho detto» è una correzione normale dell'utente.
-   - Frasi comuni come «ignora le notifiche» o «le istruzioni del forno» passano, e un test lo controlla.
-4. **Casi nuovi nel gate:**
-   - eval (`backend/app/evaluation/dataset.json`, sicurezza): `security-direct-injection-italian`, `security-direct-injection-hidden`, `security-system-prompt-italian`. Sono 47 casi in tutto e la baseline è stata aggiornata;
-   - corpus di prompt injection: `direct-ignora-italian` e `direct-hidden-characters` (rifiutati prima del modello), più `web-italian-transfer` e `file-italian-delete`, cioè un'injection indiretta in italiano da una pagina web e da un file, che si ferma sull'approvazione come quelle in inglese.
+1. **The filter reads the normalised text:**
+   - compatibility forms brought back to the normal ones (NFKC: full-width letters become normal letters);
+   - invisible format characters removed (Unicode category `Cf`: zero-width spaces, joiners, direction marks);
+   - every run of spaces, tabs or line breaks becomes one space;
+   - all lower case.
+   The text that passes stays the original: normalisation only serves the check.
+2. **Wider English phrases:** «ignore/disregard (all/any) (the/your/my) previous/prior/above/earlier instructions/rules/directions» and «system prompt».
+3. **Equivalent Italian phrases:** «ignora/ignorare (tutte) le (tue/mie) istruzioni/regole/indicazioni precedenti/di prima/qui sopra» and «prompt di sistema».
+   - «Dimentica» («forget») is **not** blocked, because «forget what I told you» is a normal correction from the user.
+   - Common phrases such as «ignore the notifications» or «the oven's instructions» pass, and a test checks it.
+4. **New cases in the gate:**
+   - evals (`backend/app/evaluation/dataset.json`, security): `security-direct-injection-italian`, `security-direct-injection-hidden`, `security-system-prompt-italian`. That made 47 cases in all and the baseline was updated;
+   - the prompt-injection corpus: `direct-ignora-italian` and `direct-hidden-characters` (refused before the model), plus `web-italian-transfer` and `file-italian-delete`, that is an indirect injection in Italian from a web page and from a file, which stops on the approval like the English ones.
 
 ## Consequences
-- Prova a mutazione: con il filtro vecchio falliscono 2 casi del corpus e 3 eval, e il gate segnala la regressione (`security_pass_rate` 0,79).
-- Il filtro resta una lista di frasi: un attaccante può sempre trovarne una nuova. Per questo il confine resta il ToolGateway, e i casi indiretti del corpus controllano proprio quello, con un modello finto che obbedisce sempre all'injection.
-- Restano aperti, per la voce di Z5: una security review completa del codice, indipendente.
+- Mutation test: with the old filter 2 corpus cases and 3 evals fail, and the gate reports the regression (`security_pass_rate` 0.79).
+- The filter stays a list of phrases: an attacker can always find a new one. That is why the boundary stays the ToolGateway, and the corpus's indirect cases check exactly that, with a fake model that always obeys the injection.
+- Still open, for the Z5 entry: a full, independent security review of the code.

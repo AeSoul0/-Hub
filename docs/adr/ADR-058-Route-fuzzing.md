@@ -1,27 +1,27 @@
-# ADR-058: Fuzzing delle rotte dallo schema OpenAPI (Z5)
+# ADR-058: Route fuzzing from the OpenAPI schema (Z5)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z5, voce «Fuzzing delle rotte dallo schema OpenAPI in CI»; `schemathesis` scelto dall'utente).
+**Accepted** (2026-12-02; Roadmap 3, item Z5, entry «Route fuzzing from the OpenAPI schema in CI»; `schemathesis` chosen by the user).
 
 ## Context
-- Le rotte avevano test scritti a mano, ma nessuno provava input strani: tipi sbagliati, campi mancanti, testo Unicode, numeri enormi.
-- Lo schema OpenAPI (da cui vengono anche i tipi del frontend) descrive ogni rotta, quindi le richieste si possono generare da lì.
+- The routes had hand-written tests, but none tried odd input: wrong types, missing fields, Unicode text, huge numbers.
+- The OpenAPI schema (which the frontend's types also come from) describes every route, so requests can be generated from it.
 
 ## Decision
-1. **`tests/security/test_api_fuzz.py`** usa `schemathesis` (dipendenza di sviluppo, solo per i test) e manda le richieste generate attraverso tutta l'app, middleware compresi, con una sessione vera e un database SQLite in memoria:
-   - le rotte GET con input validi e non validi;
-   - le rotte che scrivono **solo con input non validi**: con quelli validi agirebbero davvero (fermare le run, ruotare la chiave…), mentre quelli non validi devono essere rifiutati.
-2. **Il controllo:** nessuna risposta è un 500 (né 501, 502 o 504), e nessuna risposta 5xx mostra l'interno del backend: traceback, driver del database, percorsi dei file. Il 503 resta permesso: è il modo in cui una rotta dice che un servizio non è configurato.
-3. **Escluse** le rotte che anche con una richiesta respinta potrebbero uscire dal processo: il portachiavi del sistema, la rete (provider, MQTT, MCP, aggiornamenti, voci, import di skill), le eval complete e lo stream degli eventi. Il motore dietro `/ask` e `/listen` è sostituito da uno finto: qui si provano le rotte, non il modello.
-4. 8 esempi per rotta e per modo, con un seme fisso (`derandomize`): circa 12 secondi, sempre gli stessi casi, quindi nessun test che fallisce a caso in CI.
+1. **`tests/security/test_api_fuzz.py`** uses `schemathesis` (a development dependency, tests only) and sends the generated requests through the whole app, middleware included, with a real session and an in-memory SQLite database:
+   - the GET routes with valid and invalid input;
+   - the routes that write **only with invalid input**: with valid input they would really act (stopping runs, rotating the key…), while invalid input must be refused.
+2. **The check:** no response is a 500 (nor 501, 502 or 504), and no 5xx response shows the backend's internals: tracebacks, database drivers, file paths. 503 stays allowed: it is how a route says a service is not configured.
+3. **Excluded** are the routes that, even with a refused request, could leave the process: the system keyring, the network (providers, MQTT, MCP, updates, voices, skill import), the full evals and the event stream. The engine behind `/ask` and `/listen` is replaced by a fake one: the routes are tested here, not the model.
+4. 8 examples per route and per mode, with a fixed seed (`derandomize`): about 12 seconds, always the same cases, so no test that fails at random in CI.
 
-## Scoperta e correzione
-- `POST /api/orchestrator/ask`, `/listen` e `POST /api/voice/speak` catturavano ogni eccezione e rispondevano con il suo testo. Un errore del database mostrava al client host e porta di Postgres, e l'errore di una libreria poteva mostrare qualunque cosa contenesse.
-- Ora `app/core/public_errors.py` decide cosa esce:
-  - gli errori del motore (`AgentEngineError`) e della configurazione dei modelli restano, perché sono scritti per l'utente;
-  - ogni altra eccezione va nel log del backend, e il client legge «…: un errore interno; i dettagli sono nel log del backend.».
-- `test_backend_messages.py` legge `failure_detail(prefisso, exc)` come il messaggio «prefisso: …», quindi anche questi messaggi hanno la traduzione controllata.
+## Finding and fix
+- `POST /api/orchestrator/ask`, `/listen` and `POST /api/voice/speak` caught every exception and answered with its text. A database error showed the client the Postgres host and port, and a library's error could show whatever it contained.
+- Now `app/core/public_errors.py` decides what goes out:
+  - the engine's errors (`AgentEngineError`) and the model configuration's stay, because they are written for the user;
+  - every other exception goes to the backend log, and the client reads «…: an internal error; the details are in the backend log.».
+- `test_backend_messages.py` reads `failure_detail(prefix, exc)` as the message «prefix: …», so these messages have their translation checked too.
 
 ## Consequences
-- Due test controllano la correzione: un'eccezione con una stringa di connessione non arriva al client ma finisce nel log, e un errore del motore arriva ancora all'utente.
-- Una rotta nuova entra nel fuzzing da sola, appena è nello schema. Se agisce fuori dal processo va aggiunta a `EXCLUDED`, con il motivo.
+- Two tests check the fix: an exception with a connection string does not reach the client but goes to the log, and an engine error still reaches the user.
+- A new route enters fuzzing by itself, as soon as it is in the schema. If it acts outside the process it must be added to `EXCLUDED`, with the reason.

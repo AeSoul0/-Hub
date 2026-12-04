@@ -1,36 +1,36 @@
-# ADR-061: Sandbox e richieste del browser dopo l'audit esterno (Z5)
+# ADR-061: Sandbox and browser requests after the external audit (Z5)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z5, voce «Revisione indipendente»). Le scoperte vengono da un audit statico fatto da un altro LLM, verificato sul codice prima di correggere.
+**Accepted** (2026-12-02; Roadmap 3, item Z5, entry «Independent review»). The findings come from a static audit made by another LLM, checked against the code before fixing.
 
 ## Context
-- **Sandbox (`app/workers/sandbox.py`):** `communicate()` teneva in memoria tutto quello che il codice stampava, e il limite arrivava solo dopo. Il limite `-m` vale per la memoria del container, non per quanto il container stampa: un ciclo di `print` poteva riempire la memoria del backend per tutti i 30 secondi.
-- Allo scadere del tempo veniva ucciso solo il client `docker run`, mentre il container restava acceso.
-- Il codice girava come root dentro il container (l'immagine python non ha un altro utente predefinito).
-- **Browser (`app/skills/browser_skill.py`):** il controllo SSRF risolveva il nome e verificava l'indirizzo, poi la connessione lo risolveva di nuovo. Un nome poteva rispondere «pubblico» al controllo e «privato» alla connessione (DNS rebinding).
+- **Sandbox (`app/workers/sandbox.py`):** `communicate()` kept in memory everything the code printed, and the limit came only afterwards. The `-m` limit applies to the container's memory, not to how much the container prints: a `print` loop could fill the backend's memory for the whole 30 seconds.
+- At the timeout only the `docker run` client was killed, while the container stayed on.
+- The code ran as root inside the container (the python image has no other default user).
+- **Browser (`app/skills/browser_skill.py`):** the SSRF check resolved the name and checked the address, then the connection resolved it again. A name could answer «public» to the check and «private» to the connection (DNS rebinding).
 
 ## Decision
-1. **Limite durante l'esecuzione:** stdout e stderr vengono letti a blocchi da 64 KB, fino a 1 MB per flusso (`MAX_OUTPUT_BYTES`). Oltre il limite il run si ferma subito. Il risultato tiene il primo MB e lo dice («Output stopped: it went over 1024 KB.»), con codice di uscita 137.
-2. **Nessun container orfano:** ogni container ha un nome suo (`aehub-sandbox-<casuale>`). Dopo un timeout, un superamento del limite, un errore o lo stop della run, il container viene tolto con `docker rm -f`. Un run finito da solo lo toglie `--rm`.
-3. **Non root:** `--user 65534:65534` (nobody). Restano cap-drop ALL, root in sola lettura, no-new-privileges, AppArmor, nessuna rete, limiti di memoria, CPU e processi.
-4. **DNS pinning per il browser** (`app/core/pinned_proxy.py`): a ogni navigazione si apre un proxy usa-e-getta su 127.0.0.1, e Chromium manda lì tutte le connessioni, comprese quelle verso loopback (`<-loopback>`). Il proxy risolve il nome una volta, controlla tutti gli indirizzi con `SSRFProtector` e si collega proprio all'indirizzo controllato.
-   - HTTPS passa con CONNECT, quindi TLS resta da capo a capo con il nome del sito (SNI e certificato invariati).
-   - HTTP passa con l'header Host invariato, una richiesta per connessione.
-   - Un indirizzo non pubblico riceve 403.
-   - Il controllo delle rotte resta com'era, come primo livello.
+1. **A limit while it runs:** stdout and stderr are read in 64 KB blocks, up to 1 MB per stream (`MAX_OUTPUT_BYTES`). Past the limit the run stops at once. The result keeps the first MB and says so («Output stopped: it went over 1024 KB.»), with exit code 137.
+2. **No orphan containers:** each container has its own name (`aehub-sandbox-<random>`). After a timeout, an exceeded limit, an error or the run's stop, the container is removed with `docker rm -f`. A run that ends by itself is removed by `--rm`.
+3. **Not root:** `--user 65534:65534` (nobody). cap-drop ALL, read-only root, no-new-privileges, AppArmor, no network, memory, CPU and process limits stay.
+4. **DNS pinning for the browser** (`app/core/pinned_proxy.py`): at every navigation a throwaway proxy opens on 127.0.0.1, and Chromium sends all connections there, those to loopback included (`<-loopback>`). The proxy resolves the name once, checks every address with `SSRFProtector` and connects to exactly the checked address.
+   - HTTPS goes through CONNECT, so TLS stays end to end with the site's name (SNI and certificate unchanged).
+   - HTTP goes through with the Host header unchanged, one request per connection.
+   - A non-public address gets 403.
+   - The route check stays as it was, as the first layer.
 
 ## Consequences
-- `tests/security/test_sandbox_limits.py` fa girare `_run_process` con un processo Python locale, senza Docker, quindi i test girano ovunque. Controlla:
-  - che un flusso infinito si fermi al limite e prima del timeout, su stdout e su stderr;
-  - che il timeout tolga il container;
-  - che un run normale tenga output e codice di uscita;
-  - i flag del comando (`--user`, `--name`, nessuna rete).
-- Con Docker disponibile, `test_sandbox_runs_as_nobody` controlla che `id -u` sia 65534.
+- `tests/security/test_sandbox_limits.py` runs `_run_process` with a local Python process, without Docker, so the tests run everywhere. It checks:
+  - that an endless stream stops at the limit and before the timeout, on stdout and on stderr;
+  - that the timeout removes the container;
+  - that a normal run keeps its output and exit code;
+  - the command's flags (`--user`, `--name`, no network).
+- With Docker available, `test_sandbox_runs_as_nobody` checks that `id -u` is 65534.
 - `tests/security/test_browser_ssrf.py`:
-  - `test_the_connection_uses_only_the_checked_address`: tutti i controlli prima della connessione rispondono «pubblico», come farebbe un nome che cambia risposta, e il server privato resta comunque irraggiungibile. Prova a mutazione: senza il proxy il test fallisce («private secret» arriva).
-  - Un altro test parla col proxy direttamente.
-- **Effetto visibile:** come nobody si scrive solo in `/tmp`, com'era già di fatto (root in sola lettura). La scrittura in `/usr` adesso dà «Permission denied» invece di «Read-only file system».
-- **Restano aperti** (vedi il fact check dell'audit):
-  - reti Docker separate e password di Redis;
-  - backend non root nel suo container;
-  - la sandbox quando ÆHub gira in Docker (oggi funziona solo con l'app desktop).
+  - `test_the_connection_uses_only_the_checked_address`: every check before the connection answers «public», as a name that changes its answer would, and the private server stays unreachable anyway. Mutation test: without the proxy the test fails («private secret» arrives).
+  - Another test talks to the proxy directly.
+- **Visible effect:** as nobody, only `/tmp` is writable, as it already was in practice (read-only root). Writing in `/usr` now gives «Permission denied» instead of «Read-only file system».
+- **Left open** (see the audit's fact check):
+  - separate Docker networks and a Redis password (done in ADR-063);
+  - a non-root backend in its container (done in ADR-063);
+  - the sandbox when ÆHub runs in Docker (done in ADR-062).

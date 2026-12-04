@@ -1,35 +1,35 @@
-# ADR-060: Backup cifrato del database e ripristino (Z5)
+# ADR-060: Encrypted database backup and restore (Z5)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z5, voce «Backup cifrato del database e ripristino, con una prova di ripristino in CI»; l'utente: «il più intuitivo possibile, ma molto sicuro»).
+**Accepted** (2026-12-02; Roadmap 3, item Z5, entry «Encrypted database backup and restore, with a restore test in CI»; the user: «as intuitive as possible, but very secure»).
 
 ## Context
-- Tutto quello che ÆHub sa (memoria, conversazioni, run, impostazioni, documenti indicizzati, audit) sta nel database. Non c'era modo di salvarlo né di riportarlo indietro dall'interfaccia.
+- Everything ÆHub knows (memory, conversations, runs, settings, indexed documents, audit) is in the database. There was no way to save it or bring it back from the interface.
 
 ## Decision
-1. **Dall'interfaccia, in SYSTEM → BACKUP:**
-   - «Scarica il backup» chiede una passphrase, due volte, di almeno 12 caratteri. Il browser scarica `aehub-backup-AAAA-MM-GG.aehub`;
-   - «Ripristina un backup» chiede il file, la passphrase e la casella «Ho capito: i dati attuali vengono sostituiti».
-   Non servono comandi, Docker o cartelle da scegliere.
-2. **Il file** (`app/system/backup.py`) è fatto così:
-   - una riga magica, poi un'intestazione JSON in chiaro (data, revisione dello schema, righe per tabella, parametri di scrypt, nonce), poi il contenuto cifrato;
-   - la chiave viene dalla passphrase con **scrypt** (N=2^17, r=8, p=1, sale casuale di 16 byte): ogni tentativo costa circa 128 MB e un terzo di secondo, quindi provare passphrase a caso è lentissimo;
-   - **AES-256-GCM** con un nonce casuale; la riga magica e l'intestazione sono dati associati. Un byte cambiato ovunque, anche nell'intestazione, o una passphrase sbagliata, e il file viene rifiutato tutto: mai un ripristino a metà;
-   - dentro, le righe di tutte le tabelle tranne le sessioni, in JSON compresso. Le chiavi dell'archivio (ADR-059) restano cifrate con `AEHUB_VAULT_KEY` anche lì.
-3. **Il ripristino:**
-   - si fa solo da un backup della **stessa revisione dello schema**, altrimenti viene rifiutato prima di toccare qualcosa;
-   - sostituisce tutte le tabelle in **una sola transazione**: se qualcosa va storto, non cambia niente;
-   - chiude tutte le sessioni, anche la propria: si rientra con la chiave di accesso;
-   - scrive nell'audit chi ha fatto il backup e chi il ripristino.
-4. La passphrase passa solo nel corpo della richiesta, sulla rete locale (loopback), e non viene mai salvata né scritta nel log. Solo il proprietario può fare backup e ripristino.
+1. **From the interface, in SYSTEM → BACKUP:**
+   - «Download the backup» asks for a passphrase, twice, of at least 12 characters. The browser downloads `aehub-backup-YYYY-MM-DD.aehub`;
+   - «Restore a backup» asks for the file, the passphrase and the box «I understand: the current data is replaced».
+   No commands, Docker or folders to choose are needed.
+2. **The file** (`app/system/backup.py`) is made like this:
+   - a magic line, then a clear-text JSON header (date, schema revision, rows per table, scrypt parameters, nonce), then the encrypted content;
+   - the key comes from the passphrase with **scrypt** (N=2^17, r=8, p=1, random 16-byte salt): each attempt costs about 128 MB and a third of a second, so guessing passphrases is very slow;
+   - **AES-256-GCM** with a random nonce; the magic line and the header are associated data. A byte changed anywhere, header included, or a wrong passphrase, and the whole file is refused: never a half restore;
+   - inside, the rows of every table except the sessions, as compressed JSON. The vault's keys (ADR-059) stay encrypted with `AEHUB_VAULT_KEY` there too.
+3. **The restore:**
+   - only from a backup of the **same schema revision**, otherwise it is refused before touching anything;
+   - replaces every table in **one transaction**: if something goes wrong, nothing changes;
+   - closes every session, your own included: you sign in again with the access key;
+   - writes to the audit who made the backup and who the restore.
+4. The passphrase travels only in the request body, on the local network (loopback), and is never stored or logged. Only the owner can back up and restore.
 
 ## Consequences
-- **Prova di ripristino in CI** (`tests/database/test_backup_restore.py`, su PostgreSQL con pgvector): un database riempito con righe di ogni tipo di colonna (testo, date, enum, binari, embedding) viene salvato e ripristinato in un database nuovo. Tutte le righe tornano uguali e le sessioni no.
-- `tests/agent_engine/test_backup.py` controlla:
-  - che senza passphrase il file non mostri niente;
-  - che un file alterato o una passphrase sbagliata vengano rifiutati;
-  - che una revisione diversa e una passphrase sbagliata non cambino niente;
-  - il giro completo e le rotte (solo il proprietario, la conferma, il cookie tolto).
-- `frontend/tests/backup.test.tsx` controlla il modulo: passphrase lunga e ripetuta, conferma, errori detti all'utente.
-- La fixture dei database PostgreSQL usa-e-getta passa in `tests/database/conftest.py`, per i test delle migrazioni e per questo.
-- **Limite:** un backup ripristinato su un altro PC porta con sé le chiavi dell'archivio, ma cifrate con la `AEHUB_VAULT_KEY` del PC di partenza. Lì non si leggono, il backend lo dice nel log e parte con le chiavi del launcher: si reinseriscono dal Control Plane.
+- **Restore test in CI** (`tests/database/test_backup_restore.py`, on PostgreSQL with pgvector): a database filled with rows of every column type (text, dates, enums, binary, embeddings) is saved and restored into a new database. Every row comes back equal and the sessions do not.
+- `tests/agent_engine/test_backup.py` checks:
+  - that without the passphrase the file shows nothing;
+  - that a tampered file or a wrong passphrase is refused;
+  - that a different revision and a wrong passphrase change nothing;
+  - the full round trip and the routes (owner only, the confirmation, the cookie removed).
+- `frontend/tests/backup.test.tsx` checks the form: a long, repeated passphrase, the confirmation, errors told to the user.
+- The fixture of throwaway PostgreSQL databases moves to `tests/database/conftest.py`, for the migration tests and for this one.
+- **Limit:** a backup restored on another PC brings the vault's keys, but encrypted with the `AEHUB_VAULT_KEY` of the original PC. There they cannot be read, the backend says so in the log and starts with the launcher's keys: they are entered again from the Control Plane.
