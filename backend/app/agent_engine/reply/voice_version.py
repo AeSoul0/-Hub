@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/voice_version.py
+@file backend/app/agent_engine/reply/voice_version.py
 @description Two quick calls to the fast worker, for the voice (ADR-079),
 always at the lowest effort:
 
@@ -61,8 +61,8 @@ async def _ask(system_prompt: str, prompt: str, timeout: float) -> Optional[str]
     from app.agent_engine.adapters.pydantic_ai_adapter import QUICK_EFFORT
     from app.core.guardrails import OutputGuardrail
     from app.agent_engine.routing import ModelRouter, Role
-    from app.agent_engine.spoken import plain_words
-    from app.agent_engine.streaming import streaming_answer
+    from app.agent_engine.reply.spoken import plain_words
+    from app.agent_engine.reply.streaming import streaming_answer
 
     try:
         provider: Any = ModelRouter().provider_for(Role.FAST_WORKER)

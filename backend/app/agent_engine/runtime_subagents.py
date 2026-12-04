@@ -243,7 +243,7 @@ class SubagentsMixin(RuntimeHost):
             role=role,
         )
 
-        from app.agent_engine.streaming import streaming_answer
+        from app.agent_engine.reply.streaming import streaming_answer
 
         # A subagent's words are never the user's answer: no draft (N1).
         with streaming_answer(None):

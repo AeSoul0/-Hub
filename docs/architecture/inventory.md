@@ -12,9 +12,10 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   - the Context Manager, budget and limits, delegation;
   - the Pydantic AI adapter (`adapters/`), the durable state (`state/`) and approvals (`approval/`);
   - the loop is in `runtime.py`; its parts are in `runtime_start.py`, `runtime_loop.py`, `runtime_tools.py`, `runtime_limits.py`, `runtime_resume.py`, `runtime_state.py`, `runtime_subagents.py` and `runtime_critic.py` (ADR-081);
-  - `classes.py`, `render.py`, `plan_view.py` and `timings.py`: leaves shared by the loop and the Context Manager;
-  - `streaming.py`: the draft of the answer while the model writes (ADR-040); `spoken.py` and `voice_version.py`: the spoken version of an answer (ADR-049, ADR-079);
-  - `plan_estimate.py`: the estimate of a long task (ADR-054); `restart.py`: the runs a restart interrupted (ADR-053).
+  - `classes.py`, `render.py` and `timings.py`: leaves shared by the loop and the Context Manager;
+  - `reply/`: the answer as the user gets it: `streaming.py`, the draft while the model writes (ADR-040); `spoken.py` and `voice_version.py`, the spoken version (ADR-049, ADR-079); `style.py`, the writing rules (ADR-087);
+  - `planning/`: `plan_view.py`, the plan as the model reads it; `plan_estimate.py`, the estimate of a long task (ADR-054);
+  - `restart.py`: the runs a restart interrupted (ADR-053).
 
   See `AEHUB_ENGINE_V1.md`.
 - `app/contracts/`: the engine's models and errors, shared by the core and the engine (ADR-081).

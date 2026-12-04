@@ -25,7 +25,7 @@ from app.contracts.errors import (
     RunInterrupted,
 )
 from app.agent_engine.events import EventDispatcher
-from app.agent_engine.plan_estimate import PLAN_TOOL, estimate_plan, not_confirmed, over_limit
+from app.agent_engine.planning.plan_estimate import PLAN_TOOL, estimate_plan, not_confirmed, over_limit
 from app.agent_engine.runtime_limits import live_active_seconds
 from app.contracts.models import (
     AgentRun,

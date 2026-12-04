@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/plan_view.py
+@file backend/app/agent_engine/planning/plan_view.py
 @description A run's plan as the model reads it (ADR-047, ADR-081): one line
 per step with its state, and the step to go on with. Pure, so the Context
 Manager shows the plan without importing the plan skill; the skill writes

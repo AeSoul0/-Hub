@@ -84,8 +84,8 @@ class NativeAgentWorker:
         to write the spoken version of an answer (Z2b), read on every turn.
         The same text on every turn of a run: the provider caches it.
         """
-        from app.agent_engine.spoken import SPOKEN_INSTRUCTION, reply_by_voice
-        from app.agent_engine.style import style_rules
+        from app.agent_engine.reply.spoken import SPOKEN_INSTRUCTION, reply_by_voice
+        from app.agent_engine.reply.style import style_rules
         from app.core.interface import app_context
 
         # Voice off: no spoken version to write, fewer tokens out.

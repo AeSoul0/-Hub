@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/style.py
+@file backend/app/agent_engine/reply/style.py
 @description How Aurora writes: few words, every fact (ADR-087).
 
 The principles of caveman (JuliusBrussee/caveman, Apache-2.0), in our own

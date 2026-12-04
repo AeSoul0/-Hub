@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/plan_estimate.py
+@file backend/app/agent_engine/planning/plan_estimate.py
 @description The estimate of a long task (Z4, ADR-054): what its plan will
 cost and how long it will take, shown with the plan, and the confirmation
 asked before starting when it goes over a limit set in IMPOSTAZIONI.

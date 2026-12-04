@@ -24,7 +24,7 @@ ADR-087; AEHUB_PROMPT_CACHE=0 turns it off).
 The input is rebuilt from the durable context on every turn
 (`model_input.build_input`), so a run can change provider mid-way.
 
-While a draft is open for the command (N1, `agent_engine.streaming`), the
+While a draft is open for the command (N1, `agent_engine.reply.streaming`), the
 request is streamed and its text goes to the draft as it arrives; the result
 is the same. A provider that cannot stream is asked again without it.
 """
@@ -39,7 +39,7 @@ from typing import Any, Dict, List, Optional
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.model_input import DEFAULT_SYSTEM_PROMPT, build_input, tool_proposals
 from app.llm_config.pricing import usage_from_response
-from app.agent_engine.streaming import DraftStream, current_draft
+from app.agent_engine.reply.streaming import DraftStream, current_draft
 from app.agent_engine.timings import model_time
 from app.core.runtime_config import config_value
 from app.llm_config.providers import (

@@ -8,7 +8,7 @@
 - The run's limits (maximum cost, active time) stop a task that overdoes it, but only once the cost is already spent. For an expensive or slow task the user wants to be able to say "no" first.
 
 ## Decision
-1. **The estimate is made with the first plan** of a top-level run (`app/agent_engine/plan_estimate.py`). By then the run has made its first model calls, so the cost and time of one call for this task, model and context are known:
+1. **The estimate is made with the first plan** of a top-level run (`app/agent_engine/planning/plan_estimate.py`). By then the run has made its first model calls, so the cost and time of one call for this task, model and context are known:
 
    ```
    estimate = already spent + (steps × 2 + 2) × 1.5 calls × the mean cost and time of one call

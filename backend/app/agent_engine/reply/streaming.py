@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/streaming.py
+@file backend/app/agent_engine/reply/streaming.py
 @description The draft of an answer while the model writes it (N1, ADR-040).
 
 The orchestrator opens a DraftStream for a command asked from the Nucleo
@@ -85,7 +85,7 @@ class DraftStream:
         # not say it again at the end.
         self.spoken_whole = False
         # Voice off (ADR-087): the draft is only written, never said.
-        from app.agent_engine.spoken import reply_by_voice
+        from app.agent_engine.reply.spoken import reply_by_voice
 
         self.by_voice = reply_by_voice()
 
@@ -120,7 +120,7 @@ class DraftStream:
 
     async def flush(self) -> None:
         """Publish what is not on the wire yet, never the spoken block (Z2b)."""
-        from app.agent_engine.spoken import visible_draft
+        from app.agent_engine.reply.spoken import visible_draft
 
         shown = visible_draft(self.text)
         if shown and shown != self.published:
@@ -132,7 +132,7 @@ class DraftStream:
 
     async def finish(self) -> None:
         """The model ended its answer: the last sentence is said too."""
-        from app.agent_engine.spoken import visible_draft
+        from app.agent_engine.reply.spoken import visible_draft
 
         await self.flush()
         if self.state == FINAL and self.by_voice:
@@ -142,7 +142,7 @@ class DraftStream:
     async def _speak(self, shown: str, finished: bool) -> None:
         """Say the sentences finished since the last time, while the text stays speakable."""
         from app.core.guardrails import OutputGuardrail
-        from app.agent_engine.spoken import plain_words, readable_aloud
+        from app.agent_engine.reply.spoken import plain_words, readable_aloud
 
         if self.hushed:
             return

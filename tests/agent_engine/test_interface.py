@@ -85,7 +85,7 @@ def test_aurora_knows_the_app_she_runs_in():
 def test_the_worker_writes_short_unless_the_setting_is_off(monkeypatch):
     # ADR-087: the writing rules are part of the fixed, cached instructions.
     from app.agent_engine.application import NativeAgentWorker
-    from app.agent_engine.style import STYLE_RULES
+    from app.agent_engine.reply.style import STYLE_RULES
 
     worker = NativeAgentWorker(model_provider=None, system_prompt="Fixed contract.")  # type: ignore[arg-type]
     monkeypatch.delenv("AEHUB_TERSE_STYLE", raising=False)

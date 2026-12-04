@@ -17,10 +17,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.agent_engine import streaming
+from app.agent_engine.reply import streaming
 from app.agent_engine.application import NativeAgentWorker
-from app.agent_engine.spoken import SPOKEN_INSTRUCTION, replying, reply_by_voice
-from app.agent_engine.streaming import FINAL, DraftStream
+from app.agent_engine.reply.spoken import SPOKEN_INSTRUCTION, replying, reply_by_voice
+from app.agent_engine.reply.streaming import FINAL, DraftStream
 from app.agents import orchestrator
 from app.core.security import Principal, RoleEnum
 
@@ -51,7 +51,7 @@ def engine(answer: str, live_text: str = "", slot_fill: Dict[str, Any] | None = 
         prompt = ""
 
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
-            from app.agent_engine.spoken import current_slot
+            from app.agent_engine.reply.spoken import current_slot
 
             Engine.prompt = NativeAgentWorker(model_provider=None, system_prompt="Contract.").full_system_prompt()  # type: ignore[arg-type]
             draft = streaming.current_draft()
@@ -97,7 +97,7 @@ async def test_the_reply_is_the_whole_answer_written(monkeypatch, published, qui
     app = engine(REPORT + "\n<spoken>Un file sistemato.</spoken>", live_text="Sistemo il file.")
     monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=app))
     voice_version = AsyncMock(return_value="mai usata")
-    monkeypatch.setattr("app.agent_engine.voice_version.voice_version", voice_version)
+    monkeypatch.setattr("app.agent_engine.reply.voice_version.voice_version", voice_version)
     speak = AsyncMock(return_value=("audio", "audio/mpeg"))
     monkeypatch.setattr(orchestrator, "speak", speak)
 

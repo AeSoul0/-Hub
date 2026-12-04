@@ -34,9 +34,18 @@ The other parts of the runtime live in their own modules (Q1, ADR-081):
 
 Small leaf modules hold what several parts share without importing each
 other: `classes.py` (the kind of a command: instant, simple, tools,
-agentic), `render.py` (how a context block reads to the model),
-`plan_view.py` (the plan as the model reads it) and `timings.py` (how long
-each phase of a command takes, ADR-048). The engine's models and errors are
+agentic), `render.py` (how a context block reads to the model) and
+`timings.py` (how long each phase of a command takes, ADR-048).
+
+The engine's sub-packages each hold one concern:
+
+| Sub-package | What it holds |
+| --- | --- |
+| `adapters/` | the one model provider, over Pydantic AI (ADR-032) |
+| `state/` | durable runs and idempotent tool calls |
+| `approval/` | approvals of HIGH-risk calls |
+| `reply/` | the answer as the user gets it: the streamed draft, the spoken version, the writing rules |
+| `planning/` | the plan as the model reads it and the estimate of a long task | The engine's models and errors are
 in `app/contracts/`; the providers, prices, roles and model chains in
 `app/llm_config/` (ADR-081).
 

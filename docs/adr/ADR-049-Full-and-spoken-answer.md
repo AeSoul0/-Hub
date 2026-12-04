@@ -31,7 +31,7 @@ flowchart TD
 1. **The format.**
    - When the final answer has code, formulas, tables or lists, or runs past three sentences, the worker ends it with `<spoken>…</spoken>`: one to three plain sentences with the outcome, in the user's language.
    - A short, conversational answer has no block and is said as it is.
-   - The instruction (`SPOKEN_INSTRUCTION` in `app/agent_engine/spoken.py`) is part of the worker's system prompt on every turn.
+   - The instruction (`SPOKEN_INSTRUCTION` in `app/agent_engine/reply/spoken.py`) is part of the worker's system prompt on every turn.
    - It is short on purpose: the first, longer version raised the evaluation's mean cost by 12.6%, over the release gate's allowed 10%. This one raises it by 8%.
 2. **The Critic** gets the result with the block. A new rule tells it the block is read aloud: if it contradicts the rest or adds facts, the answer is `RETRY` with `SPOKEN_MISMATCH`.
 3. **The runtime separates the two versions** when the run is accepted (`AgentRuntime._keep_spoken`).

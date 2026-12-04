@@ -14,7 +14,7 @@
 
 ## Decision
 1. **Bozza mentre il modello scrive.**
-   - Il Nucleo manda i comandi con `delivery=live`. L'orchestratore apre una `DraftStream` (`agent_engine/streaming.py`) e l'adapter chiede la risposta in streaming (`pydantic_ai.direct.model_request_stream`).
+   - Il Nucleo manda i comandi con `delivery=live`. L'orchestratore apre una `DraftStream` (`agent_engine/reply/streaming.py`) e l'adapter chiede la risposta in streaming (`pydantic_ai.direct.model_request_stream`).
    - Il testo scritto finora va sullo stream dell'area di lavoro come `answer.delta`, al massimo ogni 80 ms.
    - Nel Nucleo compare come «bozza · in verifica», più chiara.
    - **Quando la bozza si cancella** (`answer.reset`):
