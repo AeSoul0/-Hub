@@ -1,49 +1,49 @@
-# ADR-082: Confini delle risorse dei container
+# ADR-082: Resource limits of the containers
 
 ## Status
-**Accepted** (2026-12-03). Richiesto dall'utente con il log «Chiusura dei 4 gap di ottimizzazione», verificato sul codice prima di cominciare. Completa l'ADR-039 (N8, peso delle immagini).
+**Accepted** (2026-12-03). Asked by the user with the log «Closing the 4 optimisation gaps», checked against the code before starting. It completes ADR-039 (N8, image weight).
 
 ## Context
-- **Nessun servizio di `docker-compose.yaml` aveva un limite di memoria.** Un processo che cresceva, per esempio un modello caricato o una perdita, poteva prendersi tutta la RAM di un PC da 7,7 GB.
-- **PostgreSQL girava con la configurazione di default:** 128 MB di buffer e 64 MB di memoria condivisa di Docker.
-- **Python non poteva salvare il bytecode.** Il backend gira come `aehub`, sul codice in sola lettura, con `PYTHONDONTWRITEBYTECODE=1`, e così ricompilava ogni modulo a ogni avvio.
-- **Due correzioni al log:**
-  - il codice dell'agente non gira nel servizio `sandbox`, ma in container usa-e-getta che il servizio lancia, ognuno con i propri limiti (ADR-062). Al servizio quindi basta poco;
-  - con `AEHUB_BROWSER=1` il backend tiene anche Chromium, quindi 768 MB erano troppo pochi come default.
-- **La pagina VOICE** mostrava già download e RAM di ogni modello di Whisper.
+- **No service of `docker-compose.yaml` had a memory limit.** A growing process, for example a loaded model or a leak, could take all the RAM of a 7.7 GB PC.
+- **PostgreSQL ran with the default configuration:** 128 MB of buffers and 64 MB of Docker shared memory.
+- **Python could not save bytecode.** The backend runs as `aehub`, on read-only code, with `PYTHONDONTWRITEBYTECODE=1`, and so recompiled every module on every start.
+- **Two corrections to the log:**
+  - the agent's code does not run in the `sandbox` service, but in throwaway containers the service launches, each with its own limits (ADR-062). So the service needs little;
+  - with `AEHUB_BROWSER=1` the backend also holds Chromium, so 768 MB was too little as a default.
+- **The VOICE page** already showed the download size and RAM of each Whisper model.
 
 ## Decision
-1. **Un tetto di memoria per ogni servizio,** senza swap oltre il tetto (`memswap_limit` uguale a `mem_limit`):
+1. **A memory cap for every service,** with no swap beyond the cap (`memswap_limit` equal to `mem_limit`):
 
-   | Servizio | Tetto | Variabile | Perché |
+   | Service | Cap | Variable | Why |
    | --- | --- | --- | --- |
-   | backend | 1 GB | `AEHUB_BACKEND_MEM` | Whisper `base`, Piper, Chromium se c'è. `oom_score_adj` 500, `pids_limit` 512 |
-   | postgres | 1 GB | `AEHUB_POSTGRES_MEM` | 256 MB di buffer più l'ordinamento. `oom_score_adj` 250: sotto pressione cede prima il backend, e i dati restano su |
-   | frontend | 256 MB | `AEHUB_FRONTEND_MEM` | il server di Next.js |
-   | redis | 128 MB | — | il bus degli eventi, i limiti di frequenza, i contatori dei login. `--maxmemory 96mb`, `allkeys-lru`, aggiunti alla `--requirepass` che c'era già |
-   | sandbox | 256 MB | — | lancia i container, non esegue codice |
+   | backend | 1 GB | `AEHUB_BACKEND_MEM` | Whisper `base`, Piper, Chromium if present. `oom_score_adj` 500, `pids_limit` 512 |
+   | postgres | 1 GB | `AEHUB_POSTGRES_MEM` | 256 MB of buffers plus sorting. `oom_score_adj` 250: under pressure the backend gives way first, and the data stays up |
+   | frontend | 256 MB | `AEHUB_FRONTEND_MEM` | the Next.js server |
+   | redis | 128 MB | — | the event bus, rate limits, login counters. `--maxmemory 96mb`, `allkeys-lru`, added to the existing `--requirepass` |
+   | sandbox | 256 MB | — | launches containers, runs no code |
 
-   Il totale è circa 2,6 GB, su un PC da 7,7 GB.
-2. **PostgreSQL** gira con:
+   The total is about 2.6 GB, on a 7.7 GB PC.
+2. **PostgreSQL** runs with:
    - `shared_buffers=256MB`, `work_mem=16MB`, `maintenance_work_mem=128MB`;
    - `effective_cache_size=768MB`, `max_wal_size=512MB`;
-   - `shm_size: 256mb`, per le query parallele.
-3. **Il bytecode si compila nell'immagine** (`python -m compileall`):
-   - il codice dell'app deve compilare tutto;
-   - i pacchetti sono tollerati: un file che un pacchetto porta come dato può non compilare, e resta com'è.
-4. **VOICE** dice ora che su un PC da 8 GB bastano `tiny` o `base`, e che `medium` e i `large` chiedono di alzare `AEHUB_BACKEND_MEM`.
-5. **Il frontend resta su `node:26-alpine`.** Il runtime ONNX della parola di attivazione è WebAssembly e gira nel browser, non in Node; l'immagine di Next.js non usa moduli nativi. Alpine pesa meno di bookworm-slim. Avere due basi diverse è una scelta voluta, non una svista.
+   - `shm_size: 256mb`, for parallel queries.
+3. **Bytecode is compiled into the image** (`python -m compileall`):
+   - the app's code must all compile;
+   - the packages are tolerated: a file a package ships as data may not compile, and stays as it is.
+4. **VOICE** now says that on an 8 GB PC `tiny` or `base` are enough, and that `medium` and the `large` ones need `AEHUB_BACKEND_MEM` raised.
+5. **The frontend stays on `node:26-alpine`.** The wake word's ONNX runtime is WebAssembly and runs in the browser, not in Node; the Next.js image uses no native modules. Alpine weighs less than bookworm-slim. Two different bases are a deliberate choice, not an oversight.
 
 ## Consequences
-- **Verificato qui:**
-  - `docker compose config` è valido, e mostra i tetti in byte;
-  - `tests/security/test_compose_hardening.py` controlla:
-    - che ogni servizio abbia il suo tetto, senza swap;
-    - che sotto pressione ceda il backend prima di PostgreSQL;
-    - che Redis abbia LRU e password;
-    - che PostgreSQL abbia i buffer da 256 MB.
-- **Solo in CI e sul PC:**
-  - la build delle immagini (job `docker-images`) e la compilazione del bytecode;
-  - il consumo reale (`docker stats`) e la prova di una perdita di memoria fermata nel suo container. In questo ambiente di sviluppo non c'è un demone Docker.
-- **Whisper `medium` col tetto di default** non si carica: il backend si ferma per memoria e Docker lo riavvia. La pagina VOICE e `docs/configuration.md` dicono di alzare `AEHUB_BACKEND_MEM`.
-- **Redis toglie una chiave poco usata solo oltre i 96 MB.** Lì stanno il bus degli eventi, i limiti di frequenza e i contatori dei login sbagliati (`login_guard`). Sono pochi byte ciascuno, con una scadenza: ci vorrebbero milioni di chiavi per arrivare al tetto.
+- **Verified here:**
+  - `docker compose config` is valid, and shows the caps in bytes;
+  - `tests/security/test_compose_hardening.py` checks:
+    - that every service has its cap, with no swap;
+    - that under pressure the backend gives way before PostgreSQL;
+    - that Redis has LRU and a password;
+    - that PostgreSQL has the 256 MB buffers.
+- **Only in CI and on the PC:**
+  - building the images (job `docker-images`) and compiling the bytecode;
+  - real consumption (`docker stats`) and the test of a memory leak stopped in its container. This development environment has no Docker daemon.
+- **Whisper `medium` with the default cap** does not load: the backend stops for memory and Docker restarts it. The VOICE page and `docs/configuration.md` say to raise `AEHUB_BACKEND_MEM`.
+- **Redis evicts a little-used key only beyond 96 MB.** That is where the event bus, the rate limits and the wrong-login counters (`login_guard`) live. They are a few bytes each, with an expiry: it would take millions of keys to reach the cap.
