@@ -1,162 +1,175 @@
-# Copertura dell'interfaccia: quanto del backend si controlla dalla UI
+# Interface coverage: how much of the backend the UI controls
 
-Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo D1 (migrazioni), P1 (Pydantic AI), R1 (controllo generale) e Q1 (`runtime.py`), come dice la ROADMAP §6 (2026-11-24). Ogni milestone la aggiorna.
+The `v1.0.0` tag comes when this table is at **100%** (end of F10) and after D1 (migrations), P1 (Pydantic AI), R1 (general review) and Q1 (`runtime.py`), as ROADMAP §6 says (2026-11-24). Every milestone updates it.
 
-**Regole:**
-- Una riga conta come coperta (✓) quando la funzione si usa o si cambia dall'interfaccia, il Nucleo o il Control Plane.
-- Un parametro di avvio (porte, URL del database, cartelle dei dati) conta come coperto quando la pagina Sistema lo mostra in sola lettura.
-- ◐ vuol dire parziale e conta mezzo: per esempio si vede ma non si cambia, o si cambia solo scrivendo JSON.
-- ⏸ vuol dire **sospesa**: riguarda solo l'app desktop (Tauri), sospesa dal 2026-11-24. Non conta né tra le coperte né tra le mancanti.
+**Rules:**
 
-**Ultimo aggiornamento:** Z6 (2026-12-02): riga 68, interrompere la voce parlando (ADR-066). Z5: variabili del servizio sandbox (ADR-062); riga 67, backup cifrato e ripristino (ADR-060); riga 47, rotazione anche con Docker (ADR-059).
-**Copertura:** 68 righe su 68, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
+| Mark | Meaning |
+|---|---|
+| ✓ | Covered: the function is used or changed from the interface, the Nucleo or the Control Plane. A start-up parameter (ports, database URL, data folders) counts as covered when the System page shows it read-only |
+| ◐ | Partial, counts as half: for example it is shown but cannot be changed, or changes only by writing JSON |
+| ⏸ | **Suspended**: it concerns only the desktop app (Tauri), suspended since 2026-11-24. It counts neither as covered nor as missing |
 
-## Conversazione e voce
+**Last update:** ADR-087 (2026-12-04): row 69, written answers with the voice switch; the efficiency view in row 16; compaction, prompt cache, short writing and context windows in row 27.
+**Coverage:** 68 rows of 68, that is **100%**, plus 2 suspended rows (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+```mermaid
+pie title Rows by area
+    "Conversation and voice" : 10
+    "Engine and runs" : 10
+    "Models, keys and limits" : 10
+    "Tools, skills and security" : 22
+    "Memory and documents" : 4
+    "Home" : 2
+    "System" : 11
+```
+
+## Conversation and voice
+
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 1 | Comando scritto (`POST /api/orchestrator/ask`) | Nucleo, campo comando | ✓ | F1 |
-| 2 | Comando a voce (`POST /api/orchestrator/listen`) | Nucleo, microfono | ✓ | F1 |
-| 69 | Risposte solo scritte: lo stesso ciclo del motore, il campo `output=text` di `/ask` (nessuna versione parlata né audio; risposta intera in markdown, `written`) | Nucleo, interruttore della voce accanto al microfono (ricordato nel browser); la risposta formattata, la bozza che cresce mentre viene scritta con il cursore | ✓ | ADR-087 |
-| 4 | Modello e lingua del riconoscimento vocale | Control Plane → VOCE | ✓ | F3 |
-| 5 | Motore della voce (Piper, ElevenLabs o SpaceXAI), voce, modello o lingua, chiave | Control Plane → VOCE | ✓ | F3 |
-| 6 | Anteprima della voce | Control Plane → VOCE | ✓ | F3 |
-| 7 | Risposta a voce di una run chiesta a voce e ripresa dopo un'approvazione | Nucleo | ✓ | F3 |
-| 8 | Modelli vocali già scaricati, con il peso | Control Plane → VOCE | ✓ | F3 |
-| 9 | Voce accesa o spenta (`AEHUB_VOICE`) e quando si liberano i modelli (`AEHUB_VOICE_IDLE_MINUTES`) | Control Plane → VOCE, Accensione e memoria | ✓ | F9 |
-| 63 | Conversazioni passate: elenco, ricerca nei comandi e nelle risposte, ripresa (`GET /api/conversations`, `GET /api/conversations/{conversation_id}`; il campo `conversation` di `/ask` e `/listen`) | Nucleo → CRONOLOGIA (cerca, apri per continuare, Nuova conversazione) | ✓ | N6, ADR-045 |
+| 1 | Typed command (`POST /api/orchestrator/ask`) | Nucleo, command field | ✓ | F1 |
+| 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
+| 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
+| 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
+| 5 | Voice engine (Piper, ElevenLabs or SpaceXAI), voice, model or language, key | Control Plane → VOICE | ✓ | F3 |
+| 6 | Voice preview | Control Plane → VOICE | ✓ | F3 |
+| 7 | Voice answer of a run asked by voice and resumed after an approval | Nucleo | ✓ | F3 |
+| 8 | Voice models already downloaded, with their size | Control Plane → VOICE | ✓ | F3 |
+| 9 | Voice on or off (`AEHUB_VOICE`) and when the models are freed (`AEHUB_VOICE_IDLE_MINUTES`) | Control Plane → VOICE, Power and memory | ✓ | F9 |
+| 63 | Past conversations: list, search in commands and answers, going back (`GET /api/conversations`, `GET /api/conversations/{conversation_id}`; the `conversation` field of `/ask` and `/listen`) | Nucleo → HISTORY (search, open to go on, New conversation) | ✓ | N6, ADR-045 |
 
-## Motore e run
+## Engine and runs
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 10 | Eventi live del motore | Nucleo, pannello MOTORE → EVENTI | ✓ | F1 |
-| 11 | Approvazioni: elenco e decisione | Nucleo; Control Plane → APPROVAZIONI | ✓ | F1, F2 |
-| 12 | Run in corso contro i loro limiti; fermare una run | Nucleo → RUN; Control Plane → RUN | ✓ | F2 |
-| 13 | Stop di tutte le run e ripresa | Nucleo, FERMA TUTTO; Control Plane → RUN | ✓ | F2 |
-| 14 | Storico delle run con filtri | Control Plane → RUN | ✓ | F2 |
-| 15 | Vista di una run e timeline | Control Plane → RUN → Dettagli | ✓ | F2 |
-| 16 | Spesa e statistiche; efficienza (cache del prompt: letture, scritture, risparmio netto; riempimento della finestra di contesto e conversazioni compattate, ADR-087) | Nucleo (chip del budget); Control Plane → RUN, EFFICIENZA | ✓ | F2, ADR-087 |
-| 17 | Albero dei sub-agenti e verdetti del Critic | Control Plane → RUN (cronologia ad albero; Dettagli → SUB-AGENTI e timeline); Nucleo → RUN | ✓ | F8 |
-| 18 | Ruolo forzato (`AEHUB_FORCE_ROLE`) e ruolo di un comando | IMPOSTAZIONI → Modelli predefiniti; Nucleo, scelta del ruolo accanto al comando | ✓ | F4, F8 |
-| 49 | Delega a un sub-agente (`delegate_task`) e sub-agenti per run (`AEHUB_RUN_MAX_SUBAGENTS`) | STRUMENTI (acceso o spento); IMPOSTAZIONI → Limiti; il contatore nella run | ✓ | F8 |
+| 10 | The engine's live events | Nucleo, ENGINE pane → EVENTS | ✓ | F1 |
+| 11 | Approvals: list and decision | Nucleo; Control Plane → APPROVALS | ✓ | F1, F2 |
+| 12 | Running runs against their limits; stopping a run | Nucleo → RUNS; Control Plane → RUNS | ✓ | F2 |
+| 13 | Stopping every run, and resuming | Nucleo, STOP ALL; Control Plane → RUNS | ✓ | F2 |
+| 14 | Run history with filters | Control Plane → RUNS | ✓ | F2 |
+| 15 | A run's view and timeline | Control Plane → RUNS → Details | ✓ | F2 |
+| 16 | Spend and statistics; efficiency (prompt cache: reads, writes, net saving; context window fill and compacted conversations, ADR-087) | Nucleo (the budget chip); Control Plane → RUNS, EFFICIENCY | ✓ | F2, ADR-087 |
+| 17 | The subagent tree and the Critic's verdicts | Control Plane → RUNS (tree history; Details → SUBAGENTS and timeline); Nucleo → RUNS | ✓ | F8 |
+| 18 | Forced role (`AEHUB_FORCE_ROLE`) and a command's role | SETTINGS → Default models; Nucleo, the role choice beside the command | ✓ | F4, F8 |
+| 49 | Delegating to a subagent (`delegate_task`) and subagents per run (`AEHUB_RUN_MAX_SUBAGENTS`) | TOOLS (on or off); SETTINGS → Limits; the counter in the run | ✓ | F8 |
 
-## Modelli, chiavi e limiti
+## Models, keys and limits
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 19 | Modelli per ruolo con failover (`AEHUB_MODEL_ROLES`), sui provider OpenAI, OpenRouter, server locale e, da P1, Groq, Anthropic e Google Gemini | IMPOSTAZIONI → Modelli per ruolo (editor, con l'elenco dei modelli di ogni provider; i provider nuovi compaiono quando hanno la chiave) | ✓ | F4, P1 |
-| 20 | Modello del Critic | IMPOSTAZIONI → Modelli per ruolo e Modelli predefiniti | ✓ | M12, F4 |
-| 20b | Impegno dei modelli (`AEHUB_MODEL_EFFORT`: low · medium · high · xhigh · max) | IMPOSTAZIONI → Modelli predefiniti | ✓ | ADR-079 |
-| 21 | Prezzi dei modelli | IMPOSTAZIONI → Prezzi, anche dal listino di OpenRouter | ✓ | M12, F4 |
-| 22 | Budget mensile, soglia di avviso, limiti per run, soglie del preventivo dei compiti lunghi | IMPOSTAZIONI | ✓ | M12, Z4 |
-| 23 | Chiavi dei provider nel portachiavi del sistema (anche Groq, Anthropic e Gemini da P1) | Primo avvio e IMPOSTAZIONI → Chiavi (app desktop); launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
-| 24 | Server locale compatibile OpenAI (`AEHUB_LOCAL_BASE_URL`, chiave) | IMPOSTAZIONI → Modelli predefiniti; Chiavi | ✓ | F4 |
-| 25 | Circuit breaker dei provider | IMPOSTAZIONI → Motore | ✓ | F4 |
-| 26 | Durata delle approvazioni | IMPOSTAZIONI → Budget e limiti | ✓ | F4 |
-| 27 | Budget di contesto e snapshot; compattazione della conversazione alla soglia della finestra del modello, cache del prompt, scrittura sintetica (ADR-087) | IMPOSTAZIONI → Motore | ✓ | F4 |
+| 19 | Models per role with failover (`AEHUB_MODEL_ROLES`), on the OpenAI, OpenRouter and local-server providers and, from P1, Groq, Anthropic and Google Gemini | SETTINGS → Models per role (editor, with each provider's model list; new providers appear when they have a key) | ✓ | F4, P1 |
+| 20 | The Critic's model | SETTINGS → Models per role and Default models | ✓ | M12, F4 |
+| 20b | Model effort (`AEHUB_MODEL_EFFORT`: auto · low · medium · high · xhigh · max) | SETTINGS → Default models | ✓ | ADR-079, ADR-087 |
+| 21 | Model prices | SETTINGS → Prices, also from OpenRouter's price list | ✓ | M12, F4 |
+| 22 | Monthly budget, warning threshold, per-run limits, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
+| 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
+| 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
+| 25 | The providers' circuit breaker | SETTINGS → Engine | ✓ | F4 |
+| 26 | How long approvals last | SETTINGS → Budget and limits | ✓ | F4 |
+| 27 | Context budget and snapshots; conversation compaction at the model window's threshold, prompt cache, short writing, context windows (ADR-087) | SETTINGS → Engine | ✓ | F4, ADR-087 |
 
-## Strumenti, skill e sicurezza
+## Tools, skills and security
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 28 | Catalogo di tool e skill, con il rischio di ciascuno | Control Plane → STRUMENTI | ✓ | F5 |
-| 29 | Attivare e disattivare i tool (policy del workspace, `AEHUB_DISABLED_TOOLS`) | STRUMENTI, un interruttore per tool | ✓ | F5 |
-| 30 | Skill `SKILL.md` scaricate da internet | Control Plane → SKILL: import da link o file, testo e avvisi, accesa o spenta, eliminazione | ✓ | F5 |
-| 31 | Server MCP consentiti | STRUMENTI → Confini | ✓ | F5 |
-| 32 | Selezione dei tool (indice delle skill) | STRUMENTI → Indice delle skill; i tool scelti nella vista della run | ✓ | F5 |
-| 33 | Cartelle consentite ai tool: la cartella di lavoro (`AEHUB_ALLOWED_DIRS`, parametro di avvio) e le cartelle scelte per gli agenti (`AEHUB_AGENT_FOLDERS`) | STRUMENTI → Confini: la cartella di lavoro in sola lettura, le altre si aggiungono e si tolgono | ✓ | F5, F11 |
-| 52 | Client MCP: stato di ogni server consentito (collegato e con quanti tool, o l'errore; token sì o no) e il pulsante per ricollegarsi (`POST /api/tools/mcp/refresh`); accesso OAuth ai server che lo chiedono, Accedi ed Esci (`POST /api/tools/mcp/oauth/connect`, `GET /api/tools/mcp/oauth/callback`, `DELETE /api/tools/mcp/oauth`) | STRUMENTI → Server MCP | ✓ | ADR-033, ADR-086 |
-| 53 | Rischio dei tool MCP: alto (approvazione a ogni chiamata) finché non lo abbassi, tool per tool (`AEHUB_MCP_TOOL_RISK`) | STRUMENTI → la scheda Server MCP del catalogo, un menu per tool | ✓ | ADR-033 |
-| 54 | Lingua dell'interfaccia: inglese (predefinita) o italiano (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); la cambia anche Aurora | IMPOSTAZIONI → Lingua; ogni pagina cambia subito | ✓ | ADR-034 |
-| 55 | Avviso quando la voce scelta parla un'altra lingua dell'interfaccia, con "non mostrare più" (`AEHUB_VOICE_LANGUAGE_WARNING`); lo riattivano IMPOSTAZIONI o Aurora | Avviso su ogni pagina; IMPOSTAZIONI → Lingua | ✓ | ADR-034 |
-| 56 | Comandi istantanei: i comandi semplici (aprire un'app o una cartella, una luce, chiudere a chiave) partono senza il modello (`AEHUB_INSTANT_COMMANDS`) | Nucleo, la risposta segna "istantaneo · N ms"; IMPOSTAZIONI → Motore | ✓ | V1, ADR-035 |
-| 57 | App che ÆHub può aprire (`AEHUB_APPS`, skill `apps`: `open_app`, `open_folder`) | IMPOSTAZIONI → App, una riga per app (nome, programma, argomenti) | ✓ | V1, ADR-035 |
-| 58 | File dell'utente per gli agenti (skill `files`: elencare, cercare, leggere, scrivere, creare cartelle, spostare; sostituire ed eliminare con approvazione) | STRUMENTI: i tool, ognuno con il suo interruttore e il rischio; le cartelle in Confini (riga 33) | ✓ | F11, ADR-036 |
-| 59 | Approvazioni in una parola e notifiche: la domanda breve di una run in attesa, «sì»/«no» a voce o scritto, la notifica del sistema e il conteggio nel titolo | Nucleo (la domanda, la risposta segna "istantaneo · N ms"); notifica su ogni pagina; APPROVAZIONI: lo stato delle notifiche e il bottone per attivarle | ✓ | ADR-037 |
-| 60 | Risposte in streaming: la bozza mentre il modello scrive (`delivery=live`, `answer.delta`/`answer.reset`) e la voce frase per frase (`reply_chars` su `/api/voice/speak`) | Nucleo: «bozza · in verifica», poi la risposta accettata, letta pezzo per pezzo | ✓ | N1, ADR-040 |
-| 61 | Parola di attivazione: «Hey Jarvis», «Alexa», «Hey Mycroft» o un tuo modello «Aurora», riconosciuta nella pagina; i modelli da `GET /api/voice/wake/{model}` (scaricati una volta, SHA-256 controllato); sensibilità | VOCE: Parola di attivazione (parola, sensibilità, dove va il modello Aurora); Nucleo: indicatore di ascolto, suono, il comando finisce quando smetti di parlare | ✓ | N2, ADR-041 |
-| 68 | Interrompere la voce parlando: mentre una risposta viene letta, parlarci sopra la ferma e il Nucleo ascolta il nuovo comando (`AEHUB_BARGE_IN`, `voice.barge_in` in `GET /api/interface`); il microfono si apre solo durante la lettura, con la cancellazione dell'eco, e nella pagina si legge solo il volume | VOCE → Interrompi parlando; Nucleo: la lettura si ferma e parte la registrazione | ✓ | Z6, ADR-066 |
-| 66 | Tempi dei comandi per classe (istantaneo, semplice, con strumenti, agentico): mediana e 95° percentile del tempo totale, del primo segno visibile e della prima parola, tempo del modello, del Critic e degli strumenti, contro il tempo promesso di ogni classe (`GET /api/system/timings`; istogrammi Prometheus `aehub_command_*`); il tempo della voce, dalla fine della frase detta alla prima parola letta, misurato dal Nucleo (`POST /api/system/timings/voice`, promessa 2 s, Z6); all'arrivo di un comando live, la classe prevista e la stima (evento `answer.class`) | Control Plane → SISTEMA, Tempi delle risposte; Nucleo: «Sto rispondendo» / «Ci lavoro», «di solito circa…», «… finora» finché arriva la bozza | ✓ | Z1, ADR-048 |
-| 65 | Piani in più passi per i compiti lunghi (skill `plan`: `plan_steps`, `plan_step`; evento `plan.updated`; il piano nello stato della run, in `GET /api/runs/live` e `GET /api/runs/{run_id}`) | Nucleo → RUN: il piano con lo stato di ogni passo; la timeline «piano: N di M passi fatti»; dettagli della run → Piano | ✓ | N7, ADR-047 |
-| 64 | Google Calendar e Gmail dell'account del proprietario (skill `google`: `calendar_list_events`, `calendar_create_event`, `gmail_search`, `gmail_read`, `gmail_send` con approvazione); collegamento OAuth (`GET /api/google`, `POST /api/google/connect`, `GET /api/google/callback`, `DELETE /api/google`) | STRUMENTI → Google (i passi per il client OAuth con l'indirizzo da registrare, Collega, account collegato, Scollega, il token da salvare una volta) | ✓ | N4, ADR-046 |
-| 62 | Cestino: quello che `delete_path` elimina va nel cestino di ÆHub e resta ripristinabile per `AEHUB_TRASH_DAYS` giorni (`GET /api/tools/trash`, ripristino, rimozione, svuotamento); «sì, elimina» a voce per eliminare o sovrascrivere | STRUMENTI → Cestino (elenco, Ripristina, Elimina per sempre, Svuota); Nucleo: la domanda chiede «sì, elimina» | ✓ | N5, ADR-044 |
-| 34 | Registro di audit, con la provenienza | Control Plane → SICUREZZA | ✓ | M11, F5 |
+| 28 | The catalogue of tools and skills, with each one's risk | Control Plane → TOOLS | ✓ | F5 |
+| 29 | Turning tools on and off (workspace policy, `AEHUB_DISABLED_TOOLS`) | TOOLS, a switch per tool | ✓ | F5 |
+| 30 | `SKILL.md` skills downloaded from the internet | Control Plane → SKILLS: import from a link or a file, text and warnings, on or off, delete | ✓ | F5 |
+| 31 | Allowed MCP servers | TOOLS → Boundaries | ✓ | F5 |
+| 32 | Tool selection (the skill index) | TOOLS → Skill index; the chosen tools in the run's view | ✓ | F5 |
+| 33 | Folders allowed to the tools: the working folder (`AEHUB_ALLOWED_DIRS`, a start-up parameter) and the folders chosen for the agents (`AEHUB_AGENT_FOLDERS`) | TOOLS → Boundaries: the working folder read-only, the others added and removed | ✓ | F5, F11 |
+| 52 | MCP client: each allowed server's state (connected and with how many tools, or the error; token yes or no) and the button to reconnect (`POST /api/tools/mcp/refresh`); OAuth sign-in to the servers that ask for it, Sign in and Sign out (`POST /api/tools/mcp/oauth/connect`, `GET /api/tools/mcp/oauth/callback`, `DELETE /api/tools/mcp/oauth`) | TOOLS → MCP servers | ✓ | ADR-033, ADR-086 |
+| 53 | MCP tools' risk: high (approval at every call) until lowered, tool by tool (`AEHUB_MCP_TOOL_RISK`) | TOOLS → the catalogue's MCP servers card, a menu per tool | ✓ | ADR-033 |
+| 54 | Interface language: English (default) or Italian (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); Aurora changes it too | SETTINGS → Language; every page changes at once | ✓ | ADR-034 |
+| 55 | A notice when the chosen voice speaks another language than the interface, with "don't show again" (`AEHUB_VOICE_LANGUAGE_WARNING`); SETTINGS or Aurora turn it back on | A notice on every page; SETTINGS → Language | ✓ | ADR-034 |
+| 56 | Instant commands: simple commands (open an app or a folder, a light, lock) start without the model (`AEHUB_INSTANT_COMMANDS`) | Nucleo, the answer marked "instant · N ms"; SETTINGS → Engine | ✓ | V1, ADR-035 |
+| 57 | Apps ÆHub can open (`AEHUB_APPS`, `apps` skill: `open_app`, `open_folder`) | SETTINGS → Apps, one row per app (name, program, arguments) | ✓ | V1, ADR-035 |
+| 58 | The user's files for the agents (`files` skill: list, search, read, write, make folders, move; replace and delete with approval) | TOOLS: the tools, each with its switch and risk; the folders in Boundaries (row 33) | ✓ | F11, ADR-036 |
+| 59 | One-word approvals and notifications: a waiting run's short question, "yes"/"no" by voice or in writing, the system notification and the count in the title | Nucleo (the question; the answer marked "instant · N ms"); a notification on every page; APPROVALS: the notifications' state and the button to turn them on | ✓ | ADR-037 |
+| 60 | Streamed answers: the draft while the model writes (`delivery=live`, `answer.delta`/`answer.reset`) and the voice sentence by sentence (`reply_chars` on `/api/voice/speak`) | Nucleo: "draft · being checked", then the accepted answer, read piece by piece | ✓ | N1, ADR-040 |
+| 61 | Wake word: "Hey Jarvis", "Alexa", "Hey Mycroft" or your own «Aurora» model, recognised in the page; the models from `GET /api/voice/wake/{model}` (downloaded once, SHA-256 checked); sensitivity | VOICE: Wake word (word, sensitivity, where the Aurora model goes); Nucleo: listening indicator, sound, the command ends when you stop speaking | ✓ | N2, ADR-041 |
+| 68 | Interrupting the voice by speaking: while an answer is read, speaking over it stops it and the Nucleo listens to the new command (`AEHUB_BARGE_IN`, `voice.barge_in` in `GET /api/interface`); the microphone opens only during the reading, with echo cancellation, and the page reads only the volume | VOICE → Interrupt by speaking; Nucleo: the reading stops and recording starts | ✓ | Z6, ADR-066 |
+| 66 | Command times per class (instant, simple, with tools, agentic): median and 95th percentile of the total time, the first visible sign and the first word, model, Critic and tools time, against each class's promised time (`GET /api/system/timings`; Prometheus histograms `aehub_command_*`); the voice's time, from the end of the spoken sentence to the first word read, measured by the Nucleo (`POST /api/system/timings/voice`, promise 2 s, Z6); when a live command arrives, its expected class and estimate (event `answer.class`) | Control Plane → SYSTEM, Response times; Nucleo: "Answering" / "Working on it", "usually about…", "… so far" until the draft arrives | ✓ | Z1, ADR-048 |
+| 65 | Multi-step plans for long tasks (`plan` skill: `plan_steps`, `plan_step`; event `plan.updated`; the plan in the run's state, in `GET /api/runs/live` and `GET /api/runs/{run_id}`) | Nucleo → RUNS: the plan with each step's state; the timeline "plan: N of M steps done"; run details → Plan | ✓ | N7, ADR-047 |
+| 64 | The owner's Google Calendar and Gmail (`google` skill: `calendar_list_events`, `calendar_create_event`, `gmail_search`, `gmail_read`, `gmail_send` with approval); OAuth link (`GET /api/google`, `POST /api/google/connect`, `GET /api/google/callback`, `DELETE /api/google`) | TOOLS → Google (the steps for the OAuth client with the address to register, Connect, the linked account, Disconnect, the token to save once) | ✓ | N4, ADR-046 |
+| 62 | Trash: what `delete_path` deletes goes to ÆHub's trash and can be restored for `AEHUB_TRASH_DAYS` days (`GET /api/tools/trash`, restore, remove, empty); "yes, delete" by voice to delete or overwrite | TOOLS → Trash (list, Restore, Delete for good, Empty); Nucleo: the question asks for "yes, delete" | ✓ | N5, ADR-044 |
+| 34 | The audit log, with provenance | Control Plane → SECURITY | ✓ | M11, F5 |
 
-## Memoria e documenti
+## Memory and documents
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 35 | Memoria: elenco, ricerca, aggiunta, modifica, "mi fido", cancellazione | Control Plane → MEMORIA | ✓ | M11, F6 |
-| 36 | Memoria accesa o spenta, embedder, soglia di somiglianza; ricalcolo dei vettori | MEMORIA → Come ricorda | ✓ | F6 |
-| 37 | Indice dei documenti, indicizzazione in background con avanzamento (Z7), caricamento, ricerca; citazioni nelle risposte | Control Plane → DOCUMENTI; chip delle citazioni nel Nucleo e nella vista della run | ✓ | F6 |
-| 38 | Dimensione massima dei documenti; OCR dei PDF scansionati, con l'avviso se Tesseract manca (Z7, ADR-071) | DOCUMENTI → Cartella di lavoro | ✓ | F6, Z7 |
+| 35 | Memory: list, search, add, edit, "I trust this", delete | Control Plane → MEMORY | ✓ | M11, F6 |
+| 36 | Memory on or off, embedder, similarity threshold; recomputing the vectors | MEMORY → How it remembers | ✓ | F6 |
+| 37 | Document index, background indexing with progress (Z7), upload, search; citations in the answers | Control Plane → DOCUMENTS; citation chips in the Nucleo and the run's view | ✓ | F6 |
+| 38 | Maximum document size; OCR of scanned PDFs, with the notice when Tesseract is missing (Z7, ADR-071) | DOCUMENTS → Working folder | ✓ | F6, Z7 |
 
-## Casa
+## Home
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 39 | Dispositivi e rischio di ogni azione (`home.json`) | CASA: dispositivi, stato, comandi attraverso il Tool Gateway; aprire una porta chiede conferma | ✓ | F7 |
-| 40 | Broker MQTT | CASA: indirizzo, utente, password nel portachiavi, prova del collegamento | ✓ | F7 |
+| 39 | Devices and each action's risk (`home.json`) | HOME: devices, state, commands through the Tool Gateway; opening a door asks for confirmation | ✓ | F7 |
+| 40 | MQTT broker | HOME: address, user, password in the keyring, connection test | ✓ | F7 |
 
-## Sistema
+## System
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 41 | Accesso e uscita | schermata di accesso; Esci | ✓ | M11 |
-| 42 | Primo avvio in tre passi: modello (lingua, chiave, modello e Critic), cartelle, voce e controllo; prezzi, budget e ruoli restano ai valori predefiniti | Control Plane → Primo avvio | ✓ | M12, F4, N6 |
-| 43 | Stato di database (con la revisione dello schema), sidecar, bus degli eventi e aggiornamenti | Control Plane → SISTEMA, Stato e Aggiornamenti | ✓ | F9, D1 |
-| 44 | Parametri di avvio in sola lettura (database, Redis, bus, host e nomi dell'API, origini, cartelle dei dati e dei modelli, ambiente, tracce, indirizzi di OpenAI e OpenRouter) | Control Plane → SISTEMA, Parametri di avvio | ✓ | F9, F10 |
-| 45 | Flight recorder: ricerca ed esportazione | Control Plane → SISTEMA, Flight recorder | ✓ | F9 |
-| 46 | Eval dall'interfaccia | Control Plane → SISTEMA, Eval | ✓ | F9 |
-| 47 | Rotazione della chiave di accesso | Control Plane → SISTEMA, Chiave di accesso (con il portachiavi o, con Docker, l'archivio cifrato) | ✓ | F9, Z5 |
-| 48 | RAM dei componenti | Control Plane → SISTEMA, Memoria | ✓ | F9 |
-| 50 | Avvisi ed errori recenti del backend (`GET /api/system/logs`) | Control Plane → SISTEMA, Avvisi | ✓ | F9 (riga aggiunta in F10) |
-| 67 | Backup cifrato del database e ripristino | Control Plane → SISTEMA, Backup | ✓ | Z5 |
-| 51 | Pagine dell'API stessa: documentazione (`/docs`, `/redoc`, `/openapi.json`), metriche Prometheus (`/metrics`), controllo di salute (`/health`) | Control Plane → SISTEMA, API: un link per ciascuna | ✓ | F10 |
+| 41 | Sign-in and sign-out | The sign-in screen; Sign out | ✓ | M11 |
+| 42 | A three-step first run: model (language, key, model and Critic), folders, voice and check; prices, budget and roles stay at their defaults | Control Plane → First run | ✓ | M12, F4, N6 |
+| 43 | State of the database (with the schema revision), sidecar, event bus and updates | Control Plane → SYSTEM, State and Updates | ✓ | F9, D1 |
+| 44 | Start-up parameters, read-only (database, Redis, bus, the API's hosts and names, origins, data and model folders, environment, traces, OpenAI and OpenRouter addresses) | Control Plane → SYSTEM, Start-up parameters | ✓ | F9, F10 |
+| 45 | Flight recorder: search and export | Control Plane → SYSTEM, Flight recorder | ✓ | F9 |
+| 46 | Evals from the interface | Control Plane → SYSTEM, Evals | ✓ | F9 |
+| 47 | Rotating the access key | Control Plane → SYSTEM, Access key (with the keyring or, with Docker, the encrypted vault) | ✓ | F9, Z5 |
+| 48 | The components' RAM | Control Plane → SYSTEM, Memory | ✓ | F9 |
+| 50 | The backend's recent warnings and errors (`GET /api/system/logs`) | Control Plane → SYSTEM, Warnings | ✓ | F9 (row added in F10) |
+| 67 | Encrypted database backup and restore | Control Plane → SYSTEM, Backup | ✓ | Z5 |
+| 51 | The API's own pages: documentation (`/docs`, `/redoc`, `/openapi.json`), Prometheus metrics (`/metrics`), health check (`/health`) | Control Plane → SYSTEM, API: one link each | ✓ | F10 |
 
-## Sospese: solo app desktop (Tauri)
+## Suspended: desktop app only (Tauri)
 
-| # | Funzione del backend | Nell'interfaccia | Stato | Milestone |
+| # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| S1 | Avvio dell'app desktop: token d'avvio (`GET /desktop/launch/{token}`), launcher (`AEHUB_LAUNCHER`), password del PostgreSQL incorporato (`AEHUB_DESKTOP_DB_PASSWORD`) | l'app desktop stessa: nessun controllo da aggiungere | ⏸ | M14 |
-| S2 | WebView2 a finestra ridotta (memoria al livello basso, sfera ferma) | da misurare sull'app vera | ⏸ | rimandato da F9 |
+| S1 | Starting the desktop app: launch token (`GET /desktop/launch/{token}`), launcher (`AEHUB_LAUNCHER`), the embedded PostgreSQL's password (`AEHUB_DESKTOP_DB_PASSWORD`) | The desktop app itself: no control to add | ⏸ | M14 |
+| S2 | WebView2 with the window minimised (memory at the low level, the sphere still) | To be measured on the real app | ⏸ | postponed from F9 |
 
-## Storia
+## History
 
-| Milestone | Righe coperte | Copertura |
+| Milestone | Rows covered | Coverage |
 |---|---|---|
-| F3 (prima versione della tabella) | 24,5 su 48 | 51% |
-| F4 | 30 su 48 | 62,5% |
-| F5 | 35,5 su 48 | 74% |
-| F6 | 38,5 su 48 | 80% |
-| F7 | 40,5 su 48 | 84% |
-| F8 (una riga nuova: la delega) | 42,5 su 49 | 87% |
-| F9 | 49 su 49 | 100% |
-| F10 (confronto con route e impostazioni: due righe nuove, due sospese) | 51 su 51 | 100% |
-| D1 (la revisione dello schema nella riga 43) | 51 su 51 | 100% |
-| P1 (Groq, Anthropic e Gemini nelle righe 19 e 23) | 51 su 51 | 100% |
-| R1 (tolta `POST /api/memory/preferences`, doppione di `POST /api/memory`; nuovo controllo: ogni indirizzo chiamato dal frontend è una route vera, `tests/security/test_frontend_api_routes.py`) | 51 su 51 | 100% |
-| Q1 (`runtime.py` diviso in moduli, nessuna route o impostazione cambiata) | 51 su 51 | 100% |
-| ADR-033 e ADR-034 (client MCP, lingua dell'interfaccia: quattro righe nuove) | 55 su 55 | 100% |
-| V1 (comandi istantanei e lista delle app) | 57 su 57 | 100% |
-| F11 (file dell'utente per gli agenti, cartelle scelte dall'utente) | 58 su 58 | 100% |
-| ADR-037 (approvazioni in una parola e notifiche del sistema) | 59 su 59 | 100% |
-| ADR-038 (voce SpaceXAI nella riga 5) | 59 su 59 | 100% |
-| N1 (risposte in streaming e voce frase per frase) | 60 su 60 | 100% |
-| Z3 (tolta la riga 3, la WebSocket `/ws/orchestrator`: nessun client la usava; i comandi entrano solo da `/ask` e `/listen`, ADR-050) | 65 su 65 | 100% |
-| Z4 (soglie del preventivo dei compiti lunghi nella riga 22, ADR-054) | 65 su 65 | 100% |
-| Z5 (riga 67: backup cifrato e ripristino, ADR-060) | 66 su 66 | 100% |
-| Z6 (riga 68: interrompere la voce parlando, ADR-066) | 67 su 67 | 100% |
-| ADR-087 (riga 69: risposte solo scritte con l'interruttore della voce) | 68 su 68 | 100% |
+| F3 (the table's first version) | 24.5 of 48 | 51% |
+| F4 | 30 of 48 | 62.5% |
+| F5 | 35.5 of 48 | 74% |
+| F6 | 38.5 of 48 | 80% |
+| F7 | 40.5 of 48 | 84% |
+| F8 (one new row: delegation) | 42.5 of 49 | 87% |
+| F9 | 49 of 49 | 100% |
+| F10 (compared with routes and settings: two new rows, two suspended) | 51 of 51 | 100% |
+| D1 (the schema revision in row 43) | 51 of 51 | 100% |
+| P1 (Groq, Anthropic and Gemini in rows 19 and 23) | 51 of 51 | 100% |
+| R1 (removed `POST /api/memory/preferences`, a duplicate of `POST /api/memory`; a new check: every address the frontend calls is a real route, `tests/security/test_frontend_api_routes.py`) | 51 of 51 | 100% |
+| Q1 (`runtime.py` split into modules, no route or setting changed) | 51 of 51 | 100% |
+| ADR-033 and ADR-034 (MCP client, interface language: four new rows) | 55 of 55 | 100% |
+| V1 (instant commands and the apps list) | 57 of 57 | 100% |
+| F11 (the user's files for the agents, folders chosen by the user) | 58 of 58 | 100% |
+| ADR-037 (one-word approvals and system notifications) | 59 of 59 | 100% |
+| ADR-038 (the SpaceXAI voice in row 5) | 59 of 59 | 100% |
+| N1 (streamed answers and voice sentence by sentence) | 60 of 60 | 100% |
+| Z3 (removed row 3, the `/ws/orchestrator` WebSocket: no client used it; commands come in only through `/ask` and `/listen`, ADR-050) | 65 of 65 | 100% |
+| Z4 (the long-task estimate thresholds in row 22, ADR-054) | 65 of 65 | 100% |
+| Z5 (row 67: encrypted backup and restore, ADR-060) | 66 of 66 | 100% |
+| Z6 (row 68: interrupting the voice by speaking, ADR-066) | 67 of 67 | 100% |
+| ADR-087 (row 69: written-only answers with the voice switch) | 68 of 68 | 100% |
 
-## Indice: ogni route e ogni impostazione
+## Index: every route and every setting
 
-F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/test_api_surface.py`, `app/core/runtime_config.py`, `app/system/status.py`) e `tests/security/test_frontend_coverage.py` controlla in CI che non manchi nulla. Una route o un'impostazione nuova va aggiunta qui con la sua riga.
+F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/test_api_surface.py`, `app/core/runtime_config.py`, `app/system/status.py`), and `tests/security/test_frontend_coverage.py` checks in CI that nothing is missing. A new route or setting is added here with its row.
 
 ### Route
 
-| Route | Riga |
+| Route | Row |
 |---|---|
 | `GET /api/approvals` | 11, 59 |
 | `POST /api/approvals/{approval_id}` | 11, 59 |
@@ -245,9 +258,9 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `GET /openapi.json` | 51 |
 | `GET /redoc` | 51 |
 
-### Impostazioni senza riavvio (IMPOSTAZIONI, VOCE, MEMORIA, CASA, STRUMENTI)
+### Settings with no restart (SETTINGS, VOICE, MEMORY, HOME, TOOLS)
 
-| Impostazione | Riga |
+| Setting | Row |
 |---|---|
 | `AEHUB_BARGE_IN` | 68 |
 | `AEHUB_APPROVAL_TTL_SECONDS` | 26 |
@@ -307,9 +320,9 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_WAKE_WORD` | 61 |
 | `OPENAI_MODEL` | 19, 20 |
 
-### Parametri di avvio (SISTEMA, sola lettura)
+### Start-up parameters (SYSTEM, read-only)
 
-| Parametro | Riga |
+| Parameter | Row |
 |---|---|
 | `POSTGRES_URL` | 44 |
 | `REDIS_URL` | 44 |
@@ -331,35 +344,36 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `OPENAI_BASE_URL` | 44 |
 | `OPENROUTER_BASE_URL` | 44 |
 
-### Segreti e variabili interne
+### Secrets and internal variables
 
-| Variabile | Cos'è | Riga |
+| Variable | What it is | Row |
 |---|---|---|
-| `AEHUB_SECRET_KEY` | chiave di accesso: si ruota da SISTEMA (nel keyring) | 41, 47 |
-| `OPENAI_API_KEY` | chiave del provider, nel keyring | 23 |
-| `OPENROUTER_API_KEY` | chiave del provider, nel keyring | 23 |
-| `ELEVENLABS_API_KEY` | chiave della voce cloud, nel keyring | 5 |
-| `XAI_API_KEY` | chiave della voce SpaceXAI, nel keyring | 5 |
-| `AEHUB_LOCAL_API_KEY` | chiave del server locale, nel keyring | 24 |
-| `AEHUB_SANDBOX_URL` | indirizzo del servizio sandbox, impostato da Compose (ADR-062); senza, la sandbox chiama Docker direttamente (app desktop). In STRUMENTI → Confini, «Docker» è vero anche con il servizio | 33 |
-| `AEHUB_SANDBOX_TOKEN` | token tra backend e servizio sandbox, creato dal launcher in `.env` (ADR-062) | 33 |
-| `AEHUB_CRITIC_SIMPLE` | `check` fa controllare dal Critic anche le richieste semplici senza strumenti che scrivono (di default `skip`: si salta; nel timeline `checker.skipped`) | 20 |
-| `AEHUB_CONFIRM_DELETIONS` | `off` toglie il «sì, elimina» a voce o scritto per eliminare e sovrascrivere (di default acceso) | 62 |
-| `AEHUB_TRASH_DAYS` | giorni in cui il cestino tiene quello che è stato eliminato (30 di default) | 62 |
-| `AEHUB_LOCAL_TIMEOUT_SECONDS` | attesa massima di una risposta del server locale (600 nel Codespace con Ollama, dallo script) | 24 |
-| `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` | attesa massima della versione parlata scritta dal fast worker per un report che non ne ha una (6 s); poi resta la prima frase (ADR-079) | 20b |
-| `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | attesa massima del «Fatto: …» di un comando istantaneo a voce (1,5 s); poi resta la frase fissa del comando (ADR-079) | 20b |
-| `AEHUB_ANSWER_TIMEOUT_SECONDS` | quanto aspetta la richiesta di un comando del Nucleo; poi la run continua fino al suo limite e la risposta arriva come evento (900 nel Codespace con Ollama, dallo script) | 24 |
-| `AEHUB_MQTT_PASSWORD` | password del broker, nel keyring | 40 |
-| `AEHUB_MCP_TOKENS` | token dei server MCP con login (`host=token`), nel keyring | 52 |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | client OAuth di Google creato dal proprietario, nel keyring o come secret del Codespace | 64 |
-| `GOOGLE_REFRESH_TOKEN` | l'account Google collegato: nel keyring dall'app desktop, altrimenti mostrato una volta su STRUMENTI da salvare come secret | 64 |
-| `AEHUB_GOOGLE_REDIRECT_URI` | indirizzo di ritorno da Google, quando non è quello dell'API stessa (dietro un proxy) | 64 |
-| `AEHUB_APP_VERSION` | versione passata dall'app desktop, mostrata in STATO | 43 |
-| `AEHUB_LAUNCHER` | segnale interno del launcher del desktop | S1 (sospesa) |
-| `AEHUB_DESKTOP_DB_PASSWORD` | password del PostgreSQL incorporato, nel keyring, mai mostrata | S1 (sospesa) |
-| `GROQ_API_KEY` | chiave del provider groq, nel keyring (P1) | 23 |
-| `ANTHROPIC_API_KEY` | chiave del provider anthropic, nel keyring (P1) | 23 |
-| `GEMINI_API_KEY` | chiave del provider google (Gemini), nel keyring (P1) | 23 |
-| `AEHUB_IN_CONTAINER` | `1` nell'immagine Docker del backend: le app e le cartelle del PC non si aprono da lì (ADR-035) | 57 |
-| `AEHUB_BROWSER` | scelto quando si costruisce l'immagine Docker del backend: `1` con Chromium per la skill browser, `0` (predefinito) senza, e la skill non offre il suo strumento (ADR-039) | 57 |
+| `AEHUB_SECRET_KEY` | The access key: rotated from SYSTEM (in the keyring) | 41, 47 |
+| `OPENAI_API_KEY` | The provider's key, in the keyring | 23 |
+| `OPENROUTER_API_KEY` | The provider's key, in the keyring | 23 |
+| `ELEVENLABS_API_KEY` | The cloud voice's key, in the keyring | 5 |
+| `XAI_API_KEY` | The SpaceXAI voice's key, in the keyring | 5 |
+| `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
+| `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Boundaries, "Docker" is true with the service too | 33 |
+| `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
+| `AEHUB_CRITIC_SIMPLE` | `check` makes the Critic check simple requests with no writing tools too (by default `skip`: skipped; `checker.skipped` in the timeline) | 20 |
+| `AEHUB_CONFIRM_DELETIONS` | `off` removes the "yes, delete" by voice or in writing to delete and overwrite (on by default) | 62 |
+| `AEHUB_TRASH_DAYS` | Days the trash keeps what was deleted (30 by default) | 62 |
+| `AEHUB_LOCAL_TIMEOUT_SECONDS` | The longest wait for an answer of the local server (600 in the Codespace with Ollama, from the script) | 24 |
+| `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` | The longest wait for the spoken version the fast worker writes for a report that has none (6 s); then the first sentence stays (ADR-079) | 20b |
+| `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | The longest wait for the "Done: …" of an instant voice command (1.5 s); then the command's fixed sentence stays (ADR-079) | 20b |
+| `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long a Nucleo command's request waits; then the run goes on to its limit and the answer arrives as an event (900 in the Codespace with Ollama, from the script) | 24 |
+| `AEHUB_MQTT_PASSWORD` | The broker's password, in the keyring | 40 |
+| `AEHUB_MCP_TOKENS` | Fixed tokens of MCP servers with a login (`host=token`, or JSON `{"host": "token"}`), in the keyring | 52 |
+| `AEHUB_MCP_REDIRECT_URI` | The return address of an MCP sign-in, when it is not the API's own (behind a proxy) (ADR-086) | 52 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google's OAuth client made by the owner, in the keyring or as a Codespace secret | 64 |
+| `GOOGLE_REFRESH_TOKEN` | The linked Google account: in the keyring from the desktop app, otherwise shown once on TOOLS to save as a secret | 64 |
+| `AEHUB_GOOGLE_REDIRECT_URI` | The return address from Google, when it is not the API's own (behind a proxy) | 64 |
+| `AEHUB_APP_VERSION` | The version passed by the desktop app, shown in STATE | 43 |
+| `AEHUB_LAUNCHER` | The desktop launcher's internal signal | S1 (suspended) |
+| `AEHUB_DESKTOP_DB_PASSWORD` | The embedded PostgreSQL's password, in the keyring, never shown | S1 (suspended) |
+| `GROQ_API_KEY` | The groq provider's key, in the keyring (P1) | 23 |
+| `ANTHROPIC_API_KEY` | The anthropic provider's key, in the keyring (P1) | 23 |
+| `GEMINI_API_KEY` | The google (Gemini) provider's key, in the keyring (P1) | 23 |
+| `AEHUB_IN_CONTAINER` | `1` in the backend's Docker image: the PC's apps and folders do not open from there (ADR-035) | 57 |
+| `AEHUB_BROWSER` | Chosen when the backend's Docker image is built: `1` with Chromium for the browser skill, `0` (default) without, and the skill offers no tool (ADR-039) | 57 |

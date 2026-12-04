@@ -37,7 +37,7 @@ _TABLE_ROW = re.compile(r"^\| (\d+|S\d+) \|.*\| (✓|◐|✗|⏸) \|", re.MULTIL
 
 def _index() -> set[str]:
     text = COVERAGE.read_text(encoding="utf-8")
-    _, _, index = text.partition("## Indice: ogni route e ogni impostazione")
+    _, _, index = text.partition("## Index: every route and every setting")
     assert index, "the coverage document has no index"
     return set(_INDEXED.findall(index))
 
@@ -86,19 +86,19 @@ def test_every_variable_the_backend_reads_has_its_row():
     missing = _variables_read_by_the_backend() - _index()
     assert not missing, (
         "The backend reads variables that docs/frontend-coverage.md does not name: "
-        f"{sorted(missing)}. Give each a control, a read-only line on SISTEMA, or a row "
-        "in 'Segreti e variabili interne'."
+        f"{sorted(missing)}. Give each a control, a read-only line on SYSTEM, or a row "
+        "in 'Secrets and internal variables'."
     )
 
 
 def test_the_headline_count_matches_the_table():
     text = COVERAGE.read_text(encoding="utf-8")
-    table, _, _ = text.partition("## Storia")
+    table, _, _ = text.partition("## History")
     rows = _TABLE_ROW.findall(table)
     counted = [status for _, status in rows if status != "⏸"]
     covered = sum(1.0 if status == "✓" else 0.5 if status == "◐" else 0.0 for status in counted)
 
-    headline = re.search(r"\*\*Copertura:\*\* ([\d,]+) righe su (\d+)", text)
+    headline = re.search(r"\*\*Coverage:\*\* ([\d.]+) rows of (\d+)", text)
     assert headline, "the coverage headline is missing"
-    assert float(headline.group(1).replace(",", ".")) == covered
+    assert float(headline.group(1)) == covered
     assert int(headline.group(2)) == len(counted)
