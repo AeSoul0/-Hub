@@ -1,0 +1,191 @@
+# Using ÆHub: the guide
+
+ÆHub is an assistant that works on your own computer: you ask it something by voice or in writing, and Aurora (its engine) does it with the tools you gave it. Before doing anything risky, it asks you.
+
+This guide is for everyday use. To install it, read the [README](../README.md). The pictures are the real pages, captured by `python scripts/screenshots.py` (with the interface in Italian).
+
+**On Windows** ÆHub starts with a double click on `AEHub.cmd` (in ÆHub's folder) or, after the first start, on the **ÆHub** icon on the desktop: it starts Docker Desktop if needed, waits for ÆHub to be ready and opens the browser. To stop it: `AEHub.cmd -Stop`.
+
+```mermaid
+flowchart LR
+    You -- "voice or text" --> N[Nucleo]
+    N --> I{Simple command?}
+    I -- yes --> Q[Instant: done in milliseconds]
+    I -- no --> A[Aurora: plans, uses tools]
+    A --> R{Risky action?}
+    R -- yes --> Y[Asks you: yes or no]
+    R -- no --> T[Does it]
+    Y --> T
+    T --> C[Critic checks the answer] --> N
+```
+
+---
+
+## 1. The two screens
+
+| Screen | What is there |
+|---|---|
+| **The Nucleo** (the home page) | Where you talk to Aurora. The sphere in the middle changes while it listens, thinks, uses a tool or answers. On the left, the **conversation**; on the right, the **events** and the **runs**: every command is a run, with its cost and its time |
+| **The Control Plane** (top right, "Control Plane") | The settings and the control pages: APPROVALS, RUNS, TOOLS, VOICE, MEMORY, DOCUMENTS, SETTINGS and the others |
+
+The first time, you sign in with the **access key**: `python scripts/aehub.py login-key` prints it, or in the Codespace `bash scripts/codespace.sh key`.
+
+![The Nucleo: the sphere in the middle, the conversation on the left, events and runs on the right](images/nucleo.jpg)
+
+At the first start the Control Plane takes you to the **First run**: language, the key of a model provider, folders and voice, in three steps.
+
+![The first run: the language and the providers' keys](images/primo-avvio.jpg)
+
+---
+
+## 2. Talking to Aurora
+
+| How | What to do |
+|---|---|
+| **In writing** | Type in the field at the bottom and press SEND |
+| **By voice** | Press the microphone, or the space bar, speak, and press again to send |
+| **Hands-free** | Choose a wake word on the VOICE page ("Hey Jarvis", "Alexa", "Hey Mycroft"). The Nucleo listens only for that word; after it, it records the command and stops by itself when you stop speaking. Before the word nothing is recorded or sent |
+
+You can send **several commands one after another** without waiting: each has its own "moon" around the sphere, and the answers arrive in the conversation as they come.
+
+### Voice on or off
+
+The speaker button beside the microphone switches the voice:
+
+| | Voice on | Voice off |
+|---|---|---|
+| Answers | Also read aloud; the conversation shows the short spoken version | Written only: the **whole answer**, formatted (headings, lists, tables, code), growing word by word as Aurora writes it, with a cursor |
+| Microphone and wake word | Active | Resting |
+| Cost | — | Lower: no spoken version is written and no audio is made |
+
+The switch is remembered in your browser. Aurora works the same way in both modes.
+
+### Things it does at once, without thinking
+
+Simple commands: they start in a moment, and the answer says "instant".
+
+| Say or type | What happens |
+|---|---|
+| "Open Spotify", "open the Downloads folder" | Opens the app or the folder (those you list in SETTINGS → Apps) |
+| "Volume up", "pause", "next song" | The computer's media keys |
+| "Lock the screen", "take a screenshot" | Locks the PC, saves a screenshot in the working folder |
+| "5-minute timer", "remind me at 6 pm to call Marco" | When it is due, the Nucleo rings and, if you are in another window, a notification arrives |
+| "Turn on the kitchen light" | The home devices set up in HOME |
+
+In the Codespace the computer's commands (apps, volume, screen) are not there, because ÆHub is not on your PC.
+
+### Things it reasons about
+
+Everything else goes to the engine: the model answers, and a second model, the Critic, checks the answer.
+
+- **Questions and searches:** "What's the weather in Lisbon this weekend?", "find the latest news about…".
+- **Your documents:** "What does the contract say about the rent?". It answers with its sources cited; click a citation to read the passage.
+- **Your files:** "Find October's invoices", "summarise the meeting PDF", "move the old photos to Archive".
+- **Calendar and mail**, if you connected Google (section 7): "What do I have tomorrow?", "add dentist on Thursday at 3 pm", "is there an email from Anna?".
+- **Long tasks:** "Find the invoices, summarise them and write a report". Aurora first writes a **plan** in steps. In the RUNS pane you see each step: to do, in progress, done. If the plan's estimate is over the limits you chose, it asks before starting.
+
+While the model writes, the answer shows as a **draft**. It becomes final once the Critic has checked it.
+
+**The full answer and the spoken answer.** With the voice on, for a calculation, code, a table or a long job, the conversation keeps (and the voice reads) only the outcome in a few sentences; the full answer, with every step, is in the run's history: the link "Full answer, step by step, in the run's history" opens it. For a simple question ("who are you?") the two are the same. For a long task Aurora says "Working on it." at once, then each step of the plan ("Step 2 of 4: …"), never stopping halfway through a sentence.
+
+---
+
+## 3. Approvals
+
+Risky actions (deleting or overwriting a file, sending an email, opening a lock, running a command) **stop until you decide**.
+
+- Aurora asks a short question, for example "May I delete old.txt? Yes or no.".
+- Answer **"yes"** or **"no"**, by voice or in writing, or use the buttons in the Nucleo or on the APPROVALS page.
+- To **delete or overwrite** a file you need **"yes, delete"** (or "yes, overwrite"): a plain "yes" is not enough.
+- If ÆHub is not in front, a system notification and the tab's title tell you a request is waiting.
+
+What the agents delete does not disappear: it goes to the **trash**, in TOOLS → Trash, and can be restored for 30 days.
+
+---
+
+## 4. Stopping
+
+| What | How |
+|---|---|
+| **One run** | In the RUNS pane, "Stop the run" |
+| **Everything** | At the top, "STOP ALL" (click it twice). Running runs stop, those waiting for an approval close without doing anything, and new ones do not start until you press "RESUME" |
+
+A stopped run says so in the conversation ("Command stopped.").
+
+---
+
+## 5. Conversations
+
+- In the left pane, the **HISTORY** tab lists past conversations. You can search the commands and the answers.
+- Click one to **go on with it**: Aurora remembers that conversation, not the others.
+- **"New conversation"** starts from scratch.
+- When a task fills a large part of the model's memory, ÆHub tidies the conversation up as soon as the task ends: the last three exchanges stay whole, the older ones become a summary. You do not have to do anything.
+
+If you go to another page and come back, the conversation is still there, with the answers that arrived meanwhile.
+
+---
+
+## 6. Folders
+
+| Folder | What it is |
+|---|---|
+| **The working folder** | Where Aurora mainly reads and writes. Screenshots and uploads land here |
+| **Other folders** | In TOOLS → Boundaries, add the folders the agents may use, for example your Documents |
+| **Always out** | ÆHub's own files, hidden files (such as `.ssh` or `.env`) and AppData |
+| **Document search** | Covers the working folder and the folders you added. DOCUMENTS shows what is indexed, and lets you refresh it |
+
+![DOCUMENTS: the working folder, uploads and search](images/documenti.jpg)
+
+---
+
+## 7. Voice, memory and Google
+
+- **VOICE:**
+  - turn the voice on or off and choose which voice reads the answers (Piper, on the computer, or an online voice with its key);
+  - choose the recognition language and the wake word;
+  - "Preview" plays the voice.
+
+  ![VOICE: on/off, wake word, interruption and recognition](images/voce.jpg)
+
+- **MEMORY:**
+  - Aurora remembers facts, preferences and rules from one conversation to the next;
+  - here you see them, correct them, add some and make it forget;
+  - when a new fact contradicts an old one, the new one replaces it, and when in doubt Aurora asks you;
+  - for Italian there is a multilingual model, more precise.
+- **Google**, in TOOLS → Google:
+  - connect your Calendar and Gmail by following the steps the page shows;
+  - reading is safe and creating an event is medium risk;
+  - **sending an email always waits for your yes**.
+
+---
+
+## 8. Costs and limits
+
+- At the top of the Nucleo you see what you spent this month, against the budget.
+- Every run has limits: cost, time, errors, modified files. The bars of the RUNS pane show what is left.
+- When a limit or the budget runs out, the run stops by itself and tells you.
+- Limits and budget change in SETTINGS.
+- RUNS → EFFICIENCY shows what the savings did: the share of input read back from the providers' cache and the money it saved, and how full the models' memory got.
+- With local models (Ollama) nothing is spent, but they are slower.
+
+![RUNS: the running runs, the month's budget and the history](images/run.jpg)
+
+SETTINGS also has the checks: what blocks the runs and how to fix it, for example a missing key.
+
+![SETTINGS: language, checks and keys](images/impostazioni.jpg)
+
+---
+
+## 9. When something goes wrong
+
+| What happens | What to do |
+|---|---|
+| "A provider's key is missing" | Add a model's key (or use Ollama); SETTINGS shows what is missing |
+| In the Codespace a command takes minutes | Normal with local models on 2 processors: a 4-processor machine is about twice as fast |
+| "The connection dropped, but ÆHub is still working" | Wait: the answer still arrives in the conversation |
+| The Critic often rejects the answers | In SETTINGS choose a more capable model for the Critic |
+| The microphone does not work | The browser needs the microphone permission; in the Codespace the address is HTTPS, so it works. Check that the voice switch is on |
+| "The context window of … is not known" | Set the model's real window in SETTINGS → Engine → Context windows (for Ollama, its `OLLAMA_CONTEXT_LENGTH`) |
+| You do not know what it is doing | RUNS pane → Timeline, or "Details →" for the whole run |
+
+The SYSTEM page shows the services' state, the logs and the updates.

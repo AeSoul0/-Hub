@@ -7,7 +7,7 @@
 - "API documentation generated from the OpenAPI schema".
 
 ## Context
-- **The guide (`docs/guida.md`) had no images.**
+- **The guide (`docs/guida.md`, now `docs/guide.md`) had no images.**
 - **The APIs were described only by the OpenAPI schema**, which feeds the frontend's types (Z3) but is not meant to be read.
 - **The languages were mixed:** in Italian the guide, `usage.md` (though it is for developers), `installation.md`, the start of `development.md` and the ADRs; in English the README, `configuration.md` and the rest of `development.md`.
 

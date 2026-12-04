@@ -169,7 +169,7 @@ Other ways (local development, the desktop app) and the configuration: [docs/ins
 
 | Read | For |
 | --- | --- |
-| [docs/guida.md](docs/guida.md) | **Everyday use**, in Italian: what to say to Aurora, approvals, folders, voice, the history |
+| [docs/guide.md](docs/guide.md) | **Everyday use**: what to say to Aurora, approvals, folders, voice, the history |
 | [docs/installation.md](docs/installation.md) | Local development, the desktop app (suspended), configuration and security notes |
 | [docs/usage.md](docs/usage.md) | The API for developers: requests, documents, Python client, voice, home, slash commands |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | How ÆHub is built: components, repository, memory and RAG, subagents, observability, security |
