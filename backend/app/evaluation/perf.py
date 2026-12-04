@@ -93,11 +93,18 @@ async def _instant(sentence: str) -> float:
     from app.evaluation.engine import _principal
     from app.instant.runner import try_instant
 
+    from app.instant import reminders
+
+    principal = _principal()
     started = time.perf_counter()
-    reply = await try_instant(sentence, _principal(), f"perf-{uuid.uuid4().hex[:8]}", "text")
+    reply = await try_instant(sentence, principal, f"perf-{uuid.uuid4().hex[:8]}", "text")
     elapsed = time.perf_counter() - started
     if not reply:
         raise RuntimeError(f"{sentence!r} was not an instant command.")
+    # The timer is set, then removed: past MAX_PENDING waiting, every later
+    # timer would be refused, and the measure would time the refusal.
+    for reminder in reminders.pending(principal.workspace_id):
+        reminders.cancel(reminder.id, principal.workspace_id)
     return elapsed
 
 

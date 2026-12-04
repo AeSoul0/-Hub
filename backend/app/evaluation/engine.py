@@ -41,7 +41,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List, Optional, Sequence
 from unittest.mock import AsyncMock, patch
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -204,6 +204,18 @@ def eval_environment(
             f"sqlite:///{Path(database_folder.name) / 'eval.sqlite3'}",
             connect_args={"check_same_thread": False, "timeout": 30},
         )
+
+        # A throwaway file: no journal file made and removed, and no flush to
+        # the disk, at every commit. An agentic run commits about 30 times,
+        # and on Windows each of those cost tens of milliseconds, which the
+        # performance measure counted as ÆHub's own time (CI-002). WAL also
+        # lets a reader go on while another command writes.
+        @event.listens_for(engine, "connect")
+        def _fast_file(connection: Any, _record: Any) -> None:
+            cursor = connection.cursor()
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.close()
     else:
         engine = create_engine(
             "sqlite://",

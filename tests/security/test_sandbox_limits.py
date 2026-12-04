@@ -8,6 +8,7 @@ these tests run everywhere; the container flags are checked on the command.
 """
 from __future__ import annotations
 
+import asyncio
 import sys
 import time
 
@@ -84,3 +85,26 @@ def test_the_container_runs_as_nobody_without_network_or_capabilities():
     assert cmd[-3:] == ["sh", "-c", "id"]
     # Docker's seccomp filter stays on (ADR-065).
     assert "unconfined" not in joined and "--privileged" not in joined
+
+
+@pytest.mark.anyio
+async def test_a_docker_rm_that_does_not_answer_is_killed_not_left_behind(monkeypatch):
+    """CI-003: a slow `docker rm -f` left its process running; Python warned later, in another test."""
+    sandbox = sandbox_module
+    started = []
+    real_exec = asyncio.create_subprocess_exec
+
+    async def hanging_docker(*command, **options):
+        process = await real_exec(sys.executable, "-c", "import time; time.sleep(30)", **options)
+        started.append(process)
+        return process
+
+    monkeypatch.setattr(sandbox.asyncio, "create_subprocess_exec", hanging_docker)
+    monkeypatch.setattr(sandbox, "REMOVE_TIMEOUT_SECONDS", 0.5)
+
+    began = time.monotonic()
+    await EphemeralSandboxManager._remove_container("c5")
+
+    assert len(started) == 1
+    assert started[0].returncode is not None, "the stuck docker rm was killed and collected"
+    assert time.monotonic() - began < 10

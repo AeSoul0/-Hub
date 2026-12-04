@@ -37,6 +37,12 @@ MAX_OUTPUT_BYTES = 1024 * 1024
 CHUNK = 64 * 1024
 SANDBOX_USER = "65534:65534"
 TRUNCATED = "\n[Output stopped: it went over {limit} KB.]"
+# How long `docker rm -f` may take, and how long a killed process has to exit.
+REMOVE_TIMEOUT_SECONDS = 15.0
+REAP_TIMEOUT_SECONDS = 5.0
+# The container's only writable place: a tmpfs mounted inside the container,
+# never a path of the host (CI-006: one line, so the nosec covers only it).
+CONTAINER_TMPFS = "/tmp:size=50M,exec,mode=1777"  # nosec B108 - tmpfs inside the container, not the host's /tmp
 
 
 class SandboxResult(BaseModel):
@@ -56,6 +62,23 @@ class _Outcome(BaseModel):
     exit_code: int = 0
     timed_out: bool = False
     overflowed: bool = False
+
+
+async def _reap(process: asyncio.subprocess.Process) -> None:
+    """
+    End a child process and collect it: killed if it still runs, then waited
+    for. A process left running when its object goes away is an orphan, and
+    Python warns about it later, wherever that happens to be (CI-003).
+    """
+    if process.returncode is None:
+        try:
+            process.kill()
+        except ProcessLookupError:
+            pass
+    try:
+        await asyncio.wait_for(process.wait(), timeout=REAP_TIMEOUT_SECONDS)
+    except Exception as exc:  # noqa: BLE001 - cleanup: a process that will not die is logged, not raised
+        logger.warning("Sandbox process %s did not exit after a kill: %s", process.pid, type(exc).__name__)
 
 
 async def _read_capped(stream: Optional[asyncio.StreamReader], limit: int, overflow: asyncio.Event) -> bytes:
@@ -118,7 +141,7 @@ class EphemeralSandboxManager:
             "apparmor=docker-default",
             "--cap-drop=ALL",
             "--tmpfs",
-            "/tmp:size=50M,exec,mode=1777",  # nosec B108 - tmpfs inside the container
+            CONTAINER_TMPFS,
         ]
         if self.network_disabled:
             cmd += ["--network", "none"]
@@ -140,9 +163,16 @@ class EphemeralSandboxManager:
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )
-            await asyncio.wait_for(process.wait(), timeout=15)
-        except Exception as exc:  # noqa: BLE001 - best effort: no docker, or already gone
+        except Exception as exc:  # noqa: BLE001 - best effort: no docker
             logger.debug("Sandbox container %s not removed: %s", name, exc)
+            return
+        try:
+            await asyncio.wait_for(process.wait(), timeout=REMOVE_TIMEOUT_SECONDS)
+        except Exception as exc:  # noqa: BLE001 - best effort: a slow or stuck docker
+            logger.warning("Sandbox container %s not removed in time: %s", name, type(exc).__name__)
+        finally:
+            # A `docker rm` that does not answer is killed, never left behind.
+            await _reap(process)
 
     async def _run_process(
         self,
@@ -209,10 +239,7 @@ class EphemeralSandboxManager:
                     done_reading.cancel()
 
             if process is not None:
-                try:
-                    await asyncio.wait_for(process.wait(), timeout=5)
-                except Exception:  # noqa: BLE001 - cleanup after a kill
-                    pass
+                await _reap(process)
                 await asyncio.sleep(0)
 
         outcome.stdout = readers[0].result() if readers and readers[0].done() and not readers[0].cancelled() else b""

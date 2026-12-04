@@ -89,9 +89,12 @@ def _client(provider: str, bodies: List[Dict[str, Any]]) -> Any:
 async def _sent(provider: str, model: str, bodies: List[Dict[str, Any]], effort: str | None = None) -> Dict[str, Any]:
     adapter = PydanticAIAdapter(model, provider, api_key="test-only", client=_client(provider, bodies))
     context = dict(CONTEXT, effort=effort) if effort else CONTEXT
+    before = len(bodies)
     with pytest.raises(Exception):
         await adapter.generate(context)
-    assert bodies, f"{provider} sent no request"
+    # A new body, not the one of the call before: a call that fails before
+    # sending (a warning turned into an error) must not pass for this one.
+    assert len(bodies) == before + 1, f"{provider} sent no request for {model}"
     return bodies[-1]
 
 
@@ -163,9 +166,16 @@ async def test_anthropic_gets_effort_or_a_thinking_budget(monkeypatch, bodies):
     monkeypatch.setenv("AEHUB_MODEL_EFFORT", "xhigh")
     body = await _sent("anthropic", "claude-opus-4-8", bodies)
     assert body["output_config"] == {"effort": "xhigh"}
-    assert body["thinking"] == {"type": "adaptive"}
-    # An older model takes a budget of thinking tokens instead.
-    body = await _sent("anthropic", "claude-sonnet-4-5", bodies)
+    # Adaptive thinking. Since Pydantic AI 2.77 it also asks for a readable
+    # summary of the thinking (`display`): a valid field of the Messages API
+    # ("summarized" or "omitted", the default on Opus 4.7 and later), which
+    # changes only what is shown, not what is thought or billed (CI-001).
+    thinking = dict(body["thinking"])
+    assert thinking.pop("display", "omitted") in ("summarized", "omitted")
+    assert thinking == {"type": "adaptive"}
+    # An older model takes a budget of thinking tokens instead. Haiku 4.5: Sonnet
+    # 4.5 was retired on 2026-11-30, and Pydantic AI warns before sending.
+    body = await _sent("anthropic", "claude-haiku-4-5", bodies)
     assert body["thinking"]["type"] == "enabled" and body["thinking"]["budget_tokens"] > 0
 
 
