@@ -7,7 +7,7 @@ tokens, the same facts.
 from __future__ import annotations
 
 from app.agent_engine.context import estimate_tokens
-from app.agent_engine.output_compactor import HEAD_LINES, TAIL_LINES, compact_output
+from app.core.output_compactor import HEAD_LINES, TAIL_LINES, compact_output
 
 
 def test_colours_progress_bars_and_blank_runs_go():
@@ -79,3 +79,25 @@ def test_an_install_log_shrinks_and_keeps_its_result():
     assert "ERROR: Could not find a version that satisfies the requirement missing-pkg" in out
     assert "\x1b" not in out and "\r" not in out
     assert estimate_tokens(out) < estimate_tokens(raw) / 4
+
+
+def test_the_guardrail_keeps_a_failure_in_the_middle_of_a_long_output():
+    # ADR-087: the 10,000-character cap used to keep only the start of a
+    # long log; it now compacts first, after the secrets are redacted.
+    from app.core.guardrails import MAX_TOOL_OUTPUT_CHARS, ToolGuardrail
+
+    bars = "".join(f"\r  |{'#' * step}{' ' * (20 - step)}| {step * 5}%" for step in range(21))
+    half = "".join(f"\x1b[1mCollecting package-{n}\x1b[0m\n{bars}\n" for n in range(40))
+    raw = half + "ERROR: Could not find a version that satisfies missing-pkg\n" + half + "token sk-" + "a" * 40 + "\n"
+    assert len(raw) > MAX_TOOL_OUTPUT_CHARS
+
+    out = str(ToolGuardrail.validate_post_execution("run_build", raw))
+
+    assert "ERROR: Could not find a version that satisfies missing-pkg" in out
+    assert len(out) <= MAX_TOOL_OUTPUT_CHARS
+    assert "\x1b[" not in out
+    # Secrets are redacted before anything else.
+    assert "sk-" + "a" * 40 not in out
+
+    # Short output is untouched.
+    assert ToolGuardrail.validate_post_execution("run_build", "ok") == "ok"

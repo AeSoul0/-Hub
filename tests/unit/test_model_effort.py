@@ -235,3 +235,18 @@ def test_auto_picks_the_lowest_effort_that_does_each_step(monkeypatch):
     monkeypatch.setenv("AEHUB_MODEL_EFFORT", "high")
     assert PydanticAIAdapter._effort({"model_role": "triage"}) is None
     assert effort_level() == "high"
+
+
+def test_one_shot_roles_never_pay_for_a_cache_write(monkeypatch):
+    # A one-request role would write the cache at 1.25x and never read it back.
+    from app.agent_engine.adapters.pydantic_ai_adapter import ONE_SHOT_ROLES, caches_role
+
+    monkeypatch.delenv("AEHUB_PROMPT_CACHE", raising=False)
+    monkeypatch.delenv("AEHUB_MODEL_EFFORT", raising=False)
+    assert ONE_SHOT_ROLES == {"triage", "fast_worker", "critic"}
+    for role in ("architect", "research", "agent", ""):
+        assert caches_role(role)
+    for role in ONE_SHOT_ROLES:
+        assert not caches_role(role)
+    assert "cache" not in model_settings(30.0, cache=False)
+    assert model_settings(30.0, cache=True)["cache"] is True

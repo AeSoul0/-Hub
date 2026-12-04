@@ -22,10 +22,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.agent_engine import runtime, streaming, voice_version
+from app.agent_engine import runtime
+from app.agent_engine.reply import streaming, voice_version
 from app.agent_engine.routing import Role
-from app.agent_engine.spoken import SpokenSlot
-from app.agent_engine.streaming import FINAL, PROCESSING, REFINING, DraftStream, streaming_answer
+from app.agent_engine.reply.spoken import SpokenSlot
+from app.agent_engine.reply.streaming import FINAL, PROCESSING, REFINING, DraftStream, streaming_answer
 from app.agents import orchestrator
 from app.core.security import Principal, RoleEnum
 
@@ -280,7 +281,7 @@ async def test_the_fast_worker_never_writes_into_the_draft(fast, published):
 def engine(answer: str, slot_fill: Dict[str, Any] | None = None, live_text: str = "") -> Any:
     class Engine:
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
-            from app.agent_engine.spoken import current_slot
+            from app.agent_engine.reply.spoken import current_slot
 
             draft = streaming.current_draft()
             if live_text and draft is not None:

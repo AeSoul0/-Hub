@@ -1914,6 +1914,42 @@ export interface components {
             /** Whisper */
             whisper: components["schemas"]["DownloadedModel"][];
         };
+        /**
+         * Efficiency
+         * @description What ADR-087 saved over the period, measured from the runs' own usage.
+         */
+        Efficiency: {
+            /** Average Context Fill */
+            average_context_fill: number;
+            /** Cache Hit Ratio */
+            cache_hit_ratio: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Cache Saved */
+            cache_saved: number;
+            /** Cache Write Tokens */
+            cache_write_tokens: number;
+            /** Compact At */
+            compact_at: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Long First Try */
+            long_first_try: number;
+            /** Long Runs */
+            long_runs: number;
+            /** Peak Context Fill */
+            peak_context_fill: number;
+            /** Runs Compacted */
+            runs_compacted: number;
+            /** Runs Measured */
+            runs_measured: number;
+            /** Short First Try */
+            short_first_try: number;
+            /** Short Runs */
+            short_runs: number;
+            /** Terse Style */
+            terse_style: boolean;
+        };
         /** EvalCase */
         EvalCase: {
             /** Category */
@@ -2874,6 +2910,7 @@ export interface components {
             cost_estimated: boolean;
             /** Days */
             days: number;
+            efficiency: components["schemas"]["Efficiency"];
             failed_tool_calls: components["schemas"]["FailedToolCalls"];
             /** Inferences Per Day */
             inferences_per_day: {

@@ -63,7 +63,7 @@ def test_the_reference_links_the_shapes():
 
 
 def test_the_guide_shows_every_screenshot_and_nothing_missing():
-    guide = (ROOT / "docs" / "guida.md").read_text(encoding="utf-8")
+    guide = (ROOT / "docs" / "guide.md").read_text(encoding="utf-8")
     shown = set(re.findall(r"\]\(images/([^)]+)\)", guide))
     taken = {name for _, name in screenshots.PAGES}
     assert shown == taken

@@ -80,7 +80,7 @@ class AgentChecker:
             trace=normalized_trace,
         )
 
-        from app.agent_engine.streaming import streaming_answer
+        from app.agent_engine.reply.streaming import streaming_answer
 
         try:
             # The Critic's verdict is never part of the draft (N1).
@@ -147,7 +147,7 @@ class AgentChecker:
 
         The worker is never given control over the evaluation instructions.
         """
-        from app.agent_engine.spoken import CRITIC_RULE
+        from app.agent_engine.reply.spoken import CRITIC_RULE
 
         return f"""
 You are an independent Checker for a highly secure agentic system.

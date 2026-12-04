@@ -1,36 +1,36 @@
-# ADR-070: Word, Excel e PowerPoint nei documenti (Z7)
+# ADR-070: Word, Excel and PowerPoint in the documents (Z7)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z7, voce «Più formati: Word, Excel e PowerPoint; OCR facoltativo per i PDF scansionati». Questa ADR copre i tre formati; l'OCR ha la sua).
+**Accepted** (2026-12-02; Roadmap 3, item Z7, entry «More formats: Word, Excel and PowerPoint; optional OCR for scanned PDFs». This ADR covers the three formats; OCR has its own, ADR-071).
 
 ## Context
-- L'indice dei documenti leggeva testo, Markdown e PDF. I documenti più comuni di casa e di lavoro (contratti, fogli dei conti, presentazioni) restavano fuori.
-- `.docx`, `.xlsx` e `.pptx` sono archivi ZIP di XML (Office Open XML). Si leggono con la libreria standard di Python, senza aggiungere dipendenze: il backend resta leggero per un PC da 7,7 GB.
-- Sono file che arrivano da fuori: un archivio può esplodere in gigabyte (ZIP bomb), e un XML può dichiarare entità che si espandono.
+- The document index read text, Markdown and PDF. The most common home and work documents (contracts, account sheets, presentations) stayed out.
+- `.docx`, `.xlsx` and `.pptx` are ZIP archives of XML (Office Open XML). They can be read with Python's standard library, with no new dependency: the backend stays light for a 7.7 GB PC.
+- They are files that come from outside: an archive can blow up into gigabytes (ZIP bomb), and an XML can declare entities that expand.
 
 ## Decision
-1. **`app/documents/office.py`** estrae il testo con la sua struttura:
-   - **Word:** i paragrafi del corpo, una riga di tabella come «cella | cella», una per riga. Si cita per righe, come un file di testo (`[doc: contratto.docx#L3-9]`);
-   - **PowerPoint:** il testo di ogni diapositiva. Si cita come pagina, cioè la diapositiva (`[doc: talk.pptx#p3]`); le diapositive vuote non danno pezzi, ma le altre tengono il loro numero;
-   - **Excel:** ogni foglio con il suo nome, una riga come «valore | valore» (stringhe condivise, testo nella cella, valori logici). Si cita come pagina, cioè il foglio (`[doc: conti.xlsx#p2]`); al massimo 20000 righe per file.
-2. **Lettura difensiva:**
-   - l'archivio non può superare 64 MB scompattato;
-   - una parte XML con `DOCTYPE` o `ENTITY` è rifiutata (Office non ne scrive mai);
-   - un archivio rotto o una parte mancante danno un errore leggibile;
-   - il file compare nella lista con il suo errore, come un PDF cifrato, e la sincronizzazione continua con gli altri.
-3. **Dove valgono i formati nuovi:**
-   - l'indice (`SUPPORTED_SUFFIXES`);
-   - il caricamento da DOCUMENTI;
-   - la descrizione dello strumento `search_documents`;
-   - `read_file` dell'agente, che legge i tre formati come testo («[slide 2]», «[sheet Spese]»).
+1. **`app/documents/office.py`** extracts the text with its structure:
+   - **Word:** the body's paragraphs, a table row as «cell | cell», one per line. It is cited by lines, like a text file (`[doc: contract.docx#L3-9]`);
+   - **PowerPoint:** the text of each slide. It is cited as a page, that is the slide (`[doc: talk.pptx#p3]`); empty slides give no chunks, but the others keep their number;
+   - **Excel:** each sheet with its name, a row as «value | value» (shared strings, inline text, booleans). It is cited as a page, that is the sheet (`[doc: accounts.xlsx#p2]`); at most 20000 rows per file.
+2. **Defensive reading:**
+   - the archive cannot exceed 64 MB unpacked;
+   - an XML part with `DOCTYPE` or `ENTITY` is refused (Office never writes them);
+   - a broken archive or a missing part give a readable error;
+   - the file appears in the list with its error, like an encrypted PDF, and the synchronisation goes on with the others.
+3. **Where the new formats count:**
+   - the index (`SUPPORTED_SUFFIXES`);
+   - the upload from DOCUMENTS;
+   - the description of the `search_documents` tool;
+   - the agent's `read_file`, which reads the three formats as text («[slide 2]», «[sheet Expenses]»).
 
 ## Consequences
-- **Test:** `tests/agent_engine/test_office_documents.py` controlla:
-  - righe e tabelle di Word, diapositive e fogli con i loro numeri;
-  - l'indicizzazione con le citazioni giuste;
-  - il file rotto nella lista degli errori;
-  - il rifiuto di entità XML, ZIP bomb, archivi non validi e parti mancanti;
+- **Tests:** `tests/agent_engine/test_office_documents.py` checks:
+  - Word lines and tables, slides and sheets with their numbers;
+  - indexing with the right citations;
+  - the broken file in the error list;
+  - refusing XML entities, ZIP bombs, invalid archives and missing parts;
   - `read_file`.
-- **Formati non letti:** i vecchi `.doc`, `.xls` e `.ppt`, e i formati OpenDocument (`.odt`, `.ods`, `.odp`). Se servono, la stessa struttura si estende a quelli OpenDocument, che sono anch'essi ZIP di XML.
-- **Excel:** non si leggono formule, grafici e formattazione, solo i valori salvati nelle celle. Una data è un numero di serie, come la salva Excel.
-- **[PC] Da provare con file veri** di Word, Excel e PowerPoint, anche grandi.
+- **Formats not read:** the old `.doc`, `.xls` and `.ppt`, and the OpenDocument formats (`.odt`, `.ods`, `.odp`). If needed, the same structure extends to the OpenDocument ones, which are ZIPs of XML too.
+- **Excel:** formulas, charts and formatting are not read, only the values stored in the cells. A date is a serial number, as Excel stores it.
+- **[PC] To be tried with real** Word, Excel and PowerPoint files, large ones included.

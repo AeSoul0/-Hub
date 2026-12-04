@@ -48,6 +48,14 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+/* Meters whose text is a sentence (EFFICIENCY): the text may wrap, and on a
+   narrow screen it goes under the bar instead of widening the page. */
+.long li {
+    grid-template-columns: 110px minmax(40px, 1fr) minmax(0, auto);
+}
+.long .meterText {
+    white-space: normal;
+}
 /* timeline */
 .timeline {
     list-style: none;
@@ -151,6 +159,12 @@
 @media (max-width: 640px) {
     .meters li {
         grid-template-columns: 92px minmax(30px, 1fr) auto;
+    }
+    .long li {
+        grid-template-columns: 92px minmax(30px, 1fr);
+    }
+    .long .meterText {
+        grid-column: 1 / -1;
     }
     .timeline li {
         grid-template-columns: 52px 10px minmax(0, 1fr);

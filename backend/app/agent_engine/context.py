@@ -36,9 +36,9 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from app.agent_engine.plan_view import render as render_plan
+from app.agent_engine.planning.plan_view import render as render_plan
 from app.agent_engine.model_input import observation_to_input
-from app.agent_engine.output_compactor import compact_output
+from app.core.output_compactor import compact_output
 from app.agent_engine.render import UNTRUSTED_MEMORY_NOTICE, render_block
 from app.contracts.models import Observation
 from app.core.runtime_config import config_value
@@ -145,7 +145,7 @@ class ContextBudget:
         the chains can read (ADR-087), and AEHUB_SNAPSHOT_EVERY (tool calls,
         clamped to the 10-20 range of the spec).
         """
-        from app.agent_engine.context_window import window_budget
+        from app.llm_config.context_window import window_budget
 
         low, high = SNAPSHOT_EVERY_RANGE
         total = _env_int("AEHUB_CONTEXT_BUDGET", DEFAULT_CONTEXT_BUDGET)

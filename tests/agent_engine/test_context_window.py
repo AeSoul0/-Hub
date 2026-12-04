@@ -14,7 +14,7 @@ import pytest
 from app.agent_engine.application import NativeAgentWorker
 from app.agent_engine.checker import AgentChecker
 from app.agent_engine.context import DEFAULT_CONTEXT_BUDGET, ContextBudget
-from app.agent_engine.context_window import (
+from app.llm_config.context_window import (
     DEFAULT_COMPACT_AT,
     DEFAULT_LOCAL_WINDOW,
     DEFAULT_WINDOW,
@@ -22,7 +22,9 @@ from app.agent_engine.context_window import (
     compact_threshold,
     context_fill,
     context_window,
+    parse_windows,
     window_budget,
+    window_known,
 )
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
@@ -59,11 +61,19 @@ def test_the_published_windows_are_matched_by_the_start_of_the_name():
 
 
 def test_the_setting_overrides_and_adds_windows(monkeypatch):
-    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192, "claude-": 1_000_000, "tiny": 5}))
+    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192, "claude-": 1_000_000}))
     assert context_window("qwen3:8b", "local") == 8192
     assert context_window("claude-opus-5-5") == 1_000_000
-    # Below 1,000 tokens it is a typo: ignored.
-    assert context_window("tiny") == DEFAULT_WINDOW
+    assert window_known("qwen3:8b", "local") and not window_known("other:3b", "local")
+
+    # Below 1,000 tokens it is a typo: the setting is refused, and a bad
+    # value in the environment leaves the known windows.
+    with pytest.raises(ValueError):
+        parse_windows(json.dumps({"tiny": 5}))
+    with pytest.raises(ValueError):
+        parse_windows("[1, 2]")
+    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192, "tiny": 5}))
+    assert context_window("qwen3:8b", "local") == DEFAULT_LOCAL_WINDOW
 
     monkeypatch.setenv("AEHUB_MODEL_CONTEXT", "{not json")
     assert context_window("claude-opus-5-5") == 200_000
@@ -192,3 +202,80 @@ async def test_a_run_past_the_threshold_compacts_its_session_when_it_ends(
     ]
     # Six earlier runs and this one: compacted, only the last three stay whole.
     assert len(runs) == (memory_store.RECENT_TURNS if compacted else 7)
+
+
+def test_a_guessed_window_is_named_by_the_configuration_check(monkeypatch):
+    from app.core.settings_service import check_configuration
+
+    monkeypatch.setenv("AEHUB_MODEL_ROLES", json.dumps({"architect": ["local:qwen3:8b"], "critic": ["anthropic:claude-opus-5-5"]}))
+    [issue] = [issue for issue in check_configuration() if issue.code == "window_unknown"]
+    assert issue.severity == "info" and issue.setting == "AEHUB_MODEL_CONTEXT"
+    assert issue.params["models"] == "local:qwen3:8b"
+
+    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192}))
+    assert not [issue for issue in check_configuration() if issue.code == "window_unknown"]
+
+
+def test_the_efficiency_view_measures_the_cache_and_the_fill(monkeypatch):
+    # ADR-087 measured, not claimed: from the runs' own usage.
+    from app.api.runs import efficiency_of
+    from app.llm_config.pricing import price_for
+
+    monkeypatch.delenv("AEHUB_CONTEXT_COMPACT_AT", raising=False)
+    calls = [
+        {"model": "fake-model", "input_tokens": 1_000, "cache_read_tokens": 800, "cache_write_tokens": 0},
+        {"model": "fake-model", "input_tokens": 500, "cache_read_tokens": 0, "cache_write_tokens": 400},
+    ]
+    runs = [
+        {"usage": {"calls": calls, "peak_context_fill": 0.7}},
+        {"usage": {"calls": [], "peak_context_fill": 0.1}},
+        # A run from before ADR-087: no fill recorded.
+        {"usage": {"calls": [{"model": "fake-model", "input_tokens": 300}]}},
+    ]
+    view = efficiency_of(runs)
+    price = price_for("fake-model")[0] / 1_000_000
+    assert view["input_tokens"] == 1_800
+    assert view["cache_read_tokens"] == 800 and view["cache_write_tokens"] == 400
+    assert view["cache_hit_ratio"] == pytest.approx(800 / 1_800, abs=1e-4)
+    assert view["cache_saved"] == pytest.approx(800 * price * 0.9 - 400 * price * 0.25, rel=1e-4)
+    assert view["runs_measured"] == 2
+    assert view["average_context_fill"] == pytest.approx(0.4)
+    assert view["peak_context_fill"] == pytest.approx(0.7)
+    assert view["runs_compacted"] == 1 and view["compact_at"] == 0.6
+
+    empty = efficiency_of([])
+    assert empty["cache_hit_ratio"] == 0.0 and empty["runs_measured"] == 0
+    assert empty["short_runs"] == empty["long_runs"] == 0 and empty["long_first_try"] == 0.0
+
+
+def test_the_efficiency_view_counts_first_answers_on_short_and_long_tasks(monkeypatch):
+    # ADR-087's open question: does the terse style cost Critic retries on
+    # long tasks? Completed runs only; 6 model calls or more is a long task.
+    from app.api.runs import LONG_RUN_CALLS, efficiency_of
+
+    monkeypatch.delenv("AEHUB_TERSE_STYLE", raising=False)
+
+    def run(calls: int, attempts: int, status: str = "completed"):
+        return {"status": status, "attempts": attempts, "usage": {"calls": [{"model": "m"}] * calls}}
+
+    view = efficiency_of(
+        [
+            run(1, 1),
+            run(2, 1),
+            run(3, 2),
+            run(LONG_RUN_CALLS, 1),
+            run(LONG_RUN_CALLS + 4, 3),
+            run(LONG_RUN_CALLS + 1, 2),
+            # Not counted: failed, still running, or from before attempts were saved.
+            run(1, 1, status="failed"),
+            run(9, 0, status="running"),
+            run(2, 0),
+        ]
+    )
+
+    assert view["terse_style"] is True
+    assert view["short_runs"] == 3 and view["short_first_try"] == pytest.approx(2 / 3, abs=1e-4)
+    assert view["long_runs"] == 3 and view["long_first_try"] == pytest.approx(1 / 3, abs=1e-4)
+
+    monkeypatch.setenv("AEHUB_TERSE_STYLE", "off")
+    assert efficiency_of([])["terse_style"] is False

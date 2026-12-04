@@ -299,7 +299,7 @@ class LimitsMixin(RuntimeHost):
 
         # How full the model's context window got (ADR-087): the session is
         # compacted after the run when it passed the threshold.
-        from app.agent_engine.context_window import context_fill
+        from app.llm_config.context_window import context_fill
 
         fill = context_fill(model, int(usage.get("input_tokens") or 0))
         if fill > float(totals.get("peak_context_fill", 0.0)):
@@ -333,6 +333,10 @@ class LimitsMixin(RuntimeHost):
                 "model": model,
                 "total_tokens": tokens,
                 "cost": cost,
+                # The Efficiency view prices what the prompt cache saved (ADR-087).
+                "input_tokens": int(usage.get("input_tokens") or 0),
+                "cache_read_tokens": int(usage.get("cache_read_tokens") or 0),
+                "cache_write_tokens": int(usage.get("cache_write_tokens") or 0),
             }
         )
 

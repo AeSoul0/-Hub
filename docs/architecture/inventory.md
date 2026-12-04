@@ -1,114 +1,140 @@
-# Inventario del repository
+# Repository inventory
 
-Lo stato del repository dopo R1 (2026-11-25), prima di `v1.0.0`. La
-versione M0 di questo file descriveva il prototipo iniziale; è riassunta in
-fondo, nella sezione **Storia**.
+The state of the repository on 2026-12-03, before `v1.0.0`. The M0 version of this file described the first prototype; it is summarized at the end, under **History**.
 
-## 1. Cartelle
+## 1. Folders
 
 ### Backend (`backend/`)
-Applicazione FastAPI (Python 3.12). `main.py` monta le route, il middleware
-di sicurezza e il frontend statico dell'app desktop; `desktop.py` è il
-sidecar dell'app desktop (PostgreSQL e API su `127.0.0.1`).
+A FastAPI application (Python 3.12). `main.py` mounts the routes, the security middleware and, in the desktop app, the static frontend. `desktop.py` is the desktop app's sidecar: PostgreSQL and the API on `127.0.0.1`.
 
-- `app/agent_engine/`: il motore A.U.R.O.R.A.
-  - loop, Critic, routing per ruoli e circuit breaker;
-  - Context Manager, budget e limiti, deleghe;
-  - l'adapter Pydantic AI (`adapters/`), lo stato durevole (`state/`) e le approvazioni (`approval/`);
-  - il loop sta in `runtime.py`, le sue parti in `runtime_tools.py`, `runtime_limits.py`, `runtime_resume.py`, `runtime_state.py` e `runtime_subagents.py` (Q1).
-  - `streaming.py`: la bozza della risposta mentre il modello scrive (N1, ADR-040).
+- `app/agent_engine/`: the A.U.R.O.R.A. engine.
+  - the loop, the Critic, routing by role and the circuit breakers;
+  - the Context Manager, budget and limits, delegation;
+  - the Pydantic AI adapter (`adapters/`), the durable state (`state/`) and approvals (`approval/`);
+  - the loop is in `runtime.py`; its parts are in `runtime_start.py`, `runtime_loop.py`, `runtime_tools.py`, `runtime_limits.py`, `runtime_resume.py`, `runtime_state.py`, `runtime_subagents.py` and `runtime_critic.py` (ADR-081);
+  - `classes.py`, `render.py` and `timings.py`: leaves shared by the loop and the Context Manager;
+  - `reply/`: the answer as the user gets it: `streaming.py`, the draft while the model writes (ADR-040); `spoken.py` and `voice_version.py`, the spoken version (ADR-049, ADR-079); `style.py`, the writing rules (ADR-087);
+  - `planning/`: `plan_view.py`, the plan as the model reads it; `plan_estimate.py`, the estimate of a long task (ADR-054);
+  - `restart.py`: the runs a restart interrupted (ADR-053).
 
-  Vedi `AEHUB_ENGINE_V1.md`.
-- `app/runtime/`: Tool Gateway, catena di hash dell'audit, la chiamata a un tool senza modello (`direct_tool.py`) e la facciata `aurora.py`.
-- `app/api/`: le route HTTP, WebSocket e SSE. L'elenco esatto è in `tests/security/test_api_surface.py`.
-- `app/core/`: database e migrazioni Alembic, event bus e cache (Redis o in processo), sicurezza (sessioni, policy, middleware), configurazione a runtime, protezione SSRF, telemetria.
-- `app/memory/`: memoria a lungo termine (`store.py`, pgvector e ricerca full-text).
-- `app/documents/`: indice dei documenti della cartella di lavoro, con le citazioni.
-- `app/instant/`: i comandi istantanei (ADR-035): riconoscimento senza modello, lista delle app, esecuzione dal Tool Gateway; `approvals.py`, la domanda breve di una run in attesa e il «sì»/«no» che decide (ADR-037).
-- `app/skills/`: le skill e i loro tool:
-  - web, browser, sandbox, memoria, documenti e casa;
-  - file (ADR-036): elencare, cercare, leggere e scrivere i file nelle cartelle scelte dall'utente; sostituire ed eliminare con approvazione;
-  - app (ADR-035): aprire le app della lista e le cartelle note, anche dai comandi istantanei;
-  - deleghe;
-  - skill importate `SKILL.md`;
-  - client MCP (ADR-033): i tool dei server consentiti, a rischio alto finché non lo abbassi;
-  - interfaccia (ADR-034): Aurora cambia la lingua delle pagine e l'avviso sulla lingua della voce;
-  - indice delle skill.
-- `app/voice/`: voce locale (faster-whisper, Piper), ElevenLabs e SpaceXAI facoltativi; `wake.py` consegna i modelli della parola di attivazione (N2, ADR-041).
-- `app/memory/` e `app/documents/`: memoria a lungo termine e indice dei documenti; ultimi turni della sessione in ogni run, riassunto delle conversazioni lunghe, cartelle degli agenti indicizzate, modello multilingue fissato (N3, ADR-042).
-- `app/skills/system_skill.py` e `app/instant/reminders.py`: volume, tasti multimediali, blocco dello schermo, screenshot, timer e promemoria; `files_skill.search_in_files` cerca dentro i file e i PDF (N4, ADR-043).
-- `app/skills/plan_skill.py`: i piani in più passi dei compiti lunghi, salvati nello stato della run (`worker_context["plan"]`) e mostrati nel pannello RUN del Nucleo (N7, ADR-047).
-- `app/google/` (`oauth.py`, `api.py`), `app/api/google.py` e `app/skills/google_skill.py`: Google Calendar e Gmail dell'account del proprietario, con OAuth e PKCE; scheda STRUMENTI → Google (`components/control-plane/GoogleCard.tsx`) (N4, ADR-046).
-- `app/api/conversations.py`: le conversazioni passate del Nucleo, per sessione (`<principal>~<id>`), con ricerca; pannello CRONOLOGIA (`components/nucleo/HistoryPanel.tsx`) (N6, ADR-045).
-- `app/files/trash.py`: il cestino di ÆHub per `delete_path`, con ripristino e scadenza; pagina STRUMENTI → Cestino (`components/control-plane/TrashCard.tsx`) (N5, ADR-044).
-- `app/home/`: dispositivi di casa via MQTT.
-- `app/system/`: stato del sistema, log, eval, flight recorder e aggiornamenti per la pagina SISTEMA.
-- `app/desktop/`: chiavi nel keyring e avvio per l'app desktop.
-- `app/evaluation/`: la suite di eval e il gate di rilascio.
-- `app/domain/models/`: i modelli SQLAlchemy, la fonte delle revisioni Alembic.
-- `app/agents/`, `app/workers/`: l'orchestratore delle richieste (testo, voce, comandi `/`) e la sandbox Docker. Il budget sta in `app/agent_engine/budget.py`.
-- `alembic/`: le revisioni dello schema (ADR-031).
+  See `AEHUB_ENGINE_V1.md`.
+- `app/contracts/`: the engine's models and errors, shared by the core and the engine (ADR-081).
+- `app/llm_config/`: providers, prices, roles and model chains, read by the settings and by the engine (ADR-081).
+- `app/runtime/`: the Tool Gateway, the audit hash chain, a tool call without a model (`direct_tool.py`) and the `aurora.py` facade.
+- `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/api.md`.
+- `app/core/`:
+  - the database, Alembic migrations and the one clock in UTC (`clock.py`, ADR-051);
+  - the event bus and the cache (Redis, or in process);
+  - security: sessions, policy, middleware, guardrails, the SSRF protection and its pinned proxy, the login block (ADR-055), the encrypted vault (ADR-059);
+  - runtime configuration, interface messages (`messages.py`, `messages_it.py`), telemetry.
+- `app/memory/`: long-term memory (`store.py`: pgvector and full-text search; `embeddings.py`: the pinned embedding model, ADR-042).
+- `app/documents/`: the index of the working folder with citations (`index.py`), background indexing (`background.py`, ADR-069), Word, Excel and PowerPoint (`office.py`, ADR-070), OCR of scanned PDFs (`ocr.py`, ADR-071).
+- `app/instant/`: instant commands (ADR-035): recognition without a model (`matcher.py`), the app list (`apps.py`), reminders (`reminders.py`), the run through the Tool Gateway (`runner.py`); `approvals.py`, the short question of a waiting run and the "yes" or "no" that decides it (ADR-037).
+- `app/skills/`: the skills and their tools:
+  - web, browser, sandbox, memory, documents and home;
+  - files (ADR-036): list, find, search inside, read and write files in the folders the owner chooses; replacing and deleting wait for an approval;
+  - apps (ADR-035): open the listed apps and the known folders, also from instant commands;
+  - system: volume, media keys, screen lock, screenshot (ADR-043, ADR-075);
+  - plans (`plan_skill.py`, ADR-047): the steps of a long task, saved with the run;
+  - Google Calendar and Gmail (`google_skill.py`, ADR-046);
+  - delegation to subagents;
+  - imported `SKILL.md` skills;
+  - the MCP client (ADR-033): the tools of the allowed servers, high risk until the owner lowers it;
+  - the interface (ADR-034): Aurora changes the language of the pages and the notice about the voice language;
+  - the skill index.
+- `app/voice/`: local voice (faster-whisper, Piper), optional ElevenLabs and SpaceXAI (`engines.py`); the one voice path (`pipeline.py`); the wake word models (`wake.py`, ADR-041); the language of each ElevenLabs voice (`languages.py`).
+- `app/google/`: OAuth with PKCE (`oauth.py`) and the Google API calls (`api.py`) for the owner's account (ADR-046).
+- `app/files/trash.py`: ÆHub's trash for `delete_path`, with restore and expiry (ADR-044).
+- `app/home/`: home devices over MQTT.
+- `app/system/`: the SYSTEM page: status, the flight recorder, the evals, the access key rotation (`access_key.py`) and the encrypted backup (`backup.py`, ADR-060).
+- `app/desktop/`: keys in the keyring, the launch of the desktop app and its embedded PostgreSQL.
+- `app/evaluation/`: the eval suite and release gate, the retrieval and tool choice benchmarks, the performance measure.
+- `app/domain/models/`: the SQLAlchemy models, the source of the Alembic revisions.
+- `app/agents/`, `app/workers/`: the request orchestrator (text, voice, `/` commands) and the Docker sandbox. The budget is in `app/agent_engine/budget.py`.
+- `alembic/`: the schema revisions (ADR-031).
 
 ### Frontend (`frontend/`)
-Next.js 16 con React 19 e TypeScript. L'interfaccia è in inglese o in italiano (ADR-034, `src/lib/i18n.tsx`), con tema spaziale blu profondo e angoli squircle.
-- `src/app/`: le pagine. La home è il Nucleo (`/`); il Control Plane sta sotto `/control-plane`.
-- `src/components/`: componenti del Nucleo e del Control Plane.
-- `src/lib/`: client API, eventi dal vivo, logica delle pagine; `nucleo/wake.ts` e `nucleo/wakeListener.ts` riconoscono la parola di attivazione nella pagina (onnxruntime-web, N2, ADR-041).
-- `tests/`: test Vitest (Testing Library, jsdom).
+Next.js 16 with React 19 and TypeScript. The interface is in English, Italian, or a language generated from English (ADR-034, ADR-080), with a deep-blue space theme and squircle corners.
+- `src/app/`: the pages. The home is the Nucleo (`/`); the Control Plane is under `/control-plane`.
+- `src/components/`: the components of the Nucleo and of the Control Plane.
+- `src/lib/`: the API client and its types generated from the backend's schema (`api/gen/schema.ts`, ADR-050), live events, page logic; `nucleo/wake.ts` and `nucleo/wakeListener.ts` recognize the wake word in the page (onnxruntime-web, ADR-041).
+- `src/locales/`: the interface catalogs; `en.json` is generated from the English texts.
+- `tests/`: Vitest tests (Testing Library, jsdom).
 
 ### Desktop (`desktop/`)
-Guscio Tauri dell'app Windows (ADR-020): `src-tauri/` (Rust), `scripts/` (bundle, smoke test, manifest degli aggiornamenti). **Sospeso** fino a nuovo ordine; resta l'obiettivo finale.
+The Tauri shell of the Windows app (ADR-020): `src-tauri/` (Rust), `ui/`, `scripts/` (bundle, smoke test, update manifest). **On hold**; it remains the final goal.
 
-### Altro
-- `tests/`: i test del backend (pytest). Coprono motore, sicurezza, database, desktop e unità.
-- `evals/`: `run_evals.py` e `baseline.json` del gate.
+### Other
+- `tests/`: the backend tests (pytest): engine, security, database, desktop and units.
+- `evals/`: the four offline gates and their baselines: `run_evals.py` (`baseline.json`), `run_retrieval.py` (the `retrieval/` corpus), `run_tool_choice.py` (`tool_selection/` requests) and `run_perf.py`.
 - `scripts/`:
-  - `aehub.py`, il launcher con le chiavi nel keyring;
-  - `demo.py`;
-  - `check_headers.py`, che controlla l'intestazione `@file` / `@description` dei sorgenti;
-  - `check_file_sizes.py`, che tiene ogni file del frontend entro le 400 righe (Z2).
-  - `codespace.sh`, che installa e avvia ÆHub in GitHub Codespaces (`.devcontainer/devcontainer.json`): PostgreSQL con pgvector, il backend e le pagine servite dal backend su una sola porta.
-- `docs/`: la guida d'uso (`guida.md`), installazione, uso dall'API, sviluppo, configurazione, ADR, architettura (`architecture/overview.md`, spostata dal README in N10), copertura del frontend, design, sicurezza.
+  - `aehub.py`, the launcher, with the keys in the keyring;
+  - `demo.py` (`make demo`);
+  - `check_headers.py`: every source file opens with its `@file` / `@description` header;
+  - `check_file_sizes.py`: every frontend file stays within 400 lines (Z2);
+  - `check_embedding_pin.py`: the pinned embedding model (ADR-039);
+  - `check_frontend_perf.py`: the frontend's weight and its Lighthouse score (ADR-077);
+  - `export_openapi.py`: the backend's schema in `frontend/openapi.json` (ADR-050);
+  - `api_docs.py`: `docs/api.md`, generated from that schema (ADR-083);
+  - `screenshots.py`: the pictures of the guide, taken from the real pages (ADR-083);
+  - `translate.py` (and `translate_glossary.json`): an interface language generated from English (ADR-080);
+  - `train_aurora.py` and `aurora_wake.py`: the "Aurora" wake word, trained on synthetic voices (ADR-067);
+  - `codespace.sh` and `codespace_models.py`: ÆHub in GitHub Codespaces (`.devcontainer/devcontainer.json`): PostgreSQL with pgvector, the backend, and the pages served by the backend on one port.
+- `infra/backup.ps1`: a snapshot of PostgreSQL, Redis and the volumes of the Docker install, on Windows.
+- `docs/`: the user guide (`guide.md`), installation, API usage, the API reference, development, configuration, the ADRs, the architecture, frontend coverage, design and security.
 
-## 2. Dipendenze
+## 2. Dependencies
 
 ### Backend (`backend/requirements.txt`)
 - **Runtime**: FastAPI, Uvicorn, Pydantic 2, pydantic-settings.
-- **Modelli**: Pydantic AI (`pydantic-ai-slim` con gli extra openai, groq, anthropic, google) e l'SDK `openai` (ADR-032).
-- **Persistenza**: SQLAlchemy, Alembic, psycopg (psycopg2 per il PostgreSQL del desktop), pgvector (PostgreSQL 16+ con l'estensione `vector`).
-- **Event bus e cache**: Redis (in processo nell'app desktop).
-- **Memoria e documenti**: il modello MiniLM di sentence-transformers su ONNX Runtime, senza torch (ADR-039), pypdf.
-- **Web e strumenti**: duckduckgo-search, BeautifulSoup, mcp; Playwright in `requirements-browser.txt`, nell'immagine Docker solo con `AEHUB_BROWSER=1` (ADR-039).
-- **Voce**: faster-whisper, Piper.
-- **Casa**: paho-mqtt.
-- **Osservabilità**: OpenTelemetry, prometheus-client.
-- **Qualità** (`backend/requirements-dev.txt`, fuori dall'immagine): Ruff, pytest, pytest-asyncio. In CI anche bandit, pip-audit, Trivy e TruffleHog.
+- **Models**: Pydantic AI (`pydantic-ai-slim` with the openai, groq, anthropic and google extras) and the `openai` SDK (ADR-032).
+- **Persistence**: SQLAlchemy, Alembic, psycopg (psycopg2 for the desktop's PostgreSQL), pgvector (PostgreSQL 16+ with the `vector` extension).
+- **Event bus and cache**: Redis (in process in the desktop app).
+- **Memory and documents**: the sentence-transformers MiniLM model on ONNX Runtime, without torch (ADR-039); pypdf. Word, Excel and PowerPoint are read with the standard library (ADR-070); OCR uses the Tesseract program when it is installed (ADR-071).
+- **Web and tools**: duckduckgo-search, BeautifulSoup, mcp; Playwright in `requirements-browser.txt`, in the Docker image only with `AEHUB_BROWSER=1` (ADR-039).
+- **Voice**: faster-whisper, Piper.
+- **Home**: paho-mqtt.
+- **Observability**: OpenTelemetry, prometheus-client.
+- **Quality** (`backend/requirements-dev.txt`, outside the image): Ruff, pytest, pytest-asyncio, pytest-cov, mypy and the type stubs it needs (ADR-084), Schemathesis (ADR-058). CI also runs bandit, pip-audit, Trivy and TruffleHog.
 
 ### Frontend (`frontend/package.json`)
-- **Core**: Next.js 16, React 19, TypeScript. Il React Compiler è installato ma spento.
-- **Stile**: Tailwind CSS 4, font locali da `@fontsource`.
-- **Test e lint**: Vitest, Testing Library, jsdom, ESLint, Prettier.
+- **Core**: Next.js 16, React 19, TypeScript. The React Compiler is installed but off.
+- **Style**: Tailwind CSS 4, local fonts from `@fontsource`.
+- **Wake word**: onnxruntime-web.
+- **Tests and lint**: Vitest with coverage, Testing Library, jsdom, axe-core, ESLint, Prettier; `openapi-typescript` for the API types.
 
-## 3. Salute del codice
-In CI, a ogni push e pull request:
-- `ruff check` con BLE001: un `except Exception` deve avere un motivo e una riga di log;
-- `scripts/check_headers.py`;
-- `scripts/check_file_sizes.py`;
-- la suite pytest, che comprende la copertura del frontend e il controllo che ogni indirizzo chiamato dal frontend sia una route vera;
-- il gate di prompt injection e il gate delle eval;
-- ESLint, Prettier, Vitest e le due build del frontend;
-- lo smoke test nel browser;
-- la migrazione dall'immagine Docker.
+## 3. Code health
+In CI, on every push and pull request (`.github/workflows/ci.yml`):
+- **`build-and-test`** (Linux):
+  - pip-audit, bandit, the pinned embedding model;
+  - `ruff check` with BLE001: an `except Exception` needs a reason and a log line;
+  - `mypy` in strict mode, with no error (ADR-084);
+  - the source headers and the frontend file sizes;
+  - pytest with at least 85% coverage, with PostgreSQL, Tesseract and a real MQTT broker; it includes the frontend coverage index, the API surface and the layering of the modules (ADR-081);
+  - the prompt-injection gate;
+  - the API schema, the generated frontend types and `docs/api.md` match the backend;
+  - ESLint, Prettier, Vitest with at least 75% coverage, `npm audit`;
+  - both frontend builds, the frontend's weight and Lighthouse;
+  - the guide's screenshots;
+  - the browser smoke test (Playwright);
+  - Trivy and TruffleHog;
+  - the four offline gates: evals, retrieval, tool choice, performance.
+- **`docker-images`**: the Compose file, both images, a migration from inside the backend image, the skills loaded in the image, no torch in it, the browser skill, code through the sandbox service, the frontend image started.
+- **`backend-windows`**: the backend tests on Windows.
+- **`windows-launcher`**: `start.ps1` in Windows PowerShell and PowerShell 7.
+- **`desktop-windows`** and **`desktop-release`**: the installer, built and smoke-tested on version tags.
 
-## Storia
-La baseline M0 descriveva un prototipo con:
-- un loop LangGraph, LangChain e LiteLLM;
-- Groq come unico modello;
-- Celery e lo scheduler proattivo;
-- Edge-TTS e Silero-VAD per la voce.
+Two more workflows: `live-check.yml` runs a dozen eval cases on real models once a week through OpenRouter, and `train-aurora.yml` trains the wake word by hand from the Actions tab.
 
-Ognuno è stato sostituito:
-- il motore nativo (M1–M3, ADR-018);
-- la superficie V1 senza Celery (M10, ADR-019);
-- la voce locale con faster-whisper e Piper (ADR-021);
-- Pydantic AI come strato dei modelli (P1, ADR-032).
+## History
+The M0 baseline described a prototype with:
+- a LangGraph, LangChain and LiteLLM loop;
+- Groq as the only model;
+- Celery and the proactive scheduler;
+- Edge-TTS and Silero-VAD for the voice.
+
+Each was replaced:
+- by the native engine (M1–M3, ADR-018);
+- by the V1 surface without Celery (M10, ADR-019);
+- by local voice with faster-whisper and Piper (ADR-021);
+- by Pydantic AI as the model layer (P1, ADR-032).

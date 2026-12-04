@@ -1236,6 +1236,28 @@ What the device last said; state is None when it was unreadable.
 | `piper` | list of [DownloadedModel](#downloadedmodel) | yes |
 | `whisper` | list of [DownloadedModel](#downloadedmodel) | yes |
 
+### Efficiency
+
+What ADR-087 saved over the period, measured from the runs' own usage.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `average_context_fill` | `number` | yes |
+| `cache_hit_ratio` | `number` | yes |
+| `cache_read_tokens` | `integer` | yes |
+| `cache_saved` | `number` | yes |
+| `cache_write_tokens` | `integer` | yes |
+| `compact_at` | `number` | yes |
+| `input_tokens` | `integer` | yes |
+| `long_first_try` | `number` | yes |
+| `long_runs` | `integer` | yes |
+| `peak_context_fill` | `number` | yes |
+| `runs_compacted` | `integer` | yes |
+| `runs_measured` | `integer` | yes |
+| `short_first_try` | `number` | yes |
+| `short_runs` | `integer` | yes |
+| `terse_style` | `boolean` | yes |
+
 ### EvalCase
 
 | Field | Type | Required |
@@ -1953,6 +1975,7 @@ The per-run limits; 0 turns one off.
 | `cost_by_session` | map of `number` | yes |
 | `cost_estimated` | `boolean` | yes |
 | `days` | `integer` | yes |
+| `efficiency` | [Efficiency](#efficiency) | yes |
 | `failed_tool_calls` | [FailedToolCalls](#failedtoolcalls) | yes |
 | `inferences_per_day` | map of map of `integer` | yes |
 | `runs` | list of [StatsRun](#statsrun) | yes |

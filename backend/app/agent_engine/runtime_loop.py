@@ -80,7 +80,7 @@ def _draft_state(worker: Any, worker_context: Dict[str, Any]) -> str:
     so it is `final` and is spoken while it is written; any other answer is
     `refining`, until the Critic accepts it.
     """
-    from app.agent_engine.streaming import FINAL, PROCESSING, REFINING
+    from app.agent_engine.reply.streaming import FINAL, PROCESSING, REFINING
 
     provider_role = getattr(getattr(worker, "model_provider", None), "role", None)
     role = worker_context.get("worker_role") or getattr(provider_role, "value", provider_role)
@@ -91,7 +91,7 @@ def _draft_state(worker: Any, worker_context: Dict[str, Any]) -> str:
 
 async def _mark_draft(state: str) -> None:
     """Tell the open draft of the command (if any) its state."""
-    from app.agent_engine.streaming import current_draft
+    from app.agent_engine.reply.streaming import current_draft
 
     draft = current_draft()
     if draft is not None:

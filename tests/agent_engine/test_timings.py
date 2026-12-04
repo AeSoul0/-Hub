@@ -20,9 +20,10 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from app.agent_engine import classes, streaming, timings
+from app.agent_engine import classes, timings
+from app.agent_engine.reply import streaming
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
-from app.agent_engine.streaming import DraftStream, streaming_answer
+from app.agent_engine.reply.streaming import DraftStream, streaming_answer
 from app.agent_engine.timings import CommandTiming, timing_command, timing_phase
 from app.agents import orchestrator
 from app.core.security import Principal, RoleEnum

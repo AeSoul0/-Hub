@@ -20,11 +20,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.agent_engine import streaming
+from app.agent_engine.reply import streaming
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.checker import AgentChecker
 from app.agent_engine.runtime import AgentRuntime
-from app.agent_engine.spoken import (
+from app.agent_engine.reply.spoken import (
     CRITIC_RULE,
     SPOKEN_INSTRUCTION,
     collecting_spoken,
@@ -35,7 +35,7 @@ from app.agent_engine.spoken import (
     spoken_answer,
     visible_draft,
 )
-from app.agent_engine.streaming import DraftStream
+from app.agent_engine.reply.streaming import DraftStream
 from app.agents import orchestrator
 from app.core.security import Principal, RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun

@@ -1,10 +1,19 @@
-# Sviluppo: contribuire e testare
+# Development: contributing and testing
 
-Come cambiare lo schema, la qualità del codice, i test e le valutazioni degli agenti.
+How to change the schema, code quality, the tests and the agent evaluations. The rules for contributors are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Contributing
 
-ÆHub is a personal project; changes go through pull requests on `main`, one per milestone, merged by hand when CI is green.
+ÆHub is a personal project; changes go through pull requests on `main`, one per piece of work, squash-merged by hand when CI is green and the owner says so.
+
+```mermaid
+flowchart LR
+    C[Change] --> T[Local checks:<br/>pytest, ruff, mypy, bandit,<br/>vitest, lint, build]
+    T --> P[Pull request]
+    P --> CI{CI: build-and-test,<br/>docker-images, backend-windows,<br/>windows-launcher}
+    CI -- red --> C
+    CI -- green --> O[Owner's OK] --> M[Squash merge]
+```
 
 ### Changing the schema
 

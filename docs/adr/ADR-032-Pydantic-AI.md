@@ -1,61 +1,61 @@
-# ADR-032: Pydantic AI come strato dei modelli (P1)
+# ADR-032: Pydantic AI as the model layer (P1)
 
 ## Status
-**Accepted** (2026-11-24, milestone P1 della roadmap, prima di R1 e `v1.0.0`)
+**Accepted** (2026-11-24, roadmap milestone P1, before R1 and `v1.0.0`)
 
 ## Context
-- **Due adapter:** il motore parla ai modelli con l'SDK `openai` (`AsyncOpenAI`), attraverso:
-  - `openai_adapter.py`, per l'API Responses di OpenAI;
-  - `chat_completions_adapter.py`, per Chat Completions, usato da OpenRouter e dai server locali.
-- **Codice morto:**
-  - `groq_adapter.py` è un finto che risponde sempre la stessa frase;
-  - `langchain_adapter.py` è un adapter legacy.
+- **Two adapters:** the engine talks to models with the `openai` SDK (`AsyncOpenAI`), through:
+  - `openai_adapter.py`, for OpenAI's Responses API;
+  - `chat_completions_adapter.py`, for Chat Completions, used by OpenRouter and the local servers.
+- **Dead code:**
+  - `groq_adapter.py` is a fake that always answers the same sentence;
+  - `langchain_adapter.py` is a legacy adapter.
 
-  Nessun percorso di produzione li usa.
-- **Un provider nativo in più vuol dire un adapter in più da scrivere:** per esempio Anthropic, Gemini o Groq. In più ogni provider conta i token a modo suo.
-- **LiteLLM non si usa** (decisione dell'utente del 2026-11-24). Le versioni 1.82.7 e 1.82.8 sono state compromesse su PyPI nel marzo 2026. Pydantic AI ha un provider `litellm`, ma qui non viene usato.
+  No production path uses them.
+- **One more native provider means one more adapter to write:** for example Anthropic, Gemini or Groq. And each provider counts tokens its own way.
+- **LiteLLM is not used** (the user's decision of 2026-11-24). Versions 1.82.7 and 1.82.8 were compromised on PyPI in March 2026. Pydantic AI has a `litellm` provider, but it is not used here.
 
 ## Decision
-**Opzione A: Pydantic AI solo come strato dei modelli.**
+**Option A: Pydantic AI only as the model layer.**
 
-1. **Un solo adapter,** `adapters/pydantic_ai_adapter.py`. `PydanticAIAdapter.generate(context)` fa **una sola richiesta** al modello con `pydantic_ai.direct.model_request`, poi restituisce:
-   - il testo;
-   - le chiamate ai tool, come `ToolProposal`;
-   - `usage` (token in entrata e in uscita);
+1. **A single adapter,** `adapters/pydantic_ai_adapter.py`. `PydanticAIAdapter.generate(context)` makes **one request** to the model with `pydantic_ai.direct.model_request`, then returns:
+   - the text;
+   - the tool calls, as `ToolProposal`;
+   - `usage` (input and output tokens);
    - `response_id`.
-2. **Pydantic AI non esegue nessun tool.** `model_request` non ha un loop: riceve le definizioni dei tool (`ToolDefinition`) solo perché il modello possa proporli, e restituisce le chiamate come `ToolCallPart`. Il loop resta quello di A.U.R.O.R.A. e ogni tool passa dal Tool Gateway: policy, guardrail, schema, approvazioni, budget e audit.
-3. **L'input si ricostruisce dal contesto durevole a ogni turno**, come prima. La costruzione dell'input diventa un modulo neutro rispetto al provider (`agent_engine/model_input.py`):
-   - compito e correzioni del Critic;
-   - i blocchi del Context Manager;
-   - le osservazioni dei tool, ognuna preceduta dalla chiamata che l'ha prodotta;
-   - l'avviso sui contenuti non affidabili.
+2. **Pydantic AI runs no tool.** `model_request` has no loop: it gets the tool definitions (`ToolDefinition`) only so the model can propose them, and returns the calls as `ToolCallPart`. The loop stays A.U.R.O.R.A.'s and every tool goes through the Tool Gateway: policy, guardrails, schema, approvals, budget and audit.
+3. **The input is rebuilt from the durable context on every turn**, as before. Building the input becomes a provider-neutral module (`agent_engine/model_input.py`):
+   - task and the Critic's corrections;
+   - the Context Manager's blocks;
+   - the tool observations, each preceded by the call that produced it;
+   - the notice about untrusted content.
 
-   Così il cambio di provider a metà run continua a non rieseguire nessun tool.
-4. **Provider:** `openai` (API Responses), `openrouter`, `local` (Ollama, LM Studio), e i nuovi `groq`, `anthropic` e `google` (Gemini).
-   - Ognuno usa il suo modello di Pydantic AI:
-     - `OpenAIResponsesModel` per OpenAI;
-     - `OpenAIChatModel` per OpenRouter e per il server locale, sul loro indirizzo, come prima. `OpenRouterModel` rifiuta i nomi senza il prefisso del fornitore, che OpenRouter invece accetta, per esempio `openrouter/auto`;
-     - `GroqModel`, `AnthropicModel` e `GoogleModel` per gli altri tre.
-   - Le chiavi restano nel keyring, o nell'ambiente: `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
-   - Un provider nuovo compare nell'editor dei modelli solo quando ha la sua chiave.
-5. **Il resto del motore non cambia:**
-   - routing per ruoli;
-   - `FailoverProvider` e circuit breaker;
-   - Critic diverso dall'Implementer;
-   - Agent Budget, che riceve l'`usage` di Pydantic AI come riceveva quello dell'SDK.
-6. **Dipendenze:**
-   - `pydantic-ai-slim[openai,groq,anthropic,google]==2.66.0`: versione fissata, la più recente con almeno due settimane; solo gli extra dei provider usati, per tenere leggera l'installazione del desktop;
-   - il minimo di `pydantic` sale a `>=2.12`, perché lo richiede Pydantic AI 2;
-   - l'SDK `openai` (`>=3.50,<4`, come vuole l'extra `openai`) resta per Pydantic AI. Nel codice di ÆHub si importa in un solo punto, l'adapter, che crea il client con chiave, indirizzo e timeout.
+   So switching provider mid-run still re-runs no tool.
+4. **Providers:** `openai` (Responses API), `openrouter`, `local` (Ollama, LM Studio), and the new `groq`, `anthropic` and `google` (Gemini).
+   - Each uses its Pydantic AI model:
+     - `OpenAIResponsesModel` for OpenAI;
+     - `OpenAIChatModel` for OpenRouter and the local server, on their address, as before. `OpenRouterModel` refuses names without the vendor prefix, which OpenRouter accepts, for example `openrouter/auto`;
+     - `GroqModel`, `AnthropicModel` and `GoogleModel` for the other three.
+   - Keys stay in the keyring, or in the environment: `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
+   - A new provider appears in the model editor only when it has its key.
+5. **The rest of the engine does not change:**
+   - routing by role;
+   - `FailoverProvider` and circuit breakers;
+   - a Critic different from the Implementer;
+   - the Agent Budget, which gets Pydantic AI's `usage` as it got the SDK's.
+6. **Dependencies:**
+   - `pydantic-ai-slim[openai,groq,anthropic,google]==2.66.0`: pinned, the newest at least two weeks old; only the extras of the providers used, to keep the desktop install light;
+   - the `pydantic` minimum goes up to `>=2.12`, because Pydantic AI 2 needs it;
+   - the `openai` SDK (`>=3.50,<4`, as the `openai` extra wants) stays for Pydantic AI. In ÆHub's code it is imported in a single place, the adapter, which creates the client with key, address and timeout.
 
-**Scartata l'opzione B** (l'`Agent` di Pydantic AI con i tool rinviati). Ci sarebbero due loop da tenere d'accordo: approvazioni, ripresa con lo stesso `run_id`, Critic, budget e kill switch dovrebbero agganciarsi a quello di Pydantic AI. In più bisognerebbe dimostrare tool per tool che niente parte senza il Gateway. Con A questa garanzia c'è per costruzione.
+**Option B rejected** (Pydantic AI's `Agent` with deferred tools). There would be two loops to keep in step: approvals, resuming with the same `run_id`, Critic, budget and kill switch would have to hook into Pydantic AI's. And it would have to be shown, tool by tool, that nothing starts without the Gateway. With A that guarantee holds by construction.
 
 ## Consequences
-- **Tolti:** `openai_adapter.py`, `chat_completions_adapter.py`, `groq_adapter.py`, `langchain_adapter.py`, `tests/unit/test_langchain_adapter.py` e `tests/unit/test_openai_adapter.py`. Al loro posto c'è `tests/unit/test_pydantic_ai_adapter.py`.
-- **Test del motore:** approvazioni e ripresa, cambio di provider a metà run, circuit breaker e gli altri non cambiano le loro asserzioni. Cambiano solo i fake condivisi:
-  - simulavano l'SDK `openai` sotto i vecchi adapter;
-  - ora restituiscono oggetti veri dell'SDK (`Response`, `ChatCompletion`), che Pydantic AI legge come quelli della rete;
-  - le richieste registrate restano quelle che il provider riceve davvero.
-- **Eval:** il modello simulato delle eval (`evaluation/scripted.py`) misura i token sullo stesso input di prima, quindi il gate di release confronta numeri omogenei.
-- **Schema:** nessuna modifica al database, quindi nessuna revisione Alembic.
-- **Copertura:** i tre provider nuovi entrano in `docs/frontend-coverage.md`, nella riga 19 (modelli per ruolo) e nella 23 (chiavi).
+- **Removed:** `openai_adapter.py`, `chat_completions_adapter.py`, `groq_adapter.py`, `langchain_adapter.py`, `tests/unit/test_langchain_adapter.py` and `tests/unit/test_openai_adapter.py`. In their place is `tests/unit/test_pydantic_ai_adapter.py`.
+- **Engine tests:** approvals and resume, provider switch mid-run, circuit breakers and the others keep their assertions. Only the shared fakes change:
+  - they used to imitate the `openai` SDK under the old adapters;
+  - they now return real SDK objects (`Response`, `ChatCompletion`), which Pydantic AI reads like those from the network;
+  - the recorded requests stay what the provider really receives.
+- **Evals:** the evals' scripted model (`evaluation/scripted.py`) measures tokens on the same input as before, so the release gate compares like with like.
+- **Schema:** no database change, so no Alembic revision.
+- **Coverage:** the three new providers enter `docs/frontend-coverage.md`, in row 19 (models per role) and row 23 (keys).

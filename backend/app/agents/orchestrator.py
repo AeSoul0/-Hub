@@ -238,7 +238,7 @@ OUTPUTS = ("voice", "text")
 
 async def _voice(text: str) -> tuple[str, str]:
     """The reply spoken here, or nothing when the Nucleo speaks it sentence by sentence or the voice is off."""
-    from app.agent_engine.spoken import reply_by_voice
+    from app.agent_engine.reply.spoken import reply_by_voice
 
     if _live.get() or not reply_by_voice():
         return "", ""
@@ -271,7 +271,7 @@ async def _instant_reply(
     if instant["success"] and input_channel == "voice":
         # ADR-079: a spoken command is answered "Fatto: ...", by the fast
         # worker when it answers in time, else with the command's own line.
-        from app.agent_engine.voice_version import done_line
+        from app.agent_engine.reply.voice_version import done_line
         from app.core.interface import interface_language
 
         reply = clean_text_for_speech(await done_line(reply, interface_language()))
@@ -514,7 +514,7 @@ async def generate_ai_response(
         raise ValueError(f"Unknown delivery '{delivery}'.")
     if output not in OUTPUTS:
         raise ValueError(f"Unknown output '{output}'.")
-    from app.agent_engine.spoken import replying
+    from app.agent_engine.reply.spoken import replying
 
     with replying(output == "voice"):
         return await _respond(
@@ -708,8 +708,8 @@ async def _generate_ai_response(
         "role": role,
     }
 
-    from app.agent_engine.spoken import collecting_spoken, spoken_answer
-    from app.agent_engine.streaming import DraftStream, streaming_answer
+    from app.agent_engine.reply.spoken import collecting_spoken, spoken_answer
+    from app.agent_engine.reply.streaming import DraftStream, streaming_answer
 
     draft = (
         DraftStream(session_id, getattr(principal, "workspace_id", "") or "", _command.get())
@@ -785,7 +785,7 @@ async def _generate_ai_response(
         logger.exception("Aurora runtime execution error")
         raise
 
-    from app.agent_engine.spoken import reply_by_voice, split_spoken
+    from app.agent_engine.reply.spoken import reply_by_voice, split_spoken
 
     if not reply_by_voice():
         # Voice off (ADR-087): the whole answer, written, as the model
@@ -813,7 +813,7 @@ async def _generate_ai_response(
     if slot.by_rule and slot.full and not spoken_whole:
         # ADR-079: a report with no spoken version of its own is said as
         # the fast worker rewrites it, not as its first sentence.
-        from app.agent_engine.voice_version import voice_version
+        from app.agent_engine.reply.voice_version import voice_version
 
         spoken = await voice_version(slot.full, interface_language()) or spoken
 

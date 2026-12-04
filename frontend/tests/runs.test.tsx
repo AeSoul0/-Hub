@@ -29,6 +29,24 @@ import { chooseLanguage } from "@/lib/i18n";
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
 
+// ADR-087: what the prompt cache saved and how full the context windows got.
+const EFFICIENCY = {
+    input_tokens: 120000,
+    cache_read_tokens: 90000,
+    cache_write_tokens: 10000,
+    cache_hit_ratio: 0.75,
+    cache_saved: 0.21,
+    runs_measured: 4,
+    average_context_fill: 0.22,
+    peak_context_fill: 0.64,
+    runs_compacted: 1,
+    compact_at: 0.6,
+    terse_style: true,
+    short_runs: 10,
+    short_first_try: 0.9,
+    long_runs: 4,
+    long_first_try: 0.5,
+};
 const LIMITS = {
     max_run_cost: 2,
     max_run_seconds: 900,
@@ -416,6 +434,7 @@ describe("run history", () => {
                     cost_by_model: {},
                     failed_tool_calls: { total: 0, by_tool: {} },
                     cost_estimated: false,
+                    efficiency: EFFICIENCY,
                     budget: {
                         period: "2026-10",
                         month_spent: 1,
@@ -473,5 +492,60 @@ describe("run history", () => {
                 )
             ).toBe(true);
         });
+    });
+});
+
+describe("the efficiency of the runs (ADR-087)", () => {
+    it("shows the cache hits, the money saved and how full the windows got", async () => {
+        const { default: RunsEfficiency } =
+            await import("@/components/control-plane/runs/RunsEfficiency");
+        const { chooseLanguage } = await import("@/lib/i18n");
+        chooseLanguage("en");
+        const draw = render;
+        const view = screen;
+        draw(
+            <RunsEfficiency
+                stats={
+                    { efficiency: EFFICIENCY } as unknown as Parameters<
+                        typeof RunsEfficiency
+                    >[0]["stats"]
+                }
+            />
+        );
+        const meters = view.getByTestId("efficiency");
+        expect(meters).toHaveTextContent("75%");
+        expect(meters).toHaveTextContent("$0.21");
+        expect(meters).toHaveTextContent("22%");
+        expect(meters).toHaveTextContent("64%");
+        // Past the threshold: amber.
+        expect(meters.querySelectorAll("li")[1]).toHaveAttribute("data-level", "warn");
+        expect(
+            view.getByText(/1 conversations compacted after a task past 60%/)
+        ).toBeInTheDocument();
+        // The Critic's first answers: long tasks well below short ones is amber.
+        const firstTry = view.getByTestId("first-try");
+        expect(firstTry).toHaveTextContent("short tasks 90% of 10, long tasks 50% of 4");
+        expect(firstTry).toHaveTextContent("terse style on");
+        expect(firstTry).toHaveAttribute("data-level", "warn");
+    });
+
+    it("says when nothing was measured yet", async () => {
+        const { default: RunsEfficiency } =
+            await import("@/components/control-plane/runs/RunsEfficiency");
+        const { chooseLanguage } = await import("@/lib/i18n");
+        chooseLanguage("en");
+        const draw = render;
+        const view = screen;
+        const empty = { ...EFFICIENCY, input_tokens: 0, runs_measured: 0 };
+        draw(
+            <RunsEfficiency
+                stats={
+                    { efficiency: empty } as unknown as Parameters<
+                        typeof RunsEfficiency
+                    >[0]["stats"]
+                }
+            />
+        );
+        expect(view.getByText("No model call measured yet.")).toBeInTheDocument();
     });
 });

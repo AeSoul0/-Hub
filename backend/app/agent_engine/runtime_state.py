@@ -156,7 +156,7 @@ class StateMixin(RuntimeHost):
         if not memory_enabled():
             return
 
-        from app.agent_engine.context_window import compact_threshold
+        from app.llm_config.context_window import compact_threshold
 
         compact_now = context_fill >= compact_threshold()
 

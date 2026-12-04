@@ -268,7 +268,7 @@ class CriticMixin(RuntimeHost):
             return _Ended(guarded_result)
 
         # Not accepted: the draft of this attempt leaves the Nucleo (N1).
-        from app.agent_engine.streaming import current_draft
+        from app.agent_engine.reply.streaming import current_draft
 
         draft = current_draft()
         if draft is not None:
@@ -366,7 +366,7 @@ class CriticMixin(RuntimeHost):
         run's result; the spoken one is kept with the run and, for the
         command's own run (not a subagent), handed to the orchestrator.
         """
-        from app.agent_engine.spoken import current_slot, spoken_answer, spoken_by_rule
+        from app.agent_engine.reply.spoken import current_slot, spoken_answer, spoken_by_rule
         from app.core.interface import interface_language
 
         full, spoken, more = spoken_answer(accepted, interface_language())

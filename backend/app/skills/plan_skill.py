@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List
 
 from app.agent_engine.delegation import current_delegation_scope
-from app.agent_engine.plan_view import FINISHED, STATUSES, next_step, render
+from app.agent_engine.planning.plan_view import FINISHED, STATUSES, next_step, render
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from app.core.clock import utc_now

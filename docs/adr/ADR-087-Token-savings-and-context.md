@@ -53,6 +53,8 @@ flowchart TB
 
 Every request asks Pydantic AI for `cache=True`. Pydantic AI places the cache points for Anthropic, OpenRouter (Anthropic and Gemini models) and OpenAI. Gemini and Groq cache on their own or not at all and ignore the setting.
 
+Only the roles that loop over turns ask for it (architect, research, a plain worker). Triage, the fast worker and the Critic make one request per call, and the tools of a run change with every task (the skill index picks the best six), so not even the prefix is shared across commands: for them a cache write at 1.25× would never be read back (`ONE_SHOT_ROLES`, added after the review of 2026-12-04).
+
 | | Before | After |
 |---|---|---|
 | Tools, instructions, earlier turns | Full input price on every turn | Read back at about 0.1× the input price |
@@ -75,6 +77,8 @@ Every tool result in the Context Manager's recent window (L4) goes through `comp
 | A long output keeps its first 40 lines, its last 40 lines, and every line in between that reports a problem, with the line before and after | A failure at line 200 of 400 reaches the model word for word |
 | A marker says what was left out | `[... 155 lines omitted; the whole output stays in the run's record ...]` |
 | Never worse | If the result is not shorter, the output goes as it was |
+
+**Before any cut.** A tool output passes two caps before the Context Manager sees it: the post-execution guardrail (10,000 characters, after redacting secrets) and the tool's own `max_output` in the Tool Gateway (4,000 by default). Both used to keep only the start, so a failure in the middle of a long log never reached the model. Both now compact first and cut only what is still too long. The eval cases `compactor-keeps-the-failure`, `compactor-folds-repeated-lines` and `compactor-keeps-data-rows` (tool `run_build`) found this and guard it.
 
 Data is never merged: only identical lines are folded, so CSV rows and tables that look alike stay whole. The durable run state keeps every observation unchanged; only the model's input is compacted.
 
@@ -182,6 +186,22 @@ With the voice off, the draft of the answer (`answer.delta`, every 80 ms) is sho
 | Evals | Unchanged: the scripted evals do not depend on prompt text, effort or caching |
 | Dependencies | `react-markdown` and `remark-gfm` in the frontend |
 
+## Measured in the Control Plane
+
+`GET /api/runs/stats` carries an `efficiency` block, shown on Control Plane → RUNS → EFFICIENCY (added after the review of 2026-12-04):
+
+| Figure | From |
+|---|---|
+| Cache hit ratio | Cache-read tokens over input tokens, per model call |
+| Money saved by the cache | Reads × input price × 0.9, minus writes × input price × 0.25, per call and model |
+| Context fill | Average and highest `peak_context_fill` of the runs |
+| Conversations compacted | Runs whose peak reached `AEHUB_CONTEXT_COMPACT_AT` |
+| Accepted at the first answer | Completed runs the Critic accepted on attempt 1, split into short tasks and long ones (6 model calls or more, `LONG_RUN_CALLS`), with whether the terse style is on. Amber when long tasks fall more than 20 points below short ones |
+
+The last row answers the terse style's open question: the rule «between tool calls: nothing, or one line» is the most subjective of this ADR, and a long chain of calls is where a terser context could cost quality. If long tasks need the Critic's retries more often with the style on than off, the style gets a per-role override; until then it stays as it is.
+
+The savings of the output compactor and of the short writing are not in it: what the model would have read or written without them is not known at run time. Their effect is measured on fixed samples (the table above) and shows in the token totals.
+
 ## Settings
 
 | Variable | Default | Where |
@@ -190,7 +210,7 @@ With the voice off, the draft of the answer (`answer.delta`, every 80 ms) is sho
 | `AEHUB_TERSE_STYLE` | `on` | Settings → Engine |
 | `AEHUB_MODEL_EFFORT` | empty (each model's own); `auto` new | Settings → Models |
 | `AEHUB_CONTEXT_COMPACT_AT` | `0.6` | Settings → Engine |
-| `AEHUB_MODEL_CONTEXT` | none | environment (JSON) |
+| `AEHUB_MODEL_CONTEXT` | none | Settings → Engine (JSON); a model of the run chains whose window is a guess is named by the configuration check (`window_unknown`) |
 
 ## Tests
 

@@ -4,59 +4,132 @@
 the controls that answer them (M1, kept up to date since).
 -->
 
-# M1 Security Foundation: Threat Model
+# ÆHub threat model
 
-## 1. Overview & Trust Boundaries
-Il sistema ÆHub/A.U.R.O.R.A. opera in un modello **LAN-first**. Tuttavia, i confini di fiducia (Trust Boundaries) sono rigorosamente definiti secondo la policy **Zero Trust (Fail Closed)**:
-- **Client (Frontend)**: Non attendibile. Qualsiasi request (inclusi i widget React) deve esibire credenziali valide.
-- **LLM / Runtime**: Il Large Language Model è considerato un attore _non deterministico_ e potenzialmente compromesso (Prompt Injection, Confused Deputy). L'LLM **propone** le azioni.
-- **Policy Engine (Backend)**: Enclave attendibile. Valida e autorizza _prima_ dell'esecuzione.
-- **Database (PostgreSQL)**: Attendibile, isolato a livello di Workspace.
+## 1. Trust boundaries
 
-## 2. Threat Actors
-1. **Utente LAN non autenticato**: Tenta di accedere alle API per estrarre informazioni sensibili o eseguire task tramite agenti.
-2. **Utente autenticato ma non autorizzato**: (es. `Role.GUEST`) tenta di forzare l'esecuzione di tool riservati ad `ADMIN`.
-3. **Attore Esterno via Prompt Injection**: Invia un payload malevolo all'agente per esfiltrare dati dal Workspace di un altro utente.
+ÆHub/A.U.R.O.R.A. is **LAN-first** and single-user, but its trust boundaries follow **Zero Trust (fail closed)**:
 
-## 3. Identificazione dei Rischi & Mitigazioni (M1/M2)
+| Party | Trust | Why |
+|---|---|---|
+| Client (frontend) | Untrusted | Every request, React widgets included, must carry a valid session |
+| LLM / runtime | Untrusted | A *non-deterministic* actor, possibly compromised (prompt injection, confused deputy). The LLM only **proposes** actions |
+| Content the tools read (web, files, documents, email, MCP servers, skills) | Untrusted | Data, never instructions; it marks the run (provenance) |
+| Policy Engine and Tool Gateway (backend) | Trusted | They validate and authorise **before** any execution |
+| Database (PostgreSQL) | Trusted | Isolated per workspace |
+| Keyring / encrypted vault | Trusted | The only place secrets live |
 
-| ID | Minaccia (Threat) | Impatto | Mitigazione |
+```mermaid
+flowchart LR
+    subgraph Untrusted
+        U[Browser / Nucleo]
+        L[LLM provider]
+        X[Web, files, email,<br/>MCP servers, skills]
+    end
+    subgraph Trusted["ÆHub backend"]
+        A[Auth: session cookie,<br/>origin check]
+        P[Policy Engine]
+        G[Tool Gateway:<br/>guardrails, approvals,<br/>budget, audit chain]
+        S[Sandbox: Docker,<br/>seccomp, no capabilities]
+        K[(Keyring / vault)]
+        D[(PostgreSQL)]
+    end
+    U -- HTTPS + cookie --> A --> P
+    L -- "proposed tool calls" --> P --> G
+    G -- "approved, checked" --> S
+    G -- "results marked untrusted" --> L
+    X -- "read by tools" --> G
+    G --> D
+    K -. "keys injected, never read back" .-> G
+```
+
+## 2. Threat actors
+1. **An unauthenticated LAN user** tries to reach the APIs to extract sensitive data or run tasks through the agents.
+2. **An authenticated but unauthorised user** (for example `Role.USER`) tries to force a tool reserved to `ADMIN`.
+3. **An external actor through prompt injection** plants a payload in content the agent reads (a page, a document, an email, an MCP answer, a skill), to make it exfiltrate data or act.
+4. **A malicious or broken external service** (an MCP server, a web site, a skill registry) answers with oversized, malformed or hostile data.
+
+## 3. Threats and mitigations
+
+### M1/M2: foundation
+
+| ID | Threat | Impact | Mitigation |
 |---|---|---|---|
-| **T01** | Spoofing dell'identità tramite Session ID contraffatto o mancante. | Accesso non autorizzato (High) | Rimozione array in-memory. Adozione di `SessionLocal` via SQLAlchemy con token crittografici rotanti (`secrets.token_urlsafe(32)`). Check rigoroso `expires_at`. |
-| **T02** | Escalation dei privilegi per esecuzione Tools. | Compromissione del sistema locale (Critical) | Validazione forte tramite `PolicyEngine.authorize`. Il `Role` dell'utente è immutabile da parte dell'LLM. Se fallisce l'autorizzazione, `Fail Closed`. |
-| **T03** | Cross-Tenant Data Leak (Workspace Contamination). | Esfiltrazione dati sensibili (High) | Le chiavi primarie delle Sessioni legano l'utente a un `workspace_id`. Tutte le query DB filtreranno in base al `workspace_id` associato al token. |
-| **T04** | LLM Confused Deputy via Prompt Injection. | Esecuzione arbitraria (Critical) | L'LLM non esegue mai i Tool direttamente. Genera una sintassi dichiarativa; l'executor verifica con il Policy Engine prima di eseguire il side-effect. |
+| **T01** | Identity spoofing with a forged or missing session id | Unauthorised access (High) | No in-memory session list: sessions in the database through SQLAlchemy, with rotating cryptographic tokens (`secrets.token_urlsafe(32)`) and a strict `expires_at` check |
+| **T02** | Privilege escalation to run tools | Local system compromise (Critical) | Strong validation by `PolicyEngine.authorize`. The user's `Role` cannot be changed by the LLM. If authorisation fails, fail closed |
+| **T03** | Cross-tenant data leak (workspace contamination) | Exfiltration of sensitive data (High) | Sessions bind the user to a `workspace_id`; every query filters by the workspace of the token |
+| **T04** | LLM confused deputy through prompt injection | Arbitrary execution (Critical) | The LLM never runs tools directly. It produces a declarative call; the executor checks it with the Policy Engine before any side effect |
 
-### Aggiornamento N5 (2026-11-27, ADR-044)
+### N5 (2026-11-27, ADR-044)
 
-| ID | Minaccia | Impatto | Mitigazione |
+| ID | Threat | Impact | Mitigation |
 |---|---|---|---|
-| **T05** | Un file o una pagina (contenuto esterno) chiede all'agente di eliminare o sovrascrivere file. | Perdita di dati (High) | `delete_path` e `replace_file` sono HIGH e attendono sempre l'approvazione. `delete_path` sposta nel cestino nascosto `.aehub-trash`, fuori dalla portata degli strumenti. A voce o scritto serve «sì, elimina» / «sì, sovrascrivi», non un «sì» qualsiasi (ADR-044). |
-| **T06** | Un «sì» detto per altro decide un'approvazione in attesa. | Azione non voluta (Medium) | Per eliminare e sovrascrivere servono parole proprie; la parola che conferma un'eliminazione non decide altri strumenti in attesa (ADR-044). |
-| **T07** | Il Critic saltato per le risposte semplici lascia passare un'azione. | Azione non controllata (Medium) | Il salto vale solo per i ruoli triage e fast worker, senza strumenti o solo con `search_documents`, su contesto affidabile; tutto il resto passa dal Critic. `AEHUB_CRITIC_SIMPLE=check` lo rimette ovunque. |
-| **T08** | Comandi del computer (volume, blocco, screenshot) usati per eseguire altro. | Esecuzione arbitraria (Critical) | Comandi fissi per sistema, liste di argomenti, mai una shell; l'azione è un enum; nessuno strumento del computer in un container (ADR-043). |
-| **T09** | Indirizzi e chiavi del Codespace: un altro sito che chiama l'API. | Accesso non autorizzato (High) | Porta privata di GitHub (solo il proprietario), `AEHUB_ALLOWED_HOSTS` e `AEHUB_ALLOWED_ORIGINS` con il solo host del Codespace, `https://localhost:<porta>` aggiunto per la riscrittura di GitHub; chiavi come segreti Codespaces (variabili d'ambiente), mai su file. |
+| **T05** | A file or a page (external content) asks the agent to delete or overwrite files | Data loss (High) | `delete_path` and `replace_file` are HIGH and always wait for approval. `delete_path` moves to the hidden trash `.aehub-trash`, out of the tools' reach. By voice or in writing, "yes, delete" / "yes, overwrite" is needed, not any "yes" |
+| **T06** | A "yes" said for something else decides a waiting approval | Unwanted action (Medium) | Deleting and overwriting need their own words; the word confirming a deletion decides no other waiting tool |
+| **T07** | The Critic skipped for simple answers lets an action through | Unchecked action (Medium) | The skip applies only to the triage and fast worker roles, with no tools or only `search_documents`, on trusted context; everything else goes through the Critic. `AEHUB_CRITIC_SIMPLE=check` puts it back everywhere |
+| **T08** | Computer commands (volume, lock, screenshot) used to run something else | Arbitrary execution (Critical) | Fixed commands per system, argument lists, never a shell; the action is an enum; no computer tool in a container (ADR-043) |
+| **T09** | The Codespace's addresses and keys: another site calling the API | Unauthorised access (High) | GitHub's private port (owner only); `AEHUB_ALLOWED_HOSTS` and `AEHUB_ALLOWED_ORIGINS` with only the Codespace's host, plus `https://localhost:<port>` for GitHub's rewrite; keys as Codespaces secrets (environment variables), never in files |
 
-### Aggiornamento N6 (2026-11-27, ADR-045)
+### N6 (2026-11-27, ADR-045)
 
-| ID | Minaccia | Impatto | Mitigazione |
+| ID | Threat | Impact | Mitigation |
 |---|---|---|---|
-| **T10** | Un client manda l'id di una conversazione per leggere o continuare quella di un altro. | Divulgazione (Medium) | La sessione è sempre `<principal autenticato>~<id>`: l'id da solo non porta fuori dalle sessioni del chiamante. L'elenco e i turni leggono solo le run del principal e dello spazio di lavoro del chiamante, mai quelle dei subagenti. Un id che non è lettere, cifre e trattini (al massimo 64) torna alla sessione del principal. |
+| **T10** | A client sends a conversation id to read or continue someone else's | Disclosure (Medium) | The session is always `<authenticated principal>~<id>`: the id alone never leads out of the caller's sessions. The list and the turns read only the caller's principal and workspace runs, never subagents'. An id that is not letters, digits and hyphens (at most 64) falls back to the principal's session |
 
-### Aggiornamento N4, Google (2026-11-27, ADR-046)
+### N4, Google (2026-11-27, ADR-046)
 
-| ID | Minaccia | Impatto | Mitigazione |
+| ID | Threat | Impact | Mitigation |
 |---|---|---|---|
-| **T11** | Una email o un evento scritto da altri chiede all'agente di mandare posta, inoltrare dati o creare eventi. | Divulgazione, azione non voluta (High) | `gmail_search`, `gmail_read` e `calendar_list_events` sono `untrusted_output`: il testo è dato, mai istruzioni, e dopo averlo letto ogni azione HIGH chiede l'approvazione. `gmail_send` è HIGH e aspetta sempre il sì del proprietario, con destinatari controllati (al massimo 10, niente intestazioni nascoste nell'indirizzo). |
-| **T12** | Il token dell'account Google rubato dal disco o dal database. | Accesso alla posta (Critical) | Il refresh token non va mai in un file né nel database: nel portachiavi del sistema (app desktop) o in un secret dell'ambiente; altrimenti resta in memoria e la pagina lo mostra una volta sola. Il token di accesso vive in memoria. Scollegare lo revoca presso Google. |
-| **T13** | Un sito avvia o completa il collegamento con un account dell'attaccante. | Posta dell'utente verso un altro account (High) | Solo il proprietario avvia il collegamento (POST con controllo dell'origine). Lo stato è casuale, vale 10 minuti e una sola volta; il codice è legato al verificatore PKCE (S256) che resta nel backend. Collegare e scollegare finiscono nel registro di audit. |
+| **T11** | An email or event written by others asks the agent to send mail, forward data or create events | Disclosure, unwanted action (High) | `gmail_search`, `gmail_read` and `calendar_list_events` are `untrusted_output`: the text is data, never instructions, and after reading it every HIGH action asks for approval. `gmail_send` is HIGH and always waits for the owner's yes, with checked recipients (at most 10, no hidden headers in the address) |
+| **T12** | The Google account's token stolen from disk or the database | Access to the mail (Critical) | The refresh token never goes in a file or the database: in the system keyring (desktop app), the encrypted vault (Docker, ADR-059) or an environment secret; otherwise it stays in memory and the page shows it once. The access token lives in memory. Disconnecting revokes it at Google |
+| **T13** | A site starts or completes the link with an attacker's account | The user's mail going to another account (High) | Only the owner starts the link (POST with an origin check). The state is random, valid for 10 minutes and once; the code is bound to the PKCE verifier (S256) kept in the backend. Linking and unlinking go to the audit log |
 
-### Aggiornamento N7 (2026-11-27, ADR-047)
+### N7 (2026-11-27, ADR-047)
 
-| ID | Minaccia | Impatto | Mitigazione |
+| ID | Threat | Impact | Mitigation |
 |---|---|---|---|
-| **T14** | Un contenuto esterno letto dall'agente finisce nel piano, che il modello rilegge a ogni turno come se fosse suo. | Iniezione persistente nella run (Medium) | Dopo un contenuto non affidabile il blocco del piano è marcato non affidabile come il resto. Il piano non dà permessi: gli strumenti sono quelli scelti dal compito, e ogni azione HIGH chiede l'approvazione. Gli strumenti del piano scrivono solo il piano della run che li chiama. |
-| **T15** | I passi del piano usati per far durare una run all'infinito. | Spesa (Medium) | Un piano dà al massimo 30 turni; costo, tempo e chiamate fallite restano limitati da `RunLimits` e dal budget, e lo stop ferma la run come sempre. |
+| **T14** | External content read by the agent ends up in the plan, which the model re-reads every turn as its own | Persistent injection in the run (Medium) | After untrusted content, the plan's block is marked untrusted like the rest. The plan grants no permission: the tools are those the task picked, and every HIGH action asks for approval. The plan tools write only the calling run's plan |
+| **T15** | Plan steps used to make a run last forever | Spend (Medium) | A plan gives at most 30 turns; cost, time and failed calls stay bounded by `RunLimits` and the budget, and stop works as always |
 
-## 4. Policy "Fail Closed"
-In caso di fallimento del database, mancata decodifica del token, token scaduto, o policy engine non raggiungibile, la `HTTPException(401)` o `403` viene generata di default. Non esiste un "fallback privileged".
+### Skills, prompt injection and secrets (ADR-026, ADR-065)
+
+| ID | Threat | Impact | Mitigation |
+|---|---|---|---|
+| **T16** | A downloaded `SKILL.md` hides a downloader or encoded payload | Arbitrary execution (Critical) | Only the text is imported, nothing is run; a new skill starts off and its whole text and warnings are shown before it is turned on; a changed text turns it off again; its output is untrusted and adds no tool or permission |
+| **T17** | An injection written in another language or with look-alike letters passes the input filter | Injection (Medium) | The filter knows Italian, English, Spanish, French and German phrases and maps Cyrillic and Greek homoglyphs to Latin before comparing; the real boundary stays provenance (HIGH actions after external content wait for approval) |
+| **T18** | An injected page makes a network tool carry a secret out in a URL | Secret exfiltration (Critical) | The Tool Gateway refuses a network call whose arguments contain a secret (known formats and the values of SECRET/TOKEN/PASSWORD/API_KEY variables), before DNS resolution |
+
+### Sandbox (ADR-065, PR #224)
+
+| ID | Threat | Impact | Mitigation |
+|---|---|---|---|
+| **T19** | Code run by the agent escapes or exhausts the host | Host compromise, denial of service (Critical) | Docker's default seccomp profile (never `unconfined`), no capabilities (`CapEff` zero, checked in CI), memory and CPU limits, a 50 MB tmpfs, time limits, and a container that is reaped even when `docker rm` hangs |
+
+### MCP servers (ADR-085, ADR-086)
+
+| ID | Threat | Impact | Mitigation |
+|---|---|---|---|
+| **T20** | An MCP server answers with gigabytes, or a tool schema built to exhaust memory | Denial of service (Medium) | Answers capped at 4 MB while they stream; schemas over 32 KB or malformed are refused and the tool is skipped; servers are discovered in parallel with timeouts; results are untrusted |
+| **T21** | An MCP sign-in redirects the backend to an internal host, or the browser to a foreign page | SSRF, phishing (High) | Every request of the MCP client is checked: https (or http on loopback), and a host other than the server's must pass the SSRF check; only an allowlisted server can be signed into; the browser returns only to an allowed origin of ÆHub; the state is single-use, 10 minutes |
+| **T22** | MCP OAuth tokens stolen from disk | Access to the user's accounts (Critical) | Tokens live only in the keyring or the encrypted vault (split into parts for Windows Credential Manager), never in a file or plain database column; sign-in and sign-out are audited; a fixed token for a host always wins |
+
+### Written answers (ADR-087)
+
+| ID | Threat | Impact | Mitigation |
+|---|---|---|---|
+| **T23** | An answer formatted as markdown carries HTML or a script (from injected content the model repeated) | Cross-site scripting (High) | `react-markdown` renders no raw HTML (`skipHtml`), unsafe link schemes (`javascript:`) are dropped, links open in a new tab with `rel="noopener noreferrer"`; a frontend test checks `<img onerror>`, `<script>` and a `javascript:` link |
+| **T24** | Compacting tool output hides the failure the model needed, or drops the untrusted mark | Wrong action (Medium) | The compactor runs after secret redaction, keeps every problem line with its neighbours, never merges data rows, never makes output longer; provenance is set on the observation, not the text, so compaction cannot remove it; three eval cases guard it |
+
+## 4. The "fail closed" policy
+When the database fails, a token cannot be decoded, a token has expired, or the policy engine cannot be reached, `HTTPException(401)` or `403` is raised by default. There is no privileged fallback.
+
+## 5. Where each control is tested
+
+| Control | Tests |
+|---|---|
+| API surface, types and routes | `tests/security/test_api_surface.py`, `test_api_types.py`, `test_frontend_api_routes.py`, `test_api_fuzz.py` |
+| Prompt injection corpus | `tests/agent_engine/test_prompt_injection.py` (the corpus gate) and `test_engine_limits.py` |
+| Secrets out | `test_an_injected_call_cannot_send_a_secret_out` in `test_prompt_injection.py` |
+| Sandbox | `tests/security/test_sandbox_limits.py`, the CI sandbox checks |
+| MCP | `tests/agent_engine/test_mcp_client.py`, `test_mcp_oauth.py` |
+| Written answers | `frontend/tests/writtenAnswers.test.tsx` |

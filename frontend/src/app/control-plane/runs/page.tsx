@@ -19,6 +19,7 @@ import styles from "@/components/control-plane/control.module.css";
 import LiveBadge from "@/components/control-plane/LiveBadge";
 import LiveRuns from "@/components/control-plane/runs/LiveRuns";
 import RunsBudget from "@/components/control-plane/runs/RunsBudget";
+import RunsEfficiency from "@/components/control-plane/runs/RunsEfficiency";
 import RunsSpend from "@/components/control-plane/runs/RunsSpend";
 import { TEXT } from "@/components/control-plane/runs/runsText";
 import type { History, RunStats } from "@/components/control-plane/runs/types";
@@ -341,6 +342,7 @@ export default function RunsPage() {
             </section>
 
             {stats && <RunsSpend stats={stats} />}
+            {stats && <RunsEfficiency stats={stats} />}
         </div>
     );
 }

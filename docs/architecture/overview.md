@@ -1,6 +1,6 @@
-# Architettura di ÆHub
+# ÆHub architecture
 
-Come è fatto ÆHub: i componenti, la struttura della repository, la memoria e il RAG, i subagenti, l'osservabilità e la sicurezza. Spostato dal README (N10); il motore in dettaglio è in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md), le decisioni in [../adr/](../adr/).
+How ÆHub is built: the components, the repository's layout, memory and RAG, subagents, observability and security. Moved from the README (N10); the engine in detail is in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md), the decisions in [../adr/](../adr/).
 
 ## Architecture
 
@@ -44,10 +44,10 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
 - **The Control Plane** (`/control-plane`) has runs, approvals, memory, documents, home, tools, skills, security, voice, settings, system and setup, all in the Nucleo's style; the history of the runs filters by text, status, period and subagents, and shows each subagent under its parent. A run's page lists its subagents, and its timeline shows each verdict of the Critic with the attempt and the correction it asked for (ADR-029).
 - **Settings** (ADR-025) choose the LLM of each role (Architect, Research, Critic, Fast Worker, Triage) with its fallbacks, suggesting each provider's models (OpenRouter with prices), and refuse a Critic that shares a model with another role. They also hold keys, default models, the local server, prices, budget and limits, the approval window, the circuit breaker and the context budget, all applied without a restart.
 - **Tools and skills** (ADR-026):
-  - **STRUMENTI** lists every skill and tool with its risk, approval, network and file access, and whether it returns untrusted content. It switches tools off: a disabled tool is never shown to the agent and is refused if proposed. The page also sets the skill index, the allowed MCP servers and the risk of each MCP tool; it shows what each MCP server answered, with a button to reconnect, and the tools' folders, the API host names and the sandbox.
+  - **TOOLS** lists every skill and tool with its risk, approval, network and file access, and whether it returns untrusted content. It switches tools off: a disabled tool is never shown to the agent and is refused if proposed. The page also sets the skill index, the allowed MCP servers and the risk of each MCP tool; it shows what each MCP server answered, with a button to reconnect, and the tools' folders, the API host names and the sandbox.
   - **SKILL** imports skills in the open `SKILL.md` format (Claude Code, Codex, OpenClaw) from an https link (a GitHub page is turned into its raw file) or a file. Only the text is imported, and the skill starts off. The page shows the whole text and flags patterns to check before it can be turned on: download-and-run commands, encoded blobs, instruction overrides, secrets, bundled files and links. The agent reads an enabled skill through the `use_skill` tool as untrusted content, so after reading it every high-risk action waits for an approval.
-  - **SICUREZZA** shows the audit hash chain, the log (Control Plane changes included) filtered by decision and tool, and which entries returned untrusted content.
-- **SISTEMA** (ADR-030), for the owner only:
+  - **SECURITY** shows the audit hash chain, the log (Control Plane changes included) filtered by decision and tool, and which entries returned untrusted content.
+- **SYSTEM** (ADR-030), for the owner only:
   - the state of the database and the event bus, the app's version and uptime;
   - the response times by kind of request (instant, simple, with tools, agentic): median and 95th percentile of the first sign and of the whole command, against each kind's promise (ADR-048);
   - the RAM of ÆHub's processes (backend with voice, PostgreSQL, the browser's Chromium, the desktop window) and the local models in memory (voice and the memory's embedder);
@@ -59,11 +59,11 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
   - the backend's recent warnings and errors;
   - links to the API's own pages: `/docs`, `/redoc`, `/openapi.json`, the Prometheus `/metrics` and the `/health` probe (they need no login and answer on the API's host).
   - **The run view** also lists the tools the skill index picked for the run.
-- **Home** (ADR-028): the **CASA** page lists your devices with what ÆHub last sent and, on request, what the device says; it adds and edits devices, sets the MQTT broker and tests the connection.
+- **Home** (ADR-028): the **HOME** page lists your devices with what ÆHub last sent and, on request, what the device says; it adds and edits devices, sets the MQTT broker and tests the connection.
 - **Memory and documents** (ADR-027):
-  - **MEMORIA** turns long-term memory on or off and sets the similarity threshold, the embedder and its model. After an embedder change it recomputes the old vectors.
+  - **MEMORY** turns long-term memory on or off and sets the similarity threshold, the embedder and its model. After an embedder change it recomputes the old vectors.
   - On the same page you add facts, preferences and rules, search with the engine's hybrid retrieval, and filter by kind and trust. A memory can be edited in place, forgotten, or vouched for ("Mi fido", audited) when it was written from untrusted content. All untrusted memories can be forgotten at once.
-  - **DOCUMENTI** shows the working folder and its index. It syncs, uploads a file into the folder, sets the size limit and searches the index.
+  - **DOCUMENTS** shows the working folder and its index. It syncs, uploads a file into the folder, sets the size limit and searches the index.
   - **Citations** `[doc: file#lines]` in answers (Nucleo and run view) open the cited passage.
 - **How much of the backend the interface controls** is tracked in `docs/frontend-coverage.md`: 100% since F10. Its index maps every route, setting, startup parameter and secret to the row that covers it, and `tests/security/test_frontend_coverage.py` fails when something new is missing.
 
@@ -108,7 +108,7 @@ Each role has its chain of `provider:model` (Settings, or `AEHUB_MODEL_ROLES`). 
 
 Skills live in `backend/app/skills/` and expose plain Python functions with metadata: risk (LOW, MEDIUM, HIGH), approval, permissions, network and file access, and whether the output is untrusted. The registry loads every module with a `get_skill()`.
 
-At the start of a run the skill index shows the model only the tools the task names (see [Which tools a run sees](../usage.md#which-tools-a-run-sees)). Skills in the open `SKILL.md` format can be imported from the SKILL page; their text reaches the agent as untrusted content. The MCP client (ADR-033) connects only to the allowed servers, over Streamable HTTP. Each MCP tool is high risk and waits for your approval on every call until you lower its risk on STRUMENTI. Its output is always untrusted, and a server that needs a login gets its token from the keyring (`AEHUB_MCP_TOKENS`).
+At the start of a run the skill index shows the model only the tools the task names (see [Which tools a run sees](../usage.md#which-tools-a-run-sees)). Skills in the open `SKILL.md` format can be imported from the SKILL page; their text reaches the agent as untrusted content. The MCP client (ADR-033) connects only to the allowed servers, over Streamable HTTP. Each MCP tool is high risk and waits for your approval on every call until you lower its risk on TOOLS. Its output is always untrusted, and a server that needs a login gets its token from the keyring (`AEHUB_MCP_TOKENS`).
 
 #### Memory
 
@@ -145,7 +145,7 @@ Only what you turn on: the model providers you give a key to, DuckDuckGo for web
 │       ├── memory/          # long-term memory
 │       ├── documents/       # index of the working folder
 │       ├── voice/ home/     # local voice; MQTT devices
-│       ├── system/          # the SISTEMA page: status, logs, evals, recorder, updates
+│       ├── system/          # the SYSTEM page: status, logs, evals, recorder, updates
 │       ├── evaluation/      # eval suite and release gate
 │       └── domain/models/   # SQLAlchemy models
 ├── frontend/                # Next.js: src/app (pages), src/components, src/lib, tests
@@ -229,8 +229,8 @@ A subagent that needs an approval waits on its own: the parent is told and goes 
 
   The Nucleo draws them live; the Control Plane pages re-read their data when a run changes state or an approval is requested or decided, instead of polling.
 - **Run timeline.** `GET /api/runs/{id}/events` returns the recorded steps of one run, shown on its page.
-- **Flight recorder.** Every event is also written to a JSONL file, searchable and exportable from the SISTEMA page.
-- **Logs.** Structured JSON logs; the latest warnings and errors are on the SISTEMA page.
+- **Flight recorder.** Every event is also written to a JSONL file, searchable and exportable from the SYSTEM page.
+- **Logs.** Structured JSON logs; the latest warnings and errors are on the SYSTEM page.
 - **Tracing and metrics.** OpenTelemetry instruments FastAPI and SQLAlchemy (spans are printed on the console unless `AEHUB_TELEMETRY_CONSOLE=0`); Prometheus metrics are at `/metrics`.
 
 ---
@@ -241,14 +241,14 @@ The model is treated as untrusted; the engine and the Tool Gateway hold the auth
 
 | Layer | What it does |
 | --- | --- |
-| Login | One owner, one access key (`AEHUB_SECRET_KEY`); an HttpOnly session cookie is the only credential. The key can be rotated from SISTEMA, which closes every other session. After 5 wrong keys the address is blocked for 5 minutes, doubling with each new block up to one hour (ADR-055). |
+| Login | One owner, one access key (`AEHUB_SECRET_KEY`); an HttpOnly session cookie is the only credential. The key can be rotated from SYSTEM, which closes every other session. After 5 wrong keys the address is blocked for 5 minutes, doubling with each new block up to one hour (ADR-055). |
 | Network | Every port on `127.0.0.1`; loopback host names only; state-changing requests only from the frontend's origin; rate limits per user (API, model calls, uploads) |
 | Tool Gateway | Policy, argument guardrails (SSRF, paths, dangerous commands), schema, idempotency, budget, approval and audit before every call; secrets redacted from the output. |
 | Approvals | HIGH-risk calls wait for the owner, in the Nucleo or on the Approvals page; undecided ones are denied after `AEHUB_APPROVAL_TTL_SECONDS`. After untrusted content, and for voice commands, every HIGH-risk call needs one. |
 | Untrusted content | Web pages, files, MCP output and imported skills reach the model inside an `<untrusted_tool_output>` fence. Memories written after reading them are untrusted and never become preferences or rules. |
 | Guardrails | Prompt-injection patterns in user text are refused; answers have secrets removed. CI runs a prompt-injection gate. |
 | Sandbox | Python and shell run in Docker with no network, a read-only root, a memory, CPU and process limit, and no capabilities. |
-| Audit | A hash chain in PostgreSQL of every tool call and every Control Plane change; the SICUREZZA page verifies it. |
+| Audit | A hash chain in PostgreSQL of every tool call and every Control Plane change; the SECURITY page verifies it. |
 | Secrets | In the OS keyring, never in the database or in logs; the interface writes keys but never shows them again. |
 
 The threat model is in [`docs/security/threat-model.md`](../security/threat-model.md).

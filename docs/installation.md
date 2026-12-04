@@ -1,6 +1,13 @@
-# Installazione: le altre strade e la configurazione
+# Installation: the other ways, and configuration
 
-Il README spiega le due strade più semplici (Codespace e Docker Compose). Qui: lo sviluppo locale del backend e del frontend, l'app desktop (sospesa), la configurazione e le note di sicurezza. Ogni variabile è in [configuration.md](configuration.md).
+The README explains the two simplest ways (Codespace and Docker Compose). Here: local development of the backend and the frontend, the desktop app (suspended), the configuration and the security notes. Every variable is in [configuration.md](configuration.md).
+
+| Way | For | Where |
+|---|---|---|
+| Codespace | Trying ÆHub in the browser, nothing installed | README |
+| Docker Compose (Windows launcher `AEHub.cmd`) | Everyday use on your PC | README |
+| Local backend and frontend | Development | Option B below |
+| Desktop app (Tauri) | One installer, no Docker | Option C below (suspended) |
 
 ### Option B — Local backend development
 
@@ -53,7 +60,7 @@ http://localhost:2003
 
 ### Option C — Desktop app (Windows)
 
-The desktop app needs no Docker: one installer holds the engine, its own PostgreSQL with pgvector and the frontend (roadmap M14, `docs/adr/ADR-020-Runtime-desktop.md`).
+The desktop app needs no Docker: one installer holds the engine, its own PostgreSQL with pgvector and the frontend (roadmap M14, `docs/adr/ADR-020-Desktop-runtime.md`).
 
 > **Suspended.** Work on the desktop app is paused, and the CI builds no installer: the `desktop-windows` and `desktop-release` jobs run on a version tag only when the repository variable `DESKTOP_RELEASE` is `on`. What follows describes the app as it was last built; it stays the final goal.
 
@@ -111,7 +118,7 @@ The PostgreSQL password is the one secret kept in a file (the root `.env`, ignor
 
 The API answers only to loopback host names (DNS rebinding) and refuses state-changing requests from pages of other origins. For cookies every `localhost` port is the same site, so a page on another local port would otherwise send requests with the owner's session.
 
-**Pages open without login.** Every `/api/` route except `/api/auth/` needs the session cookie. The API's own pages do not: `/docs`, `/redoc` and `/openapi.json` (the description of the routes, no data), the Prometheus `/metrics` (the default counters of the Python process: memory, CPU, garbage collector) and the `/health` probe. This is deliberate for a single-user app on loopback: they answer only on `127.0.0.1` and loopback host names, and the SISTEMA page links them. If you ever publish the API under another name (`AEHUB_ALLOWED_HOSTS`), put a proxy with authentication in front of them.
+**Pages open without login.** Every `/api/` route except `/api/auth/` needs the session cookie. The API's own pages do not: `/docs`, `/redoc` and `/openapi.json` (the description of the routes, no data), the Prometheus `/metrics` (the default counters of the Python process: memory, CPU, garbage collector) and the `/health` probe. This is deliberate for a single-user app on loopback: they answer only on `127.0.0.1` and loopback host names, and the SYSTEM page links them. If you ever publish the API under another name (`AEHUB_ALLOWED_HOSTS`), put a proxy with authentication in front of them.
 
 In the desktop app the database password is generated on first start and kept in the OS keyring, and Postgres listens only on `127.0.0.1` without a Unix socket.
 
