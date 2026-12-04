@@ -85,10 +85,13 @@ def api(tmp_path, monkeypatch):
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, autoflush=False)
 
-    # Every module that took SessionLocal at import time.
-    original = db_module.SessionLocal
+    # Every module that took SessionLocal at import time. Not only those
+    # holding the current one: a module first imported while another test had
+    # its own factory in place keeps that one, and would reach a database
+    # outside this test (a 500 that depends on the order of the tests).
+    monkeypatch.setattr(db_module, "SessionLocal", factory)
     for name, module in list(sys.modules.items()):
-        if (name.startswith("app") or name == "main") and getattr(module, "SessionLocal", None) is original:
+        if (name.startswith("app") or name == "main") and hasattr(module, "SessionLocal"):
             monkeypatch.setattr(module, "SessionLocal", factory)
 
     # Settings, cache and live events stay inside this test.

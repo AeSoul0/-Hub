@@ -71,6 +71,10 @@ def clean_settings(monkeypatch, tmp_path):
     ):
         monkeypatch.delenv(name, raising=False)
 
+    # The configuration check reads the home devices too: none stored in the
+    # Control Plane here, without asking the database the test does not use.
+    monkeypatch.setattr("app.home.store.stored_devices", lambda: {})
+
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     monkeypatch.setenv("AEHUB_ALLOWED_DIRS", str(workspace))

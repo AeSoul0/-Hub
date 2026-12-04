@@ -48,6 +48,16 @@ DEVICES = {
 }
 
 
+@pytest.fixture(autouse=True)
+def no_control_plane_devices(monkeypatch):
+    """
+    These tests are about the device file: no device is stored in the
+    Control Plane, and the database (empty in CI) is not asked (CI-005).
+    Its devices have their own tests, on their own database (test_home_api).
+    """
+    monkeypatch.setattr("app.home.store.stored_devices", lambda: {})
+
+
 @pytest.fixture
 def published(monkeypatch, tmp_path) -> List[Tuple[str, str]]:
     """

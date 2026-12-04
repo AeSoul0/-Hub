@@ -18,7 +18,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_a_short_measure_keeps_every_promise():
-    report = perf.run_bench(repeat=2, concurrent=4)
+    # As many runs of each class as the CI gate (CI-002): with 2, the "95th
+    # percentile" was the slower of two samples, and one slow moment of a
+    # shared Windows runner (1.04 s against 1.0 s) failed the test. The
+    # promise is unchanged; only the statistic is the gate's.
+    report = perf.run_bench(repeat=perf.REPEAT, concurrent=4)
 
     assert perf.verdict(report) == []
     assert set(report["times"]["alone"]) == {"instant", "simple", "tools", "agentic"}
