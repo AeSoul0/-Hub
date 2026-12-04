@@ -4,7 +4,7 @@
 # the internal sandbox network. It holds the Docker client, pydantic and two
 # files of the backend: nothing else of ÆHub, no keys, no database.
 # ==============================================================================
-FROM docker:27.5.1-cli AS docker-cli
+FROM docker:29.10.1-cli AS docker-cli
 
 FROM python:3.12-slim-bookworm
 
