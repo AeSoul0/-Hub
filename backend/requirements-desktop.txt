@@ -43,7 +43,7 @@ psycopg[binary]>=3.3.9
 pgvector>=0.2.4
 
 # Imported by the cache and event bus even when they run in-process.
-redis>=8.1.0
+redis>=8.2.0
 
 
 psutil>=5.9.8
