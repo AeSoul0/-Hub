@@ -4,35 +4,35 @@
 **Proposed**
 
 ## Context
-Attualmente, il repository contiene componenti agentici avanzati (in `app/runtime/` e `app/agents/`) che eseguono task e tool. Tuttavia, l'architettura attuale è parzialmente dichiarativa e il modello linguistico (LLM) ha un accesso troppo diretto o implicito all'infrastruttura sottostante. 
-Per raggiungere il livello di maturità 100/100, la regola non negoziabile è: *Il modello non deve mai controllare direttamente i confini infrastrutturali.*
+The repository contains advanced agentic components (in `app/runtime/` and `app/agents/`) that run tasks and tools. But the current architecture is only partly declarative, and the language model (LLM) has too direct or implicit an access to the underlying infrastructure.
+To reach maturity 100/100, the non-negotiable rule is: *the model must never directly control the infrastructure boundaries.*
 
-Le decisioni di esecuzione, l'allocazione di budget e l'autorizzazione dei permessi devono avvenire all'esterno dell'LLM, in modo deterministico.
+Execution decisions, budget allocation and permission checks must happen outside the LLM, deterministically.
 
 ## Problem
-Se l'Agent Runtime non separa strettamente la pianificazione dall'esecuzione, introduciamo falle di sicurezza critiche (es. Tool Bypass, Privilege Escalation) e violiamo il principio del "Fail Closed". Non possiamo garantire audit affidabili se l'esecuzione e l'intento non sono distinti.
+If the Agent Runtime does not strictly separate planning from execution, we introduce critical security holes (e.g. Tool Bypass, Privilege Escalation) and break the "Fail Closed" principle. We cannot guarantee a reliable audit if execution and intent are not distinct.
 
 ## Options
-1. **Mantenere un loop agentico monolitico**: L'LLM decide il tool e il runtime lo esegue immediatamente. 
-   - *Pro*: Semplice da implementare, bassa latenza iniziale.
-   - *Contro*: Impossibile imporre policy (RBAC, budget), vulnerabile a prompt injection che forza l'esecuzione di tool critici, difficile intercettare un'approvazione umana (HITL).
-2. **Separazione rigorosa dei layer (Pipeline Determinista)**:
-   - *Plan*: Il Planner genera un grafo di esecuzione / proposta di tool.
-   - *Validate*: Il Runtime verifica che la proposta sia ben formata (schema).
-   - *Authorize*: Il Policy Engine verifica i privilegi (RBAC, Identity, Budget).
-   - *Approve*: Se il tool è ad alto rischio, il sistema si mette in `WAITING_APPROVAL`.
-   - *Execute*: L'Executor esegue l'azione confinata.
-   - *Audit*: Si registra la transazione.
-   - *Evaluate*: Si valuta l'esito.
+1. **Keep a monolithic agentic loop**: the LLM picks the tool and the runtime runs it at once.
+   - *Pro*: simple to build, low initial latency.
+   - *Con*: impossible to enforce policies (RBAC, budget), open to prompt injection that forces critical tools to run, hard to intercept a human approval (HITL).
+2. **Strict separation of layers (a deterministic pipeline)**:
+   - *Plan*: the Planner produces an execution graph or a tool proposal.
+   - *Validate*: the Runtime checks that the proposal is well formed (schema).
+   - *Authorize*: the Policy Engine checks the privileges (RBAC, identity, budget).
+   - *Approve*: if the tool is high risk, the system goes to `WAITING_APPROVAL`.
+   - *Execute*: the Executor runs the confined action.
+   - *Audit*: the transaction is recorded.
+   - *Evaluate*: the outcome is evaluated.
 
 ## Decision
-Scegliamo l'**Opzione 2**. Implementeremo una separazione strutturale tra Planner, Executor e Policy Engine. Il modello emetterà solo intenzioni di esecuzione (Proposal), che verranno intercettate e instradate dal Tool Gateway.
+We choose **Option 2**. We will build a structural separation between Planner, Executor and Policy Engine. The model will only emit execution intents (Proposals), which the Tool Gateway intercepts and routes.
 
 ## Trade-offs
-- **Latenza aggiuntiva**: Il processo di validazione e policy check aggiunge overhead p95.
-- **Complessità architetturale**: Richiede di implementare state machine asincrone per la gestione delle esecuzioni interrotte (es. in attesa di approvazione umana).
+- **Extra latency**: validation and the policy check add p95 overhead.
+- **Architectural complexity**: it needs asynchronous state machines to handle interrupted executions (e.g. waiting for a human approval).
 
 ## Consequences
-- Dovremo refattorizzare `app/runtime` per scinderlo in `planner.py`, `executor.py` e introdurre un `policy_engine.py` (M2).
-- Il Tool Gateway (M3) diventerà l'unico choke-point per l'accesso ai tool. Nessun tool potrà essere eseguito direttamente chiamando la sua funzione Python all'interno di una skill.
-- Richiede la creazione immediata di un modello di dominio per l'Identità (Workspace, User, Role) in modo che il Policy Engine abbia un contesto su cui operare (M1).
+- `app/runtime` must be refactored and split into `planner.py` and `executor.py`, with a new `policy_engine.py` (M2).
+- The Tool Gateway (M3) becomes the only choke point for access to tools. No tool can be run by calling its Python function directly inside a skill.
+- It requires a domain model for identity (Workspace, User, Role) at once, so that the Policy Engine has a context to work on (M1).

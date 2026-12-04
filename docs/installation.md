@@ -53,7 +53,7 @@ http://localhost:2003
 
 ### Option C — Desktop app (Windows)
 
-The desktop app needs no Docker: one installer holds the engine, its own PostgreSQL with pgvector and the frontend (roadmap M14, `docs/adr/ADR-020-Runtime-desktop.md`).
+The desktop app needs no Docker: one installer holds the engine, its own PostgreSQL with pgvector and the frontend (roadmap M14, `docs/adr/ADR-020-Desktop-runtime.md`).
 
 > **Suspended.** Work on the desktop app is paused, and the CI builds no installer: the `desktop-windows` and `desktop-release` jobs run on a version tag only when the repository variable `DESKTOP_RELEASE` is `on`. What follows describes the app as it was last built; it stays the final goal.
 

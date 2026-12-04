@@ -1,45 +1,45 @@
-# ADR-018: Runtime V1 — Docker Compose, PostgreSQL e motore agentico nativo
+# ADR-018: V1 runtime — Docker Compose, PostgreSQL and a native agent engine
 
 ## Status
 **Accepted** (2026-10-18)
 
 ## Context
-La specifica di progetto (Rev. 2.1, §5.3 e §6.7) descrive per V1 un client desktop Tauri v2 con un sidecar Python (`aehub-core`) basato su **LangGraph**, persistenza su **SQLite** (`SqliteSaver`, `aehub.db`) e memoria semantica su **LanceDB/Chroma** embedded.
+The project specification (Rev. 2.1, §5.3 and §6.7) describes for V1 a Tauri v2 desktop client with a Python sidecar (`aehub-core`) based on **LangGraph**, persistence on **SQLite** (`SqliteSaver`, `aehub.db`) and semantic memory on embedded **LanceDB/Chroma**.
 
-Il codice ha preso un'altra strada:
-- il motore agentico è **nativo** (`app/agent_engine/`: `AgentEngine` → `AgentRuntime` → Worker → `ToolGateway` → `AgentChecker`), con stato persistito in `AgentRun` e approvazioni/idempotenza nel database;
-- la persistenza è **PostgreSQL con pgvector**, con code ed eventi su **Redis**;
-- il deployment è **Docker Compose** (`docker-compose.yaml`) e il frontend è **Next.js**, servito come web app e non dentro Tauri;
-- la CI (`.github/workflows/ci.yml`) esegue i test contro i servizi `pgvector/pgvector:pg15` e `redis:7-alpine`.
+The code took another road:
+- the agent engine is **native** (`app/agent_engine/`: `AgentEngine` → `AgentRuntime` → Worker → `ToolGateway` → `AgentChecker`), with its state persisted in `AgentRun` and approvals and idempotency in the database;
+- persistence is **PostgreSQL with pgvector**, with queues and events on **Redis**;
+- deployment is **Docker Compose** (`docker-compose.yaml`) and the frontend is **Next.js**, served as a web app and not inside Tauri;
+- CI (`.github/workflows/ci.yml`) runs the tests against the `pgvector/pgvector:pg15` and `redis:7-alpine` services.
 
-Il loop agentico non esegue ancora tool end-to-end (vedi `ROADMAP.md`, M1). Lasciare aperta la scelta dello stack blocca le milestone successive: ognuna (HITL, guardrail, budget, RAG) dipende da dove vivono stato, checkpoint e indici.
+The agent loop does not yet run tools end to end (see `ROADMAP.md`, M1). Leaving the choice of stack open blocks the next milestones: each of them (HITL, guardrails, budget, RAG) depends on where state, checkpoints and indexes live.
 
 ## Problem
-Specifica e codice divergono su tre punti: framework di orchestrazione (LangGraph o nativo), storage (SQLite/LanceDB o Postgres/pgvector) e packaging (sidecar Tauri o Compose). Senza una decisione esplicita ogni sessione rischia di "avvicinarsi alla specifica" riscrivendo parti che funzionano.
+Specification and code diverge on three points: the orchestration framework (LangGraph or native), storage (SQLite/LanceDB or Postgres/pgvector) and packaging (Tauri sidecar or Compose). Without an explicit decision, every session risks "moving closer to the specification" by rewriting parts that work.
 
 ## Options
-1. **Allinearsi subito alla specifica** (LangGraph + SQLite + Tauri).
-   - *Pro*: coerenza con il documento; installer singolo "zero-setup".
-   - *Contro*: riscrittura del runtime, dello stato e dei test esistenti prima ancora che il loop funzioni; LangGraph non fornisce da solo Tool Gateway, HITL legato agli argomenti e budget, che andrebbero comunque scritti.
-2. **Tenere lo stack attuale per V1** (motore nativo + Postgres/pgvector + Redis + Compose) e rinviare il packaging desktop.
-   - *Pro*: nessuna riscrittura; Postgres offre già BM25 (`tsvector`) e vettori (`pgvector`) per il RAG ibrido del §4.3; lo stesso stack serve da Control Plane in V2 (§6.1).
-   - *Contro*: installazione locale più pesante (servono Docker e Compose); l'obiettivo "setup in circa 10 minuti" dipende da uno script `make demo` e non da un installer.
-3. **Ibrido immediato**: motore nativo, ma storage SQLite per V1 e Postgres solo per V2.
-   - *Pro*: avvio locale più leggero.
-   - *Contro*: due backend di persistenza da mantenere e testare, senza vettori/BM25 equivalenti in SQLite.
+1. **Align with the specification at once** (LangGraph + SQLite + Tauri).
+   - *Pro*: consistent with the document; a single "zero-setup" installer.
+   - *Con*: rewriting the runtime, the state and the existing tests before the loop even works; LangGraph does not provide by itself the Tool Gateway, HITL bound to the arguments, or the budget, which would have to be written anyway.
+2. **Keep the current stack for V1** (native engine + Postgres/pgvector + Redis + Compose) and postpone the desktop packaging.
+   - *Pro*: no rewrite; Postgres already offers BM25 (`tsvector`) and vectors (`pgvector`) for the hybrid RAG of §4.3; the same stack serves as the Control Plane in V2 (§6.1).
+   - *Con*: a heavier local install (Docker and Compose are needed); the "setup in about 10 minutes" goal depends on a `make demo` script, not an installer.
+3. **Hybrid at once**: native engine, but SQLite storage for V1 and Postgres only for V2.
+   - *Pro*: a lighter local start.
+   - *Con*: two persistence backends to maintain and test, with no equivalent of vectors and BM25 in SQLite.
 
 ## Decision
-Adottiamo l'**opzione 2**. Per V1, fino al Primo Milestone (§6.8):
-- l'orchestrazione resta il **motore nativo** `app/agent_engine`; LangGraph non viene reintrodotto;
-- la persistenza resta **PostgreSQL + pgvector**, con Redis per code ed eventi;
-- l'ambiente di riferimento è **Docker Compose**, sia in locale sia in CI;
-- il client desktop **Tauri v2** viene realizzato dopo il Primo Milestone, come shell sopra frontend e backend già funzionanti. In quel momento si deciderà, con un ADR dedicato, se il sidecar locale userà Postgres embedded o un adattatore SQLite.
+We adopt **option 2**. For V1, up to the First Milestone (§6.8):
+- orchestration stays the **native engine** `app/agent_engine`; LangGraph is not reintroduced;
+- persistence stays **PostgreSQL + pgvector**, with Redis for queues and events;
+- the reference environment is **Docker Compose**, both locally and in CI;
+- the **Tauri v2** desktop client is built after the First Milestone, as a shell over a frontend and backend that already work. At that point a dedicated ADR will decide whether the local sidecar uses an embedded Postgres or a SQLite adapter.
 
 ## Trade-offs
-- **Pro**: le milestone M1–M7 lavorano su un'unica architettura già coperta da test; nessun lavoro viene buttato.
-- **Contro**: fino all'arrivo di Tauri V1 non è "zero-setup"; la sicurezza del loopback del §5.3 si traduce per ora in bind su `127.0.0.1`, controllo dell'`Origin` sulla WebSocket e token di sessione hashati (M3).
+- **Pro**: milestones M1–M7 work on a single architecture already covered by tests; no work is thrown away.
+- **Con**: until Tauri arrives, V1 is not "zero-setup"; the loopback security of §5.3 means for now a bind on `127.0.0.1`, an `Origin` check on the WebSocket and hashed session tokens (M3).
 
 ## Consequences
-- La specifica va aggiornata alla **Rev. 2.2**: §5.3 e §6.7 descrivono l'architettura desktop come obiettivo post-milestone, e §4.3 indica pgvector/tsvector come motore RAG di V1.
-- Le milestone della `ROADMAP.md` assumono questo stack; un cambio di stack richiede un nuovo ADR che sostituisca questo.
-- Il nome "LangGraph" nella UI del Cockpit (§5.1) va inteso come "grafo di esecuzione degli agenti".
+- The specification must be updated to **Rev. 2.2**: §5.3 and §6.7 describe the desktop architecture as a post-milestone goal, and §4.3 names pgvector/tsvector as the V1 RAG engine.
+- The milestones of `ROADMAP.md` assume this stack; a change of stack needs a new ADR that replaces this one.
+- The name "LangGraph" in the Cockpit UI (§5.1) is to be read as "the agents' execution graph".

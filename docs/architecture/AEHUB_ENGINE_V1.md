@@ -18,15 +18,27 @@ outline, and each step is a method over one `_RunLoop` state:
 - `_end_incomplete_attempt`;
 - `_critic_verdict`.
 
-Since Q1 the other parts of the runtime are mixins in their own modules:
+The other parts of the runtime live in their own modules (Q1, ADR-081):
 
 | Module | What it does |
 | --- | --- |
+| `runtime_start.py` | the start of a run: the checks of its arguments, its first state, the context of a retry |
+| `runtime_loop.py` | what the loop and its mixins share: the loop state, the end of a run, the turn limit, the quick path of simple answers, the draft |
 | `runtime_tools.py` | the tools a run sees, and each proposal through the Tool Gateway |
 | `runtime_limits.py` | capabilities, run limits, spend, the stop of a run, live usage |
 | `runtime_resume.py` | parking a run on an approval and resuming it |
 | `runtime_state.py` | live state events, long-term memory, saving the run |
 | `runtime_subagents.py` | starting a subagent (`spawn_agent`) |
+| `runtime_critic.py` | the end of an attempt: the Critic's verdict, the output guardrail, the spoken version |
+| `runtime_host.py` | what the mixins use of one another, declared for the type checker |
+
+Small leaf modules hold what several parts share without importing each
+other: `classes.py` (the kind of a command: instant, simple, tools,
+agentic), `render.py` (how a context block reads to the model),
+`plan_view.py` (the plan as the model reads it) and `timings.py` (how long
+each phase of a command takes, ADR-048). The engine's models and errors are
+in `app/contracts/`; the providers, prices, roles and model chains in
+`app/llm_config/` (ADR-081).
 
 ## 2. Core tenets
 - **The model is untrusted**: it suggests; the Tool Gateway authorizes.
@@ -93,6 +105,7 @@ with Reciprocal Rank Fusion. Anything written while untrusted content is in
 the run is stored as untrusted and recalled only inside a fence.
 
 ### Guardrails
+In `core/guardrails.py`:
 1. **InputGuardrail**: refuses prompt-injection patterns in user text.
 2. **ToolGuardrail**: checks arguments before a call and truncates huge
    outputs after it.
@@ -143,7 +156,8 @@ Every model call goes through one `ModelProvider`, `PydanticAIAdapter`
 proposed tool calls, which run only through the Tool Gateway. Providers:
 OpenAI (Responses API), OpenRouter, a local OpenAI-compatible server, Groq,
 Anthropic and Google Gemini.
-Each role runs on its own chain of `provider:model` (`routing.py`), and the
+Each role runs on its own chain of `provider:model` (the chains in
+`llm_config/routing.py`, the triage and failover in `agent_engine/routing.py`), and the
 Critic never shares a model with a worker. If a provider fails (for example
 HTTP 503), a per-target **circuit breaker** moves the call to the next model
 of the chain (`FailoverProvider`); the input is rebuilt from the run's
@@ -163,8 +177,15 @@ parallelism of that class.
   page.
 - **Logs and metrics**: JSON logs, OpenTelemetry traces and the Prometheus
   `/metrics` endpoint.
-- **Evaluation** (`backend/app/evaluation/`, `evals/run_evals.py`): 44 cases
-  run through the real engine with a scripted model and deterministic tools,
-  offline and free. The release gate fails when a security case fails or a
-  metric is worse than `evals/baseline.json`. `--live` uses the configured
-  models instead.
+- **Evaluation** (`backend/app/evaluation/`, `evals/`): four gates run in CI,
+  offline and free, through the real engine with a scripted model and
+  deterministic tools:
+  - `run_evals.py`: 48 cases. The release gate fails when a security case
+    fails or a metric is worse than `evals/baseline.json`. `--live` uses the
+    configured models instead.
+  - `run_retrieval.py`: the memory and document search on a fixed corpus
+    (recall, MRR, citations, ADR-068).
+  - `run_tool_choice.py`: which tools the skill index shows for 148 requests
+    (ADR-073).
+  - `run_perf.py`: ÆHub's own time against the promise of each kind of
+    command, alone and under load, the cold start, RAM and CPU (ADR-076).
