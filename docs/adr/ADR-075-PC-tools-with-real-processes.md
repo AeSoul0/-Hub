@@ -1,27 +1,27 @@
-# ADR-075: Gli strumenti del PC provati con processi veri (Z8)
+# ADR-075: The PC tools tested with real processes (Z8)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z8, voce «Test degli strumenti del PC (app, cartelle, schermo) su `windows-latest`, con processi finti»).
+**Accepted** (2026-12-02; Roadmap 3, item Z8, entry «Tests of the PC tools (apps, folders, screen) on `windows-latest`, with fake processes»).
 
 ## Context
-- Gli strumenti del PC avviano programmi: PowerShell per il volume e lo screenshot, `rundll32` per bloccare lo schermo, l'app scelta dall'utente.
-- I test esistenti (`test_system_skill.py`) sostituivano `subprocess.run` con una funzione: nessun processo partiva. Non provavano quindi la parte più fragile su Windows: la riga di comando costruita dal sistema, con le virgolette, gli apostrofi, gli spazi e i `$` dello script PowerShell. Non provavano nemmeno un programma che fallisce o che non risponde.
-- Il job `backend-windows` della CI esegue già tutta la suite su `windows-latest`.
+- The PC tools start programs: PowerShell for the volume and the screenshot, `rundll32` to lock the screen, the app the user chose.
+- The existing tests (`test_system_skill.py`) replaced `subprocess.run` with a function: no process started. So they did not test the most fragile part on Windows: the command line built by the system, with the quotes, apostrophes, spaces and `$` of the PowerShell script. Nor did they test a program that fails or does not answer.
+- The CI's `backend-windows` job already runs the whole suite on `windows-latest`.
 
 ## Decision
-1. **Un programma finto** (`tests/fixtures/fake_program.py`) prende il posto di quello vero:
-   - è un processo vero, avviato da Python;
-   - registra esattamente gli argomenti che riceve dal sistema operativo;
-   - si comporta come chiede il test: riesce, fallisce con un errore su stderr, oppure non risponde;
-   - quando riceve lo script PowerShell dello screenshot, salva un PNG dove lo script lo salverebbe.
-2. **`tests/agent_engine/test_pc_tools_processes.py`** avvia gli strumenti con il ramo Windows del codice, e su `windows-latest` con la riga di comando di Windows:
-   - volume, blocco dello schermo e screenshot: gli argomenti arrivano intatti, compreso il percorso di una cartella di lavoro con spazi e apostrofo («Documenti di Sam's PC»), raddoppiato dentro lo script PowerShell, e il PNG viene trovato;
-   - un programma che fallisce produce «failed: Access is denied.»; uno che non risponde viene fermato con «did not answer»; uno che non esiste produce «is not installed»;
-   - uno screenshot che il programma non ha salvato è un errore;
-   - un'app parte staccata, `launch` torna subito e l'app riceve i suoi argomenti con gli spazi;
-   - un'app che non c'è viene nominata nell'errore;
-   - una cartella nota si apre con l'apertura del sistema: `os.startfile` su Windows, l'opener altrove. Una cartella che manca dà un errore.
+1. **A fake program** (`tests/fixtures/fake_program.py`) takes the real one's place:
+   - it is a real process, started from Python;
+   - it records exactly the arguments it gets from the operating system;
+   - it behaves as the test asks: it succeeds, fails with an error on stderr, or does not answer;
+   - when it gets the screenshot's PowerShell script, it saves a PNG where the script would.
+2. **`tests/agent_engine/test_pc_tools_processes.py`** starts the tools with the Windows branch of the code, and on `windows-latest` with the Windows command line:
+   - volume, screen lock and screenshot: the arguments arrive intact, including the path of a working folder with spaces and an apostrophe («Documenti di Sam's PC»), doubled inside the PowerShell script, and the PNG is found;
+   - a program that fails gives «failed: Access is denied.»; one that does not answer is stopped with «did not answer»; one that does not exist gives «is not installed»;
+   - a screenshot the program did not save is an error;
+   - an app starts detached, `launch` returns at once and the app gets its arguments with the spaces;
+   - an app that is missing is named in the error;
+   - a known folder opens with the system's opener: `os.startfile` on Windows, the opener elsewhere. A missing folder gives an error.
 
 ## Consequences
-- I test girano su ogni sistema; su `windows-latest` provano la riga di comando di Windows.
-- **Cosa resta da provare sul PC** (voce Z8 «[PC] Prova vera degli strumenti del PC»): che PowerShell vero alzi davvero il volume, blocchi lo schermo e catturi lo schermo, e che le app e le cartelle si aprano davvero. Queste prove richiedono una sessione desktop, che la CI non ha.
+- The tests run on every system; on `windows-latest` they test the Windows command line.
+- **What is left to try on the PC** (Z8 entry «[PC] Real test of the PC tools»): that real PowerShell really raises the volume, locks the screen and captures it, and that apps and folders really open. These tests need a desktop session, which CI does not have.

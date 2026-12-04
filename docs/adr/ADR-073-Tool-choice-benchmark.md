@@ -1,31 +1,31 @@
-# ADR-073: Banco di prova della scelta degli strumenti (Z8)
+# ADR-073: Tool-choice benchmark (Z8)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z8, voce «Un caso di eval per ogni strumento, che verifica che venga scelto quello giusto»).
+**Accepted** (2026-12-02; Roadmap 3, item Z8, entry «An eval case for every tool, which checks that the right one is chosen»).
 
 ## Context
-- All'inizio di una run l'indice delle skill (ADR-021) sceglie dal testo del compito i 6 strumenti che il modello vede. Uno strumento che non viene scelto non si può chiamare: per la run è come se non esistesse.
-- La suite degli agenti provava la scelta solo per pochi strumenti. Uno strumento nuovo, oppure una descrizione o degli esempi cambiati, potevano rendere uno strumento introvabile senza che la CI lo vedesse. Due esempi trovati lavorando su Z7: «update it» non portava a `save_semantic_memory` (ADR-072), e «Do I have any appointments tomorrow?» non portava a niente.
-- Alcuni strumenti esistono solo con una configurazione: le app (`open_app`), la domotica (`home_*`) e il browser.
+- At the start of a run the skill index (ADR-021) picks from the task's text the 6 tools the model sees. A tool not picked cannot be called: for the run it does not exist.
+- The agent suite tested the choice only for a few tools. A new tool, or a changed description or examples, could make a tool impossible to find without CI noticing. Two examples found while working on Z7: «update it» did not lead to `save_semantic_memory` (ADR-072), and «Do I have any appointments tomorrow?» led to nothing.
+- Some tools exist only with a configuration: apps (`open_app`), home automation (`home_*`) and the browser.
 
 ## Decision
-1. **`evals/tool_selection/requests.json`:** per **ogni** strumento di ÆHub, quattro richieste naturali, due in italiano e due in inglese, che hanno bisogno di quello strumento. Oggi sono 37 strumenti e 148 richieste. Ne restano fuori solo gli strumenti del piano, che ogni run vede comunque.
-2. **La misura** (`backend/app/evaluation/tool_choice.py`, `evals/run_tool_choice.py`):
-   - usa il registro vero, con tutte le skill native come all'avvio, e la selezione vera (`select_tools`, k = 6);
-   - per gli strumenti che dipendono dalla configurazione o dal PC imposta due app, due dispositivi, il browser installato e nessun container, così il banco di prova è uguale su ogni macchina;
-   - una richiesta passa quando il suo strumento è tra quelli scelti;
-   - se nessuna parola della richiesta corrisponde a uno strumento, il prodotto li mostra tutti. La richiesta conta come mancata, perché l'indice non l'ha scelta, e il resoconto lo indica a parte (`fallback_rate`).
-3. **Il gate** (passo «Tool Choice Benchmark Gate» della CI, baseline `evals/tool_choice_baseline.json`) fallisce se:
-   - uno strumento non ha richieste, cioè è nuovo e senza casi;
-   - ci sono richieste per uno strumento che non esiste più;
-   - la precisione scende sotto la baseline o sotto 0,95;
-   - una richiesta che prima sceglieva il suo strumento non lo sceglie più.
-4. **Difetto trovato e corretto:** `calendar_list_events` non aveva esempi inglesi per «appointments» e «schedule». Ora la precisione è il 100%.
+1. **`evals/tool_selection/requests.json`:** for **every** ÆHub tool, four natural requests, two in Italian and two in English, that need that tool. Today that is 37 tools and 148 requests. Only the plan tools stay out, which every run sees anyway.
+2. **The measure** (`backend/app/evaluation/tool_choice.py`, `evals/run_tool_choice.py`):
+   - uses the real registry, with every native skill as at start-up, and the real selection (`select_tools`, k = 6);
+   - for the tools that depend on the configuration or on the PC it sets two apps, two devices, the browser installed and no container, so the benchmark is the same on every machine;
+   - a request passes when its tool is among those picked;
+   - if no word of the request matches a tool, the product shows them all. The request counts as missed, because the index did not pick it, and the report shows it separately (`fallback_rate`).
+3. **The gate** (CI step «Tool Choice Benchmark Gate», baseline `evals/tool_choice_baseline.json`) fails if:
+   - a tool has no requests, that is it is new and has no cases;
+   - there are requests for a tool that no longer exists;
+   - precision drops below the baseline or below 0.95;
+   - a request that used to pick its tool no longer does.
+4. **A defect found and fixed:** `calendar_list_events` had no English examples for «appointments» and «schedule». Precision is now 100%.
 
 ## Consequences
-- **Test:** `tests/unit/test_tool_choice_bench.py` controlla:
-  - ogni strumento, compresi quelli che dipendono dalla configurazione, viene scelto per le sue richieste;
-  - il gate vede strumenti mancanti, strumenti sconosciuti, cali e richieste perse;
-  - una richiesta che non corrisponde a niente conta come mancata.
-- **Uno strumento nuovo** porta con sé le sue quattro richieste nella stessa PR, altrimenti la CI fallisce.
-- **Cosa misura:** se il modello **vede** lo strumento giusto, non se lo sceglie davvero fra quelli che vede. Quella scelta la provano la suite degli agenti con il modello scritto e il controllo settimanale con i modelli veri (N9).
+- **Tests:** `tests/unit/test_tool_choice_bench.py` checks:
+  - every tool, the configuration-dependent ones included, is picked for its requests;
+  - the gate sees missing tools, unknown tools, drops and lost requests;
+  - a request that matches nothing counts as missed.
+- **A new tool** brings its four requests in the same PR, otherwise CI fails.
+- **What it measures:** whether the model **sees** the right tool, not whether it really picks it among those it sees. That choice is tested by the agent suite with the scripted model and the weekly check with the real models (N9).

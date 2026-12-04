@@ -1,48 +1,48 @@
-# ADR-080: Lingue dell'interfaccia generate dall'inglese
+# ADR-080: Interface languages generated from English
 
 ## Status
-**Accepted** (2026-12-03; richiesto dall'utente dopo Z10: «traduzioni con l'LLM veloce»).
+**Accepted** (2026-12-03; asked by the user after Z10: «translations with the fast LLM»).
 
 ## Context
-- **L'interfaccia parlava solo inglese e italiano**, scritti a mano accanto al codice: `catalog({ en, it })`, 75 cataloghi e 1.266 testi.
-- **Aggiungere una lingua** voleva dire scrivere un'altra voce in ogni catalogo, a mano.
-- **La richiesta:**
-  - l'inglese resta la fonte;
-  - un catalogo JSON per lingua;
-  - un comando `scripts/translate.py --lang xx` con un glossario;
-  - la CI controlla che il catalogo sia completo e che i segnaposto `{…}` siano giusti;
-  - un testo che manca resta in inglese;
-  - una lingua nuova è il comando più una riga.
+- **The interface spoke only English and Italian**, written by hand next to the code: `catalog({ en, it })`, 75 catalogues and 1,266 texts.
+- **Adding a language** meant writing another entry in every catalogue, by hand.
+- **The request:**
+  - English stays the source;
+  - one JSON catalogue per language;
+  - a `scripts/translate.py --lang xx` command with a glossary;
+  - CI checks that the catalogue is complete and that the `{…}` placeholders are right;
+  - a missing text stays in English;
+  - a new language is the command plus one line.
 
 ## Decision
-1. **Ogni catalogo ha un nome** (`catalog("nucleoText.TEXT", {...})`) e registra il suo testo inglese. L'inglese e l'italiano restano scritti a mano nel codice: l'italiano è la lingua dell'utente, ed è controllato dal tipo (stessa forma dell'inglese).
-2. **La fonte inglese è un file:** `frontend/src/locales/en.json`, piatto (`"nucleoText.TEXT.draft": "draft"`), scritto dal test `tests/translations.test.ts`.
-   - Il test fallisce se il file non corrisponde al codice. Si rigenera con `AEHUB_WRITE_LOCALES=1 npx vitest run tests/translations.test.ts`.
-   - Un testo fatto da una funzione (`(minutes) => \`Scade fra ${minutes} min\``) diventa un modello con segnaposto numerati: `"Scade fra {0} min"`. La funzione si chiama prima con `"{0}"` e poi, se fa conti, con numeri che nessun testo contiene.
-   - Delle 138 funzioni, 134 diventano modelli. Le 4 che scelgono le parole nel codice (per esempio «on/off») restano in inglese.
+1. **Every catalogue has a name** (`catalog("nucleoText.TEXT", {...})`) and registers its English text. English and Italian stay hand-written in the code: Italian is the user's language, and it is checked by the type (same shape as English).
+2. **The English source is a file:** `frontend/src/locales/en.json`, flat (`"nucleoText.TEXT.draft": "draft"`), written by the test `tests/translations.test.ts`.
+   - The test fails if the file does not match the code. It is regenerated with `AEHUB_WRITE_LOCALES=1 npx vitest run tests/translations.test.ts`.
+   - A text made by a function (`(minutes) => \`Expires in ${minutes} min\``) becomes a template with numbered placeholders: `"Expires in {0} min"`. The function is called first with `"{0}"` and then, if it computes, with numbers no text contains.
+   - Of the 138 functions, 134 become templates. The 4 that choose words in code (for example «on/off») stay in English.
 3. **`python scripts/translate.py --lang fr`**:
-   - manda al fast worker, a impegno `low` e in blocchi da 60, solo i testi che mancano o che sono cambiati in inglese;
-   - il prompt dice: tieni i segnaposto, il tono breve, i nomi del glossario (`scripts/translate_glossary.json`: ÆHub, Nucleo, Critic, i nomi dei provider…) e i termini di ogni lingua;
-   - una traduzione che perde un segnaposto si richiede una volta da sola. Se sbaglia ancora resta fuori, e quindi in inglese, fino al prossimo giro;
-   - scrive `fr.json` (le traduzioni), `fr.sources.json` (l'inglese da cui viene ogni traduzione, per accorgersi dei testi cambiati) e `src/locales/index.ts` (le lingue generate, per le pagine);
-   - `--check` dice solo quanti testi mancano.
-4. **Per offrire la lingua** basta una riga in `LANGS` (`frontend/src/lib/i18n.tsx`), con nome e locale, più il codice in `INTERFACE_LANGUAGES` (`backend/app/core/runtime_config.py`). È l'unico elenco del backend, e lo usano sia l'impostazione sia Aurora.
-5. **Le pagine** costruiscono una lingua generata dall'inglese al primo uso: ogni testo che il catalogo ha va in quella lingua, il resto resta inglese (`translate`, `src/lib/translations.ts`).
-6. **Controlli in CI** (nella suite Vitest):
-   - `en.json` corrisponde al codice;
-   - ogni catalogo ha un nome diverso dagli altri;
-   - per ogni lingua generata: ci sono tutti i testi, tradotti dall'inglese di oggi, con gli stessi segnaposto e nessun testo in più. In più, la lingua è in `LANGS`.
+   - sends to the fast worker, at `low` effort and in blocks of 60, only the texts that are missing or changed in English;
+   - the prompt says: keep the placeholders, the short tone, the glossary's names (`scripts/translate_glossary.json`: ÆHub, Nucleo, Critic, the provider names…) and each language's terms;
+   - a translation that loses a placeholder is asked again once on its own. If it is still wrong it stays out, and so in English, until the next round;
+   - it writes `fr.json` (the translations), `fr.sources.json` (the English each translation comes from, to notice changed texts) and `src/locales/index.ts` (the generated languages, for the pages);
+   - `--check` only says how many texts are missing.
+4. **To offer the language** one line in `LANGS` (`frontend/src/lib/i18n.tsx`), with name and locale, plus the code in `INTERFACE_LANGUAGES` (`backend/app/core/runtime_config.py`), is enough. It is the backend's only list, and both the setting and Aurora use it.
+5. **The pages** build a generated language from English on first use: every text the catalogue has goes in that language, the rest stays English (`translate`, `src/lib/translations.ts`).
+6. **Checks in CI** (in the Vitest suite):
+   - `en.json` matches the code;
+   - every catalogue has a name different from the others;
+   - for each generated language: all the texts are there, translated from today's English, with the same placeholders and no extra text. Also, the language is in `LANGS`.
 
 ## Consequences
-- **Oggi non c'è nessuna lingua generata.** Il comando chiama il fast worker con la chiave delle impostazioni, e questo container di sviluppo non ha chiavi. Si lancia sul PC o nel Codespace: `python scripts/translate.py --lang fr`, poi le due righe.
-- **Un testo inglese cambiato fa fallire la CI** finché non si rilancia il comando per ogni lingua generata. È voluto: così una lingua non resta indietro senza che nessuno se ne accorga. Se la chiave non c'è, la lingua si toglie da `LANGS` e il controllo si ferma.
-- **Il peso:** le pagine caricano solo i cataloghi delle lingue generate, circa 20 KB compressi ciascuno (la fonte inglese: 80 KB, 19 KB con gzip). `en.json` serve solo ai test e allo script.
-- **I testi del backend** (risposte brevi, «Fatto: …», note di stop) per una lingua generata restano in inglese.
-- **Test:**
-  - `frontend/tests/translations.test.ts`: fonte, nomi, lingue generate, modelli e traduzione al volo;
-  - `tests/unit/test_translate_script.py`: lo script con un fast worker finto (solo ciò che è cambiato, segnaposto persi, indice, codice della lingua).
+- **Today there is no generated language.** The command calls the fast worker with the settings' key, and this development container has no keys. It is run on the PC or in the Codespace: `python scripts/translate.py --lang fr`, then the two lines.
+- **A changed English text fails CI** until the command is run again for each generated language. That is intended: so a language does not fall behind unnoticed. If the key is missing, the language is removed from `LANGS` and the check stops.
+- **The weight:** pages load only the catalogues of the generated languages, about 20 KB compressed each (the English source: 80 KB, 19 KB with gzip). `en.json` serves only the tests and the script.
+- **The backend's texts** (short replies, «Done: …», stop notes) stay in English for a generated language.
+- **Tests:**
+  - `frontend/tests/translations.test.ts`: source, names, generated languages, templates and on-the-fly translation;
+  - `tests/unit/test_translate_script.py`: the script with a fake fast worker (only what changed, lost placeholders, index, language code).
 
 ## Alternatives considered
-- **Spostare anche l'italiano in JSON:** avrebbe voluto dire riscrivere 75 cataloghi e perdere il controllo dei tipi su una lingua curata a mano. Scartato.
-- **Una libreria di i18n (i18next, FormatJS):** avrebbe portato un formato nuovo per i plurali e una dipendenza in più. I modelli `{0}` bastano per i testi di oggi.
-- **Tradurre al volo nel browser:** ogni pagina aspetterebbe il modello, e il testo cambierebbe da una volta all'altra. Scartato.
+- **Moving Italian to JSON too:** it would have meant rewriting 75 catalogues and losing the type check on a hand-curated language. Rejected.
+- **An i18n library (i18next, FormatJS):** it would have brought a new format for plurals and one more dependency. The `{0}` templates are enough for today's texts.
+- **Translating on the fly in the browser:** every page would wait for the model, and the text would change from one time to the next. Rejected.
