@@ -128,6 +128,7 @@ def secure_server(monkeypatch):
     monkeypatch.setattr("app.core.vault.key_store", lambda: None)
     mcp_oauth._memory.clear()
     mcp_oauth._flows.clear()
+    mcp_oauth._providers.clear()
 
     port = _free_port()
     base = f"http://127.0.0.1:{port}"
@@ -163,6 +164,7 @@ def secure_server(monkeypatch):
     thread.join(timeout=10)
     mcp_oauth._memory.clear()
     mcp_oauth._flows.clear()
+    mcp_oauth._providers.clear()
 
 
 @pytest.fixture
@@ -237,6 +239,63 @@ async def test_a_run_never_opens_a_sign_in_page(secure_server, registry):
         await asyncio.wait_for(whoami(), timeout=20)
     assert mcp_oauth.needs_login(failed.value) or "401" in repr(failed.value) or "LoginNeeded" in repr(failed.value)
     assert secure_server.provider.sign_ins == 1
+
+
+async def test_concurrent_calls_renew_the_token_once(secure_server, registry):
+    """
+    ADR-088: every connection to a server shares one provider, and the SDK
+    renews under its lock. Two calls that both find the token expired spend
+    the rotating refresh token once; the second uses the new token.
+    """
+    _allow(secure_server.url)
+    await mcp_bridge.refresh_mcp_servers(registry)
+    page = await mcp_oauth.start(secure_server.url, CALLBACK, RETURN_TO)
+    back = await _browser(page)
+    await mcp_oauth.finish(back["state"], back["code"])
+    await mcp_bridge.refresh_mcp_servers(registry)
+    whoami = registry.get_tool(f"mcp_local{secure_server.port}_whoami")
+    assert await whoami() == "signed in"
+
+    shared = mcp_oauth.provider(secure_server.url)
+    assert shared is not None and shared is mcp_oauth.provider(secure_server.url)
+
+    renewals: List[str] = []
+    exchange = secure_server.provider.exchange_refresh_token
+
+    async def counting(client: Any, refresh_token: Any, scopes: List[str]) -> Any:
+        renewals.append(refresh_token.token)
+        await asyncio.sleep(0.2)  # a slow token endpoint widens the race
+        return await exchange(client, refresh_token, scopes)
+
+    secure_server.provider.exchange_refresh_token = counting
+    before = mcp_oauth._document(secure_server.url)["tokens"]["refresh_token"]
+    shared.context.token_expiry_time = time.time() - 1
+
+    assert await asyncio.gather(whoami(), whoami()) == ["signed in", "signed in"]
+
+    assert renewals == [before]
+    after = mcp_oauth._document(secure_server.url)["tokens"]["refresh_token"]
+    assert after != before and after in secure_server.provider.refresh
+    assert secure_server.provider.sign_ins == 1
+
+
+async def test_a_new_sign_in_or_a_sign_out_drops_the_shared_provider(secure_server, registry):
+    _allow(secure_server.url)
+    await mcp_bridge.refresh_mcp_servers(registry)
+    page = await mcp_oauth.start(secure_server.url, CALLBACK, RETURN_TO)
+    back = await _browser(page)
+    # A provider that read the tokens of an earlier sign-in...
+    stale = object()
+    mcp_oauth._providers[(mcp_oauth._normalized(secure_server.url), 0)] = stale  # type: ignore[assignment]
+    await mcp_oauth.finish(back["state"], back["code"])
+    # ...is dropped when the new tokens arrive: the next connection reads them.
+    assert stale not in mcp_oauth._providers.values()
+    fresh = mcp_oauth.provider(secure_server.url)
+    assert fresh is not None and fresh is not stale
+
+    mcp_oauth.forget(secure_server.url)
+    assert mcp_oauth.provider(secure_server.url) is None
+    assert not mcp_oauth._providers
 
 
 async def test_signing_out_forgets_the_tokens(secure_server, registry):
@@ -325,7 +384,6 @@ def test_a_connection_goes_only_where_it_may(monkeypatch):
     from app.core.ssrf_protector import SSRFProtector
 
     server = "https://mcp.example.com/mcp"
-    mcp_bridge._check_host(server, "https://mcp.example.com/token")
     mcp_bridge._check_host("http://127.0.0.1:9000/mcp", "http://localhost:9000/authorize")
 
     with pytest.raises(PermissionError):
@@ -342,6 +400,8 @@ def test_a_connection_goes_only_where_it_may(monkeypatch):
 
     monkeypatch.setattr(SSRFProtector, "resolve_and_validate", staticmethod(lambda host: "93.184.216.34"))
     mcp_bridge._check_host(server, "https://auth.example.com/token")
+    # The server's own host is checked like any other (ADR-088).
+    mcp_bridge._check_host(server, "https://mcp.example.com/token")
 
 
 def test_needs_login_reads_the_whole_chain():

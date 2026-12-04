@@ -24,7 +24,9 @@ import logging
 
 import asyncio
 import os
+import re
 import secrets
+import subprocess  # nosec B404 - fixed docker commands only
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel
@@ -36,6 +38,8 @@ logger = logging.getLogger(__name__)
 MAX_OUTPUT_BYTES = 1024 * 1024
 CHUNK = 64 * 1024
 SANDBOX_USER = "65534:65534"
+# Every sandbox container carries it, so a cleanup touches nothing else.
+SANDBOX_LABEL = "aehub.sandbox=1"
 TRUNCATED = "\n[Output stopped: it went over {limit} KB.]"
 # How long `docker rm -f` may take, and how long a killed process has to exit.
 REMOVE_TIMEOUT_SECONDS = 15.0
@@ -124,6 +128,9 @@ class EphemeralSandboxManager:
             "--init",
             "--name",
             name,
+            # The mark of every sandbox container: what remove_leftovers finds.
+            "--label",
+            SANDBOX_LABEL,
             "--user",
             SANDBOX_USER,
             "-m",
@@ -148,6 +155,34 @@ class EphemeralSandboxManager:
         for variable in env:
             cmd += ["--env", variable]
         return cmd + [self.image] + entry
+
+    @staticmethod
+    def remove_leftovers() -> int:
+        """
+        Remove the sandbox containers a crash left behind: only those with
+        SANDBOX_LABEL, never another container of the computer. Returns how
+        many were removed; nothing when Docker does not answer.
+        """
+        try:
+            listed = subprocess.run(  # nosec B603 B607 - fixed command, no shell
+                ["docker", "ps", "-aq", "--filter", f"label={SANDBOX_LABEL}"],
+                capture_output=True, text=True, timeout=REMOVE_TIMEOUT_SECONDS, check=False,
+            )
+        except Exception as exc:  # noqa: BLE001 - best effort: no docker
+            logger.debug("Sandbox leftovers not listed: %s", exc)
+            return 0
+        ids = [line.strip() for line in listed.stdout.splitlines() if re.fullmatch(r"[0-9a-f]{12,64}", line.strip())]
+        if listed.returncode != 0 or not ids:
+            return 0
+        try:
+            subprocess.run(  # nosec B603 B607 - fixed command, ids checked above
+                ["docker", "rm", "-f", *ids], capture_output=True, timeout=REMOVE_TIMEOUT_SECONDS * 4, check=False
+            )
+        except Exception as exc:  # noqa: BLE001 - best effort: a slow docker
+            logger.warning("Sandbox leftovers not removed: %s", type(exc).__name__)
+            return 0
+        logger.warning("Removed %d sandbox container(s) left by an earlier crash.", len(ids))
+        return len(ids)
 
     @staticmethod
     async def _remove_container(name: Optional[str]) -> None:
