@@ -1,62 +1,62 @@
-# ADR-027: Memoria e documenti dal Control Plane (F6)
+# ADR-027: Memory and documents from the Control Plane (F6)
 
 ## Status
-**Accepted** (2026-10-28, sesta milestone della roadmap del frontend, F6)
+**Accepted** (2026-10-28, sixth milestone of the frontend roadmap, F6)
 
 ## Context
-La memoria a lungo termine (M6) e l'indice dei documenti (M13) funzionano nel motore, ma dall'interfaccia se ne controllava poco:
+Long-term memory (M6) and the document index (M13) work in the engine, but the interface controlled little of them:
 
-- **Ricordi:** la pagina MEMORY era nel vecchio stile, in inglese. Mostrava i ricordi, aggiungeva solo preferenze e li dimenticava uno alla volta. Non si poteva cercare, modificare un ricordo, né dichiararne uno affidabile.
-- **Parametri solo dall'ambiente, con riavvio:**
-  - memoria accesa o spenta (`AEHUB_MEMORY_ENABLED`);
-  - somiglianza minima;
-  - embedder e modello;
-  - dimensione massima dei documenti.
-- **Documenti:** non avevano una pagina. Le citazioni `[doc: file#righe]` nelle risposte restavano testo, senza modo di vedere il passaggio citato.
+- **Memories:** the MEMORY page was in the old style, in English. It showed the memories, could only add preferences and forgot them one at a time. It could not search, edit a memory, or mark one as trusted.
+- **Parameters only from the environment, with a restart:**
+  - memory on or off (`AEHUB_MEMORY_ENABLED`);
+  - minimum similarity;
+  - embedder and model;
+  - maximum document size.
+- **Documents:** had no page. The `[doc: file#lines]` citations in answers stayed plain text, with no way to see the cited passage.
 
 ## Decision
-1. **Cinque nuove impostazioni senza riavvio**, con il meccanismo di M12 (validate e scritte nell'audit come `settings.update`):
-   - `AEHUB_MEMORY_ENABLED`: `on`/`off`; i vecchi valori `0`/`1` dell'ambiente valgono ancora;
-   - `AEHUB_MEMORY_MIN_SIMILARITY`: da 0 a 1;
-   - `AEHUB_EMBEDDER`: `sentence-transformers` o `hash`;
-   - `AEHUB_EMBEDDING_MODEL`: un nome di modello, senza percorsi;
-   - `AEHUB_DOCUMENTS_MAX_FILE_MB`: da 0,1 a 200.
+1. **Five new settings without a restart**, with the M12 mechanism (validated and written to the audit as `settings.update`):
+   - `AEHUB_MEMORY_ENABLED`: `on`/`off`; the old `0`/`1` environment values still work;
+   - `AEHUB_MEMORY_MIN_SIMILARITY`: from 0 to 1;
+   - `AEHUB_EMBEDDER`: `sentence-transformers` or `hash`;
+   - `AEHUB_EMBEDDING_MODEL`: a model name, no paths;
+   - `AEHUB_DOCUMENTS_MAX_FILE_MB`: from 0.1 to 200.
 
-   Si leggono a ogni uso. Il cambio di embedder ricostruisce l'embedder alla chiamata successiva.
-2. **Vettori dopo un cambio di embedder.** Lo store conta i ricordi i cui vettori vengono da un altro embedder: si trovano ancora per parole, ma non più per significato. `POST /api/memory/reembed` li ricalcola tutti con l'embedder attuale, insieme ai pezzi dei documenti dello stesso workspace.
-3. **API della memoria**, sempre nel perimetro dell'utente (workspace e principal):
-   - **Elenco:** per tipo, per affidabilità, oppure con una ricerca che usa lo stesso recupero ibrido del motore. Insieme all'elenco arrivano conteggi e stato.
-   - **Scrittura:** l'utente scrive fatti, preferenze e regole; gli episodi vengono solo dalle run.
-   - **Modifica:** testo e tipo. Il testo nuovo viene ricalcolato come vettore e marcato `user-edit`; un duplicato viene rifiutato.
-   - **"Mi fido":** rende affidabile un ricordo scritto dopo contenuti esterni, così una preferenza o una regola entra in ogni run. Passa dalle stesse protezioni di una preferenza (input guardrail, niente segreti) e viene scritto nell'audit come `memory.trust` prima di avvenire.
-   - **Dimentica i non affidabili:** `DELETE /api/memory?scope=untrusted`. Il parametro è obbligatorio, così una chiamata sbagliata non cancella tutto.
-4. **API dei documenti:**
-   - **Caricamento** (`POST /api/documents/upload`):
-     - è riservato all'admin con accesso ai file;
-     - accetta solo un nome di file semplice e visibile, con estensione supportata, entro la dimensione massima;
-     - il file finisce in cima alla cartella di lavoro, mai fuori, nemmeno passando da un symlink;
-     - un file con lo stesso nome viene sostituito solo se richiesto.
+   They are read on every use. A change of embedder rebuilds it on the next call.
+2. **Vectors after a change of embedder.** The store counts the memories whose vectors come from another embedder: they are still found by words, but no longer by meaning. `POST /api/memory/reembed` recomputes them all with the current embedder, together with the document chunks of the same workspace.
+3. **Memory API**, always within the user's scope (workspace and principal):
+   - **List:** by kind, by trust, or with a search that uses the engine's own hybrid retrieval. Counts and status come with the list.
+   - **Write:** the user writes facts, preferences and rules; episodes come only from runs.
+   - **Edit:** text and kind. New text gets a new vector and is marked `user-edit`; a duplicate is refused.
+   - **"I trust it":** makes trusted a memory written after external content, so a preference or a rule enters every run. It goes through the same protections as a preference (input guardrail, no secrets) and is written to the audit as `memory.trust` before it happens.
+   - **Forget the untrusted ones:** `DELETE /api/memory?scope=untrusted`. The parameter is required, so a wrong call does not delete everything.
+4. **Documents API:**
+   - **Upload** (`POST /api/documents/upload`):
+     - only for an admin with file access;
+     - accepts only a plain, visible file name, with a supported extension, within the maximum size;
+     - the file lands at the top of the working folder, never outside it, not even through a symlink;
+     - a file with the same name is replaced only when asked.
 
-     Nome, dimensione e SHA-256 vengono controllati prima di scrivere l'audit (`document.upload`), poi il file viene scritto e indicizzato subito.
-   - **Ricerca e passaggi:** `GET /api/documents/search` e `GET /api/documents/passage` mostrano all'utente i risultati dell'indice e il testo a cui punta una citazione. Quello che restituiscono va solo sullo schermo, mai a un modello: l'agente cerca ancora con il suo tool `search_documents`.
-5. **Interfaccia, in italiano e nello stile del Nucleo:**
+     Name, size and SHA-256 are checked before the audit is written (`document.upload`), then the file is written and indexed at once.
+   - **Search and passages:** `GET /api/documents/search` and `GET /api/documents/passage` show the user the index's results and the text a citation points to. What they return goes only to the screen, never to a model: the agent still searches with its `search_documents` tool.
+5. **Interface, in the Nucleo's style:**
    - **MEMORY:**
-     - come ricorda: interruttore, somiglianza, embedder e modello, ricalcolo dei vettori;
-     - aggiunta di un ricordo;
-     - ricerca e filtri;
-     - elenco con modifica sul posto, "Mi fido" e "Dimentica" con conferma;
-     - "Dimentica i non affidabili".
-   - **DOCUMENTS** (nuova):
-     - cartella e totali;
-     - sincronizzazione;
-     - dimensione massima;
-     - caricamento;
-     - ricerca con i passaggi;
-     - tabella dei file, con l'errore di quelli non leggibili.
-   - **Citazioni nelle risposte:** nel Nucleo e nell'esito di una run, ogni `[doc: file#righe]` diventa un chip che apre il passaggio citato. Se la citazione non è nell'indice, lo dice.
+     - how it remembers: switch, similarity, embedder and model, recomputing the vectors;
+     - adding a memory;
+     - search and filters;
+     - list with in-place editing, "I trust it" and "Forget" with a confirmation;
+     - "Forget the untrusted ones".
+   - **DOCUMENTS** (new):
+     - folder and totals;
+     - synchronisation;
+     - maximum size;
+     - upload;
+     - search with the passages;
+     - table of the files, with the error of those that cannot be read.
+   - **Citations in answers:** in the Nucleo and in a run's outcome, every `[doc: file#lines]` becomes a chip that opens the cited passage. If the citation is not in the index, it says so.
 
 ## Consequences
-- `tests/security/test_api_surface.py` elenca le nuove route. Nessuna avvia lavoro né esegue tool.
-- Ricalcolare i vettori con un modello locale lo scarica al primo uso (~90 MB per il predefinito) e può durare qualche secondo per migliaia di ricordi.
-- La cartella di lavoro resta un parametro di avvio (launcher o `AEHUB_ALLOWED_DIRS`), mostrato in sola lettura.
-- La copertura dell'interfaccia (`docs/frontend-coverage.md`) passa dal 74% all'80%.
+- `tests/security/test_api_surface.py` lists the new routes. None starts work or runs a tool.
+- Recomputing the vectors with a local model downloads it on first use (~90 MB for the default) and can take a few seconds for thousands of memories.
+- The working folder stays a start-up parameter (launcher or `AEHUB_ALLOWED_DIRS`), shown read-only.
+- Interface coverage (`docs/frontend-coverage.md`) goes from 74% to 80%.

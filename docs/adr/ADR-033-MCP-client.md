@@ -1,60 +1,60 @@
-# ADR-033: Client MCP
+# ADR-033: MCP client
 
 ## Status
-**Accepted** (2026-11-25, dopo Q1; decisione dell'utente dello stesso giorno: rischio alto con approvazione per ogni tool MCP, token nel keyring)
+**Accepted** (2026-11-25, after Q1; the user's decision of the same day: high risk with an approval for every MCP tool, token in the keyring)
 
 ## Context
-- **Il ponte MCP era uno stub.** `mcp_bridge.py` controllava l'indirizzo contro `AEHUB_MCP_ALLOWED_SERVERS` (ADR-026), ma non si collegava a nessun server e non esponeva nessun tool.
-- **Il pacchetto `mcp` 2.3 era già tra le dipendenze.** Ha un client per Streamable HTTP (`mcp.Client`, `streamable_http_client`) e il server `MCPServer`, che serve anche nei test.
-- **Cosa fa un tool di un server non si può sapere.** Il server dichiara una descrizione e degli `annotations` (per esempio `readOnlyHint` o `destructiveHint`), ma sono testo di terzi: un server può dichiarare "sola lettura" per un tool che cancella.
-- **Alcuni server chiedono un login** (per esempio Notion o un calendario). Le chiavi in ÆHub non stanno mai in un file o nel database: il launcher le tiene nel keyring del sistema e le passa al backend nell'ambiente.
+- **The MCP bridge was a stub.** `mcp_bridge.py` checked the address against `AEHUB_MCP_ALLOWED_SERVERS` (ADR-026), but connected to no server and exposed no tool.
+- **The `mcp` 2.3 package was already among the dependencies.** It has a Streamable HTTP client (`mcp.Client`, `streamable_http_client`) and the `MCPServer` server, which also serves in tests.
+- **What a server's tool does cannot be known.** The server declares a description and some `annotations` (for example `readOnlyHint` or `destructiveHint`), but they are third-party text: a server can declare "read-only" for a tool that deletes.
+- **Some servers need a sign-in** (for example Notion or a calendar). Keys in ÆHub never sit in a file or in the database: the launcher keeps them in the system keyring and passes them to the backend in the environment.
 
 ## Decision
-1. **Un client vero, solo Streamable HTTP.**
-   - Il client si collega solo agli indirizzi in `AEHUB_MCP_ALLOWED_SERVERS`.
-   - Gli indirizzi devono usare https, oppure http solo verso questo computer (`localhost`, `127.0.0.1`, `::1`). Un token non attraversa mai la rete in chiaro.
-   - **Niente server stdio:** vorrebbe dire lanciare un comando locale, che è un altro confine.
-   - I redirect valgono solo dentro la stessa origine, come fa già l'SDK.
-2. **Ogni server: `list_tools()`.** Il client chiede i tool:
-   - all'avvio, in background, così un server lento non blocca l'API;
-   - quando cambia l'elenco dei server;
-   - dal pulsante **Ricollega** di TOOLS (`POST /api/tools/mcp/refresh`, solo il proprietario).
+1. **A real client, Streamable HTTP only.**
+   - The client connects only to the addresses in `AEHUB_MCP_ALLOWED_SERVERS`.
+   - Addresses must use https, or http only towards this computer (`localhost`, `127.0.0.1`, `::1`). A token never crosses the network in clear.
+   - **No stdio servers:** that would mean launching a local command, which is another boundary.
+   - Redirects count only within the same origin, as the SDK already does.
+2. **Each server: `list_tools()`.** The client asks for the tools:
+   - on start, in the background, so a slow server does not block the API;
+   - when the list of servers changes;
+   - from the **Reconnect** button on TOOLS (`POST /api/tools/mcp/refresh`, owner only).
 
-   Un server che non risponde mostra il suo errore e non ha tool; gli altri non cambiano.
-3. **Una sola skill, `mcp`.** Ogni tool diventa `mcp_<server>_<tool>`, al massimo 64 caratteri, sicuro per ogni provider. Il nome del server viene dall'host: `https://mcp.notion.com/mcp` → `notion`, `http://127.0.0.1:9000/mcp` → `local9000`. Un nome già preso fa saltare il tool, con un avviso nel log.
-4. **Il rischio lo decide il proprietario, non il server.**
-   - Ogni tool MCP parte a rischio **alto** e chiede l'approvazione **a ogni chiamata** (`requires_approval`).
-   - Il proprietario lo abbassa tool per tool da TOOLS: `AEHUB_MCP_TOOL_RISK`, `tool=low|medium`. Riportarlo ad alto toglie la voce.
-   - Gli `annotations` del server non contano.
-   - Basso o no, l'output di un tool MCP resta **non affidabile**. Arriva al modello dentro il recinto `<untrusted_tool_output>`, e dopo ogni azione a rischio alto aspetta un umano (PolicyEngine).
-   - Un cambio di rischio vale dalla run dopo, senza ricollegarsi.
-5. **Login: un token per host, nel keyring.**
-   - Il segreto `AEHUB_MCP_TOKENS` vale `host=token,host=token`, con l'host e la sua porta, se c'è.
-   - Il launcher (`scripts/aehub.py setup`) lo salva nel keyring e lo passa al backend.
-   - Il client lo manda come `Authorization: Bearer` **solo** al suo host.
-   - **OAuth non c'è:** i server che vogliono solo OAuth restano fuori finché non serve davvero.
-6. **Ogni chiamata apre la sua connessione e la chiude.**
-   - Nessuna sessione resta aperta tra una run e l'altra.
-   - Limiti: 15 secondi per collegarsi e leggere l'elenco, 60 secondi per una chiamata, 8000 caratteri di risultato.
-   - I risultati diventano testo:
-     - le immagini e le risorse binarie sono nominate, non passate;
-     - `isError` diventa una chiamata fallita, registrata come tale dal Tool Gateway.
-7. **Tutto passa dal Tool Gateway,** come ogni altro tool: policy, tool spenti, schema dell'input dichiarato dal server, approvazione, audit, budget.
+   A server that does not answer shows its error and has no tools; the others do not change.
+3. **A single skill, `mcp`.** Each tool becomes `mcp_<server>_<tool>`, at most 64 characters, safe for every provider. The server's name comes from the host: `https://mcp.notion.com/mcp` → `notion`, `http://127.0.0.1:9000/mcp` → `local9000`. A name already taken skips the tool, with a warning in the log.
+4. **The owner decides the risk, not the server.**
+   - Every MCP tool starts at **high** risk and asks for approval **on every call** (`requires_approval`).
+   - The owner lowers it tool by tool from TOOLS: `AEHUB_MCP_TOOL_RISK`, `tool=low|medium`. Setting it back to high removes the entry.
+   - The server's `annotations` do not count.
+   - Lowered or not, an MCP tool's output stays **untrusted**. It reaches the model inside the `<untrusted_tool_output>` fence, and after it every high-risk action waits for a human (PolicyEngine).
+   - A risk change applies from the next run, without reconnecting.
+5. **Sign-in: one token per host, in the keyring.**
+   - The `AEHUB_MCP_TOKENS` secret is `host=token,host=token`, with the host and its port, if any.
+   - The launcher (`scripts/aehub.py setup`) stores it in the keyring and passes it to the backend.
+   - The client sends it as `Authorization: Bearer` **only** to its host.
+   - **No OAuth:** servers that only accept OAuth stay out until it is really needed. **Superseded by ADR-086**, which adds OAuth sign-in.
+6. **Each call opens its own connection and closes it.**
+   - No session stays open between runs.
+   - Limits: 15 seconds to connect and read the list, 60 seconds for a call, 8000 characters of result.
+   - Results become text:
+     - images and binary resources are named, not passed;
+     - `isError` becomes a failed call, recorded as such by the Tool Gateway.
+7. **Everything goes through the Tool Gateway,** like any other tool: policy, disabled tools, the input schema the server declares, approval, audit, budget.
 
 ## Consequences
-- I tool MCP compaiono nel catalogo di TOOLS, nella scheda **Server MCP**, con un menu del rischio per ciascuno. La sezione Confini mostra lo stato di ogni server: collegato e con quanti tool, oppure l'errore. Dice anche se c'è un token nel keyring.
-- Un server nuovo non può fare niente senza un clic del proprietario: o approva la singola chiamata, o abbassa il rischio di quel tool.
-- L'indice delle skill vede la descrizione e il nome dei tool MCP: un compito che li nomina li sceglie, gli altri no.
-- I test (`tests/agent_engine/test_mcp_client.py`) avviano un vero `MCPServer` su `127.0.0.1` e verificano:
-  - elenco dei tool, chiamata ed errore;
-  - rischio abbassato;
-  - token mandato solo al suo host;
-  - server muto;
-  - http verso fuori rifiutato;
-  - con il motore vero, la run che si ferma sull'approvazione senza chiamare il server.
+- MCP tools appear in the TOOLS catalogue, in the **MCP servers** tab, each with a risk menu. The Boundaries section shows each server's state: connected and with how many tools, or the error. It also says whether there is a token in the keyring.
+- A new server can do nothing without a click from the owner: either approving the single call, or lowering that tool's risk.
+- The skill index sees the MCP tools' description and name: a task that names them picks them, the others do not.
+- The tests (`tests/agent_engine/test_mcp_client.py`) start a real `MCPServer` on `127.0.0.1` and check:
+  - the tool list, a call and an error;
+  - a lowered risk;
+  - the token sent only to its host;
+  - a silent server;
+  - outbound http refused;
+  - with the real engine, the run stopping on the approval without calling the server.
 
 ## Alternatives considered
-- **Fidarsi degli `annotations` del server** per il rischio: è testo di terzi, quindi no.
-- **Una skill per server:** il registro non toglie skill a caldo. Una skill sola si aggiorna con `refresh_skill`, come le skill importate.
-- **OAuth subito:** più codice e un flusso nel browser. Il token copre i server che lo accettano; OAuth si aggiunge quando un server lo richiede.
-- **Server stdio:** sono comodi, ma aprono l'esecuzione di comandi locali, e richiederebbero un confine a parte.
+- **Trusting the server's `annotations`** for the risk: third-party text, so no.
+- **One skill per server:** the registry does not remove skills at runtime. A single skill is updated with `refresh_skill`, like the imported skills.
+- **OAuth straight away:** more code and a browser flow. The token covers the servers that accept it; OAuth is added when a server needs it.
+- **stdio servers:** convenient, but they open the execution of local commands, and would need a boundary of their own.

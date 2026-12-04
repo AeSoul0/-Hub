@@ -1,55 +1,55 @@
-# ADR-036: I file dell'utente per gli agenti
+# ADR-036: The user's files for the agents
 
 ## Status
-**Accepted** (2026-11-26, richiesta dell'utente: "gli agenti devono avere la skill di avere accesso al mio filesystem", nelle cartelle che decide lui)
+**Accepted** (2026-11-26, the user's request: "the agents must have the skill of accessing my filesystem", in the folders the user picks)
 
 ## Context
-- **Nessun tool per i file.** Gli agenti potevano solo:
-  - cercare nei documenti indicizzati della cartella di lavoro (`search_documents`);
-  - lavorare nella sandbox Docker, che è isolata.
-- **Controllo pronto ma inutilizzato:** `validate_path` limitava i percorsi alle cartelle di `AEHUB_ALLOWED_DIRS`, ma nessun tool lo usava.
-- **Le cartelle si sceglievano solo all'avvio,** dal launcher.
+- **No tool for files.** The agents could only:
+  - search the indexed documents of the working folder (`search_documents`);
+  - work in the Docker sandbox, which is isolated.
+- **A check ready but unused:** `validate_path` limited paths to the folders of `AEHUB_ALLOWED_DIRS`, but no tool used it.
+- **Folders were chosen only at start-up,** from the launcher.
 
 ## Decision
-1. **Le cartelle le sceglie l'utente.**
-   - Una nuova impostazione, `AEHUB_AGENT_FOLDERS`: una lista JSON di cartelle con il percorso completo, che devono esistere.
-   - Si aggiunge alle cartelle di lavoro (`AEHUB_ALLOWED_DIRS`, dal launcher).
-   - Si modifica da TOOLS → Confini, una riga per cartella, e vale dalla chiamata successiva.
-2. **Fuori portata anche dentro una cartella scelta:**
-   - il codice di ÆHub: la cartella `backend` e la repository intorno, se c'è;
-   - i suoi dati (`AEHUB_DATA_DIR`, i modelli vocali, il flight recorder);
-   - il file dei dispositivi di casa;
-   - ogni file o cartella nascosti (`.ssh`, `.env`, `.config`…);
+1. **The user chooses the folders.**
+   - A new setting, `AEHUB_AGENT_FOLDERS`: a JSON list of folders with their full path, which must exist.
+   - It adds to the working folders (`AEHUB_ALLOWED_DIRS`, from the launcher).
+   - It is edited from TOOLS → Boundaries, one row per folder, and applies from the next call.
+2. **Out of reach even inside a chosen folder:**
+   - ÆHub's code: the `backend` folder and the repository around it, if any;
+   - its data (`AEHUB_DATA_DIR`, the voice models, the flight recorder);
+   - the home devices file;
+   - every hidden file or folder (`.ssh`, `.env`, `.config`…);
    - `AppData`.
 
-   È lì che stanno le credenziali e le regole di ÆHub, che un agente non deve poter riscrivere. Le cartelle di lavoro restano usabili anche quando stanno dentro `backend` (il predefinito `./workspace`).
-3. **Skill `files`:**
+   That is where ÆHub's credentials and rules live, which an agent must not be able to rewrite. The working folders stay usable even when they sit inside `backend` (the default `./workspace`).
+3. **The `files` skill:**
 
-   | Tool | Rischio | Cosa fa |
+   | Tool | Risk | What it does |
    |---|---|---|
-   | `list_folder` | LOW | cosa c'è in una cartella |
-   | `find_files` | LOW | file per nome o schema (`*.pdf`), in una cartella o in tutte |
-   | `search_in_files` | LOW | righe che contengono un testo, nei file di testo e nei PDF (N4, ADR-043) |
-   | `read_file` | LOW | un file di testo, i primi 200 KB; un file binario lo dice e non lo legge |
-   | `write_file` | MEDIUM | un file nuovo; non sostituisce mai |
-   | `make_folder` | LOW | una cartella nuova |
-   | `move_path` | MEDIUM | sposta o rinomina; non sostituisce mai |
-   | `replace_file` | HIGH | sovrascrive un file esistente, con approvazione |
-   | `delete_path` | HIGH | elimina un file o una cartella vuota, con approvazione; mai una cartella consentita |
+   | `list_folder` | LOW | what is in a folder |
+   | `find_files` | LOW | files by name or pattern (`*.pdf`), in one folder or in all |
+   | `search_in_files` | LOW | lines that contain a text, in text files and PDFs (N4, ADR-043) |
+   | `read_file` | LOW | a text file, the first 200 KB; a binary file is reported, not read |
+   | `write_file` | MEDIUM | a new file; never replaces |
+   | `make_folder` | LOW | a new folder |
+   | `move_path` | MEDIUM | moves or renames; never replaces |
+   | `replace_file` | HIGH | overwrites an existing file, with an approval |
+   | `delete_path` | HIGH | deletes a file or an empty folder, with an approval; never an allowed folder itself |
 
-   - **Doppio controllo:** ogni percorso lo controlla il Tool Gateway prima della chiamata (i tool hanno `filesystem_access`) e lo ricontrolla il tool.
-   - **Output non affidabile:** la lettura, l'elenco e la ricerca rendono la run non affidabile, così ogni azione HIGH dopo aspetta l'utente.
-   - **Limite per run:** le modifiche contano nel limite `AEHUB_RUN_MAX_FILES_MODIFIED`.
-4. **Casa:** il controllo del file dei dispositivi guarda solo le cartelle di lavoro; nelle cartelle scelte quel file è comunque protetto (punto 2).
+   - **Double check:** the Tool Gateway checks every path before the call (the tools have `filesystem_access`) and the tool checks it again.
+   - **Untrusted output:** reading, listing and searching make the run untrusted, so every HIGH action afterwards waits for the user.
+   - **Per-run limit:** changes count toward the `AEHUB_RUN_MAX_FILES_MODIFIED` limit.
+4. **Home:** the check of the devices file looks only at the working folders; in the chosen folders that file is protected anyway (point 2).
 
 ## Consequences
-- **Gli agenti lavorano sui file veri:** in Docker, solo sulle cartelle montate nel container; sul PC (app desktop o backend locale), sul filesystem.
-- **Nessuna eliminazione di massa:** solo file singoli o cartelle vuote, ognuno con l'approvazione.
-- **Test:**
-  - `tests/agent_engine/test_files_skill.py`: cartelle, zone protette, ogni tool, e dal Gateway il rifiuto di un percorso esterno e l'attesa dell'approvazione.
-  - `frontend/tests/tools.test.tsx`: l'editor delle cartelle.
+- **The agents work on real files:** in Docker, only on the folders mounted in the container; on the PC (desktop app or local backend), on the filesystem.
+- **No mass deletion:** only single files or empty folders, each with an approval.
+- **Tests:**
+  - `tests/agent_engine/test_files_skill.py`: folders, protected zones, each tool, and through the Gateway the refusal of an outside path and the wait for approval.
+  - `frontend/tests/tools.test.tsx`: the folder editor.
 
 ## Alternatives considered
-- **Il disco intero:** più semplice, ma un'istruzione nascosta in una pagina web potrebbe far leggere o scrivere qualsiasi cosa. Le cartelle scelte limitano il danno, e l'utente può comunque scegliere una cartella grande come la home.
-- **Eliminare nel cestino del sistema:** più sicuro per gli errori, ma serve una libreria in più per ogni sistema. Con l'approvazione a ogni eliminazione, per ora basta.
-- **Rendere modificabile `AEHUB_ALLOWED_DIRS`:** cambierebbe anche la cartella indicizzata dai documenti e il controllo del file di casa. Una lista a parte tiene le due cose distinte.
+- **The whole disk:** simpler, but an instruction hidden in a web page could get anything read or written. Chosen folders limit the damage, and the user can still choose a folder as large as the home folder.
+- **Deleting to the system's recycle bin:** safer against mistakes, but needs an extra library for each system. With an approval on every deletion, it is enough for now.
+- **Making `AEHUB_ALLOWED_DIRS` editable:** it would also change the folder indexed for documents and the check of the home file. A separate list keeps the two apart.

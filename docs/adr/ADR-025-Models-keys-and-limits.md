@@ -1,61 +1,61 @@
-# ADR-025: Modelli per ruolo, chiavi e limiti dal Control Plane (F4)
+# ADR-025: Models per role, keys and limits from the Control Plane (F4)
 
 ## Status
-**Accepted** (2026-10-26, quarta milestone della roadmap del frontend, F4)
+**Accepted** (2026-10-26, fourth milestone of the frontend roadmap, F4)
 
 ## Context
-Con M5 il motore ha cinque ruoli: Architect, Research, Critic (il supervisore che controlla ogni risultato), Fast Worker e Triage. Ogni ruolo ha una catena di modelli con failover. Il ruolo di un compito si sceglie per regole, senza chiamare un modello. Fino a F4 però:
+Since M5 the engine has five roles: Architect, Research, Critic (the supervisor that checks every result), Fast Worker and Triage. Each role has a chain of models with failover. A task's role is chosen by rules, without calling a model. Until F4, though:
 
-- **Catene dei ruoli:** si scrivevano solo come JSON (`AEHUB_MODEL_ROLES`), nella vecchia pagina Impostazioni in inglese.
-- **Parametri solo dall'ambiente, con riavvio:**
-  - il ruolo forzato;
-  - il server locale;
-  - la durata delle approvazioni;
-  - il circuit breaker;
-  - il budget di contesto.
-- **Prezzi:** si copiavano a mano dal listino.
+- **Role chains:** could only be written as JSON (`AEHUB_MODEL_ROLES`), on the old Settings page in English.
+- **Parameters only from the environment, with a restart:**
+  - the forced role;
+  - the local server;
+  - how long approvals last;
+  - the circuit breaker;
+  - the context budget.
+- **Prices:** were copied by hand from the price list.
 
-L'utente ha chiesto di scegliere l'LLM di ogni ruolo dall'interfaccia, "supervisore" compreso.
+The user asked to choose each role's LLM from the interface, the "supervisor" included.
 
 ## Decision
-1. **Editor dei modelli per ruolo.**
-   - **Cinque schede, una per ruolo,** con il loro compito in italiano.
-   - **Ruolo predefinito:** mostra il modello che userebbe (`OPENAI_MODEL`, oppure il Critic predefinito) e si può personalizzare.
-   - **Ruolo personalizzato:** è una catena ordinata di righe *provider · modello*. Il primo modello si prova per primo, gli altri sono riserve; le righe si spostano su e giù e si tolgono.
-   - **Salvataggio:** scrive `AEHUB_MODEL_ROLES` con i soli ruoli personalizzati. "Torna al predefinito" toglie il ruolo dal JSON.
-2. **Il Critic resta indipendente, anche nell'interfaccia.**
-   - L'editor segna in rosso un modello che il Critic condivide con un altro ruolo, e allo stesso modo un ruolo senza modello; in questi casi non salva.
-   - Il backend rifiuta comunque lo stesso caso, come da M5 (fail-closed).
-   - Accanto a una catena che usa un provider senza chiave compare un avviso.
-3. **Catalogo dei modelli: `GET /api/settings/provider-models/{provider}`.** Dà dei suggerimenti; un nome si può sempre scrivere a mano.
-   - **OpenRouter:** l'elenco pubblico, solo i modelli che sanno chiamare tool (servono all'agente), con i prezzi convertiti in USD per 1M di token.
-   - **OpenAI:** l'elenco dell'account, con la sua chiave, solo i modelli di chat.
-   - **Locale:** `<server locale>/models` (Ollama, LM Studio, vLLM).
-   - **Cache e chiavi:** le risposte restano in cache 10 minuti; ogni chiave va solo al suo provider e non torna mai indietro.
-   - **Uso:** la tabella dei prezzi può riempire i prezzi mancanti con quelli di OpenRouter.
-4. **Nuove impostazioni modificabili senza riavvio,** stesso meccanismo di M12:
-   - `AEHUB_FORCE_ROLE`: solo i ruoli che eseguono, mai il Critic; vuoto vuol dire "per regole";
-   - `AEHUB_LOCAL_BASE_URL`: solo `http(s)://host[:porta]/percorso`;
-   - `AEHUB_APPROVAL_TTL_SECONDS`: da 30 secondi a 24 ore, letto alla creazione di ogni approvazione e al suo consenso;
-   - `AEHUB_BREAKER_THRESHOLD` e `AEHUB_BREAKER_COOLDOWN_SECONDS`;
-   - `AEHUB_CONTEXT_BUDGET` (almeno 2.000 token) e `AEHUB_SNAPSHOT_EVERY` (da 10 a 20).
+1. **Editor of the models per role.**
+   - **Five tabs, one per role,** each with its job described.
+   - **Default role:** shows the model it would use (`OPENAI_MODEL`, or the default Critic) and can be customised.
+   - **Custom role:** an ordered chain of *provider · model* rows. The first model is tried first, the others are fallbacks; rows move up and down and can be removed.
+   - **Saving:** writes `AEHUB_MODEL_ROLES` with only the custom roles. "Back to default" removes the role from the JSON.
+2. **The Critic stays independent, in the interface too.**
+   - The editor marks in red a model the Critic shares with another role, and likewise a role with no model; in those cases it does not save.
+   - The backend refuses the same case anyway, as in M5 (fail-closed).
+   - A notice appears next to a chain that uses a provider with no key.
+3. **Model catalogue: `GET /api/settings/provider-models/{provider}`.** It gives suggestions; a name can always be typed by hand.
+   - **OpenRouter:** the public list, only the models that can call tools (the agent needs them), with prices converted to USD per 1M tokens.
+   - **OpenAI:** the account's list, with its key, only the chat models.
+   - **Local:** `<local server>/models` (Ollama, LM Studio, vLLM).
+   - **Cache and keys:** answers stay cached for 10 minutes; each key goes only to its provider and never comes back.
+   - **Use:** the price table can fill missing prices with OpenRouter's.
+4. **New settings editable without a restart,** with the same mechanism as M12:
+   - `AEHUB_FORCE_ROLE`: only the roles that execute, never the Critic; empty means "by rules";
+   - `AEHUB_LOCAL_BASE_URL`: only `http(s)://host[:port]/path`;
+   - `AEHUB_APPROVAL_TTL_SECONDS`: from 30 seconds to 24 hours, read when each approval is created and when it is granted;
+   - `AEHUB_BREAKER_THRESHOLD` and `AEHUB_BREAKER_COOLDOWN_SECONDS`;
+   - `AEHUB_CONTEXT_BUDGET` (at least 2,000 tokens) and `AEHUB_SNAPSHOT_EVERY` (from 10 to 20).
 
-   Gli intervalli si controllano lato server con i nuovi campi `minimum` e `maximum` delle impostazioni.
-5. **Chiave del server locale.** `AEHUB_LOCAL_API_KEY` entra tra le chiavi del portachiavi: l'app desktop la salva come le altre. L'app desktop ora mostra un campo per ogni chiave che il backend conosce.
-6. **Impostazioni e Primo avvio nello stile del Nucleo, in italiano.** Le sezioni sono:
-   - controllo della configurazione;
-   - chiavi;
-   - modelli per ruolo;
-   - modelli predefiniti e server locale;
-   - prezzi;
-   - budget e limiti;
-   - motore;
-   - cartella di lavoro.
+   The ranges are checked on the server with the new `minimum` and `maximum` fields of the settings.
+5. **The local server's key.** `AEHUB_LOCAL_API_KEY` joins the keychain keys: the desktop app stores it like the others. The desktop app now shows a field for every key the backend knows.
+6. **Settings and First run in the Nucleo's style.** The sections are:
+   - configuration check;
+   - keys;
+   - models per role;
+   - default models and local server;
+   - prices;
+   - budget and limits;
+   - engine;
+   - working folder.
 
-   Il JSON dei ruoli e dei prezzi resta modificabile sotto "Avanzate", così nessun controllo si perde. Il Primo avvio propone l'editor dei ruoli come passo facoltativo.
+   The JSON of roles and prices stays editable under "Advanced", so no control is lost. First run offers the role editor as an optional step.
 
 ## Consequences
-- La nuova API è in sola lettura e non tocca i tool: `tests/security/test_api_surface.py` la elenca.
-- Le chiamate del catalogo a OpenRouter e OpenAI partono solo quando si apre la pagina, e mai con le chiavi di un altro provider.
-- Un cambio di breaker, contesto o server locale vale dalla run successiva: il salvataggio ricostruisce il motore e azzera i breaker. Una run già in corso tiene quello con cui è partita.
-- La copertura dell'interfaccia (`docs/frontend-coverage.md`) passa dal 51% al 62,5%.
+- The new API is read-only and touches no tools: `tests/security/test_api_surface.py` lists it.
+- Catalogue calls to OpenRouter and OpenAI start only when the page is opened, and never with another provider's keys.
+- A change of breaker, context or local server applies from the next run: saving rebuilds the engine and resets the breakers. A run already going keeps what it started with.
+- Interface coverage (`docs/frontend-coverage.md`) goes from 51% to 62.5%.

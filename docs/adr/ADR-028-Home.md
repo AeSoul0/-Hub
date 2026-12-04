@@ -1,40 +1,40 @@
-# ADR-028: La casa dal Control Plane (F7)
+# ADR-028: The home from the Control Plane (F7)
 
 ## Status
-**Accepted** (2026-10-30, settima milestone della roadmap del frontend, F7)
+**Accepted** (2026-10-30, seventh milestone of the frontend roadmap, F7)
 
 ## Context
-Il nodo domotico MQTT (M15, ADR-021) funziona nel motore, ma dall'interfaccia non si vedeva:
+The MQTT home node (M15, ADR-021) works in the engine, but the interface did not show it:
 
-- **Dispositivi:** si dichiaravano solo in un file JSON da scrivere a mano, seguito da un riavvio.
-- **Broker:** indirizzo e utente erano variabili d'ambiente, lette all'avvio.
-- **Comandi:** partivano solo da una run, quindi passavano sempre da un modello.
-- **Stato:** ÆHub non sapeva in che stato fosse un dispositivo.
+- **Devices:** were declared only in a JSON file written by hand, followed by a restart.
+- **Broker:** address and user were environment variables, read at start-up.
+- **Commands:** started only from a run, so they always went through a model.
+- **State:** ÆHub did not know what state a device was in.
 
 ## Decision
-1. **Due nuove impostazioni senza riavvio**, con il meccanismo di M12: `AEHUB_MQTT_URL` e `AEHUB_MQTT_USERNAME`. Si leggono a ogni messaggio. La password resta un segreto del keyring (`AEHUB_MQTT_PASSWORD`): l'API dice solo se è impostata.
-2. **Dispositivi dichiarati dal Control Plane.**
-   - Stanno in una riga privata di `app_settings`, nello stesso formato del file e con le stesse regole di validazione.
-   - Il database è fuori dalla portata dei tool dell'agente: è lo stesso motivo per cui il file deve stare fuori dalla cartella di lavoro. L'agente non può dichiarare un dispositivo su un topic a sua scelta.
-   - Ogni modifica finisce nell'audit come `home.devices.update` prima di applicarsi.
-   - Il file `AEHUB_HOME_DEVICES` continua a valere ed è mostrato in sola lettura. L'agente vede entrambe le liste. Un id che compare in tutte e due spegne i dispositivi e la pagina dice perché, invece di sceglierne uno in silenzio.
-   - Gli strumenti della casa esistono solo se c'è almeno un dispositivo: dopo una modifica vengono riletti, senza riavvio.
-3. **Un comando è il tool dell'agente, attraverso il Tool Gateway.** `POST /api/home/devices/{id}/command` non scrive direttamente sul broker: chiama `home_set_light`, `home_lock` o `home_unlock` con la stessa pipeline di una run (policy, schema, guardrail, audit). Un tool spento in TOOLS resta spento anche da qui.
-4. **Aprire una porta da qui.** `home_unlock` è HIGH e nella pagina ha un secondo passaggio esplicito.
-   - Senza conferma l'API risponde 428 e non crea nessuna richiesta di approvazione.
-   - Con la conferma il Gateway apre la richiesta per quella chiamata esatta, e l'API la decide subito a nome di chi ha cliccato. L'approvazione resta registrata, con richiedente e decisore.
-   - Alternativa scartata: mandare l'utente alla pagina Approvazioni. Chi ha appena cliccato "Apri" dovrebbe approvare sé stesso su un'altra pagina, e quel flusso è fatto per riprendere una run, che qui non esiste.
-   - Le richieste a voce e quelle dell'agente non cambiano: aprono l'approvazione e aspettano.
-5. **Stato di un dispositivo.** Due informazioni, tenute separate perché non valgono lo stesso:
-   - **Ultimo comando**, dell'agente o dell'interfaccia. Dice cosa è stato inviato, non che il dispositivo abbia obbedito, e la pagina lo scrive. Vive in memoria, fino al riavvio.
-   - **Stato letto**, solo su richiesta (`POST /api/home/devices/{id}/state`). Con Zigbee2MQTT ÆHub chiede su `<base>/get` e ascolta `<base>`; con Tasmota manda un messaggio vuoto su `cmnd/<nome>/POWER` e ascolta `stat/<nome>/POWER`. Vale anche uno stato *retained*. Se il topic ha un'altra forma, la pagina dice che non si può chiedere.
+1. **Two new settings without a restart**, with the M12 mechanism: `AEHUB_MQTT_URL` and `AEHUB_MQTT_USERNAME`. They are read on every message. The password stays a keyring secret (`AEHUB_MQTT_PASSWORD`): the API only says whether it is set.
+2. **Devices declared from the Control Plane.**
+   - They live in a private row of `app_settings`, in the same format as the file and with the same validation rules.
+   - The database is out of the agent's tools' reach: the same reason the file must sit outside the working folder. The agent cannot declare a device on a topic of its choice.
+   - Every change goes to the audit as `home.devices.update` before it applies.
+   - The `AEHUB_HOME_DEVICES` file still counts and is shown read-only. The agent sees both lists. An id that appears in both switches the devices off and the page says why, instead of silently picking one.
+   - The home tools exist only when there is at least one device: after a change they are read again, without a restart.
+3. **A command is the agent's tool, through the Tool Gateway.** `POST /api/home/devices/{id}/command` does not write to the broker directly: it calls `home_set_light`, `home_lock` or `home_unlock` with the same pipeline as a run (policy, schema, guardrail, audit). A tool switched off in TOOLS stays off from here too.
+4. **Opening a door from here.** `home_unlock` is HIGH and has an explicit second step on the page.
+   - Without the confirmation the API answers 428 and creates no approval request.
+   - With the confirmation the Gateway opens the request for that exact call, and the API decides it at once on behalf of whoever clicked. The approval stays recorded, with requester and decider.
+   - Alternative rejected: sending the user to the Approvals page. Whoever just clicked "Open" would have to approve themselves on another page, and that flow is made to resume a run, which does not exist here.
+   - Voice requests and the agent's requests do not change: they open the approval and wait.
+5. **A device's state.** Two pieces of information, kept apart because they are not worth the same:
+   - **Last command**, from the agent or the interface. It says what was sent, not that the device obeyed, and the page says so. It lives in memory, until a restart.
+   - **Read state**, only on request (`POST /api/home/devices/{id}/state`). With Zigbee2MQTT ÆHub asks on `<base>/get` and listens on `<base>`; with Tasmota it sends an empty message on `cmnd/<name>/POWER` and listens on `stat/<name>/POWER`. A *retained* state counts too. If the topic has another shape, the page says it cannot be asked.
 
-   Non c'è una sottoscrizione permanente: terrebbe aperta una connessione e un thread per una funzione che serve solo a pagina aperta.
-6. **Prova del collegamento.** `POST /api/home/broker/check` si collega una volta e riporta il motivo di un errore, senza mai includere la password.
-7. **Interfaccia HOME**, in italiano e nello stile del Nucleo: schede dei dispositivi con stato e comandi, aggiunta e modifica, broker con la prova del collegamento e la password (salvabile solo nell'app desktop, dove c'è il keyring; altrimenti `python scripts/aehub.py setup`).
+   There is no permanent subscription: it would keep a connection and a thread open for a feature only needed while the page is open.
+6. **Connection test.** `POST /api/home/broker/check` connects once and reports why it failed, never including the password.
+7. **HOME interface**, in the Nucleo's style: device cards with state and commands, adding and editing, the broker with the connection test and the password (savable only in the desktop app, where the keyring is; otherwise `python scripts/aehub.py setup`).
 
 ## Consequences
-- `tests/security/test_api_surface.py` elenca le nuove route. Un comando esegue un tool, ma solo attraverso il Gateway, ed è riservato all'admin come tutte le scritture di questa API.
-- Un dispositivo con un id già presente nel file non si può aggiungere; se il conflitto nasce dopo, modificando il file, gli strumenti della casa si fermano finché non viene risolto.
-- La copertura dell'interfaccia (`docs/frontend-coverage.md`) passa dall'80% all'84%.
-- Le prove su un broker vero girano solo in CI (Mosquitto).
+- `tests/security/test_api_surface.py` lists the new routes. A command runs a tool, but only through the Gateway, and is reserved to the admin like every write of this API.
+- A device with an id already in the file cannot be added; if the conflict arises later, by editing the file, the home tools stop until it is resolved.
+- Interface coverage (`docs/frontend-coverage.md`) goes from 80% to 84%.
+- Tests on a real broker run only in CI (Mosquitto).

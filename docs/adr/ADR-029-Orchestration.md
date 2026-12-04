@@ -1,48 +1,48 @@
-# ADR-029: Orchestrazione e sub-agenti (F8)
+# ADR-029: Orchestration and subagents (F8)
 
 ## Status
-**Accepted** (2026-11-04, ottava milestone della roadmap del frontend, F8)
+**Accepted** (2026-11-04, eighth milestone of the frontend roadmap, F8)
 
 ## Context
-- **Sub-agenti:** `spawn_subagent` esisteva con i suoi test (M9). Restringeva tool, permessi e budget a quelli del padre e passava al figlio la contaminazione da contenuti non fidati. Però nessun percorso di produzione lo chiamava: il worker non poteva delegare.
-- **Albero delle run:** il figlio non salvava il suo padre, quindi l'albero delle run si ricostruiva solo dagli eventi `subagent.*`.
-- **Costi:** il costo di un figlio non contava nel budget del padre. Tre figli potevano spendere tre volte quello che restava al padre.
-- **Critic:** i suoi verdetti uscivano come `checker.accepted` e `checker.rejected`, senza tentativo e senza istruzione. Una bocciatura definitiva non usciva affatto.
-- **Ruolo:** si poteva solo forzare per tutte le run (`AEHUB_FORCE_ROLE`), non per un comando.
+- **Subagents:** `spawn_subagent` existed with its tests (M9). It narrowed tools, permissions and budget to the parent's and passed the taint from untrusted content to the child. But no production path called it: the worker could not delegate.
+- **Run tree:** the child did not store its parent, so the run tree could only be rebuilt from the `subagent.*` events.
+- **Costs:** a child's cost did not count toward the parent's budget. Three children could spend three times what the parent had left.
+- **Critic:** its verdicts went out as `checker.accepted` and `checker.rejected`, with no attempt and no instruction. A final rejection did not go out at all.
+- **Role:** it could only be forced for every run (`AEHUB_FORCE_ROLE`), not for one command.
 
 ## Decision
-1. **Un tool di delega, `delegate_task`, come skill nativa** (`app/skills/orchestration_skill.py`), non un percorso speciale del runtime.
-   - Passa dal Tool Gateway come ogni altro tool: policy, schema, guardrail, audit. Un tool spento in TOOLS resta spento.
-   - Chiede il permesso `agent:invoke`: un admin può delegare, un membro no.
-   - Il rischio è MEDIUM: delegare spende soldi, ma ogni azione del figlio ha i propri controlli e le proprie approvazioni.
-   - Lo vede solo una run che ne ha bisogno: l'indice delle skill lo sceglie dalle parole del compito (delega, sub-agente, in parallelo, …), come ogni altro tool.
-2. **Il runtime dà al tool il contesto della run**, come già fa per la memoria: uno `DelegationScope` (`app/agent_engine/delegation.py`) vale per la durata di una sola chiamata. Contiene il padre, il Principal, i totali vivi del padre e il modo di avviare un figlio, che l'AgentEngine mette nel runtime.
-3. **Limiti della delega:**
-   - **Un solo livello:** un sub-agente non vede `delegate_task`, e il tool rifiuta comunque la chiamata se arriva da un sub-agente.
-   - **Quanti:** al massimo `AEHUB_RUN_MAX_SUBAGENTS` figli per run (nuova impostazione senza riavvio, di default 3). Con 0 la delega è spenta e il tool sparisce.
-   - **Budget del figlio:** quello chiesto, mai più di quanto resta al padre. Se non lo chiede, metà di quanto resta.
-   - **Il costo del figlio si somma al padre** (`usage.cost`, più `subagents` e `subagent_cost`). Il padre si ferma alla chiamata successiva al modello se ha finito il budget. Il registro mensile lo contava già, perché il figlio registra le proprie chiamate.
-   - Anche un figlio fallito o fermato costa al padre quello che ha speso.
-4. **Ruolo del figlio:** il padre può chiedere `architect`, `research`, `fast_worker` o `triage`; altrimenti decide il triage. Non può chiedere il Critic. Il ruolo resta salvato nel compito, quindi un figlio ripreso dopo un'approvazione torna allo stesso worker. Il Critic è lo stesso indipendente di ogni run.
-5. **La risposta del figlio è contenuto non fidato per il padre:** arriva incapsulata come ogni output non fidato. Dopo, le azioni HIGH del padre chiedono un'approvazione. Il figlio può aver letto una pagina o un documento, e il suo testo può portare un'istruzione iniettata.
-6. **Un figlio che aspetta un'approvazione resta parcheggiato da solo.** Il padre riceve lo stato `waiting_approval` e prosegue; approvando, si riprende solo il figlio.
-   - Alternativa scartata: parcheggiare anche il padre. Servirebbe una ripresa a catena, e il padre aspetterebbe senza sapere quanto.
-   - La risposta di un figlio ripreso così non torna al padre: si legge nella sua run.
-7. **Albero delle run:** il figlio salva `parent_run_id`, e `run.started` lo porta con sé.
-   - La vista di una run elenca i suoi sub-agenti (ruolo, stato, costo, compito).
-   - La cronologia mostra ogni figlio sotto il padre.
-   - Il Nucleo li ordinava già così (F2), ma finora il padre lo leggeva solo da `subagent.*`.
-8. **I verdetti del Critic nella timeline:**
-   - `checker.accepted`, `checker.rejected`, il nuovo `checker.failed` e `retry.requested` portano il tentativo e il massimo (`attempt`, `details.max_attempts`);
-   - una richiesta di rifare porta l'istruzione di correzione, una bocciatura il motivo, entrambi troncati a 500 caratteri.
-9. **Il ruolo di un comando:** `/api/orchestrator/ask` (campo `role`) e il WebSocket (`role` nel messaggio) accettano un ruolo implementatore.
-   - Vale per quel comando, prima di `AEHUB_FORCE_ROLE` e del triage.
-   - Resta nel compito, quindi una ripresa usa lo stesso ruolo.
-   - Un ruolo sconosciuto o il Critic danno 422 (un errore sul WebSocket).
-   - Il Nucleo ha la scelta accanto al campo del comando: "auto" lascia decidere il triage.
+1. **A delegation tool, `delegate_task`, as a native skill** (`app/skills/orchestration_skill.py`), not a special path of the runtime.
+   - It goes through the Tool Gateway like any other tool: policy, schema, guardrail, audit. A tool switched off in TOOLS stays off.
+   - It needs the `agent:invoke` permission: an admin can delegate, a member cannot.
+   - Its risk is MEDIUM: delegating spends money, but each action of the child has its own checks and approvals.
+   - Only a run that needs it sees it: the skill index picks it from the task's words (delegate, subagent, in parallel, …), like any other tool.
+2. **The runtime gives the tool the run's context**, as it already does for memory: a `DelegationScope` (`app/agent_engine/delegation.py`) lasts for a single call. It holds the parent, the Principal, the parent's live totals and the way to start a child, which the AgentEngine puts in the runtime.
+3. **Limits of delegation:**
+   - **One level only:** a subagent does not see `delegate_task`, and the tool refuses the call anyway if it comes from a subagent.
+   - **How many:** at most `AEHUB_RUN_MAX_SUBAGENTS` children per run (a new setting without a restart, default 3). With 0 delegation is off and the tool disappears.
+   - **The child's budget:** what it asks for, never more than the parent has left. If it does not ask, half of what is left.
+   - **The child's cost adds to the parent** (`usage.cost`, plus `subagents` and `subagent_cost`). The parent stops at its next model call if its budget is spent. The monthly ledger already counted it, because the child records its own calls.
+   - A child that failed or was stopped also costs the parent what it spent.
+4. **The child's role:** the parent can ask for `architect`, `research`, `fast_worker` or `triage`; otherwise the triage decides. It cannot ask for the Critic. The role stays stored in the task, so a child resumed after an approval goes back to the same worker. The Critic is the same independent one as in every run.
+5. **The child's answer is untrusted content for the parent:** it arrives fenced like any untrusted output. After it, the parent's HIGH actions need an approval. The child may have read a page or a document, and its text may carry an injected instruction.
+6. **A child waiting for an approval is parked on its own.** The parent gets the `waiting_approval` state and goes on; approving resumes only the child.
+   - Alternative rejected: parking the parent too. It would need a chained resume, and the parent would wait without knowing for how long.
+   - The answer of a child resumed this way does not go back to the parent: it is read in its own run.
+7. **Run tree:** the child stores `parent_run_id`, and `run.started` carries it.
+   - A run's view lists its subagents (role, state, cost, task).
+   - The history shows each child under its parent.
+   - The Nucleo already ordered them so (F2), but until now it read the parent only from `subagent.*`.
+8. **The Critic's verdicts on the timeline:**
+   - `checker.accepted`, `checker.rejected`, the new `checker.failed` and `retry.requested` carry the attempt and the maximum (`attempt`, `details.max_attempts`);
+   - a request to redo carries the correction, a rejection the reason, both cut at 500 characters.
+9. **A command's role:** `/api/orchestrator/ask` (field `role`) and the WebSocket (`role` in the message) accept an implementing role.
+   - It applies to that command, before `AEHUB_FORCE_ROLE` and the triage.
+   - It stays in the task, so a resume uses the same role.
+   - An unknown role or the Critic gives 422 (an error on the WebSocket).
+   - The Nucleo has the choice next to the command field: "auto" lets the triage decide.
 
 ## Consequences
-- La copertura dell'interfaccia (`docs/frontend-coverage.md`) passa dall'84% all'87%.
-- Il figlio ha il tempo massimo che il ResourceManager dà al suo compito.
-- Il Nucleo aspetta un comando al massimo 45 secondi (`/api/orchestrator/ask`), quindi una delega lunga avviata da lì può essere interrotta. È un limite che c'era già; va rivisto con la pagina Sistema (F9). **Superato da ADR-048 (Z1):** dopo 45 secondi la richiesta lascia la risposta all'evento `answer.final` e la run continua fino al suo limite.
-- Gli eval non usano la delega: il loro catalogo di tool non la contiene.
+- Interface coverage (`docs/frontend-coverage.md`) goes from 84% to 87%.
+- The child has the maximum time the ResourceManager gives its task.
+- The Nucleo waits at most 45 seconds for a command (`/api/orchestrator/ask`), so a long delegation started from there can be cut off. The limit already existed; it is to be reviewed with the System page (F9). **Superseded by ADR-048 (Z1):** after 45 seconds the request leaves the answer to the `answer.final` event and the run goes on until its limit.
+- Evals do not use delegation: their tool catalogue does not contain it.
