@@ -165,7 +165,7 @@ If you go to another page and come back, the conversation is still there, with t
 - Every run has limits: cost, time, errors, modified files. The bars of the RUNS pane show what is left.
 - When a limit or the budget runs out, the run stops by itself and tells you.
 - Limits and budget change in SETTINGS.
-- RUNS → EFFICIENCY shows what the savings did: the share of input read back from the providers' cache and the money it saved, and how full the models' memory got.
+- RUNS → EFFICIENCY shows what the savings did: the share of input read back from the providers' cache and the money it saved, and how full the models' memory got, and how often the Critic accepted the first answer on short and on long tasks.
 - With local models (Ollama) nothing is spent, but they are slower.
 
 ![RUNS: the running runs, the month's budget and the history](images/run.jpg)

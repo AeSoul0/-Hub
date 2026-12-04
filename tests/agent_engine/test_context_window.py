@@ -245,3 +245,37 @@ def test_the_efficiency_view_measures_the_cache_and_the_fill(monkeypatch):
 
     empty = efficiency_of([])
     assert empty["cache_hit_ratio"] == 0.0 and empty["runs_measured"] == 0
+    assert empty["short_runs"] == empty["long_runs"] == 0 and empty["long_first_try"] == 0.0
+
+
+def test_the_efficiency_view_counts_first_answers_on_short_and_long_tasks(monkeypatch):
+    # ADR-087's open question: does the terse style cost Critic retries on
+    # long tasks? Completed runs only; 6 model calls or more is a long task.
+    from app.api.runs import LONG_RUN_CALLS, efficiency_of
+
+    monkeypatch.delenv("AEHUB_TERSE_STYLE", raising=False)
+
+    def run(calls: int, attempts: int, status: str = "completed"):
+        return {"status": status, "attempts": attempts, "usage": {"calls": [{"model": "m"}] * calls}}
+
+    view = efficiency_of(
+        [
+            run(1, 1),
+            run(2, 1),
+            run(3, 2),
+            run(LONG_RUN_CALLS, 1),
+            run(LONG_RUN_CALLS + 4, 3),
+            run(LONG_RUN_CALLS + 1, 2),
+            # Not counted: failed, still running, or from before attempts were saved.
+            run(1, 1, status="failed"),
+            run(9, 0, status="running"),
+            run(2, 0),
+        ]
+    )
+
+    assert view["terse_style"] is True
+    assert view["short_runs"] == 3 and view["short_first_try"] == pytest.approx(2 / 3, abs=1e-4)
+    assert view["long_runs"] == 3 and view["long_first_try"] == pytest.approx(1 / 3, abs=1e-4)
+
+    monkeypatch.setenv("AEHUB_TERSE_STYLE", "off")
+    assert efficiency_of([])["terse_style"] is False

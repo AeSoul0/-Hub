@@ -3,7 +3,9 @@
  * @description What ADR-087 saved on the RUN page, measured from the runs'
  * own usage: the share of the input read back from the providers' prompt
  * cache and the money it saved net of the writes, and how full the models'
- * context windows got, with the runs that compacted their conversation.
+ * context windows got, with the runs that compacted their conversation, and
+ * how often the Critic accepted the first answer on short and on long tasks
+ * (the terse style's open question).
  */
 "use client";
 
@@ -30,6 +32,10 @@ const TEXT = catalog("RunsEfficiency.TEXT", {
         compacted: (runs: number, at: string) =>
             `${runs} conversations compacted after a task past ${at}`,
         nothing: "No model call measured yet.",
+        firstTry: "Accepted at the first answer",
+        firstTryDetail: (short: string, shortRuns: number, long: string, longRuns: number) =>
+            `short tasks ${short} of ${shortRuns}, long tasks ${long} of ${longRuns}`,
+        terse: (on: boolean): string => (on ? "terse style on" : "terse style off"),
     },
     it: {
         title: "EFFICIENZA",
@@ -43,6 +49,10 @@ const TEXT = catalog("RunsEfficiency.TEXT", {
         compacted: (runs: number, at: string) =>
             `${runs} conversazioni compattate dopo un compito oltre il ${at}`,
         nothing: "Ancora nessuna chiamata al modello misurata.",
+        firstTry: "Accettate alla prima risposta",
+        firstTryDetail: (short: string, shortRuns: number, long: string, longRuns: number) =>
+            `compiti brevi ${short} su ${shortRuns}, compiti lunghi ${long} su ${longRuns}`,
+        terse: (on: boolean): string => (on ? "stile asciutto acceso" : "stile asciutto spento"),
     },
 });
 
@@ -87,6 +97,37 @@ export default function RunsEfficiency({ stats }: { stats: RunStats }) {
                                 )}
                             </span>
                         </li>
+                        {e.short_runs + e.long_runs > 0 && (
+                            <li
+                                data-level={
+                                    e.long_runs > 0 && e.long_first_try < e.short_first_try - 0.2
+                                        ? "warn"
+                                        : "ok"
+                                }
+                                data-testid="first-try"
+                            >
+                                <span>{t.firstTry}</span>
+                                <span className={runsStyles.bar} aria-hidden="true">
+                                    <i
+                                        style={{
+                                            width: percent(
+                                                e.long_runs ? e.long_first_try : e.short_first_try
+                                            ),
+                                        }}
+                                    />
+                                </span>
+                                <span className={runsStyles.meterText}>
+                                    {t.firstTryDetail(
+                                        percent(e.short_first_try),
+                                        e.short_runs,
+                                        percent(e.long_first_try),
+                                        e.long_runs
+                                    )}
+                                    {" · "}
+                                    {t.terse(e.terse_style)}
+                                </span>
+                            </li>
+                        )}
                     </ul>
                 )}
                 <p className={styles.muted}>

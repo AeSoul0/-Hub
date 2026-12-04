@@ -35,6 +35,11 @@ const EFFICIENCY = {
     peak_context_fill: 0.64,
     runs_compacted: 1,
     compact_at: 0.6,
+    terse_style: true,
+    short_runs: 10,
+    short_first_try: 0.9,
+    long_runs: 4,
+    long_first_try: 0.5,
 };
 const LIMITS = {
     max_run_cost: 2,

@@ -139,6 +139,14 @@ class Efficiency(Shape):
     # Runs that filled past AEHUB_CONTEXT_COMPACT_AT and compacted their conversation.
     runs_compacted: int
     compact_at: float
+    # Whether the terse working style (ADR-087) is on, and the share of
+    # completed runs the Critic accepted on the first answer, for short tasks
+    # and for long ones (6 model calls or more).
+    terse_style: bool
+    short_runs: int
+    short_first_try: float
+    long_runs: int
+    long_first_try: float
 
 
 class RunStats(Shape):

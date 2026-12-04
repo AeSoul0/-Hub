@@ -1933,12 +1933,22 @@ export interface components {
             compact_at: number;
             /** Input Tokens */
             input_tokens: number;
+            /** Long First Try */
+            long_first_try: number;
+            /** Long Runs */
+            long_runs: number;
             /** Peak Context Fill */
             peak_context_fill: number;
             /** Runs Compacted */
             runs_compacted: number;
             /** Runs Measured */
             runs_measured: number;
+            /** Short First Try */
+            short_first_try: number;
+            /** Short Runs */
+            short_runs: number;
+            /** Terse Style */
+            terse_style: boolean;
         };
         /** EvalCase */
         EvalCase: {

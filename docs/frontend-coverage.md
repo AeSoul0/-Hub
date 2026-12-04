@@ -49,7 +49,7 @@ pie title Rows by area
 | 13 | Stopping every run, and resuming | Nucleo, STOP ALL; Control Plane → RUNS | ✓ | F2 |
 | 14 | Run history with filters | Control Plane → RUNS | ✓ | F2 |
 | 15 | A run's view and timeline | Control Plane → RUNS → Details | ✓ | F2 |
-| 16 | Spend and statistics; efficiency (prompt cache: reads, writes, net saving; context window fill and compacted conversations, ADR-087) | Nucleo (the budget chip); Control Plane → RUNS, EFFICIENCY | ✓ | F2, ADR-087 |
+| 16 | Spend and statistics; efficiency (prompt cache: reads, writes, net saving; context window fill and compacted conversations; the Critic's first answers on short and long tasks, ADR-087) | Nucleo (the budget chip); Control Plane → RUNS, EFFICIENCY | ✓ | F2, ADR-087 |
 | 17 | The subagent tree and the Critic's verdicts | Control Plane → RUNS (tree history; Details → SUBAGENTS and timeline); Nucleo → RUNS | ✓ | F8 |
 | 18 | Forced role (`AEHUB_FORCE_ROLE`) and a command's role | SETTINGS → Default models; Nucleo, the role choice beside the command | ✓ | F4, F8 |
 | 49 | Delegating to a subagent (`delegate_task`) and subagents per run (`AEHUB_RUN_MAX_SUBAGENTS`) | TOOLS (on or off); SETTINGS → Limits; the counter in the run | ✓ | F8 |

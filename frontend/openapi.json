@@ -2047,6 +2047,14 @@
             "title": "Input Tokens",
             "type": "integer"
           },
+          "long_first_try": {
+            "title": "Long First Try",
+            "type": "number"
+          },
+          "long_runs": {
+            "title": "Long Runs",
+            "type": "integer"
+          },
           "peak_context_fill": {
             "title": "Peak Context Fill",
             "type": "number"
@@ -2058,6 +2066,18 @@
           "runs_measured": {
             "title": "Runs Measured",
             "type": "integer"
+          },
+          "short_first_try": {
+            "title": "Short First Try",
+            "type": "number"
+          },
+          "short_runs": {
+            "title": "Short Runs",
+            "type": "integer"
+          },
+          "terse_style": {
+            "title": "Terse Style",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2070,7 +2090,12 @@
           "average_context_fill",
           "peak_context_fill",
           "runs_compacted",
-          "compact_at"
+          "compact_at",
+          "terse_style",
+          "short_runs",
+          "short_first_try",
+          "long_runs",
+          "long_first_try"
         ],
         "title": "Efficiency",
         "type": "object"

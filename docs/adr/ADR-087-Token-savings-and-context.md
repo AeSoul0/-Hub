@@ -196,6 +196,9 @@ With the voice off, the draft of the answer (`answer.delta`, every 80 ms) is sho
 | Money saved by the cache | Reads × input price × 0.9, minus writes × input price × 0.25, per call and model |
 | Context fill | Average and highest `peak_context_fill` of the runs |
 | Conversations compacted | Runs whose peak reached `AEHUB_CONTEXT_COMPACT_AT` |
+| Accepted at the first answer | Completed runs the Critic accepted on attempt 1, split into short tasks and long ones (6 model calls or more, `LONG_RUN_CALLS`), with whether the terse style is on. Amber when long tasks fall more than 20 points below short ones |
+
+The last row answers the terse style's open question: the rule «between tool calls: nothing, or one line» is the most subjective of this ADR, and a long chain of calls is where a terser context could cost quality. If long tasks need the Critic's retries more often with the style on than off, the style gets a per-role override; until then it stays as it is.
 
 The savings of the output compactor and of the short writing are not in it: what the model would have read or written without them is not known at run time. Their effect is measured on fixed samples (the table above) and shows in the token totals.
 

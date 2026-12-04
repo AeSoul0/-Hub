@@ -1249,9 +1249,14 @@ What ADR-087 saved over the period, measured from the runs' own usage.
 | `cache_write_tokens` | `integer` | yes |
 | `compact_at` | `number` | yes |
 | `input_tokens` | `integer` | yes |
+| `long_first_try` | `number` | yes |
+| `long_runs` | `integer` | yes |
 | `peak_context_fill` | `number` | yes |
 | `runs_compacted` | `integer` | yes |
 | `runs_measured` | `integer` | yes |
+| `short_first_try` | `number` | yes |
+| `short_runs` | `integer` | yes |
+| `terse_style` | `boolean` | yes |
 
 ### EvalCase
 

@@ -41,6 +41,11 @@ const EFFICIENCY = {
     peak_context_fill: 0.64,
     runs_compacted: 1,
     compact_at: 0.6,
+    terse_style: true,
+    short_runs: 10,
+    short_first_try: 0.9,
+    long_runs: 4,
+    long_first_try: 0.5,
 };
 const LIMITS = {
     max_run_cost: 2,
@@ -517,6 +522,11 @@ describe("the efficiency of the runs (ADR-087)", () => {
         expect(
             view.getByText(/1 conversations compacted after a task past 60%/)
         ).toBeInTheDocument();
+        // The Critic's first answers: long tasks well below short ones is amber.
+        const firstTry = view.getByTestId("first-try");
+        expect(firstTry).toHaveTextContent("short tasks 90% of 10, long tasks 50% of 4");
+        expect(firstTry).toHaveTextContent("terse style on");
+        expect(firstTry).toHaveAttribute("data-level", "warn");
     });
 
     it("says when nothing was measured yet", async () => {

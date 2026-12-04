@@ -406,6 +406,8 @@ def _workspace_runs(workspace_id: str, since: datetime) -> List[Dict[str, Any]]:
                     "status": str(row.status).lower(),
                     "created_at": row.created_at.isoformat() if row.created_at else None,
                     "usage": snapshot.get("usage") or {},
+                    # Which attempt the Critic accepted (1: the first answer).
+                    "attempts": int(snapshot.get("task_attempts") or 0),
                 }
             )
 
@@ -435,11 +437,18 @@ def _failed_tool_calls(workspace_id: str, since: datetime) -> Dict[str, Any]:
     return {"total": sum(by_tool.values()), "by_tool": dict(by_tool)}
 
 
+# A run with this many model calls or more counts as a long task: the terse
+# style's open question (ADR-087) is whether those need more Critic retries.
+LONG_RUN_CALLS = 6
+
+
 def efficiency_of(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     ADR-087 measured, not claimed: the prompt cache's hits and the money they
-    saved net of the writes, and how full the context windows got.
+    saved net of the writes, how full the context windows got, and how often
+    the Critic accepted the first answer on short and on long tasks.
     """
+    from app.agent_engine.reply.style import terse_style_enabled
     from app.llm_config.context_window import compact_threshold
     from app.llm_config.pricing import CACHE_READ_SHARE, CACHE_WRITE_SHARE, price_for
 
@@ -447,9 +456,14 @@ def efficiency_of(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
     saved = 0.0
     fills: List[float] = []
     threshold = compact_threshold()
+    first_try = {"short": [0, 0], "long": [0, 0]}
 
     for run in runs:
         usage = run["usage"]
+        if run.get("status") == "completed" and int(run.get("attempts") or 0) > 0:
+            length = "long" if len(usage.get("calls") or []) >= LONG_RUN_CALLS else "short"
+            first_try[length][0] += 1
+            first_try[length][1] += 1 if int(run["attempts"]) == 1 else 0
         for call in usage.get("calls") or []:
             call_read = int(call.get("cache_read_tokens") or 0)
             call_written = int(call.get("cache_write_tokens") or 0)
@@ -473,6 +487,11 @@ def efficiency_of(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
         "peak_context_fill": round(max(fills), 4) if fills else 0.0,
         "runs_compacted": sum(1 for fill in fills if fill >= threshold),
         "compact_at": threshold,
+        "terse_style": terse_style_enabled(),
+        "short_runs": first_try["short"][0],
+        "short_first_try": round(first_try["short"][1] / first_try["short"][0], 4) if first_try["short"][0] else 0.0,
+        "long_runs": first_try["long"][0],
+        "long_first_try": round(first_try["long"][1] / first_try["long"][0], 4) if first_try["long"][0] else 0.0,
     }
 
 
