@@ -1,0 +1,269 @@
+"""
+@file tests/desktop/test_postgres_cluster_steps.py
+@description The desktop app's Postgres cluster (ADR-020), step by step, with
+fake `initdb` and `pg_ctl`: what each command gets and what happens when it
+fails. These run everywhere; the test with the real binaries
+(`test_desktop_runtime.py`) runs only where PostgreSQL is installed and the
+user is not root (CI).
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import types
+from pathlib import Path
+from typing import Any, Dict, List
+
+import pytest
+
+from app.desktop import postgres
+from app.desktop.postgres import EmbeddedPostgres, PostgresError, find_bin_dir, free_port
+
+
+class FakeBinaries:
+    """Stands in for subprocess.run: records each command and plays the server."""
+
+    def __init__(self) -> None:
+        self.calls: List[List[str]] = []
+        self.running = False
+        self.initdb_fails = False
+        self.start_fails = False
+        self.password_seen = ""
+
+    def __call__(self, args: List[str], **kwargs: Any) -> types.SimpleNamespace:
+        self.calls.append(list(args))
+        program = Path(args[0]).stem
+
+        if program == "initdb":
+            pwfile = next(arg.split("=", 1)[1] for arg in args if arg.startswith("--pwfile="))
+            self.password_seen = Path(pwfile).read_text(encoding="utf-8")
+            if self.initdb_fails:
+                return types.SimpleNamespace(returncode=1, stdout="", stderr="initdb: cannot be run as root")
+            data = Path(args[args.index("-D") + 1])
+            data.mkdir(parents=True)
+            (data / "PG_VERSION").write_text("16\n", encoding="utf-8")
+            (data / "postgresql.conf").write_text("# defaults\n", encoding="utf-8")
+            return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
+        if program == "pg_ctl":
+            action = args[1]
+            if action == "status":
+                return types.SimpleNamespace(returncode=0 if self.running else 3, stdout="", stderr="")
+            if action == "start":
+                if self.start_fails:
+                    kwargs["stdout"].write("could not bind IPv4 address: Address already in use")
+                    return types.SimpleNamespace(returncode=1)
+                self.running = True
+                return types.SimpleNamespace(returncode=0)
+            if action == "stop":
+                self.running = False
+                return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    def ran(self, program: str, action: str = "") -> List[List[str]]:
+        return [call for call in self.calls if Path(call[0]).stem == program and (not action or call[1] == action)]
+
+
+@pytest.fixture
+def binaries(monkeypatch) -> FakeBinaries:
+    fake = FakeBinaries()
+    monkeypatch.setattr(postgres.subprocess, "run", fake)
+    return fake
+
+
+@pytest.fixture
+def cluster(tmp_path, monkeypatch) -> EmbeddedPostgres:
+    made = EmbeddedPostgres(bin_dir=tmp_path / "bin", data_dir=tmp_path / "data" / "pgdata", password="p@ss w/rd:1")
+    created: List[str] = []
+    monkeypatch.setattr(EmbeddedPostgres, "_ensure_database", lambda self: created.append(self.url()))
+    made.created = created  # type: ignore[attr-defined]
+    return made
+
+
+def test_init_makes_a_loopback_cluster_and_leaves_no_password_file(cluster, binaries):
+    cluster.init()
+
+    initdb = binaries.ran("initdb")[0]
+    assert "--auth=scram-sha-256" in initdb and "-U" in initdb and postgres.USER in initdb
+    assert binaries.password_seen == "p@ss w/rd:1"
+    assert not (cluster.data_dir.parent / ".pgpass-init").exists()
+
+    conf = (cluster.data_dir / "postgresql.conf").read_text(encoding="utf-8")
+    assert "listen_addresses = '127.0.0.1'" in conf
+    assert "unix_socket_directories = ''" in conf
+    assert cluster.initialized()
+
+
+def test_a_failed_initdb_says_why_and_still_removes_the_password_file(cluster, binaries):
+    binaries.initdb_fails = True
+
+    with pytest.raises(PostgresError, match="initdb failed: initdb: cannot be run as root"):
+        cluster.init()
+
+    assert not (cluster.data_dir.parent / ".pgpass-init").exists()
+    assert not cluster.initialized()
+
+
+def test_start_initialises_once_picks_a_port_and_creates_the_database(cluster, binaries):
+    cluster.start()
+
+    assert len(binaries.ran("initdb")) == 1
+    start = binaries.ran("pg_ctl", "start")[0]
+    assert cluster.port > 0 and f"-p {cluster.port}" in start
+    assert str(cluster.log_file) in start
+    assert cluster.created == [cluster.url()]  # type: ignore[attr-defined]
+
+    # The password is quoted in the URL, so its @, / and : do not break it.
+    assert cluster.url().startswith("postgresql://aehub:p%40ss%20w%2Frd%3A1@127.0.0.1:")
+    assert cluster.url(database="postgres").endswith("/postgres")
+
+    cluster.stop()
+    assert binaries.ran("pg_ctl", "stop") and not binaries.running
+
+    # A second start reuses the cluster: no new initdb.
+    cluster.start()
+    assert len(binaries.ran("initdb")) == 1
+
+
+def test_a_stale_pid_file_is_removed_before_starting(cluster, binaries):
+    cluster.init()
+    stale = cluster.data_dir / "postmaster.pid"
+    stale.write_text("4242\n", encoding="utf-8")
+
+    cluster.start()
+
+    assert not stale.exists()
+    assert binaries.running
+
+
+def test_a_server_already_on_the_folder_is_refused(cluster, binaries):
+    cluster.init()
+    (cluster.data_dir / "postmaster.pid").write_text("4242\n", encoding="utf-8")
+    binaries.running = True
+
+    with pytest.raises(PostgresError, match="is ÆHub already open"):
+        cluster.start()
+
+    # The pid file of a live server is never removed.
+    assert (cluster.data_dir / "postmaster.pid").exists()
+    assert not binaries.ran("pg_ctl", "start")
+
+
+def test_a_failed_start_shows_what_pg_ctl_said(cluster, binaries):
+    binaries.start_fails = True
+
+    with pytest.raises(PostgresError, match="Address already in use"):
+        cluster.start()
+
+    assert cluster.created == []  # type: ignore[attr-defined]
+
+
+def test_stop_does_nothing_without_a_running_cluster(cluster, binaries):
+    cluster.stop()
+    assert binaries.calls == []
+
+    cluster.init()
+    cluster.stop()
+    assert binaries.ran("pg_ctl", "status") and not binaries.ran("pg_ctl", "stop")
+
+
+def test_on_windows_the_current_account_gets_the_folder(cluster, binaries, monkeypatch):
+    folder = cluster.data_dir.parent
+    monkeypatch.setenv("USERNAME", "sam")
+    monkeypatch.setenv("USERDOMAIN", "HOME-PC")
+
+    with monkeypatch.context() as windows:
+        windows.setattr(postgres.os, "name", "nt")
+        cluster._grant_current_user(folder)
+    assert binaries.calls[-1] == ["icacls", str(folder), "/grant", "HOME-PC\\sam:(OI)(CI)F"]
+
+    monkeypatch.delenv("USERDOMAIN")
+    with monkeypatch.context() as windows:
+        windows.setattr(postgres.os, "name", "nt")
+        cluster._grant_current_user(folder)
+    assert binaries.calls[-1][-1] == "sam:(OI)(CI)F"
+
+    # No account name, or not Windows: nothing runs.
+    calls = len(binaries.calls)
+    monkeypatch.delenv("USERNAME")
+    with monkeypatch.context() as windows:
+        windows.setattr(postgres.os, "name", "nt")
+        cluster._grant_current_user(folder)
+    cluster._grant_current_user(folder)
+    assert len(binaries.calls) == calls
+
+
+def test_the_database_is_created_only_when_missing(tmp_path, monkeypatch):
+    statements: List[str] = []
+    existing: Dict[str, bool] = {"present": False}
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, sql, params=None):
+            statements.append(sql)
+
+        def fetchone(self):
+            return (1,) if existing["present"] else None
+
+    class Connection:
+        autocommit = False
+        closed = False
+
+        def cursor(self):
+            return Cursor()
+
+        def close(self):
+            Connection.closed = True
+
+    urls: List[str] = []
+    fake = types.ModuleType("psycopg2")
+    fake.connect = lambda url: urls.append(url) or Connection()  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "psycopg2", fake)
+
+    cluster = EmbeddedPostgres(bin_dir=tmp_path, data_dir=tmp_path / "pgdata", password="pw", port=5544)
+    cluster._ensure_database()
+    assert urls == ["postgresql://aehub:pw@127.0.0.1:5544/postgres"]
+    assert statements[-1] == 'CREATE DATABASE "aehub"' and Connection.closed
+
+    statements.clear()
+    existing["present"] = True
+    cluster._ensure_database()
+    assert not any(sql.startswith("CREATE") for sql in statements)
+
+
+def _fake_bin(folder: Path) -> Path:
+    suffix = ".exe" if sys.platform == "win32" else ""
+    folder.mkdir(parents=True)
+    for name in ("initdb", "pg_ctl"):
+        (folder / f"{name}{suffix}").write_text("", encoding="utf-8")
+    return folder
+
+
+def test_the_binaries_are_found_explicitly_by_setting_or_on_path(tmp_path, monkeypatch):
+    explicit = _fake_bin(tmp_path / "explicit")
+    by_setting = _fake_bin(tmp_path / "setting")
+    on_path = _fake_bin(tmp_path / "path")
+    monkeypatch.setenv("PATH", str(tmp_path / "empty") + os.pathsep + str(on_path))
+    monkeypatch.delenv("AEHUB_PG_BIN", raising=False)
+
+    assert find_bin_dir(str(explicit)) == explicit
+    assert find_bin_dir() == on_path
+
+    monkeypatch.setenv("AEHUB_PG_BIN", str(by_setting))
+    assert find_bin_dir() == by_setting
+
+    # A folder with only one of the two programs does not count.
+    (by_setting / ("pg_ctl.exe" if sys.platform == "win32" else "pg_ctl")).unlink()
+    assert find_bin_dir() == on_path
+
+
+def test_a_free_port_is_a_real_port():
+    port = free_port()
+    assert 1024 <= port <= 65535
