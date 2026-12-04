@@ -633,6 +633,11 @@
             ],
             "title": "Image"
           },
+          "output": {
+            "default": "voice",
+            "title": "Output",
+            "type": "string"
+          },
           "role": {
             "default": "",
             "title": "Role",
@@ -1235,6 +1240,17 @@
               }
             ],
             "title": "Working"
+          },
+          "written": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written"
           }
         },
         "required": [
@@ -8057,7 +8073,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute a text command (an image is refused).\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick.",
+        "description": "Authenticate the request and execute a text command (an image is refused).\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {

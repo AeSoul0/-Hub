@@ -144,6 +144,27 @@ class SpokenSlot:
 
 _current: ContextVar[Optional[SpokenSlot]] = ContextVar("aehub_spoken_slot", default=None)
 
+# Voice off (ADR-087): the command is answered in writing only. The same
+# loop; no spoken version is asked of the model or written after it, no
+# sentence is said while it writes, no audio: the Nucleo shows the whole
+# answer, formatted.
+_by_voice: ContextVar[bool] = ContextVar("aehub_reply_by_voice", default=True)
+
+
+def reply_by_voice() -> bool:
+    """Whether the command being answered in this task is answered aloud too."""
+    return _by_voice.get()
+
+
+@contextmanager
+def replying(by_voice: bool) -> Iterator[None]:
+    """Answer the commands of this block aloud too, or in writing only."""
+    token = _by_voice.set(by_voice)
+    try:
+        yield
+    finally:
+        _by_voice.reset(token)
+
 
 def current_slot() -> Optional[SpokenSlot]:
     """The slot of the command being answered in this task, if any."""
@@ -169,6 +190,8 @@ __all__ = [
     "SpokenSlot",
     "collecting_spoken",
     "current_slot",
+    "replying",
+    "reply_by_voice",
     "first_sentence",
     "plain_words",
     "readable_aloud",

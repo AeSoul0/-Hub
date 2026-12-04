@@ -47,3 +47,5 @@ class CommandReply(Shape):
     # The run that answered, and whether its history says more than this reply (Z2b).
     run_id: Optional[str] = None
     full_in_run: Optional[bool] = None
+    # The voice is off (ADR-087): transcription is the whole answer, in markdown.
+    written: Optional[bool] = None

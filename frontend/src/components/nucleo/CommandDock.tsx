@@ -1,8 +1,10 @@
 /**
  * @file frontend/src/components/nucleo/CommandDock.tsx
- * @description The dock at the bottom of the Nucleo: the microphone, the
- * role of the next commands (auto lets the triage choose, F8), the command
- * field, and the state of the wake word (N2) when one is chosen.
+ * @description The dock at the bottom of the Nucleo: the voice switch
+ * (ADR-087: off, the answers come written only and the microphone rests),
+ * the microphone, the role of the next commands (auto lets the triage
+ * choose, F8), the command field, and the state of the wake word (N2) when
+ * one is chosen.
  */
 "use client";
 
@@ -23,6 +25,9 @@ interface Props {
     role: string;
     onRole: (role: string) => void;
     onMic: () => void;
+    /** The answers are also spoken; off: written only (ADR-087). */
+    voiceOn: boolean;
+    onVoice: (on: boolean) => void;
     onSend: (command: string) => void;
     wake: { label: string } | null;
     wakeStatus: { status: ListenerStatus; detail: string } | null;
@@ -37,9 +42,28 @@ export default function CommandDock(props: Props) {
             <div className={styles.bar}>
                 <button
                     type="button"
+                    className={`${styles.mic} ${styles.voice}`}
+                    aria-pressed={props.voiceOn}
+                    aria-label={props.voiceOn ? t.voiceOn : t.voiceOff}
+                    title={props.voiceOn ? t.voiceOn : t.voiceOff}
+                    data-testid="voice-switch"
+                    onClick={() => props.onVoice(!props.voiceOn)}
+                >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 9h4l5-4v14l-5-4H4z" />
+                        {props.voiceOn ? (
+                            <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" />
+                        ) : (
+                            <path d="M16 9l5 6M21 9l-5 6" />
+                        )}
+                    </svg>
+                </button>
+                <button
+                    type="button"
                     className={styles.mic}
                     aria-pressed={listening}
-                    aria-label={listening ? t.sendVoice : t.speak}
+                    aria-label={!props.voiceOn ? t.micOff : listening ? t.sendVoice : t.speak}
+                    disabled={!props.voiceOn && !listening}
                     onClick={props.onMic}
                 >
                     <svg viewBox="0 0 24 24" aria-hidden="true">

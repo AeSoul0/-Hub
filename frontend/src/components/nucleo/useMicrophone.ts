@@ -32,9 +32,17 @@ interface Options {
     setLevel: (meter: () => number) => void;
     /** A command is being sent or spoken: the wake word waits. */
     busyElsewhere: boolean;
+    /** The Nucleo's voice switch (ADR-087): off, the wake word does not listen. */
+    voiceOn?: boolean;
 }
 
-export function useMicrophone({ say, sendVoice, setLevel, busyElsewhere }: Options) {
+export function useMicrophone({
+    say,
+    sendVoice,
+    setLevel,
+    busyElsewhere,
+    voiceOn = true,
+}: Options) {
     const t = useText(TEXT);
     const [listening, setListening] = useState(false);
     // The recording was started by the word: it ends by itself.
@@ -42,7 +50,7 @@ export function useMicrophone({ say, sendVoice, setLevel, busyElsewhere }: Optio
     const recording = useRef<Recording | null>(null);
     // The wake word (N2): only with the voice on and a word chosen.
     const iface = useInterface();
-    const wake = iface?.voice.enabled && iface.wake.word !== "off" ? iface.wake : null;
+    const wake = voiceOn && iface?.voice.enabled && iface.wake.word !== "off" ? iface.wake : null;
     const wakeWord = wake?.word ?? "";
     const wakeThreshold = wake?.threshold ?? 0;
     const [wakeStatus, setWakeStatus] = useState<{ status: ListenerStatus; detail: string } | null>(

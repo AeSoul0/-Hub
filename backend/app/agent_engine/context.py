@@ -15,11 +15,16 @@ Spec 4.2 splits the model context into six levels:
     L5 Historical      long-term memories recalled by hybrid retrieval
 
 The whole request stays inside one budget (AEHUB_CONTEXT_BUDGET, default
-~88k tokens). Each level has a share of it; the Recent level takes whatever
+~88k tokens, and never more than 85% of the smallest context window of the
+models that answer runs: `context_window`, ADR-087). Each level has a share of it; the Recent level takes whatever
 the others leave unused. Every AEHUB_SNAPSHOT_EVERY tool calls (10-20,
 default 15) the older calls leave L4 and are summarized in the State
 Snapshot, which is built deterministically from the observations: no model
 call, no cost, and the same result on resume.
+
+Each tool result in L4 loses its noise first (colour codes, redrawn
+progress bars, repeated lines; a long one keeps its start, its problems and
+its end: `output_compactor`, ADR-087), then is cut to its share.
 
 The durable run state keeps every observation; only the model input is
 compacted.
@@ -33,6 +38,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.agent_engine.plan_view import render as render_plan
 from app.agent_engine.model_input import observation_to_input
+from app.agent_engine.output_compactor import compact_output
 from app.agent_engine.render import UNTRUSTED_MEMORY_NOTICE, render_block
 from app.contracts.models import Observation
 from app.core.runtime_config import config_value
@@ -135,16 +141,21 @@ class ContextBudget:
     @classmethod
     def from_env(cls) -> "ContextBudget":
         """
-        AEHUB_CONTEXT_BUDGET (tokens) and AEHUB_SNAPSHOT_EVERY (tool calls,
+        AEHUB_CONTEXT_BUDGET (tokens), lowered to what the smallest model of
+        the chains can read (ADR-087), and AEHUB_SNAPSHOT_EVERY (tool calls,
         clamped to the 10-20 range of the spec).
         """
+        from app.agent_engine.context_window import window_budget
+
         low, high = SNAPSHOT_EVERY_RANGE
+        total = _env_int("AEHUB_CONTEXT_BUDGET", DEFAULT_CONTEXT_BUDGET)
+        # Never more than the smallest model of the chains can read (ADR-087).
+        fits = window_budget()
+        if fits is not None:
+            total = min(total, fits)
 
         return cls(
-            total=max(
-                MIN_CONTEXT_BUDGET,
-                _env_int("AEHUB_CONTEXT_BUDGET", DEFAULT_CONTEXT_BUDGET),
-            ),
+            total=max(MIN_CONTEXT_BUDGET, total),
             snapshot_every=min(
                 high,
                 max(low, _env_int("AEHUB_SNAPSHOT_EVERY", DEFAULT_SNAPSHOT_EVERY)),
@@ -520,10 +531,14 @@ class ContextManager:
 
         for index in range(len(window) - 1, -1, -1):
             number, observation = window[index]
+            # Without its noise first (ADR-087), then cut to its share.
             bounded = observation.model_copy(
                 update={
                     "content": truncate_to_tokens(
-                        str(observation.content),
+                        compact_output(
+                            str(observation.content),
+                            per_observation * CHARS_PER_TOKEN,
+                        ),
                         per_observation,
                     )
                 }

@@ -193,6 +193,24 @@ def test_missing_usage_costs_nothing():
     assert usage_from_response("fake-model", None).cost == 0.0
 
 
+def test_input_from_the_prompt_cache_is_priced_at_its_own_rate(monkeypatch):
+    # ADR-087: of 1M input tokens, 600k read from the cache (0.1x) and 100k
+    # written to it (1.25x).
+    monkeypatch.delenv("AEHUB_DEFAULT_MODEL_PRICE", raising=False)
+    plain = usage_from_response("fake-model", {"input_tokens": 1_000_000, "output_tokens": 0})
+    usage = usage_from_response(
+        "fake-model",
+        {"input_tokens": 1_000_000, "output_tokens": 0, "cache_read_tokens": 600_000, "cache_write_tokens": 100_000},
+    )
+
+    assert usage.cache_read_tokens == 600_000 and usage.cache_write_tokens == 100_000
+    assert usage.cost == pytest.approx(plain.cost * (0.3 + 0.06 + 0.125))
+    assert usage.to_dict()["cache_read_tokens"] == 600_000
+    # A provider that counts more cached tokens than input never makes the cost negative.
+    odd = usage_from_response("fake-model", {"input_tokens": 10, "output_tokens": 0, "cache_read_tokens": 50})
+    assert odd.cost >= 0
+
+
 # ==============================================================================
 # EXIT: RUN COST == SUM OF USAGE
 # ==============================================================================

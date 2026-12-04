@@ -169,3 +169,16 @@
         display: none;
     }
 }
+
+/* The voice switch (ADR-087): smaller than the microphone, beside it. */
+.voice {
+    width: 40px;
+    height: 40px;
+    align-self: center;
+}
+.voice[aria-pressed="false"] {
+    color: var(--dim);
+}
+.voice[aria-pressed="true"] {
+    box-shadow: none;
+}

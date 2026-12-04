@@ -31,6 +31,8 @@ export interface ChatLine {
     note?: string;
     // The run whose history has the full answer, when it says more (Z2b).
     runId?: string;
+    // The whole answer in markdown, shown formatted: the voice was off (ADR-087).
+    written?: boolean;
 }
 
 export interface NucleoSnapshot {

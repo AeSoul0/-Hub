@@ -143,13 +143,22 @@ class StateMixin(RuntimeHost):
         goal: str,
         result: Any,
         trusted: bool,
+        context_fill: float = 0.0,
     ) -> None:
         """
         Store an accepted run as an episode for later sessions. A run that
         handled untrusted content is stored as untrusted.
+
+        A run whose fullest request passed AEHUB_CONTEXT_COMPACT_AT of the
+        model's window compacts its conversation now that it has ended
+        (ADR-087): only the last RECENT_TURNS runs stay whole.
         """
         if not memory_enabled():
             return
+
+        from app.agent_engine.context_window import compact_threshold
+
+        compact_now = context_fill >= compact_threshold()
 
         def store() -> None:
             memory = MemoryStore(
@@ -164,8 +173,16 @@ class StateMixin(RuntimeHost):
                 session_id=session_id,
                 run_id=run_id,
             )
-            # A long conversation: its oldest runs become one summary (N3).
-            memory.condense_session(session_id)
+            # A long conversation, or a full context: its oldest runs
+            # become one summary (N3, ADR-087).
+            summarized = memory.condense_session(session_id, compact=compact_now)
+            if compact_now:
+                logger.info(
+                    "Run %s filled %.0f%% of the context window: %s earlier runs of its session compacted.",
+                    run_id,
+                    context_fill * 100,
+                    summarized,
+                )
 
         try:
             await asyncio.to_thread(store)

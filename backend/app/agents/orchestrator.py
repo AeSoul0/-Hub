@@ -231,9 +231,16 @@ def conversation_session(principal_id: str, conversation: str) -> str:
     return f"{principal_id}{CONVERSATION_SEPARATOR}{conversation}" if conversation else principal_id
 
 
+# How the answer reaches the user (ADR-087): aloud and written, or written
+# only (the Nucleo's voice switch is off).
+OUTPUTS = ("voice", "text")
+
+
 async def _voice(text: str) -> tuple[str, str]:
-    """The reply spoken here, or nothing when the Nucleo speaks it sentence by sentence."""
-    if _live.get():
+    """The reply spoken here, or nothing when the Nucleo speaks it sentence by sentence or the voice is off."""
+    from app.agent_engine.spoken import reply_by_voice
+
+    if _live.get() or not reply_by_voice():
         return "", ""
     return await speak(text)
 
@@ -442,7 +449,8 @@ def _clock_out(timing: CommandTiming, work: "asyncio.Future[dict[str, Any]]") ->
 
 async def _publish_reply(args: tuple[Any, ...], kwargs: dict[str, Any], reply: dict[str, Any]) -> None:
     """The answer of a live command on the workspace channel, without the audio: the Nucleo speaks it."""
-    reply["speak"] = "sentences"
+    if not reply.get("written"):
+        reply["speak"] = "sentences"
     await _publish_outcome(
         args,
         kwargs,
@@ -488,11 +496,14 @@ async def generate_ai_response(
     *,
     delivery: str = "full",
     command_id: str = "",
+    output: str = "voice",
 ) -> dict[str, Any]:
     """
     See _generate_ai_response; "live" delivery opens the draft and leaves
     the voice to the Nucleo. command_id is the page's id of a live command:
-    its drafts and its end carry it.
+    its drafts and its end carry it. output "text" (the voice is off,
+    ADR-087) answers in writing only: the whole answer, formatted, no
+    spoken version and no audio.
 
     A live command still running after AEHUB_ANSWER_TIMEOUT_SECONDS is not
     stopped (Z1): the reply is STILL_WORKING and the answer follows as an
@@ -501,6 +512,37 @@ async def generate_ai_response(
     """
     if delivery not in DELIVERIES:
         raise ValueError(f"Unknown delivery '{delivery}'.")
+    if output not in OUTPUTS:
+        raise ValueError(f"Unknown output '{output}'.")
+    from app.agent_engine.spoken import replying
+
+    with replying(output == "voice"):
+        return await _respond(
+            user_intent,
+            system_prompt,
+            ui_context,
+            session_id,
+            principal,
+            input_channel,
+            role,
+            delivery=delivery,
+            command_id=command_id,
+        )
+
+
+async def _respond(
+    user_intent: str | list[Any],
+    system_prompt: str,
+    ui_context: str,
+    session_id: str,
+    principal: Optional[Any],
+    input_channel: str,
+    role: Optional[str],
+    *,
+    delivery: str,
+    command_id: str,
+) -> dict[str, Any]:
+    """generate_ai_response, once its way of answering is set."""
     # What the background follower needs to publish the answer later.
     args = (user_intent, system_prompt, ui_context, session_id)
     kwargs = {"principal": principal, "input_channel": input_channel, "role": role}
@@ -743,6 +785,21 @@ async def _generate_ai_response(
         logger.exception("Aurora runtime execution error")
         raise
 
+    from app.agent_engine.spoken import reply_by_voice, split_spoken
+
+    if not reply_by_voice():
+        # Voice off (ADR-087): the whole answer, written, as the model
+        # formatted it; no spoken version, no audio.
+        written: dict[str, Any] = {
+            "transcription": slot.full or split_spoken(ai_response_text)[0],
+            "audio_base64": "",
+            "audio_mime": "",
+            "written": True,
+        }
+        if slot.run_id or final_state.get("run_id"):
+            written["run_id"] = slot.run_id or final_state.get("run_id")
+        return written
+
     # Z2b: the conversation shows and the voice says the spoken version; the
     # full answer, with every step, is in the run's history.
     from app.core.interface import interface_language
@@ -889,6 +946,7 @@ async def process_orchestration_text(
     delivery: str = Form(default="full"),
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
+    output: str = Form(default="voice"),
     image: Optional[UploadFile] = File(default=None),
     x_session_id: str = Header(
         default="default-session"
@@ -899,7 +957,8 @@ async def process_orchestration_text(
 
     The client-provided X-Session-ID header is intentionally ignored.
     `role` picks the worker role for this command (F8); empty lets triage
-    pick.
+    pick. `output` "text" answers in writing only (the Nucleo's voice is
+    off, ADR-087).
     """
     del x_session_id
 
@@ -940,6 +999,7 @@ async def process_orchestration_text(
             role=role or None,
             delivery=delivery if delivery in DELIVERIES else "full",
             command_id=command_id,
+            output=output if output in OUTPUTS else "voice",
         )
 
     except Exception as exc:
@@ -951,6 +1011,7 @@ async def process_orchestration_text(
 
 __all__ = [
     "AESOUL_SYSTEM_PROMPT",
+    "OUTPUTS",
     "STILL_WORKING",
     "execute_slash_command",
     "generate_ai_response",

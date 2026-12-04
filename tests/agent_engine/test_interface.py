@@ -82,6 +82,25 @@ def test_aurora_knows_the_app_she_runs_in():
     assert worker.full_system_prompt().startswith("Fixed contract.\n\nYou are Aurora")
 
 
+def test_the_worker_writes_short_unless_the_setting_is_off(monkeypatch):
+    # ADR-087: the writing rules are part of the fixed, cached instructions.
+    from app.agent_engine.application import NativeAgentWorker
+    from app.agent_engine.style import STYLE_RULES
+
+    worker = NativeAgentWorker(model_provider=None, system_prompt="Fixed contract.")  # type: ignore[arg-type]
+    monkeypatch.delenv("AEHUB_TERSE_STYLE", raising=False)
+    prompt = worker.full_system_prompt()
+    assert STYLE_RULES in prompt
+    # The same text on every turn: the provider's cache keeps it.
+    assert worker.full_system_prompt() == prompt
+    # Where brevity would be a risk, full sentences.
+    assert "safety warnings" in STYLE_RULES and "cannot be undone" in STYLE_RULES and "questions" in STYLE_RULES
+    assert "exactly" in STYLE_RULES
+
+    monkeypatch.setenv("AEHUB_TERSE_STYLE", "off")
+    assert STYLE_RULES not in worker.full_system_prompt()
+
+
 def test_the_interface_tools_are_low_risk_and_findable():
     metadata = interface_skill.get_skill().get_tool_metadata()
 
