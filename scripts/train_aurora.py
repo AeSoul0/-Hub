@@ -12,6 +12,9 @@ and measure it.
 2. The same voices speak sentences without the word, and words that sound
    close to it («ora», «allora», «Laura», «aurore», «autore»…): the
    negatives. One voice of each language is kept out of training.
+   Generation 2: confusers are spoken inside the flow of the sentence, not
+   only as isolated words, and the negative speech grows by half — the
+   false alarms of the first model came from speech passing near the word.
 3. Features as the page computes them (aurora_wake.py), a small network
    trained on them, exported to ONNX.
 4. The measures, on what training did not see: the share of «Aurora»
@@ -59,6 +62,7 @@ CONFUSERS = [
     "ora", "allora", "Laura", "aurore", "autore", "aula", "oro", "aurea", "Dora", "Flora",
     "a ora", "ancora", "dorata", "Aurelio", "Aurelia", "horror", "Laurora", "or a", "Cora",
     "a rare", "or are", "Lora", "auroral", "a roar", "aura",
+    "auricolare", "auricolari", "un'ora", "all'ora", "aureola", "aureo", "aurico",
 ]
 WORDS_IT = (
     "casa luce porta finestra cucina musica tempo domani oggi sera mattina accendi spegni apri chiudi "
@@ -186,7 +190,15 @@ def build(
         spoken = 0.0
         while spoken < negatives_seconds / len(voices):
             text = " ".join(sentences(4, rng))
-            if rng.random() < 0.3:
+            # Gen 2: a confuser inside the flow of the sentence (60%), or
+            # appended at the end — the false alarms of the first model came
+            # from speech that passes near the word, not from the word alone.
+            roll = rng.random()
+            if roll < 0.6:
+                parts = text.split(" ")
+                at = rng.randrange(1, max(2, len(parts) - 1))
+                text = " ".join(parts[:at] + [rng.choice(CONFUSERS)] + parts[at:])
+            elif roll < 0.9:
                 text += " " + rng.choice(CONFUSERS) + "."
             audio = speaker.say(name, text, rng.choice(ids), rng)
             spoken += len(audio) / aw.SAMPLE_RATE
@@ -240,7 +252,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     speaker = Speaker(voices_dir)
 
     train_voices, held_voices = (QUICK_TRAIN, QUICK_HELD_OUT) if args.quick else (TRAIN_VOICES, HELD_OUT_VOICES)
-    takes, train_seconds, held_seconds, epochs = (24, 120, 120, 5) if args.quick else (600, 3600, 3600, 40)
+    takes, train_seconds, held_seconds, epochs = (24, 120, 120, 5) if args.quick else (600, 5400, 5400, 40)
 
     started = time.monotonic()
     log("training samples")
@@ -260,6 +272,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     report = {
         "model": model_path.name,
         "quick": args.quick,
+        "generation": 1 if args.quick else 2,
         "voices": {"train": [name for name, _ in train_voices], "held_out": [name for name, _ in held_voices]},
         "windows": {"positive": int(len(train["positives"])), "negative": int(len(train["negatives"]))},
         "held_out": measure(model, held),
