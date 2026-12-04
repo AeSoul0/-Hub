@@ -45,7 +45,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
 - `app/google/`: OAuth with PKCE (`oauth.py`) and the Google API calls (`api.py`) for the owner's account (ADR-046).
 - `app/files/trash.py`: ÆHub's trash for `delete_path`, with restore and expiry (ADR-044).
 - `app/home/`: home devices over MQTT.
-- `app/system/`: the SISTEMA page: status, the flight recorder, the evals, the access key rotation (`access_key.py`) and the encrypted backup (`backup.py`, ADR-060).
+- `app/system/`: the SYSTEM page: status, the flight recorder, the evals, the access key rotation (`access_key.py`) and the encrypted backup (`backup.py`, ADR-060).
 - `app/desktop/`: keys in the keyring, the launch of the desktop app and its embedded PostgreSQL.
 - `app/evaluation/`: the eval suite and release gate, the retrieval and tool choice benchmarks, the performance measure.
 - `app/domain/models/`: the SQLAlchemy models, the source of the Alembic revisions.

@@ -50,6 +50,24 @@ in `app/contracts/`; the providers, prices, roles and model chains in
   Gateway, including the ones the Control Plane sends (home, skills).
 
 ## 3. The loop
+
+```mermaid
+flowchart TD
+    S[Command] --> T[Triage picks the role<br/>unless chosen or forced]
+    T --> W[Worker's model: input rebuilt from the durable context<br/>effort: the setting, or auto per role and step]
+    W --> P{Tool proposals?}
+    P -- yes --> G[Tool Gateway: policy, guardrails,<br/>approval, budget, audit]
+    G --> O[Observation stored with the run,<br/>compacted for the next request]
+    O --> L{Limits reached?}
+    L -- no --> W
+    L -- yes --> X[Run stopped, says why]
+    P -- "no: final answer" --> C{Critic}
+    C -- "RETRY + feedback" --> W
+    C -- ACCEPT --> A[Answer: written, and spoken when the voice is on]
+    A --> K{Peak context fill ≥ 60%?}
+    K -- yes --> Z[Session compacted after the task]
+```
+
 1. The triage picks the role, unless the user chose one or
    `AEHUB_FORCE_ROLE` is set.
 2. The worker's model gets the input rebuilt from the durable context
@@ -71,7 +89,7 @@ identity → policy (tools disabled in the Control Plane included) → guardrail
 (arguments, SSRF, paths) → schema → idempotency → budget → approval → audit
 (fail-closed) → executor → post-guardrail (secret redaction) → audit.
 The audit is a hash chain in PostgreSQL (`runtime/audit_chain.py`), shown on
-the SICUREZZA page.
+the SECURITY page.
 
 ### Durable runs and approvals
 `AgentStateManager` (`agent_engine/state/manager.py`) keeps every run in
@@ -96,9 +114,23 @@ toward the parent.
 
 ### Context Manager and memory
 `context.py` builds each request inside one token budget
-(`AEHUB_CONTEXT_BUDGET`), in levels L0–L5: system and tools, task and Critic
-feedback, trusted preferences and rules, the State Snapshot of older calls,
-the recent calls, and memories from earlier sessions.
+(`AEHUB_CONTEXT_BUDGET`, never more than 85% of the smallest context window
+of the run chains, `llm_config/context_window.py`, ADR-087), in levels L0–L5:
+
+| Level | Share | Contents |
+|---|---|---|
+| L0 | 5% | System prompt (contract, app context, writing rules, spoken rule when the voice is on) and tool schemas; never trimmed |
+| L1 | 10% | The task and the Critic's feedback; the plan |
+| L2 | 5% | Trusted preferences and rules |
+| L3 | 10% | The State Snapshot of the calls compacted out of L4 |
+| L4 | 55% + what the others leave | The recent tool calls, each without its noise (`core/output_compactor.py`) and cut to its share |
+| L5 | 15% | Memories from earlier sessions: the last turns of the conversation, then those found by the goal |
+
+The request's prefix is stable within a run, so the providers' prompt cache
+reads it back cheaply (`cache=True` for the roles that loop, ADR-087). Every
+model call records how full the model's window got; a run whose fullest
+request passed `AEHUB_CONTEXT_COMPACT_AT` (0.60) compacts its conversation
+as soon as it ends.
 Long-term memory (`memory/store.py`, ADR-027) is scoped to workspace and
 user. Retrieval fuses PostgreSQL full-text search and pgvector similarity
 with Reciprocal Rank Fusion. Anything written while untrusted content is in
@@ -173,7 +205,7 @@ parallelism of that class.
   process in the desktop app) and streamed to the Nucleo and the Control
   Plane over SSE.
 - **Flight recorder**: every event is written to a JSONL file
-  (`AEHUB_FLIGHT_RECORDER_PATH`), searchable and exportable from the SISTEMA
+  (`AEHUB_FLIGHT_RECORDER_PATH`), searchable and exportable from the SYSTEM
   page.
 - **Logs and metrics**: JSON logs, OpenTelemetry traces and the Prometheus
   `/metrics` endpoint.

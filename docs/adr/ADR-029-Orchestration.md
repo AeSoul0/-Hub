@@ -12,7 +12,7 @@
 
 ## Decision
 1. **Un tool di delega, `delegate_task`, come skill nativa** (`app/skills/orchestration_skill.py`), non un percorso speciale del runtime.
-   - Passa dal Tool Gateway come ogni altro tool: policy, schema, guardrail, audit. Un tool spento in STRUMENTI resta spento.
+   - Passa dal Tool Gateway come ogni altro tool: policy, schema, guardrail, audit. Un tool spento in TOOLS resta spento.
    - Chiede il permesso `agent:invoke`: un admin può delegare, un membro no.
    - Il rischio è MEDIUM: delegare spende soldi, ma ogni azione del figlio ha i propri controlli e le proprie approvazioni.
    - Lo vede solo una run che ne ha bisogno: l'indice delle skill lo sceglie dalle parole del compito (delega, sub-agente, in parallelo, …), come ogni altro tool.

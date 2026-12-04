@@ -19,7 +19,7 @@ Il nodo domotico MQTT (M15, ADR-021) funziona nel motore, ma dall'interfaccia no
    - Ogni modifica finisce nell'audit come `home.devices.update` prima di applicarsi.
    - Il file `AEHUB_HOME_DEVICES` continua a valere ed è mostrato in sola lettura. L'agente vede entrambe le liste. Un id che compare in tutte e due spegne i dispositivi e la pagina dice perché, invece di sceglierne uno in silenzio.
    - Gli strumenti della casa esistono solo se c'è almeno un dispositivo: dopo una modifica vengono riletti, senza riavvio.
-3. **Un comando è il tool dell'agente, attraverso il Tool Gateway.** `POST /api/home/devices/{id}/command` non scrive direttamente sul broker: chiama `home_set_light`, `home_lock` o `home_unlock` con la stessa pipeline di una run (policy, schema, guardrail, audit). Un tool spento in STRUMENTI resta spento anche da qui.
+3. **Un comando è il tool dell'agente, attraverso il Tool Gateway.** `POST /api/home/devices/{id}/command` non scrive direttamente sul broker: chiama `home_set_light`, `home_lock` o `home_unlock` con la stessa pipeline di una run (policy, schema, guardrail, audit). Un tool spento in TOOLS resta spento anche da qui.
 4. **Aprire una porta da qui.** `home_unlock` è HIGH e nella pagina ha un secondo passaggio esplicito.
    - Senza conferma l'API risponde 428 e non crea nessuna richiesta di approvazione.
    - Con la conferma il Gateway apre la richiesta per quella chiamata esatta, e l'API la decide subito a nome di chi ha cliccato. L'approvazione resta registrata, con richiedente e decisore.
@@ -31,7 +31,7 @@ Il nodo domotico MQTT (M15, ADR-021) funziona nel motore, ma dall'interfaccia no
 
    Non c'è una sottoscrizione permanente: terrebbe aperta una connessione e un thread per una funzione che serve solo a pagina aperta.
 6. **Prova del collegamento.** `POST /api/home/broker/check` si collega una volta e riporta il motivo di un errore, senza mai includere la password.
-7. **Interfaccia CASA**, in italiano e nello stile del Nucleo: schede dei dispositivi con stato e comandi, aggiunta e modifica, broker con la prova del collegamento e la password (salvabile solo nell'app desktop, dove c'è il keyring; altrimenti `python scripts/aehub.py setup`).
+7. **Interfaccia HOME**, in italiano e nello stile del Nucleo: schede dei dispositivi con stato e comandi, aggiunta e modifica, broker con la prova del collegamento e la password (salvabile solo nell'app desktop, dove c'è il keyring; altrimenti `python scripts/aehub.py setup`).
 
 ## Consequences
 - `tests/security/test_api_surface.py` elenca le nuove route. Un comando esegue un tool, ma solo attraverso il Gateway, ed è riservato all'admin come tutte le scritture di questa API.

@@ -10,7 +10,7 @@
 - **Due correzioni al log:**
   - il codice dell'agente non gira nel servizio `sandbox`, ma in container usa-e-getta che il servizio lancia, ognuno con i propri limiti (ADR-062). Al servizio quindi basta poco;
   - con `AEHUB_BROWSER=1` il backend tiene anche Chromium, quindi 768 MB erano troppo pochi come default.
-- **La pagina VOCE** mostrava già download e RAM di ogni modello di Whisper.
+- **La pagina VOICE** mostrava già download e RAM di ogni modello di Whisper.
 
 ## Decision
 1. **Un tetto di memoria per ogni servizio,** senza swap oltre il tetto (`memswap_limit` uguale a `mem_limit`):
@@ -31,7 +31,7 @@
 3. **Il bytecode si compila nell'immagine** (`python -m compileall`):
    - il codice dell'app deve compilare tutto;
    - i pacchetti sono tollerati: un file che un pacchetto porta come dato può non compilare, e resta com'è.
-4. **VOCE** dice ora che su un PC da 8 GB bastano `tiny` o `base`, e che `medium` e i `large` chiedono di alzare `AEHUB_BACKEND_MEM`.
+4. **VOICE** dice ora che su un PC da 8 GB bastano `tiny` o `base`, e che `medium` e i `large` chiedono di alzare `AEHUB_BACKEND_MEM`.
 5. **Il frontend resta su `node:26-alpine`.** Il runtime ONNX della parola di attivazione è WebAssembly e gira nel browser, non in Node; l'immagine di Next.js non usa moduli nativi. Alpine pesa meno di bookworm-slim. Avere due basi diverse è una scelta voluta, non una svista.
 
 ## Consequences
@@ -45,5 +45,5 @@
 - **Solo in CI e sul PC:**
   - la build delle immagini (job `docker-images`) e la compilazione del bytecode;
   - il consumo reale (`docker stats`) e la prova di una perdita di memoria fermata nel suo container. In questo ambiente di sviluppo non c'è un demone Docker.
-- **Whisper `medium` col tetto di default** non si carica: il backend si ferma per memoria e Docker lo riavvia. La pagina VOCE e `docs/configuration.md` dicono di alzare `AEHUB_BACKEND_MEM`.
+- **Whisper `medium` col tetto di default** non si carica: il backend si ferma per memoria e Docker lo riavvia. La pagina VOICE e `docs/configuration.md` dicono di alzare `AEHUB_BACKEND_MEM`.
 - **Redis toglie una chiave poco usata solo oltre i 96 MB.** Lì stanno il bus degli eventi, i limiti di frequenza e i contatori dei login sbagliati (`login_guard`). Sono pochi byte ciascuno, con una scadenza: ci vorrebbero milioni di chiavi per arrivare al tetto.

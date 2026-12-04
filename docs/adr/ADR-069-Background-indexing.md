@@ -1,10 +1,10 @@
 # ADR-069: Indicizzazione dei documenti in background, con l'avanzamento (Z7)
 
 ## Status
-**Accepted** (2026-12-02; Roadmap 3, punto Z7, voce «Indicizzazione in background con avanzamento visibile in DOCUMENTI, anche per cartelle grandi»).
+**Accepted** (2026-12-02; Roadmap 3, punto Z7, voce «Indicizzazione in background con avanzamento visibile in DOCUMENTS, anche per cartelle grandi»).
 
 ## Context
-- In DOCUMENTI, «Sincronizza ora» era una richiesta che aspettava la fine dell'indicizzazione. Con una cartella grande poteva durare minuti, senza nessuna indicazione di avanzamento.
+- In DOCUMENTS, «Sincronizza ora» era una richiesta che aspettava la fine dell'indicizzazione. Con una cartella grande poteva durare minuti, senza nessuna indicazione di avanzamento.
 - La ricerca dell'agente indicizza i file cambiati per al massimo 40 s. I file rimasti aspettavano la ricerca successiva, quindi senza ricerche nuove l'indice restava indietro.
 - Una sola sincronizzazione alla volta (`_SYNC_LOCK`): una ricerca dell'agente durante una sincronizzazione lunga restava ferma ad aspettarla.
 - Il limite era di 2000 file per cartella.
@@ -27,7 +27,7 @@
    - `DELETE /api/documents/index`: ferma;
    - tutte richiedono il permesso sui file, come le altre rotte dei documenti;
    - `POST /api/documents/sync` e il caricamento non aspettano più una sincronizzazione in corso.
-5. **In DOCUMENTI:**
+5. **In DOCUMENTS:**
    - «Sincronizza ora» avvia il lavoro in background;
    - una barra mostra «Indicizzazione: N di M file» e il file in lettura;
    - «Ferma l'indicizzazione» la interrompe;

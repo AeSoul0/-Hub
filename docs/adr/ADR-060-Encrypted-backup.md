@@ -7,7 +7,7 @@
 - Tutto quello che ÆHub sa (memoria, conversazioni, run, impostazioni, documenti indicizzati, audit) sta nel database. Non c'era modo di salvarlo né di riportarlo indietro dall'interfaccia.
 
 ## Decision
-1. **Dall'interfaccia, in SISTEMA → BACKUP:**
+1. **Dall'interfaccia, in SYSTEM → BACKUP:**
    - «Scarica il backup» chiede una passphrase, due volte, di almeno 12 caratteri. Il browser scarica `aehub-backup-AAAA-MM-GG.aehub`;
    - «Ripristina un backup» chiede il file, la passphrase e la casella «Ho capito: i dati attuali vengono sostituiti».
    Non servono comandi, Docker o cartelle da scegliere.

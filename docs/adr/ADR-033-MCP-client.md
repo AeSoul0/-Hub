@@ -18,13 +18,13 @@
 2. **Ogni server: `list_tools()`.** Il client chiede i tool:
    - all'avvio, in background, così un server lento non blocca l'API;
    - quando cambia l'elenco dei server;
-   - dal pulsante **Ricollega** di STRUMENTI (`POST /api/tools/mcp/refresh`, solo il proprietario).
+   - dal pulsante **Ricollega** di TOOLS (`POST /api/tools/mcp/refresh`, solo il proprietario).
 
    Un server che non risponde mostra il suo errore e non ha tool; gli altri non cambiano.
 3. **Una sola skill, `mcp`.** Ogni tool diventa `mcp_<server>_<tool>`, al massimo 64 caratteri, sicuro per ogni provider. Il nome del server viene dall'host: `https://mcp.notion.com/mcp` → `notion`, `http://127.0.0.1:9000/mcp` → `local9000`. Un nome già preso fa saltare il tool, con un avviso nel log.
 4. **Il rischio lo decide il proprietario, non il server.**
    - Ogni tool MCP parte a rischio **alto** e chiede l'approvazione **a ogni chiamata** (`requires_approval`).
-   - Il proprietario lo abbassa tool per tool da STRUMENTI: `AEHUB_MCP_TOOL_RISK`, `tool=low|medium`. Riportarlo ad alto toglie la voce.
+   - Il proprietario lo abbassa tool per tool da TOOLS: `AEHUB_MCP_TOOL_RISK`, `tool=low|medium`. Riportarlo ad alto toglie la voce.
    - Gli `annotations` del server non contano.
    - Basso o no, l'output di un tool MCP resta **non affidabile**. Arriva al modello dentro il recinto `<untrusted_tool_output>`, e dopo ogni azione a rischio alto aspetta un umano (PolicyEngine).
    - Un cambio di rischio vale dalla run dopo, senza ricollegarsi.
@@ -42,7 +42,7 @@
 7. **Tutto passa dal Tool Gateway,** come ogni altro tool: policy, tool spenti, schema dell'input dichiarato dal server, approvazione, audit, budget.
 
 ## Consequences
-- I tool MCP compaiono nel catalogo di STRUMENTI, nella scheda **Server MCP**, con un menu del rischio per ciascuno. La sezione Confini mostra lo stato di ogni server: collegato e con quanti tool, oppure l'errore. Dice anche se c'è un token nel keyring.
+- I tool MCP compaiono nel catalogo di TOOLS, nella scheda **Server MCP**, con un menu del rischio per ciascuno. La sezione Confini mostra lo stato di ogni server: collegato e con quanti tool, oppure l'errore. Dice anche se c'è un token nel keyring.
 - Un server nuovo non può fare niente senza un clic del proprietario: o approva la singola chiamata, o abbassa il rischio di quel tool.
 - L'indice delle skill vede la descrizione e il nome dei tool MCP: un compito che li nomina li sceglie, gli altri no.
 - I test (`tests/agent_engine/test_mcp_client.py`) avviano un vero `MCPServer` su `127.0.0.1` e verificano:

@@ -6,7 +6,7 @@
 ## Context
 La memoria a lungo termine (M6) e l'indice dei documenti (M13) funzionano nel motore, ma dall'interfaccia se ne controllava poco:
 
-- **Ricordi:** la pagina MEMORIA era nel vecchio stile, in inglese. Mostrava i ricordi, aggiungeva solo preferenze e li dimenticava uno alla volta. Non si poteva cercare, modificare un ricordo, né dichiararne uno affidabile.
+- **Ricordi:** la pagina MEMORY era nel vecchio stile, in inglese. Mostrava i ricordi, aggiungeva solo preferenze e li dimenticava uno alla volta. Non si poteva cercare, modificare un ricordo, né dichiararne uno affidabile.
 - **Parametri solo dall'ambiente, con riavvio:**
   - memoria accesa o spenta (`AEHUB_MEMORY_ENABLED`);
   - somiglianza minima;
@@ -40,13 +40,13 @@ La memoria a lungo termine (M6) e l'indice dei documenti (M13) funzionano nel mo
      Nome, dimensione e SHA-256 vengono controllati prima di scrivere l'audit (`document.upload`), poi il file viene scritto e indicizzato subito.
    - **Ricerca e passaggi:** `GET /api/documents/search` e `GET /api/documents/passage` mostrano all'utente i risultati dell'indice e il testo a cui punta una citazione. Quello che restituiscono va solo sullo schermo, mai a un modello: l'agente cerca ancora con il suo tool `search_documents`.
 5. **Interfaccia, in italiano e nello stile del Nucleo:**
-   - **MEMORIA:**
+   - **MEMORY:**
      - come ricorda: interruttore, somiglianza, embedder e modello, ricalcolo dei vettori;
      - aggiunta di un ricordo;
      - ricerca e filtri;
      - elenco con modifica sul posto, "Mi fido" e "Dimentica" con conferma;
      - "Dimentica i non affidabili".
-   - **DOCUMENTI** (nuova):
+   - **DOCUMENTS** (nuova):
      - cartella e totali;
      - sincronizzazione;
      - dimensione massima;

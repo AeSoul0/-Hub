@@ -23,12 +23,12 @@
      - un file raggiungibile da due cartelle entra una volta sola.
    - **Limiti e regole:** gli stessi di prima (2000 file, file nascosti esclusi, link simbolici che escono dalla cartella esclusi).
    - **Senza cartella di lavoro:** le cartelle degli agenti si indicizzano lo stesso.
-   - **Pagina DOCUMENTI:** le elenca, ognuna con il suo stato.
+   - **Pagina DOCUMENTS:** le elenca, ognuna con il suo stato.
 2. **Modello multilingue fissato:** `paraphrase-multilingual-MiniLM-L12-v2`.
    - **Versione:** l'esportazione ONNX int8 di Xenova al commit `2c4055b1…`, con le SHA-256 di `onnx/model_quantized.onnx` e `tokenizer.json`.
    - **Peso:** circa 120 MB invece dei circa 470 MB della versione fp32.
    - **Compatibilità:** stesse 384 dimensioni e stesso pooling (media), quindi nessun cambio al database.
-   - **Pagina MEMORIA:** lo suggerisce e lo spiega. Dopo il cambio, «Ricalcola i vettori» rifà gli embedding di ricordi e documenti.
+   - **Pagina MEMORY:** lo suggerisce e lo spiega. Dopo il cambio, «Ricalcola i vettori» rifà gli embedding di ricordi e documenti.
    - **Valore predefinito:** resta all-MiniLM-L6-v2, perché cambiarlo da solo lascerebbe i vettori già salvati senza confronto finché non si ricalcolano.
    - **Controllo in CI:** `scripts/check_embedding_pin.py` controlla in CI il commit e le impronte. Se non corrispondono stampa quelli da scrivere, così un modello nuovo si fissa senza scaricarlo a mano.
 3. **La conversazione** (`app/memory/store.py`):
@@ -46,7 +46,7 @@
 - **Test:**
   - `tests/agent_engine/test_documents.py`: cartelle degli agenti, doppioni, rimozione, senza cartella di lavoro;
   - `tests/agent_engine/test_context_rag.py`: turni recenti nella stessa sessione e non in un'altra, riassunto, affidabilità;
-  - `frontend/tests/memory.test.tsx`: le cartelle in DOCUMENTI.
+  - `frontend/tests/memory.test.tsx`: le cartelle in DOCUMENTS.
 - **Non verificato qui:**
   - la qualità del modello multilingue sull'italiano, perché huggingface.co non è raggiungibile da questa sessione (le impronte vengono dalla CI);
   - le cartelle vere del PC dell'utente.
@@ -54,4 +54,4 @@
 ## Alternatives considered
 - **Riassunto scritto dal modello:** più leggibile, ma su CPU costa minuti e con un modello a pagamento costa soldi a ogni soglia. Scartato per ora.
 - **Modello multilingue fp32:** leggermente più preciso, ma quattro volte più pesante in RAM. Scartato.
-- **Il multilingue come predefinito:** meglio per l'italiano, ma rompe in silenzio la ricerca per significato di chi ha già dei ricordi. Rimandato: si sceglie in MEMORIA.
+- **Il multilingue come predefinito:** meglio per l'italiano, ma rompe in silenzio la ricerca per significato di chi ha già dei ricordi. Rimandato: si sceglie in MEMORY.

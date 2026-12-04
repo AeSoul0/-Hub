@@ -21,7 +21,7 @@
 3. **Gli strumenti si fermano tra un'unità di lavoro e la successiva, mai a metà** (`check_stop()`):
    - l'indice dei documenti si ferma tra una cartella e l'altra, tra un file e l'altro e tra un pezzo e l'altro dello stesso file. Ogni file viene salvato da solo: quelli finiti restano, del file in corso non resta niente (la sessione non salvata si annulla) e la prossima ricerca lo riprende;
    - la ricerca dei file si ferma tra una cartella e l'altra, la ricerca nel testo tra un file e l'altro.
-4. Fuori da `run_stoppable` il segnale non è mai alzato. La sincronizzazione chiesta dalla pagina DOCUMENTI resta com'è.
+4. Fuori da `run_stoppable` il segnale non è mai alzato. La sincronizzazione chiesta dalla pagina DOCUMENTS resta com'è.
 
 ## Consequences
 - Dopo uno stop il thread finisce entro il tempo di un'unità di lavoro, e il registro di audit segna lo strumento come `CANCELLED`, come prima.

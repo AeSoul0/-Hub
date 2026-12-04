@@ -8,7 +8,7 @@
    - **Il problema:** chi può scrivere nel database può riscrivere le righe e ricalcolare tutti gli hash, e la catena da sola resta valida.
    - **La soluzione:** ogni 100 record il link porta anche un HMAC-SHA256 di `seq:record_hash`, con una chiave che non sta mai nel database. Con Docker la chiave è derivata (HKDF) da `AEHUB_VAULT_KEY`; nell'app desktop è `AEHUB_AUDIT_KEY` nel portachiavi, creata al primo uso.
    - **La verifica:** rifiuta una firma sbagliata e, dopo il primo checkpoint firmato, anche una firma mancante. Riscrivere la catena e poi togliere le firme non basta.
-   - In SICUREZZA la catena dice fino a quale record è firmata (`signed_through`).
+   - In SECURITY la catena dice fino a quale record è firmata (`signed_through`).
    - Ogni checkpoint finisce anche nel log del backend, fuori dal database.
 2. **Idempotenza atomica** (`app/agent_engine/state/idempotency.py`, Tool Gateway).
    - Prima di eseguire uno strumento idempotente, il gateway inserisce una riga `<pending>` con la chiave come primary key. Di due chiamate concorrenti con la stessa chiave solo una la inserisce ed esegue; l'altra aspetta il risultato (fino a 60 s) e lo riceve come `CACHED`.

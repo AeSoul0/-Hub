@@ -14,7 +14,7 @@
 1. **Le cartelle le sceglie l'utente.**
    - Una nuova impostazione, `AEHUB_AGENT_FOLDERS`: una lista JSON di cartelle con il percorso completo, che devono esistere.
    - Si aggiunge alle cartelle di lavoro (`AEHUB_ALLOWED_DIRS`, dal launcher).
-   - Si modifica da STRUMENTI → Confini, una riga per cartella, e vale dalla chiamata successiva.
+   - Si modifica da TOOLS → Confini, una riga per cartella, e vale dalla chiamata successiva.
 2. **Fuori portata anche dentro una cartella scelta:**
    - il codice di ÆHub: la cartella `backend` e la repository intorno, se c'è;
    - i suoi dati (`AEHUB_DATA_DIR`, i modelli vocali, il flight recorder);

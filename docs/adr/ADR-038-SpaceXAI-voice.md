@@ -38,18 +38,18 @@
      - manca la chiave;
      - SpaceXAI risponde con un errore;
      - la risposta supera 2.500 caratteri (`MAX_CLOUD_CHARS`), anche per non pagare un testo lungo che è meglio leggere.
-   - **L'anteprima** in VOCE mostra l'errore vero, senza passare a Piper.
+   - **L'anteprima** in VOICE mostra l'errore vero, senza passare a Piper.
    - **Avviso:** il controllo della configurazione avvisa se è scelta SpaceXAI senza chiave (`voice_spacexai_key_missing`).
 4. **Lingua e costi:**
    - La lingua della voce è quella scelta, e l'avviso di ADR-034 la confronta con l'interfaccia.
-   - La pagina VOCE mostra il prezzo e la stima mensile.
+   - La pagina VOICE mostra il prezzo e la stima mensile.
    - Il registro del backend annota i caratteri e il costo di ogni frase.
 
 ## Consequences
 - **Dove va il testo:** il testo delle risposte lette ad alta voce va ai server di xAI; il microfono resta locale.
 - **Non verificato dal vivo.** Da qui `api.x.ai` e la sua documentazione non sono raggiungibili, e non c'è una chiave.
   - Il formato della richiesta viene da un'integrazione open source che usa la stessa API (Home Assistant, `ha-spacexai`).
-  - Va provato con la chiave vera, con l'anteprima in VOCE.
+  - Va provato con la chiave vera, con l'anteprima in VOICE.
 - **Test:**
   - `tests/agent_engine/test_voice_spacexai.py`;
   - `frontend/tests/voice.test.tsx`: la scelta del motore, la voce, la lingua, la chiave e la stima.

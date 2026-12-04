@@ -12,32 +12,49 @@
 
 ÆHub runs on your own computer, for one person. You give it a task by text or voice; its engine, **A.U.R.O.R.A.**, asks a model what to do, runs the tools the model proposes through one gateway, has an independent Critic check the answer, and shows every step live.
 
+```mermaid
+flowchart LR
+    U[You: text or voice] --> N[Nucleo]
+    N --> I{Instant command?}
+    I -- yes --> G
+    I -- no --> E[A.U.R.O.R.A. engine]
+    E -- "proposes a tool call" --> G[Tool Gateway:<br/>policy, guardrails, approval,<br/>budget, audit]
+    G --> T[Tools: files, web, documents,<br/>home, Google, MCP, sandbox]
+    T -- "result, compacted,<br/>marked untrusted" --> E
+    E --> C[Critic checks the answer]
+    C --> N
+    M[(Models per role:<br/>OpenAI, Anthropic, Gemini,<br/>Groq, OpenRouter, local)] <--> E
+```
+
 - **The model proposes, the engine decides.** Every tool call goes through the Tool Gateway: policy, guardrails, schema, idempotency, budget, approval and a hash-chained audit. HIGH-risk actions (a shell command, unlocking a door) wait for your approval.
 - **Runs are durable.** A run waiting for approval, or cut by a crash, resumes with the same id from PostgreSQL, and a tool already executed does not run again.
 - **Any model, per role.** Architect, Research, Critic, Fast Worker and Triage each have a chain of models with fallbacks. Providers: OpenAI, OpenRouter, a local server (Ollama, LM Studio), Groq, Anthropic and Google Gemini, through Pydantic AI (ADR-032). The Critic never uses the same model as a worker.
 - **Limits you set.** Cost per run and per month, active time, failed tool calls, subagents and modified files; a stop button for one run or for all of them.
 - **Memory and documents.** Facts, preferences and rules across sessions; search over the documents of your working folder, with cited sources. Content from the web, files or MCP is untrusted: it never becomes a rule, and after reading it every HIGH-risk action needs an approval.
 - **Voice and home.** Speech recognition and synthesis run on this machine (faster-whisper, Piper); lights and locks through your MQTT broker.
-- **Your files, where you say.** The agents list, find, read, write and move files in the working folder and in the folders you add on STRUMENTI; replacing or deleting a file waits for your approval. ÆHub's own files, hidden files (`.ssh`, `.env`) and AppData stay out of reach (ADR-036).
+- **Your files, where you say.** The agents list, find, read, write and move files in the working folder and in the folders you add on TOOLS; replacing or deleting a file waits for your approval. ÆHub's own files, hidden files (`.ssh`, `.env`) and AppData stay out of reach (ADR-036).
 - **Answers as they are written.** In the Nucleo the answer appears while the model writes it, marked as a draft until the Critic accepts it; the accepted answer is then spoken sentence by sentence, the next one prepared while one plays (ADR-040).
-- **Hands-free.** Choose a wake word on the VOCE page ("Hey Jarvis", "Alexa", "Hey Mycroft", or your own "Aurora" model): the Nucleo listens for it in the page, then records the command until you stop speaking. No audio is recorded or sent anywhere before the word (ADR-041).
+- **Hands-free.** Choose a wake word on the VOICE page ("Hey Jarvis", "Alexa", "Hey Mycroft", or your own "Aurora" model): the Nucleo listens for it in the page, then records the command until you stop speaking. No audio is recorded or sent anywhere before the word (ADR-041).
 - **A memory that follows the conversation.**
   - **Follow-ups:** every command sees the last turns of the conversation, so "and tomorrow?" knows what came before.
   - **Long conversations:** their oldest turns become one summary.
   - **Documents:** search with cited sources covers the working folder and the folders you give the agents.
-  - **Italian:** a multilingual embedding model, better for Italian, can be chosen on MEMORIA (ADR-042).
+  - **Italian:** a multilingual embedding model, better for Italian, can be chosen on MEMORY (ADR-042).
 - **Everyday commands at once.**
   - "Alza il volume", "pausa", "blocca lo schermo", "fai uno screenshot", "timer di 5 minuti" and "ricordami alle 18 di chiamare Marco" run without the model.
   - A reminder rings in the Nucleo and, with the page in the background, as a notification.
   - The agents can also search inside your text files and PDFs, and read PDFs (ADR-043).
-- **Your Google Calendar and Gmail.** Connect your own Google account on STRUMENTI: the agents read your events and mail, create events, and send an email only after your yes. The token stays in the keyring or in a secret, never in a file (ADR-046).
+- **Your Google Calendar and Gmail.** Connect your own Google account on TOOLS: the agents read your events and mail, create events, and send an email only after your yes. The token stays in the keyring or in a secret, never in a file (ADR-046).
 - **Long tasks in steps.** For a task with several things to do, the agent first writes a plan and marks each step as it works; the Nucleo shows the plan with the state of every step. The plan is saved with the run: after an approval, a retry or a restart the run goes on from the step it reached (ADR-047).
 - **Deleting is undoable.**
-  - What the agents delete goes to ÆHub's trash, out of their reach, and can be restored from STRUMENTI for 30 days.
+  - What the agents delete goes to ÆHub's trash, out of their reach, and can be restored from TOOLS for 30 days.
   - By voice, deleting or overwriting needs "sì, elimina" / "sì, sovrascrivi", not a plain yes (ADR-044).
 - **Past conversations.** The Nucleo's HISTORY tab lists your conversations, searches their commands and answers, and opens one to go on with it: the agents remember that conversation, not the others; "New conversation" starts from nothing (ADR-045).
 - **Approvals that reach you.** A run that waits for you asks one short question ("May I delete old.txt? Yes or no."); a plain "yes" or "no", spoken or typed, decides it and Aurora answers in a word. A system notification and the tab title tell you when a request waits and ÆHub is not in front (ADR-037).
 - **Instant commands.** "Open Spotify", "open the downloads folder", "accendi la luce della cucina": simple commands run at once through the Tool Gateway, without the model, in milliseconds. The apps are the ones you list in Settings → Apps; anything else goes to the engine (ADR-035).
+- **Fewer tokens, the same facts.** Requests ask the provider to cache their stable part (read back at about a tenth of the price); tool and terminal output loses colour codes, progress bars and repeated lines but keeps every error; Aurora writes short, with code, numbers and errors exact; the reasoning effort can be `auto`, per role and step; and each model's context window bounds what it is sent, with the conversation tidied up after a task that filled 60% of it. RUNS → EFFICIENCY shows what it saved (ADR-087).
+- **Voice on or off.** A switch beside the microphone: off, the same engine answers in writing only, the whole answer formatted as markdown and streaming as it is written (ADR-087).
+- **MCP servers, with sign-in.** Tools from allowed MCP servers, with bounded answers and checked schemas; a server that wants OAuth is signed into from TOOLS, and its tokens stay in the keyring (ADR-033, ADR-085, ADR-086).
 - **Accessible.** Every control works with the keyboard and has a name for screen readers, the text colors meet WCAG AA contrast, and an automatic check (axe-core) runs in CI (ADR-045).
 - **An interface for everything.** The Nucleo (home) and the Control Plane cover every route and setting of the backend (`docs/frontend-coverage.md`). They are in English by default, or in Italian (Settings → Language, or ask Aurora); the voice keeps the language of the voice you choose, and a notice says when the two differ (ADR-034).
 
@@ -92,7 +109,7 @@ The models of each role are chosen at start from the keys you gave, reading each
   - **Cost and limits:** no account, no key, no daily limit.
   - **Speed:** slow. On 2 cores a command takes minutes, so the timeouts are raised. A 4-core machine (Code → Codespaces → ⋯ → Change machine type) is about twice as fast. Small models also use tools less reliably.
 
-What you save in IMPOSTAZIONI wins over this choice.
+What you save in SETTINGS wins over this choice.
 
 Other commands: `bash scripts/codespace.sh start` (again, after a stop), `stop`, `status`, `logs`, and `build` after changing the frontend. Keys stay in the codespace's secrets, data in `~/.aehub`.
 
@@ -178,7 +195,8 @@ Other ways (local development, the desktop app) and the configuration: [docs/ins
 | [docs/configuration.md](docs/configuration.md) | Every setting and environment variable |
 | [docs/frontend-coverage.md](docs/frontend-coverage.md) | Where every backend feature is in the interface |
 | [docs/adr/](docs/adr/) | The decisions, one record each |
-| [docs/security/threat-model.md](docs/security/threat-model.md) | The threat model |
+| [docs/security/threat-model.md](docs/security/threat-model.md) | The threat model, with every boundary and where it is tested |
+| [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) | How a change is made, and how to report a security problem |
 
 ---
 

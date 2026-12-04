@@ -11,10 +11,10 @@
 2. **`scripts/train_aurora.py`:**
    - Piper dice «Aurora» con più voci (italiano e inglese, 60 parlanti della voce inglese libritts_r), con velocità ed espressività diverse e rumore bianco, rosa o marrone tra 5 e 25 dB;
    - i negativi sono frasi senza la parola e parole simili («ora», «allora», «Laura», «aurore», «autore»…);
-   - una voce italiana e una inglese restano fuori dall'addestramento. Su quelle si misura, a ogni sensibilità di VOCE (0,7, 0,5, 0,35).
+   - una voce italiana e una inglese restano fuori dall'addestramento. Su quelle si misura, a ogni sensibilità di VOICE (0,7, 0,5, 0,35).
    - Escono `aurora.onnx` e `report.json`.
 3. **Il workflow «Train Aurora»** (`workflow_dispatch`, a mano) gira su GitHub, dove le voci di Piper si scaricano. Il modello e il report restano 30 giorni come artefatto, e il report finisce anche nel riepilogo della run.
-4. **Il modello non entra nel repository:** il proprietario lo mette in `<cartella dei modelli>/wake/aurora.onnx`, come già dice VOCE (ADR-041).
+4. **Il modello non entra nel repository:** il proprietario lo mette in `<cartella dei modelli>/wake/aurora.onnx`, come già dice VOICE (ADR-041).
 
 ## Consequences
 - `tests/unit/test_aurora_training.py` controlla: il ricampionamento, il flusso di feature uguale al browser, le finestre, che la rete impari e che il suo ONNX dia gli stessi punteggi di numpy con le forme della pagina, e i conteggi delle misure.

@@ -76,7 +76,7 @@ sequenceDiagram
 7. **Audit.** Signing in and out are written to the audit chain (`mcp.oauth.sign_in`, `mcp.oauth.sign_out`), with the server's address; the tokens never are.
 
 ### The interface
-STRUMENTI → MCP servers shows, for each server:
+TOOLS → MCP servers shows, for each server:
 - its state, which can now be **wants a sign-in**;
 - **Sign in** when it wants one and has no fixed token;
 - **signed in** and **Sign out** once signed in.

@@ -20,7 +20,7 @@
    - il file compare nella lista con il suo errore, come un PDF cifrato, e la sincronizzazione continua con gli altri.
 3. **Dove valgono i formati nuovi:**
    - l'indice (`SUPPORTED_SUFFIXES`);
-   - il caricamento da DOCUMENTI;
+   - il caricamento da DOCUMENTS;
    - la descrizione dello strumento `search_documents`;
    - `read_file` dell'agente, che legge i tre formati come testo («[slide 2]», «[sheet Spese]»).
 

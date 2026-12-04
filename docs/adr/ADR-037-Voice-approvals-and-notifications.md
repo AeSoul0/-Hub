@@ -4,7 +4,7 @@
 **Accepted** (2026-11-26, richiesta dell'utente: una notifica del sistema per ogni approvazione, e poter rispondere a voce, in breve: "se gli dico sì o no dice ricevuto e continua")
 
 ## Context
-- **La richiesta si vedeva solo nel Nucleo o in APPROVAZIONI.**
+- **La richiesta si vedeva solo nel Nucleo o in APPROVALS.**
   - Con ÆHub ridotto a icona, dietro un'altra finestra o su un'altra pagina, la richiesta passava inosservata.
   - Intanto il tempo scorreva, e alla scadenza la chiamata veniva negata.
 - **A voce non si poteva rispondere:** chi aveva chiesto a voce doveva comunque cliccare.
@@ -31,7 +31,7 @@
      - Cliccata, porta ÆHub davanti, sul Nucleo.
      - Si chiude da sola quando la richiesta è decisa o scade.
    - Il titolo della scheda conta le richieste in attesa: «(1) ÆHub».
-   - Il permesso si chiede una volta, al primo comando inviato dal Nucleo (i browser lo concedono solo dopo un clic), oppure dal bottone in APPROVAZIONI, che mostra anche lo stato: attive, bloccate dal browser, non disponibili.
+   - Il permesso si chiede una volta, al primo comando inviato dal Nucleo (i browser lo concedono solo dopo un clic), oppure dal bottone in APPROVALS, che mostra anche lo stato: attive, bloccate dal browser, non disponibili.
    - Le notifiche usano lo stesso stream di eventi dell'interfaccia: una sola connessione per pagina.
 
 ## Consequences
@@ -42,7 +42,7 @@
   - Nell'app desktop (Tauri, sospesa) la Web Notification API può non esserci: resta il conteggio nel titolo.
 - **Test:**
   - `tests/agent_engine/test_approval_answers.py`: le parole riconosciute; la domanda; una run vera che si ferma, poi «sì» o «no» dall'orchestratore; la più vecchia per prima; un sì senza niente in attesa.
-  - `frontend/tests/notify.test.tsx`: il titolo, la notifica che compare e si chiude, nessuna notifica davanti al riquadro, il bottone in APPROVAZIONI.
+  - `frontend/tests/notify.test.tsx`: il titolo, la notifica che compare e si chiude, nessuna notifica davanti al riquadro, il bottone in APPROVALS.
 
 ## Alternatives considered
 - **Bottoni Consenti/Nega dentro la notifica:** servono un service worker e le Notification actions, che non esistono ovunque. Il clic che porta al Nucleo funziona in ogni browser.

@@ -8,7 +8,7 @@
 - Nessuna parte del codice lo rileggeva: il login confronta la chiave stessa, in tempo costante.
 - Una copia del database (un dump, un backup, voce di Z5) bastava quindi a provare chiavi fuori linea, senza il limite sulle chiavi sbagliate (ADR-055).
 - In più, dopo una rotazione, nel database restava l'hash della chiave vecchia.
-- La chiave non ha una lunghezza minima. Una chiave scelta a mano può essere corta e la rotazione da SISTEMA esiste solo in modalità desktop.
+- La chiave non ha una lunghezza minima. Una chiave scelta a mano può essere corta e la rotazione da SYSTEM esiste solo in modalità desktop.
 
 ## Decision
 1. **Nessun hash della chiave nel database:** l'utente nuovo ha `hashed_password = "!"`, a cui nessuna chiave corrisponde. La colonna resta perché è obbligatoria.
