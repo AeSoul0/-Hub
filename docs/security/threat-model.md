@@ -128,8 +128,8 @@ When the database fails, a token cannot be decoded, a token has expired, or the 
 | Control | Tests |
 |---|---|
 | API surface, types and routes | `tests/security/test_api_surface.py`, `test_api_types.py`, `test_frontend_api_routes.py`, `test_api_fuzz.py` |
-| Prompt injection corpus | the corpus gate, `tests/security/` and `test_engine_limits.py` |
-| Secrets out | `test_an_injected_call_cannot_send_a_secret_out` |
+| Prompt injection corpus | `tests/agent_engine/test_prompt_injection.py` (the corpus gate) and `test_engine_limits.py` |
+| Secrets out | `test_an_injected_call_cannot_send_a_secret_out` in `test_prompt_injection.py` |
 | Sandbox | `tests/security/test_sandbox_limits.py`, the CI sandbox checks |
 | MCP | `tests/agent_engine/test_mcp_client.py`, `test_mcp_oauth.py` |
 | Written answers | `frontend/tests/writtenAnswers.test.tsx` |
