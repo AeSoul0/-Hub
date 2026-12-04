@@ -72,7 +72,10 @@ export default function RunsEfficiency({ stats }: { stats: RunStats }) {
                 {e.input_tokens === 0 && e.runs_measured === 0 ? (
                     <p className={styles.muted}>{t.nothing}</p>
                 ) : (
-                    <ul className={runsStyles.meters} data-testid="efficiency">
+                    <ul
+                        className={`${runsStyles.meters} ${runsStyles.long}`}
+                        data-testid="efficiency"
+                    >
                         <li data-level="ok">
                             <span>{t.cache}</span>
                             <span className={runsStyles.bar} aria-hidden="true">
