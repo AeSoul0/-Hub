@@ -1,6 +1,13 @@
-# Installazione: le altre strade e la configurazione
+# Installation: the other ways, and configuration
 
-Il README spiega le due strade più semplici (Codespace e Docker Compose). Qui: lo sviluppo locale del backend e del frontend, l'app desktop (sospesa), la configurazione e le note di sicurezza. Ogni variabile è in [configuration.md](configuration.md).
+The README explains the two simplest ways (Codespace and Docker Compose). Here: local development of the backend and the frontend, the desktop app (suspended), the configuration and the security notes. Every variable is in [configuration.md](configuration.md).
+
+| Way | For | Where |
+|---|---|---|
+| Codespace | Trying ÆHub in the browser, nothing installed | README |
+| Docker Compose (Windows launcher `AEHub.cmd`) | Everyday use on your PC | README |
+| Local backend and frontend | Development | Option B below |
+| Desktop app (Tauri) | One installer, no Docker | Option C below (suspended) |
 
 ### Option B — Local backend development
 

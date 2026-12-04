@@ -1,6 +1,6 @@
-# Architettura di ÆHub
+# ÆHub architecture
 
-Come è fatto ÆHub: i componenti, la struttura della repository, la memoria e il RAG, i subagenti, l'osservabilità e la sicurezza. Spostato dal README (N10); il motore in dettaglio è in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md), le decisioni in [../adr/](../adr/).
+How ÆHub is built: the components, the repository's layout, memory and RAG, subagents, observability and security. Moved from the README (N10); the engine in detail is in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md), the decisions in [../adr/](../adr/).
 
 ## Architecture
 
