@@ -41,6 +41,7 @@ from app.api import (
     conversations,
     desktop,
     google as google_api,
+    mcp_oauth as mcp_oauth_api,
     documents,
     home as home_api,
     interface as interface_api,
@@ -527,6 +528,10 @@ app.include_router(
 
 app.include_router(
     google_api.router
+)
+
+app.include_router(
+    mcp_oauth_api.router
 )
 
 app.include_router(

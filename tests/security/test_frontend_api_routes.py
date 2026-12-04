@@ -36,6 +36,7 @@ SOURCES = REPO / "frontend" / "src"
 # Routes the frontend does not call, and why. Anything else must have a caller.
 NOT_FROM_THE_FRONTEND = {
     "/api/google/callback": "Google sends the browser here at the end of the sign-in (OAuth redirect).",
+    "/api/tools/mcp/oauth/callback": "An MCP server's sign-in page sends the browser here (OAuth redirect, ADR-086).",
     "/desktop/launch/{token}": "The desktop app opens it once, to set the session cookie (suspended).",
     "/api/documents/sync": "Re-indexing from a script, waiting for the end (docs/usage.md); the page indexes in the background (ADR-069).",
     "/health": "The launcher, Docker and the CI wait on it before the app is used.",

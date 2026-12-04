@@ -1037,6 +1037,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tools/mcp/oauth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Mcp Sign Out */
+        delete: operations["mcp_sign_out_api_tools_mcp_oauth_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mcp Sign In Callback */
+        get: operations["mcp_sign_in_callback_api_tools_mcp_oauth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/oauth/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mcp Sign In */
+        post: operations["mcp_sign_in_api_tools_mcp_oauth_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tools/mcp/refresh": {
         parameters: {
             query?: never;
@@ -2291,17 +2342,41 @@ export interface components {
             error: string | null;
             /** Name */
             name: string;
+            /** Signed In */
+            signed_in: boolean;
             /**
              * State
              * @enum {string}
              */
-            state: "waiting" | "connected" | "error";
+            state: "waiting" | "connected" | "login" | "error";
             /** Token */
             token: boolean;
             /** Tools */
             tools: string[];
             /** Url */
             url: string;
+        };
+        /** McpSignIn */
+        McpSignIn: {
+            /** Signed In */
+            signed_in: boolean;
+            /** Url */
+            url: string | null;
+        };
+        /** McpSignInRequest */
+        McpSignInRequest: {
+            /**
+             * Origin
+             * @default
+             */
+            origin: string;
+            /** Url */
+            url: string;
+        };
+        /** McpSignedOut */
+        McpSignedOut: {
+            /** Signed Out */
+            signed_out: boolean;
         };
         /** McpView */
         McpView: {
@@ -5270,6 +5345,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolsView"];
+                };
+            };
+        };
+    };
+    mcp_sign_out_api_tools_mcp_oauth_delete: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpSignedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mcp_sign_in_callback_api_tools_mcp_oauth_callback_get: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                error?: string;
+                iss?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mcp_sign_in_api_tools_mcp_oauth_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpSignIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

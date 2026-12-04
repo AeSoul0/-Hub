@@ -16,8 +16,19 @@ output untrusted.
   (AEHUB_MCP_TOOL_RISK, `tool=low|medium|high`).
 - **Login**: a bearer token per server host, from the OS keyring
   (AEHUB_MCP_TOKENS, `host=token,...`). It is sent only to that host.
+  A server without one may ask for an OAuth sign-in instead (ADR-086,
+  `mcp_oauth.py`): the owner signs in from the Tools page, and the tokens
+  are added and renewed on every connection.
 - **Calls**: each call opens its own connection and closes it, so there is
   no long-lived session to leak between runs.
+- **Limits** (MCP-001, MCP-003): every HTTP answer of a server is cut off
+  past MAX_RESPONSE_BYTES while it is read, so a server cannot fill the
+  backend's memory before the output limit applies; the text of a result
+  stops at MAX_OUTPUT_CHARS. A tool whose input schema is not a valid JSON
+  Schema of an object, or is larger than MAX_SCHEMA_BYTES, is not listed:
+  it would reach every request to the model.
+- **Discovery** (MCP-007): the servers are listed at the same time, so one
+  slow server delays the others by nothing.
 """
 from __future__ import annotations
 
@@ -54,6 +65,10 @@ LIST_TIMEOUT_SECONDS = 15.0
 # One tool call, connection included.
 CALL_TIMEOUT_SECONDS = 60
 MAX_OUTPUT_CHARS = 8000
+# One HTTP answer of a server: a page of tools or a call's result.
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+# The input schema of one tool, as JSON.
+MAX_SCHEMA_BYTES = 32 * 1024
 # OpenAI, Anthropic and Gemini accept tool names up to 64 characters.
 MAX_TOOL_NAME = 64
 
@@ -158,9 +173,26 @@ def server_tokens() -> Dict[str, str]:
     """
     host -> bearer token, from AEHUB_MCP_TOKENS (the launcher injects it
     from the OS keyring). Hosts are compared lowercased, port included.
+
+    Two forms: `host=token,host=token`, or a JSON object {"host": "token"}
+    for a token that holds a comma (MCP-004). A JSON value that cannot be
+    read gives no token, logged without its content.
     """
-    raw = os.getenv(TOKENS_SECRET, "") or ""
+    raw = (os.getenv(TOKENS_SECRET, "") or "").strip()
     tokens: Dict[str, str] = {}
+
+    if raw.startswith("{"):
+        try:
+            document = json.loads(raw)
+        except ValueError:
+            logger.warning("%s is not valid JSON: no MCP token is used.", TOKENS_SECRET)
+            return {}
+        if not isinstance(document, dict):
+            return {}
+        for host, token in document.items():
+            if isinstance(host, str) and isinstance(token, str) and host.strip() and token.strip():
+                tokens[host.strip().lower()] = token.strip()
+        return tokens
 
     for entry in raw.split(","):
         host, separator, token = entry.strip().partition("=")
@@ -210,15 +242,108 @@ class RemoteTool:
     input_schema: Dict[str, Any] = field(default_factory=dict)
 
 
-def _http_client(server_url: str) -> httpx2.AsyncClient:
-    from mcp.shared._httpx_utils import create_mcp_http_client
+class ResponseTooLarge(Exception):
+    """An MCP server sent more than MAX_RESPONSE_BYTES in one answer."""
+
+
+def _check_host(server_url: str, url: str) -> None:
+    """
+    Where a connection to an MCP server may go (ADR-086): https, or http on
+    this computer; and a host other than the server's own (its OAuth
+    authorization server, named by the server) only on public addresses.
+    """
+    problem = transport_problem(url)
+    if problem:
+        raise PermissionError(f"{urlsplit(url).netloc}: {problem}")
+
+    host = (urlsplit(url).hostname or "").lower()
+    own = (urlsplit(server_url.strip()).hostname or "").lower()
+    if host == own or (_is_loopback(host) and _is_loopback(own)):
+        return
+
+    from app.core.ssrf_protector import SSRFError, SSRFProtector
+
+    try:
+        SSRFProtector.resolve_and_validate(host)
+    except SSRFError as exc:
+        raise PermissionError(f"{host}: not a public address ({exc}).") from exc
+
+
+def _capped_transport(limit: int, server_url: str = "") -> Any:
+    """
+    The HTTP transport of the MCP client, with every answer counted while it
+    is read: past `limit` bytes the read stops with ResponseTooLarge (MCP-001).
+    Each request is checked first by `_check_host`.
+    """
+    import httpx2
+
+    class CappedStream(httpx2.AsyncByteStream):
+        def __init__(self, stream: Any) -> None:
+            self._stream = stream
+
+        async def __aiter__(self) -> Any:
+            received = 0
+            async for chunk in self._stream:
+                received += len(chunk)
+                if received > limit:
+                    raise ResponseTooLarge(f"The MCP server sent more than {limit // 1024} KB in one answer.")
+                yield chunk
+
+        async def aclose(self) -> None:
+            await self._stream.aclose()
+
+    class CappedTransport(httpx2.AsyncBaseTransport):
+        def __init__(self) -> None:
+            self._inner = httpx2.AsyncHTTPTransport()
+            # The server answered 401: it wants a login (the SDK reports
+            # only "an error response").
+            self.unauthorized = False
+
+        async def handle_async_request(self, request: Any) -> Any:
+            if server_url:
+                await asyncio.to_thread(_check_host, server_url, str(request.url))
+            response = await self._inner.handle_async_request(request)
+            if response.status_code == 401:
+                self.unauthorized = True
+            return httpx2.Response(
+                response.status_code,
+                headers=response.headers,
+                stream=CappedStream(response.stream),
+                request=request,
+                extensions=response.extensions,
+            )
+
+        async def aclose(self) -> None:
+            await self._inner.aclose()
+
+    return CappedTransport()
+
+
+def _http_client(server_url: str, auth: Any = None, transport: Any = None) -> httpx2.AsyncClient:
+    """
+    The client of `create_mcp_http_client` (its timeouts, no redirect
+    followed by httpx), with the capped transport and the server's login:
+    the host's fixed token, else the OAuth sign-in when there is one
+    (`auth`, or the silent provider of mcp_oauth).
+    """
+    import httpx2
+    from mcp.shared._httpx_utils import MCP_DEFAULT_SSE_READ_TIMEOUT, MCP_DEFAULT_TIMEOUT
+
+    from .mcp_oauth import provider
 
     token = token_for(server_url)
     headers = {"Authorization": f"Bearer {token}"} if token else None
-    return create_mcp_http_client(headers=headers)
+    if token is None and auth is None:
+        auth = provider(server_url)
+    return httpx2.AsyncClient(
+        timeout=httpx2.Timeout(MCP_DEFAULT_TIMEOUT, read=MCP_DEFAULT_SSE_READ_TIMEOUT),
+        headers=headers,
+        auth=auth if token is None else None,
+        transport=transport or _capped_transport(MAX_RESPONSE_BYTES, server_url),
+    )
 
 
-async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Result]]) -> _Result:
+async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Result]], auth: Any = None) -> _Result:
     """
     Open a connection to the server, run `action(client)`, close it.
     """
@@ -229,12 +354,20 @@ async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Resul
     if problem:
         raise PermissionError(problem)
 
-    async with _http_client(server_url) as http:
-        async with Client(streamable_http_client(server_url, http_client=http)) as client:
-            return await action(client)
+    from .mcp_oauth import LoginNeeded
+
+    transport = _capped_transport(MAX_RESPONSE_BYTES, server_url)
+    try:
+        async with _http_client(server_url, auth, transport) as http:
+            async with Client(streamable_http_client(server_url, http_client=http)) as client:
+                return await action(client)
+    except Exception as exc:
+        if transport.unauthorized and not isinstance(exc, LoginNeeded):
+            raise LoginNeeded(server_url) from exc
+        raise
 
 
-async def _list_remote_tools(server_url: str) -> List[Any]:
+async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
     async def list_all(client: Any) -> List[Any]:
         tools: List[Any] = []
         cursor: Optional[str] = None
@@ -247,7 +380,7 @@ async def _list_remote_tools(server_url: str) -> List[Any]:
                 break
         return tools
 
-    return await _with_client(server_url, list_all)
+    return await _with_client(server_url, list_all, auth)
 
 
 def _result_text(result: Any) -> str:
@@ -256,8 +389,13 @@ def _result_text(result: Any) -> str:
     passed on.
     """
     parts: List[str] = []
+    size = 0
 
     for item in getattr(result, "content", None) or []:
+        if size > MAX_OUTPUT_CHARS:
+            # The rest would be cut by the output limit anyway (MCP-001).
+            parts.append("[more content left out]")
+            break
         kind = getattr(item, "type", "")
         if kind == "text":
             parts.append(item.text)
@@ -269,10 +407,12 @@ def _result_text(result: Any) -> str:
             parts.append(f"[link {item.uri}]")
         else:
             parts.append(f"[{kind or 'content'} {getattr(item, 'mime_type', '')}]".replace(" ]", "]"))
+        parts[-1] = parts[-1][: MAX_OUTPUT_CHARS + 1]
+        size += len(parts[-1])
 
     structured = getattr(result, "structured_content", None)
     if not parts and structured is not None:
-        parts.append(json.dumps(structured, ensure_ascii=False, sort_keys=True))
+        parts.append(json.dumps(structured, ensure_ascii=False, sort_keys=True)[: MAX_OUTPUT_CHARS + 1])
 
     return "\n".join(parts)
 
@@ -395,7 +535,7 @@ class ServerStatus:
 
     url: str
     name: str
-    state: str = "waiting"  # waiting | connected | error
+    state: str = "waiting"  # waiting | connected | login | error
     tools: List[str] = field(default_factory=list)
     error: Optional[str] = None
     checked_at: Optional[str] = None
@@ -409,7 +549,14 @@ class ServerStatus:
             "error": self.error,
             "checked_at": self.checked_at,
             "token": token_for(self.url) is not None,
+            "signed_in": _signed_in(self.url),
         }
+
+
+def _signed_in(url: str) -> bool:
+    from .mcp_oauth import signed_in
+
+    return signed_in(url)
 
 
 class MCPSkill(BaseSkill):
@@ -491,6 +638,31 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def schema_problem(schema: Any) -> Optional[str]:
+    """
+    Why a tool's input schema is refused, or None (MCP-003). It is the
+    server's text, and it goes into every request to the model: it must be
+    a valid JSON Schema of an object, within MAX_SCHEMA_BYTES.
+    """
+    import jsonschema
+
+    if not isinstance(schema, dict):
+        return "the input schema is not an object"
+    try:
+        size = len(json.dumps(schema, ensure_ascii=False).encode("utf-8"))
+    except (TypeError, ValueError):
+        return "the input schema is not JSON"
+    if size > MAX_SCHEMA_BYTES:
+        return f"the input schema is {size // 1024} KB, more than {MAX_SCHEMA_BYTES // 1024} KB"
+    if schema.get("type", "object") != "object":
+        return "the input is not an object"
+    try:
+        jsonschema.validators.validator_for(schema).check_schema(schema)
+    except jsonschema.exceptions.SchemaError as exc:
+        return f"the input schema is not valid: {exc.message[:200]}"
+    return None
+
+
 def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[RemoteTool]:
     remote_tools: List[RemoteTool] = []
 
@@ -499,13 +671,18 @@ def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[Remot
         if name in taken:
             logger.warning("MCP tool %s of %s skipped: the name %s is taken.", tool.name, server, name)
             continue
+        schema = dict(tool.input_schema) if isinstance(tool.input_schema, dict) else tool.input_schema
+        problem = schema_problem(schema if schema else {"type": "object"})
+        if problem:
+            logger.warning("MCP tool %s of %s skipped: %s.", tool.name, server, problem)
+            continue
         taken.add(name)
         remote_tools.append(
             RemoteTool(
                 name=name,
                 remote_name=tool.name,
                 description=(tool.description or "").strip()[:1000],
-                input_schema=dict(tool.input_schema or {}),
+                input_schema={"type": "object", **schema} if schema else {},
             )
         )
 
@@ -527,6 +704,7 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
         status: Dict[str, ServerStatus] = {}
         names: Set[str] = set()
         taken: Set[str] = set()
+        to_list: List[Tuple[str, str, ServerStatus]] = []
 
         for url in configured_mcp_servers():
             key = _normalize_server_url(url)
@@ -546,12 +724,28 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
             if problem:
                 entry.state, entry.error = "error", problem
                 continue
+            to_list.append((url, name, entry))
 
-            try:
-                listed = await asyncio.wait_for(_list_remote_tools(url), timeout=LIST_TIMEOUT_SECONDS)
-            except Exception as exc:  # noqa: BLE001 - one failing server must not hide the others; shown on Strumenti
+        # All at once (MCP-007); the tools are then bound in the allowlist's
+        # order, so the names a clash renames do not depend on who answered first.
+        answers = await asyncio.gather(
+            *(asyncio.wait_for(_list_remote_tools(url), timeout=LIST_TIMEOUT_SECONDS) for url, _, _ in to_list),
+            return_exceptions=True,
+        )
+
+        for (url, name, entry), listed in zip(to_list, answers):
+            if isinstance(listed, BaseException):
+                if not isinstance(listed, Exception):
+                    raise listed
+                from .mcp_oauth import needs_login
+
+                if needs_login(listed):
+                    # Not an error of the server: the owner signs in from the Tools page.
+                    entry.state, entry.error = "login", "This server wants a sign-in."
+                    logger.info("MCP server %s wants a sign-in.", url)
+                    continue
                 entry.state = "error"
-                entry.error = f"{type(exc).__name__}: {exc}"[:300] if str(exc) else type(exc).__name__
+                entry.error = f"{type(listed).__name__}: {listed}"[:300] if str(listed) else type(listed).__name__
                 logger.warning("MCP server %s did not answer: %s", url, entry.error)
                 continue
 

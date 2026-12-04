@@ -33,6 +33,7 @@ NOT_JSON = {
     "GET /api/voice/wake/{model}": "a wake word model file",
     "GET /api/system/events/export": "a JSON Lines file to download",
     "GET /api/google/callback": "a page that closes the Google sign-in",
+    "GET /api/tools/mcp/oauth/callback": "a page that closes the sign-in to an MCP server",
     "POST /api/system/backup": "the encrypted backup file to download (ADR-060)",
 }
 

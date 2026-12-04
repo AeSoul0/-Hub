@@ -3366,10 +3366,15 @@
             "title": "Name",
             "type": "string"
           },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
           "state": {
             "enum": [
               "waiting",
               "connected",
+              "login",
               "error"
             ],
             "title": "State",
@@ -3398,9 +3403,71 @@
           "tools",
           "error",
           "checked_at",
-          "token"
+          "token",
+          "signed_in"
         ],
         "title": "McpServerStatus",
+        "type": "object"
+      },
+      "McpSignIn": {
+        "additionalProperties": false,
+        "properties": {
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "url",
+          "signed_in"
+        ],
+        "title": "McpSignIn",
+        "type": "object"
+      },
+      "McpSignInRequest": {
+        "properties": {
+          "origin": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Origin",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "McpSignInRequest",
+        "type": "object"
+      },
+      "McpSignedOut": {
+        "additionalProperties": false,
+        "properties": {
+          "signed_out": {
+            "title": "Signed Out",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signed_out"
+        ],
+        "title": "McpSignedOut",
         "type": "object"
       },
       "McpView": {
@@ -9358,6 +9425,166 @@
           }
         },
         "summary": "List Tools",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/oauth": {
+      "delete": {
+        "operationId": "mcp_sign_out_api_tools_mcp_oauth_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpSignedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mcp Sign Out",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/oauth/callback": {
+      "get": {
+        "operationId": "mcp_sign_in_callback_api_tools_mcp_oauth_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 4000,
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Error",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "iss",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 500,
+              "title": "Iss",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mcp Sign In Callback",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/oauth/connect": {
+      "post": {
+        "operationId": "mcp_sign_in_api_tools_mcp_oauth_connect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpSignIn"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mcp Sign In",
         "tags": [
           "tools"
         ]

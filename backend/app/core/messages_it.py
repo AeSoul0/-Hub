@@ -171,7 +171,7 @@ ITALIAN: Dict[str, str] = {
     "Too many wrong access keys: try again in {minutes} min.": (
         "Troppe chiavi di accesso sbagliate: riprova tra {minutes} min."
     ),
-    "Host not allowed for the Google sign-in.": "Host non ammesso per l'accesso a Google.",
+    "Host not allowed for the {service} sign-in.": "Host non ammesso per l'accesso a {service}.",
     "That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).": "Quella pagina non è un'origine di ÆHub (AEHUB_ALLOWED_ORIGINS).",
     "Host not allowed. Add it to AEHUB_ALLOWED_HOSTS to serve the API under that name.": (
         "Host non ammesso. Aggiungilo ad AEHUB_ALLOWED_HOSTS per servire l'API con quel nome."
@@ -213,6 +213,11 @@ ITALIAN: Dict[str, str] = {
         "ripristinalo con la versione di ÆHub che l'ha fatto."
     ),
     "Only the owner can reconnect the MCP servers.": "Solo il proprietario può ricollegare i server MCP.",
+    "Only the owner can sign in to MCP servers.": "Solo il proprietario può accedere ai server MCP.",
+    "That server is not in the MCP allowlist.": "Quel server non è tra i server MCP consentiti.",
+    "This server already has a fixed token (AEHUB_MCP_TOKENS).": "Questo server ha già un token fisso (AEHUB_MCP_TOKENS).",
+    "The server's sign-in did not start: {exc}": "L'accesso al server non è partito: {exc}",
+    "Not signed in to that server.": "Non c'è un accesso a quel server.",
     "Only the owner can {action}.": "Solo il proprietario può {action}.",
     "Only the owner can manage the Google account.": "Solo il proprietario può gestire l'account Google.",
     "Only an administrator can use the global kill switch.": "Solo un amministratore può usare FERMA TUTTO.",

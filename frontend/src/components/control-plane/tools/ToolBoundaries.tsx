@@ -3,7 +3,8 @@
  * @description What the tools may reach, on the STRUMENTI page: the working
  * folders (read only) and the agent folders, the API hosts (read only), the
  * allowed MCP servers, and what each MCP server answered, with a reconnect
- * (POST /api/tools/mcp/refresh).
+ * (POST /api/tools/mcp/refresh) and, for a server that wants it, an OAuth
+ * sign-in and sign-out (ADR-086).
  */
 "use client";
 
@@ -41,6 +42,8 @@ interface Props {
     errors: Record<string, string>;
     apply: (changes: SettingChanges, done: string) => void;
     onReconnect: () => void;
+    onSignIn: (url: string) => void;
+    onSignOut: (url: string) => void;
 }
 
 export default function ToolBoundaries(props: Props) {
@@ -125,6 +128,7 @@ export default function ToolBoundaries(props: Props) {
                     <code className={styles.mono}>python scripts/aehub.py setup</code>.{" "}
                     {t.tokenHelpEnd}
                 </p>
+                <p className={styles.help}>{t.signInHelp}</p>
                 {view.mcp.servers.length ? (
                     <ul className={styles.lines} aria-label={t.serverStates}>
                         {view.mcp.servers.map((server) => {
@@ -144,7 +148,29 @@ export default function ToolBoundaries(props: Props) {
                                                 ? t.connectedTools(label, server.tools.length)
                                                 : label}
                                         </Badge>
-                                        <Badge>{server.token ? t.tokenSet : t.noToken}</Badge>
+                                        {server.signed_in ? (
+                                            <>
+                                                <Badge tone="ok">{t.signedInBadge}</Badge>
+                                                <Button
+                                                    variant="link"
+                                                    disabled={busy}
+                                                    onClick={() => props.onSignOut(server.url)}
+                                                >
+                                                    {t.signOut}
+                                                </Button>
+                                            </>
+                                        ) : (
+                                            <Badge>{server.token ? t.tokenSet : t.noToken}</Badge>
+                                        )}
+                                        {server.state === "login" && !server.token && (
+                                            <Button
+                                                variant="go"
+                                                disabled={busy}
+                                                onClick={() => props.onSignIn(server.url)}
+                                            >
+                                                {t.signIn}
+                                            </Button>
+                                        )}
                                     </span>
                                 </li>
                             );

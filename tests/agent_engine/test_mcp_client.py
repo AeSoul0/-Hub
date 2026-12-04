@@ -11,14 +11,21 @@ Streamable HTTP on this computer.
 - a server that does not answer shows its error and keeps no tool;
 - plain http leaves this computer never;
 - through the real engine an MCP tool parks the run on an approval, and the
-  server is not called before it.
+  server is not called before it;
+- limits (MCP-001, MCP-003, MCP-007, MCP-008): an answer past the byte limit
+  fails while it is read, a long text stops at the output limit, a tool with
+  an invalid or oversized schema is not listed, servers are listed at the
+  same time, tokens can be given as JSON.
 """
 
 from __future__ import annotations
 
+import asyncio
+import json
 import socket
 import threading
 import time
+from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
@@ -85,6 +92,11 @@ def mcp_server():
         """Always fails."""
         raise ValueError("boom")
 
+    @server.tool()
+    def dump(size: int) -> str:
+        """Return `size` characters."""
+        return "x" * size
+
     app = Recorder(server.streamable_http_app())
     app.calls = calls
     port = _free_port()
@@ -137,10 +149,11 @@ async def test_tools_are_listed_high_risk_and_untrusted(mcp_server, registry):
             "url": mcp_server.url,
             "name": f"local{mcp_server.port}",
             "state": "connected",
-            "tools": [prefix + "add", prefix + "broken", prefix + "close_ticket"],
+            "tools": [prefix + "add", prefix + "broken", prefix + "close_ticket", prefix + "dump"],
             "error": None,
             "checked_at": status[0]["checked_at"],
             "token": False,
+            "signed_in": False,
         }
     ]
     assert registry.get_skill_tool_names("mcp") == status[0]["tools"]
@@ -222,6 +235,97 @@ async def test_a_server_left_out_of_the_allowlist_loses_its_tools(mcp_server, re
 
     assert registry.get_skill_tool_names("mcp") == []
     assert registry.get_tool(f"mcp_local{mcp_server.port}_add") is None
+
+
+# ==============================================================================
+# LIMITS (MCP-001, MCP-003, MCP-007)
+# ==============================================================================
+
+
+async def test_an_answer_past_the_byte_limit_fails_while_it_is_read(mcp_server, registry, monkeypatch):
+    _allow(mcp_server.url)
+    await mcp_bridge.refresh_mcp_servers(registry)
+    dump = registry.get_tool(f"mcp_local{mcp_server.port}_dump")
+
+    # Under the limit the answer arrives; past it the read stops, the whole
+    # answer is never held, and the call fails instead of returning a part.
+    monkeypatch.setattr(mcp_bridge, "MAX_RESPONSE_BYTES", 64 * 1024)
+    assert len(await dump(size=1000)) == 1000
+    with pytest.raises(Exception) as caught:
+        await asyncio.wait_for(dump(size=200_000), timeout=20)
+    assert "ResponseTooLarge" in repr(caught.value) or "more than 64 KB" in str(caught.value)
+
+
+async def test_a_long_text_stops_at_the_output_limit(mcp_server, registry):
+    _allow(mcp_server.url)
+    await mcp_bridge.refresh_mcp_servers(registry)
+
+    text = await registry.get_tool(f"mcp_local{mcp_server.port}_dump")(size=100_000)
+
+    assert len(text) <= mcp_bridge.MAX_OUTPUT_CHARS + 1
+
+
+def test_the_text_of_many_parts_stops_at_the_output_limit():
+    part = SimpleNamespace(type="text", text="y" * 3000)
+    result = SimpleNamespace(content=[part] * 50, structured_content=None)
+
+    text = mcp_bridge._result_text(result)
+
+    assert len(text) < mcp_bridge.MAX_OUTPUT_CHARS + 3200
+    assert text.endswith("[more content left out]")
+
+
+def _tool(name: str, schema: Any) -> SimpleNamespace:
+    return SimpleNamespace(name=name, description="A tool.", input_schema=schema)
+
+
+def test_a_tool_with_a_bad_schema_is_not_listed():
+    listed = [
+        _tool("good", {"type": "object", "properties": {"q": {"type": "string"}}, "required": ["q"]}),
+        _tool("no_schema", None),
+        _tool("not_an_object", {"type": "string"}),
+        _tool("invalid", {"type": "object", "properties": {"q": {"type": 12}}}),
+        _tool("huge", {"type": "object", "properties": {f"p{i}": {"type": "string", "description": "d" * 100} for i in range(400)}}),
+    ]
+
+    names = [tool.remote_name for tool in mcp_bridge._unique_names(listed, "srv", set())]
+
+    assert names == ["good", "no_schema"]
+    assert mcp_bridge.schema_problem({"properties": {}}) is None
+    assert "not an object" in mcp_bridge.schema_problem([1, 2])
+
+
+async def test_servers_are_listed_at_the_same_time(registry, monkeypatch):
+    # Two servers that accept the connection and never answer.
+    silent = []
+    for _ in range(2):
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(8)
+        silent.append(listener)
+    try:
+        monkeypatch.setattr(mcp_bridge, "LIST_TIMEOUT_SECONDS", 1.5)
+        _allow(*(f"http://127.0.0.1:{listener.getsockname()[1]}/mcp" for listener in silent))
+
+        started = time.monotonic()
+        status = await mcp_bridge.refresh_mcp_servers(registry)
+        elapsed = time.monotonic() - started
+    finally:
+        for listener in silent:
+            listener.close()
+
+    assert [entry["state"] for entry in status] == ["error", "error"]
+    # One after the other would take two timeouts.
+    assert elapsed < 2.9
+
+
+def test_tokens_can_be_given_as_json(monkeypatch):
+    monkeypatch.setenv("AEHUB_MCP_TOKENS", json.dumps({"MCP.Example.com": "a,b=c", "bad": 3}))
+    assert mcp_bridge.server_tokens() == {"mcp.example.com": "a,b=c"}
+    assert mcp_bridge.token_for("https://mcp.example.com/mcp") == "a,b=c"
+
+    monkeypatch.setenv("AEHUB_MCP_TOKENS", "{not json")
+    assert mcp_bridge.server_tokens() == {}
 
 
 async def test_plain_http_stays_on_this_computer(registry):

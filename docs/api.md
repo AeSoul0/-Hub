@@ -22,7 +22,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [settings](#settings) (4)
 - [skills](#skills) (5)
 - [system](#system) (12)
-- [tools](#tools) (6)
+- [tools](#tools) (9)
 - [voice](#voice) (4)
 
 ## approvals
@@ -660,6 +660,37 @@ Check Updates
 List Tools
 
 **Answers** 200: [ToolsView](#toolsview)
+
+### `DELETE /api/tools/mcp/oauth`
+
+Mcp Sign Out
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `url` | query | `string` | yes |
+
+**Answers** 200: [McpSignedOut](#mcpsignedout)
+
+### `GET /api/tools/mcp/oauth/callback`
+
+Mcp Sign In Callback
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `state` | query | `string` | no |
+| `code` | query | `string` | no |
+| `error` | query | `string` | no |
+| `iss` | query | `string` | no |
+
+**Answers** 200: `any`
+
+### `POST /api/tools/mcp/oauth/connect`
+
+Mcp Sign In
+
+**Takes** (application/json): [McpSignInRequest](#mcpsigninrequest)
+
+**Answers** 200: [McpSignIn](#mcpsignin)
 
 ### `POST /api/tools/mcp/refresh`
 
@@ -1510,10 +1541,31 @@ What the last connection to an allowed MCP server found.
 | `checked_at` | `string` or `null` | yes |
 | `error` | `string` or `null` | yes |
 | `name` | `string` | yes |
-| `state` | `waiting` | `connected` | `error` | yes |
+| `signed_in` | `boolean` | yes |
+| `state` | `waiting` | `connected` | `login` | `error` | yes |
 | `token` | `boolean` | yes |
 | `tools` | list of `string` | yes |
 | `url` | `string` | yes |
+
+### McpSignIn
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `signed_in` | `boolean` | yes |
+| `url` | `string` or `null` | yes |
+
+### McpSignInRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `origin` | `string` | no |
+| `url` | `string` | yes |
+
+### McpSignedOut
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `signed_out` | `boolean` | yes |
 
 ### McpView
 
