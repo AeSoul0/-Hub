@@ -28,7 +28,16 @@ output untrusted.
   Schema of an object, or is larger than MAX_SCHEMA_BYTES, is not listed:
   it would reach every request to the model.
 - **Discovery** (MCP-007): the servers are listed at the same time, so one
-  slow server delays the others by nothing.
+  slow server delays the others by nothing. The whole listing of one server
+  has a budget too: MAX_DISCOVERY_BYTES over all its pages, MAX_TOOLS_PER_SERVER
+  tools, MAX_DISCOVERY_PAGES pages and LIST_TIMEOUT_SECONDS. Past any of
+  them the server keeps no tool: a partial list is never shown as complete.
+- **Pinned connections**: every connection that leaves this computer goes
+  through the pinned proxy (`core/pinned_proxy.py`, as the browser's): the
+  host is resolved once, every address is checked, and the connection goes
+  to that checked address with the name kept for TLS. A second DNS answer
+  cannot move it to a private address, the server's own host included.
+  Redirects are not followed.
 """
 from __future__ import annotations
 
@@ -69,6 +78,12 @@ MAX_OUTPUT_CHARS = 8000
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 # The input schema of one tool, as JSON.
 MAX_SCHEMA_BYTES = 32 * 1024
+# How deep a schema may nest, objects and lists counted.
+MAX_SCHEMA_DEPTH = 24
+# The whole listing of one server: every page together, and its tools.
+MAX_DISCOVERY_BYTES = 8 * 1024 * 1024
+MAX_TOOLS_PER_SERVER = 128
+MAX_DISCOVERY_PAGES = 20
 # OpenAI, Anthropic and Gemini accept tool names up to 64 characters.
 MAX_TOOL_NAME = 64
 
@@ -246,6 +261,17 @@ class ResponseTooLarge(Exception):
     """An MCP server sent more than MAX_RESPONSE_BYTES in one answer."""
 
 
+class DiscoveryTooLarge(Exception):
+    """The listing of one server went past its budget (bytes, tools or pages)."""
+
+
+@dataclass
+class _Budget:
+    """Bytes left for every answer of one connection together."""
+
+    remaining: int
+
+
 def _check_host(server_url: str, url: str) -> None:
     """
     Where a connection to an MCP server may go (ADR-086): https, or http on
@@ -258,8 +284,11 @@ def _check_host(server_url: str, url: str) -> None:
 
     host = (urlsplit(url).hostname or "").lower()
     own = (urlsplit(server_url.strip()).hostname or "").lower()
-    if host == own or (_is_loopback(host) and _is_loopback(own)):
+    if _is_loopback(host) and _is_loopback(own):
         return
+    # The server's own host is checked too: allowlisting a name does not
+    # make every address it may resolve to safe. The pinned proxy checks
+    # again at connection time; this check gives the clear error first.
 
     from app.core.ssrf_protector import SSRFError, SSRFProtector
 
@@ -269,11 +298,16 @@ def _check_host(server_url: str, url: str) -> None:
         raise PermissionError(f"{host}: not a public address ({exc}).") from exc
 
 
-def _capped_transport(limit: int, server_url: str = "") -> Any:
+def _capped_transport(
+    limit: int, server_url: str = "", proxy_url: Optional[str] = None, budget: Optional[_Budget] = None
+) -> Any:
     """
     The HTTP transport of the MCP client, with every answer counted while it
-    is read: past `limit` bytes the read stops with ResponseTooLarge (MCP-001).
-    Each request is checked first by `_check_host`.
+    is read: past `limit` bytes the read stops with ResponseTooLarge (MCP-001),
+    and past the connection's `budget` with DiscoveryTooLarge.
+    Each request is checked first by `_check_host`. A request to this
+    computer, for a server on this computer, goes straight; every other one
+    goes through the pinned proxy at `proxy_url`.
     """
     import httpx2
 
@@ -287,6 +321,12 @@ def _capped_transport(limit: int, server_url: str = "") -> Any:
                 received += len(chunk)
                 if received > limit:
                     raise ResponseTooLarge(f"The MCP server sent more than {limit // 1024} KB in one answer.")
+                if budget is not None:
+                    budget.remaining -= len(chunk)
+                    if budget.remaining < 0:
+                        raise DiscoveryTooLarge(
+                            f"The MCP server's tool list is larger than {MAX_DISCOVERY_BYTES // (1024 * 1024)} MB."
+                        )
                 yield chunk
 
         async def aclose(self) -> None:
@@ -295,14 +335,22 @@ def _capped_transport(limit: int, server_url: str = "") -> Any:
     class CappedTransport(httpx2.AsyncBaseTransport):
         def __init__(self) -> None:
             self._inner = httpx2.AsyncHTTPTransport()
+            self._pinned = httpx2.AsyncHTTPTransport(proxy=proxy_url) if proxy_url else None
             # The server answered 401: it wants a login (the SDK reports
             # only "an error response").
             self.unauthorized = False
 
+        def _route(self, request: Any) -> Any:
+            host = (request.url.host or "").lower()
+            own = (urlsplit(server_url.strip()).hostname or "").lower()
+            if self._pinned is None or (_is_loopback(host) and _is_loopback(own)):
+                return self._inner
+            return self._pinned
+
         async def handle_async_request(self, request: Any) -> Any:
             if server_url:
                 await asyncio.to_thread(_check_host, server_url, str(request.url))
-            response = await self._inner.handle_async_request(request)
+            response = await self._route(request).handle_async_request(request)
             if response.status_code == 401:
                 self.unauthorized = True
             return httpx2.Response(
@@ -315,6 +363,8 @@ def _capped_transport(limit: int, server_url: str = "") -> Any:
 
         async def aclose(self) -> None:
             await self._inner.aclose()
+            if self._pinned is not None:
+                await self._pinned.aclose()
 
     return CappedTransport()
 
@@ -343,12 +393,16 @@ def _http_client(server_url: str, auth: Any = None, transport: Any = None) -> ht
     )
 
 
-async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Result]], auth: Any = None) -> _Result:
+async def _with_client(
+    server_url: str, action: Callable[[Any], Awaitable[_Result]], auth: Any = None, budget: Optional[_Budget] = None
+) -> _Result:
     """
     Open a connection to the server, run `action(client)`, close it.
     """
     from mcp import Client
     from mcp.client.streamable_http import streamable_http_client
+
+    from app.core.pinned_proxy import PinnedProxy
 
     problem = transport_problem(server_url)
     if problem:
@@ -356,31 +410,38 @@ async def _with_client(server_url: str, action: Callable[[Any], Awaitable[_Resul
 
     from .mcp_oauth import LoginNeeded
 
-    transport = _capped_transport(MAX_RESPONSE_BYTES, server_url)
-    try:
-        async with _http_client(server_url, auth, transport) as http:
-            async with Client(streamable_http_client(server_url, http_client=http)) as client:
-                return await action(client)
-    except Exception as exc:
-        if transport.unauthorized and not isinstance(exc, LoginNeeded):
-            raise LoginNeeded(server_url) from exc
-        raise
+    async with PinnedProxy() as proxy:
+        transport = _capped_transport(MAX_RESPONSE_BYTES, server_url, proxy.url, budget)
+        try:
+            async with _http_client(server_url, auth, transport) as http:
+                async with Client(streamable_http_client(server_url, http_client=http)) as client:
+                    return await action(client)
+        except Exception as exc:
+            if transport.unauthorized and not isinstance(exc, LoginNeeded):
+                raise LoginNeeded(server_url) from exc
+            raise
 
 
 async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
+    """
+    Every tool of a server, within the discovery budget: past the bytes, the
+    tools or the pages the listing fails whole, it is never cut short.
+    """
+
     async def list_all(client: Any) -> List[Any]:
         tools: List[Any] = []
         cursor: Optional[str] = None
-        # A server that pages forever cannot hold the bridge: 20 pages at most.
-        for _ in range(20):
+        for _ in range(MAX_DISCOVERY_PAGES):
             page = await client.list_tools(cursor=cursor)
             tools.extend(page.tools)
+            if len(tools) > MAX_TOOLS_PER_SERVER:
+                raise DiscoveryTooLarge(f"The MCP server lists more than {MAX_TOOLS_PER_SERVER} tools.")
             cursor = page.next_cursor
             if not cursor:
-                break
-        return tools
+                return tools
+        raise DiscoveryTooLarge(f"The MCP server's tool list goes on past {MAX_DISCOVERY_PAGES} pages.")
 
-    return await _with_client(server_url, list_all, auth)
+    return await _with_client(server_url, list_all, auth, _Budget(MAX_DISCOVERY_BYTES))
 
 
 def _result_text(result: Any) -> str:
@@ -638,6 +699,27 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _structure_problem(schema: Any) -> Optional[str]:
+    """
+    What a small schema may still hide: nesting deeper than MAX_SCHEMA_DEPTH
+    (costly to check, and a RecursionError in the validator), or a `$ref`
+    that leaves the schema (a remote one would be fetched by a validator).
+    """
+    stack: List[Tuple[Any, int]] = [(schema, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if depth > MAX_SCHEMA_DEPTH:
+            return f"the input schema nests deeper than {MAX_SCHEMA_DEPTH} levels"
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("$ref", "$dynamicRef") and not (isinstance(value, str) and value.startswith("#")):
+                    return "the input schema refers outside itself"
+                stack.append((value, depth + 1))
+        elif isinstance(node, list):
+            stack.extend((item, depth + 1) for item in node)
+    return None
+
+
 def schema_problem(schema: Any) -> Optional[str]:
     """
     Why a tool's input schema is refused, or None (MCP-003). It is the
@@ -648,6 +730,10 @@ def schema_problem(schema: Any) -> Optional[str]:
 
     if not isinstance(schema, dict):
         return "the input schema is not an object"
+    # Before anything walks it recursively (json.dumps, the validator).
+    structure = _structure_problem(schema)
+    if structure:
+        return structure
     try:
         size = len(json.dumps(schema, ensure_ascii=False).encode("utf-8"))
     except (TypeError, ValueError):

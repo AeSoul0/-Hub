@@ -99,19 +99,20 @@ flowchart LR
 | **T17** | An injection written in another language or with look-alike letters passes the input filter | Injection (Medium) | The filter knows Italian, English, Spanish, French and German phrases and maps Cyrillic and Greek homoglyphs to Latin before comparing; the real boundary stays provenance (HIGH actions after external content wait for approval) |
 | **T18** | An injected page makes a network tool carry a secret out in a URL | Secret exfiltration (Critical) | The Tool Gateway refuses a network call whose arguments contain a secret (known formats and the values of SECRET/TOKEN/PASSWORD/API_KEY variables), before DNS resolution |
 
-### Sandbox (ADR-065, PR #224)
+### Sandbox (ADR-062, ADR-065, ADR-088)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
 | **T19** | Code run by the agent escapes or exhausts the host | Host compromise, denial of service (Critical) | Docker's default seccomp profile (never `unconfined`), no capabilities (`CapEff` zero, checked in CI), memory and CPU limits, a 50 MB tmpfs, time limits, and a container that is reaped even when `docker rm` hangs |
+| **T25** | The sandbox service, which holds the Docker socket, is used as a general Docker interface | Host compromise (Critical) | The service builds the one `docker run` command itself and takes only code, kind and timeout (any other field: 422); a token compared in constant time; an internal network shared only with the backend, no published port, no secrets in its image; every container carries the `aehub.sandbox=1` label and the containers a crash left behind are removed at the service's start. **Residual:** the socket itself; a dedicated or rootless Docker daemon is a deployment choice of the owner's PC (not available with Docker Desktop on Windows) |
 
 ### MCP servers (ADR-085, ADR-086)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
-| **T20** | An MCP server answers with gigabytes, or a tool schema built to exhaust memory | Denial of service (Medium) | Answers capped at 4 MB while they stream; schemas over 32 KB or malformed are refused and the tool is skipped; servers are discovered in parallel with timeouts; results are untrusted |
-| **T21** | An MCP sign-in redirects the backend to an internal host, or the browser to a foreign page | SSRF, phishing (High) | Every request of the MCP client is checked: https (or http on loopback), and a host other than the server's must pass the SSRF check; only an allowlisted server can be signed into; the browser returns only to an allowed origin of ÆHub; the state is single-use, 10 minutes |
-| **T22** | MCP OAuth tokens stolen from disk | Access to the user's accounts (Critical) | Tokens live only in the keyring or the encrypted vault (split into parts for Windows Credential Manager), never in a file or plain database column; sign-in and sign-out are audited; a fixed token for a host always wins |
+| **T20** | An MCP server answers with gigabytes, or a tool schema built to exhaust memory | Denial of service (Medium) | Answers capped at 4 MB while they stream, and the whole listing of a server at 8 MB, 128 tools and 20 pages (past any of them the server keeps no tool); schemas over 32 KB, nested deeper than 24 levels, with a `$ref` outside themselves or malformed are refused and the tool is skipped; servers are discovered in parallel with timeouts; results are untrusted |
+| **T21** | An MCP connection or sign-in reaches an internal host, or the browser a foreign page | SSRF, phishing (High) | Every request of the MCP client is checked: https (or http on loopback), and every host, the server's own included, must pass the SSRF check; every connection that leaves this computer goes through the pinned proxy, so a second DNS answer cannot move it to a private address (ADR-088); redirects are not followed; only an allowlisted server can be signed into; the browser returns only to an allowed origin of ÆHub; the state is single-use, 10 minutes |
+| **T22** | MCP OAuth tokens stolen from disk | Access to the user's accounts (Critical) | Tokens live only in the keyring or the encrypted vault (split into parts for Windows Credential Manager), never in a file or plain database column; sign-in and sign-out are audited; a fixed token for a host always wins; one provider per server renews under one lock, so two calls never spend the same rotating refresh token (ADR-088) |
 
 ### Written answers (ADR-087)
 
@@ -130,6 +131,6 @@ When the database fails, a token cannot be decoded, a token has expired, or the 
 | API surface, types and routes | `tests/security/test_api_surface.py`, `test_api_types.py`, `test_frontend_api_routes.py`, `test_api_fuzz.py` |
 | Prompt injection corpus | `tests/agent_engine/test_prompt_injection.py` (the corpus gate) and `test_engine_limits.py` |
 | Secrets out | `test_an_injected_call_cannot_send_a_secret_out` in `test_prompt_injection.py` |
-| Sandbox | `tests/security/test_sandbox_limits.py`, the CI sandbox checks |
-| MCP | `tests/agent_engine/test_mcp_client.py`, `test_mcp_oauth.py` |
+| Sandbox | `tests/security/test_sandbox_limits.py`, `test_sandbox_service.py`, the CI sandbox checks |
+| MCP | `tests/agent_engine/test_mcp_client.py`, `test_mcp_oauth.py`, `tests/security/test_mcp_hardening.py` |
 | Written answers | `frontend/tests/writtenAnswers.test.tsx` |

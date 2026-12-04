@@ -79,12 +79,61 @@ def test_the_container_runs_as_nobody_without_network_or_capabilities():
     joined = " ".join(cmd)
     assert f"--user {sandbox_module.SANDBOX_USER}" in joined and sandbox_module.SANDBOX_USER.startswith("65534")
     assert "--name aehub-sandbox-x" in joined
+    assert f"--label {sandbox_module.SANDBOX_LABEL}" in joined
     assert "--network none" in joined
     for flag in ("--read-only", "--cap-drop=ALL", "no-new-privileges", "--rm"):
         assert flag in cmd
     assert cmd[-3:] == ["sh", "-c", "id"]
     # Docker's seccomp filter stays on (ADR-065).
     assert "unconfined" not in joined and "--privileged" not in joined
+
+
+def test_containers_left_by_a_crash_are_removed_and_only_those(monkeypatch):
+    """ADR-088: the service removes, at its start, only the containers with the sandbox label."""
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append(list(args))
+        if args[:2] == ["docker", "ps"]:
+            # Docker's own answer, plus a line that is not an id: never passed on.
+            return type("Done", (), {"returncode": 0, "stdout": "0123456789ab\nfedcba987654\n--privileged\n"})()
+        return type("Done", (), {"returncode": 0, "stdout": ""})()
+
+    monkeypatch.setattr(sandbox_module.subprocess, "run", fake_run)
+
+    assert EphemeralSandboxManager.remove_leftovers() == 2
+    assert calls[0] == ["docker", "ps", "-aq", "--filter", f"label={sandbox_module.SANDBOX_LABEL}"]
+    assert calls[1] == ["docker", "rm", "-f", "0123456789ab", "fedcba987654"]
+
+    # Nothing left, or no Docker at all: nothing is removed and nothing fails.
+    calls.clear()
+    monkeypatch.setattr(sandbox_module.subprocess, "run", lambda args, **kw: type("Done", (), {"returncode": 0, "stdout": ""})())
+    assert EphemeralSandboxManager.remove_leftovers() == 0
+
+    def no_docker(args, **kwargs):
+        raise FileNotFoundError("docker")
+
+    monkeypatch.setattr(sandbox_module.subprocess, "run", no_docker)
+    assert EphemeralSandboxManager.remove_leftovers() == 0
+
+
+def test_the_service_cleans_up_before_serving(monkeypatch):
+    from app.workers import sandbox_service
+
+    order = []
+    monkeypatch.setattr(EphemeralSandboxManager, "remove_leftovers", staticmethod(lambda: order.append("cleanup") or 0))
+    monkeypatch.setattr(sandbox_service, "pull_image", lambda image: None)
+
+    class Server:
+        def __init__(self, *args):
+            order.append("bind")
+
+        def serve_forever(self):
+            order.append("serve")
+
+    monkeypatch.setattr(sandbox_service, "ThreadingHTTPServer", Server)
+    sandbox_service.main()
+    assert order == ["cleanup", "bind", "serve"]
 
 
 @pytest.mark.anyio

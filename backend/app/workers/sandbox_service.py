@@ -135,6 +135,9 @@ def main() -> None:
     if not token():
         logger.warning("AEHUB_SANDBOX_TOKEN is empty: every run is refused.")
     manager = EphemeralSandboxManager()
+    # A crash of this service may have left containers running: the next
+    # start removes them, so they never pile up.
+    manager.remove_leftovers()
     threading.Thread(target=pull_image, args=(manager.image,), daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), make_handler(manager))  # nosec B104 - only on the internal sandbox network
     logger.info("Sandbox service on port %d", PORT)

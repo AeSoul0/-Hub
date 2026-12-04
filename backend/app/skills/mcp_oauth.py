@@ -30,7 +30,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlsplit
 
 if TYPE_CHECKING:
@@ -166,6 +166,7 @@ def signed_in(server_url: str) -> bool:
 
 def forget(server_url: str) -> None:
     """Sign out: the tokens and the client registration of this server go."""
+    _forget_providers(server_url)
     _save(server_url, {})
 
 
@@ -218,16 +219,40 @@ def client_metadata(redirect_uri: str) -> OAuthClientMetadata:
     )
 
 
+# One silent provider per server (and event loop): the SDK renews the tokens
+# under the provider's lock, so connections that share it cannot both spend
+# the same refresh token. A provider per connection could, and with rotating
+# refresh tokens the second renewal would sign the owner out.
+_providers: Dict[Tuple[str, int], OAuthClientProvider] = {}
+
+
+def _forget_providers(server_url: str) -> None:
+    key = _normalized(server_url)
+    for cached in [cached for cached in _providers if cached[0] == key]:
+        _providers.pop(cached, None)
+
+
 def provider(server_url: str) -> Optional[OAuthClientProvider]:
     """
     The silent provider of a signed-in server: it adds and renews the
     tokens, and never opens a sign-in page. None when not signed in.
+    The same provider serves every connection to the server.
     """
     from mcp.client.auth import OAuthClientProvider
 
     document = _document(server_url)
     if not document.get("tokens"):
+        _forget_providers(server_url)
         return None
+
+    try:
+        loop = id(asyncio.get_running_loop())
+    except RuntimeError:
+        loop = 0
+    key = (_normalized(server_url), loop)
+    cached = _providers.get(key)
+    if cached is not None:
+        return cached
 
     async def no_page(_url: str) -> None:
         raise LoginNeeded(server_url)
@@ -235,13 +260,15 @@ def provider(server_url: str) -> Optional[OAuthClientProvider]:
     async def no_answer() -> AuthorizationCodeResult:
         raise LoginNeeded(server_url)
 
-    return OAuthClientProvider(
+    made = OAuthClientProvider(
         server_url=server_url,
         client_metadata=client_metadata(str(document.get("redirect_uri") or "http://localhost" + CALLBACK_PATH)),
         storage=SecretTokenStorage(server_url),
         redirect_handler=no_page,
         callback_handler=no_answer,
     )
+    _providers[key] = made
+    return made
 
 
 def needs_login(exc: BaseException) -> bool:
@@ -374,6 +401,9 @@ async def finish(state: str, code: str, issuer: Optional[str] = None) -> Flow:
     except Exception as exc:  # noqa: BLE001 - the exchange failed: shown on the page, nothing kept
         raise OAuthFailed(_describe(exc)) from exc
     flow.finished = True
+    # New tokens: the next connection starts from them, not from a provider
+    # that read the old ones.
+    _forget_providers(flow.server_url)
     return flow
 
 
