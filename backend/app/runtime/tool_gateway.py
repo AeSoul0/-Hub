@@ -492,6 +492,13 @@ class ToolGateway:
             normalized_output = str(guarded_result)
 
             if len(normalized_output) > invocation.spec.max_output:
+                # Without its noise first, so a failure in the middle of a
+                # long log is kept (ADR-087); then cut, if still too long.
+                from app.core.output_compactor import compact_output
+
+                normalized_output = compact_output(normalized_output, invocation.spec.max_output)
+
+            if len(normalized_output) > invocation.spec.max_output:
                 normalized_output = (
                     normalized_output[: invocation.spec.max_output]
                     + "... [TRUNCATED]"

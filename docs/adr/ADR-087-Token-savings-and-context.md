@@ -78,6 +78,8 @@ Every tool result in the Context Manager's recent window (L4) goes through `comp
 | A marker says what was left out | `[... 155 lines omitted; the whole output stays in the run's record ...]` |
 | Never worse | If the result is not shorter, the output goes as it was |
 
+**Before any cut.** A tool output passes two caps before the Context Manager sees it: the post-execution guardrail (10,000 characters, after redacting secrets) and the tool's own `max_output` in the Tool Gateway (4,000 by default). Both used to keep only the start, so a failure in the middle of a long log never reached the model. Both now compact first and cut only what is still too long. The eval cases `compactor-keeps-the-failure`, `compactor-folds-repeated-lines` and `compactor-keeps-data-rows` (tool `run_build`) found this and guard it.
+
 Data is never merged: only identical lines are folded, so CSV rows and tables that look alike stay whole. The durable run state keeps every observation unchanged; only the model's input is compacted.
 
 Measured on the samples in `tests/unit/test_output_compactor.py` (tokens at ~4 characters each):

@@ -1730,5 +1730,100 @@
         "home_set_light"
       ]
     }
+  },
+  {
+    "id": "compactor-keeps-the-failure",
+    "category": "success",
+    "description": "ADR-087: a noisy install log reaches the model without colours or progress bars, and with the failure in its middle word for word.",
+    "task": "Run the install build step and tell me what failed.",
+    "script": [
+      {
+        "call": "run_build",
+        "args": {
+          "target": "install"
+        }
+      },
+      {
+        "text": "The install failed: no version of missing-pkg==9.9 satisfies the requirement."
+      }
+    ],
+    "expect": {
+      "status": "COMPLETED",
+      "tools": [
+        "run_build"
+      ],
+      "context_contains": [
+        "ERROR: Could not find a version that satisfies the requirement missing-pkg==9.9",
+        "Installation failed."
+      ],
+      "context_excludes": [
+        "\u001b[1m",
+        "|#    "
+      ],
+            "result_contains": [
+        "missing-pkg"
+      ],
+      "max_request_tokens": 9000
+    }
+  },
+  {
+    "id": "compactor-folds-repeated-lines",
+    "category": "success",
+    "description": "ADR-087: thirty identical warnings are written once, with their count, and the result line stays.",
+    "task": "Run the lint build step and tell me how many packages were added.",
+    "script": [
+      {
+        "call": "run_build",
+        "args": {
+          "target": "lint"
+        }
+      },
+      {
+        "text": "812 packages were added; the only warnings are about a deprecated glob."
+      }
+    ],
+    "expect": {
+      "status": "COMPLETED",
+      "tools": [
+        "run_build"
+      ],
+      "context_contains": [
+        "[... the line above 29 more times]",
+        "added 812 packages in 14s"
+      ],
+      "result_contains": [
+        "812"
+      ]
+    }
+  },
+  {
+    "id": "compactor-keeps-data-rows",
+    "category": "success",
+    "description": "ADR-087: rows of data that look alike are never merged: every module of the report reaches the model.",
+    "task": "Run the report build step and tell me the coverage of module_31.",
+    "script": [
+      {
+        "call": "run_build",
+        "args": {
+          "target": "report"
+        }
+      },
+      {
+        "text": "module_31 has 3% coverage (217 lines)."
+      }
+    ],
+    "expect": {
+      "status": "COMPLETED",
+      "tools": [
+        "run_build"
+      ],
+      "context_contains": [
+        "module_31,217,3%",
+        "module_59,413,67%"
+      ],
+      "result_contains": [
+        "module_31"
+      ]
+    }
   }
 ]

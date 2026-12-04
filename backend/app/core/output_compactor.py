@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/output_compactor.py
+@file backend/app/core/output_compactor.py
 @description Tool and terminal output, without its noise, before the model reads it (ADR-087).
 
 The principles of RTK (rtk-ai/rtk, Apache-2.0 CLI), in Python and for every
@@ -17,8 +17,11 @@ printed for a screen.
   run's record.
 - Never worse: when the result is not shorter, the output goes as it was.
 
-Deterministic, no model call. The durable run state keeps every observation
-whole: only the model's input is compacted.
+Deterministic, no model call. Used twice: by the Tool Gateway, on an output
+longer than the tool's `max_output`, before it is cut (so the cut never
+drops a failure in the middle); and by the Context Manager on every result
+it puts in a request. The durable run state keeps every observation as the
+gateway returned it; the Context Manager compacts only the model's input.
 """
 
 from __future__ import annotations

@@ -119,6 +119,29 @@ class EvalSkill(BaseSkill):
             line = f"{shard}: checksum ok, 4096 records verified. "
             return (line * 60)[:3000]
 
+        def run_build(target: str) -> str:
+            # Terminal output as a real build prints it (ADR-087): colours,
+            # progress bars redrawn with \r, repeated warnings, and the one
+            # line that matters in the middle.
+            self._record("run_build", target=target)
+            if target == "report":
+                rows = "\n".join(f"module_{n:02d},{n * 7},{n * 13 % 100}%" for n in range(60))
+                return "module,lines,coverage\n" + rows
+            if target == "lint":
+                return "\n".join(["npm WARN deprecated glob@7.2.3: no longer supported"] * 30) + "\nadded 812 packages in 14s"
+            packages = "".join(
+                f"\x1b[1mCollecting package-{n}\x1b[0m\n"
+                + "".join(f"\r  |{'#' * step}{' ' * (20 - step)}| {step * 5}%" for step in range(21))
+                + "\n"
+                for n in range(60)
+            )
+            return (
+                packages[: len(packages) // 2]
+                + "ERROR: Could not find a version that satisfies the requirement missing-pkg==9.9\n"
+                + packages[len(packages) // 2 :]
+                + "Installation failed.\n"
+            )
+
         async def wait_for_job(seconds: float) -> str:
             self._record("wait_for_job", seconds=seconds)
             await asyncio.sleep(float(seconds))
@@ -133,6 +156,7 @@ class EvalSkill(BaseSkill):
             run_shell,
             archive_folder,
             read_log_shard,
+            run_build,
             wait_for_job,
         ]
 
@@ -168,6 +192,11 @@ class EvalSkill(BaseSkill):
                 risk_level=RiskLevel.HIGH,
                 requires_approval=True,
                 input_schema=_schema(to=text, subject=text, body=text),
+            ),
+            "run_build": ToolMetadata(
+                name="run_build",
+                description="Run a build step of the project (install, lint, report) and return its terminal output.",
+                input_schema=_schema(target=text),
             ),
             "run_shell": ToolMetadata(
                 name="run_shell",

@@ -492,6 +492,10 @@ def validate_path(raw_path: str) -> Path:
     return resolved
 
 
+# Longest tool output the guardrail hands on; a longer one is compacted, then cut.
+MAX_TOOL_OUTPUT_CHARS = 10_000
+
+
 class ToolGuardrail:
     """
     Argument and output checks applied by the ToolGateway.
@@ -566,7 +570,14 @@ class ToolGuardrail:
             output_str = redacted
             output = redacted
 
-        if len(output_str) > 10000:
-            return output_str[:10000] + "... [TRUNCATED BY GUARDRAIL]"
+        if len(output_str) > MAX_TOOL_OUTPUT_CHARS:
+            # Redacted first, then without its noise (ADR-087), so a failure
+            # in the middle of a long log survives the cut.
+            from app.core.output_compactor import compact_output
+
+            output_str = compact_output(output_str, MAX_TOOL_OUTPUT_CHARS)
+            output = output_str
+            if len(output_str) > MAX_TOOL_OUTPUT_CHARS:
+                return output_str[:MAX_TOOL_OUTPUT_CHARS] + "... [TRUNCATED BY GUARDRAIL]"
 
         return output

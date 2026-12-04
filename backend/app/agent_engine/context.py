@@ -38,7 +38,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.agent_engine.plan_view import render as render_plan
 from app.agent_engine.model_input import observation_to_input
-from app.agent_engine.output_compactor import compact_output
+from app.core.output_compactor import compact_output
 from app.agent_engine.render import UNTRUSTED_MEMORY_NOTICE, render_block
 from app.contracts.models import Observation
 from app.core.runtime_config import config_value
