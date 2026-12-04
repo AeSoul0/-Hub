@@ -1,60 +1,60 @@
-# ADR-038: La voce SpaceXAI (xAI)
+# ADR-038: The SpaceXAI (xAI) voice
 
 ## Status
-**Accepted** (2026-11-26, richiesta dell'utente: "aggiungi l'opzione di usare SpaceXAI TTS per connettermi all'API", con due voci fisse e la lingua sempre indicata)
+**Accepted** (2026-11-26, the user's request: "add the option of using SpaceXAI TTS to connect to the API", with two fixed voices and the language always given)
 
 ## Context
-- **Le voci disponibili:**
-  - Piper, sul computer;
-  - ElevenLabs, nel cloud, opzionale (ADR-024).
-- **Cosa ha scelto l'utente:** SpaceXAI TTS, cioè l'API di sintesi vocale di xAI (`https://api.x.ai/v1/tts`).
-  - **Prezzo:** a consumo, 15 $ per milione di caratteri, senza abbonamento.
-  - **Voci:** `eve` (energica e allegra, accento britannico) e `altair` (formale, elegante, "premium").
-  - **Lingue:** inglese, italiano e francese, sempre con il codice e mai `auto`.
-- **Costo stimato,** con risposte da circa 500 caratteri:
+- **The available voices:**
+  - Piper, on the computer;
+  - ElevenLabs, in the cloud, optional (ADR-024).
+- **What the user chose:** SpaceXAI TTS, that is xAI's speech synthesis API (`https://api.x.ai/v1/tts`).
+  - **Price:** pay as you go, $15 per million characters, no subscription.
+  - **Voices:** `eve` (energetic and cheerful, British accent) and `altair` (formal, elegant, "premium").
+  - **Languages:** English, Italian and French, always with the code and never `auto`.
+- **Estimated cost,** with answers of about 500 characters:
 
-  | Risposte al giorno | Al mese |
+  | Answers per day | Per month |
   |---|---|
-  | 10 | circa 2,25 $ |
-  | 60-65 | circa 15 $ |
-  | 100 | circa 22,50 $ |
+  | 10 | about $2.25 |
+  | 60–65 | about $15 |
+  | 100 | about $22.50 |
 
-  Il costo del modello che scrive le risposte è a parte.
+  The cost of the model that writes the answers is separate.
 
 ## Decision
-1. **Un terzo motore,** `AEHUB_TTS_ENGINE=spacexai`.
-   - `AEHUB_SPACEXAI_VOICE` accetta solo `eve` (predefinita) o `altair`.
-   - `AEHUB_SPACEXAI_LANGUAGE` accetta solo `it` (predefinita), `en` o `fr`: un altro valore, `auto` compreso, viene rifiutato.
-   - La chiave è `XAI_API_KEY`, nel portachiavi del sistema come le altre:
-     - dall'app desktop con `PUT /api/desktop/secrets`;
-     - altrimenti con `python scripts/aehub.py setup`, poi passata a Docker.
-2. **La richiesta:** `POST /v1/tts` con `Authorization: Bearer`, e nel corpo:
+1. **A third engine,** `AEHUB_TTS_ENGINE=spacexai`.
+   - `AEHUB_SPACEXAI_VOICE` accepts only `eve` (default) or `altair`.
+   - `AEHUB_SPACEXAI_LANGUAGE` accepts only `it` (default), `en` or `fr`: any other value, `auto` included, is refused.
+   - The key is `XAI_API_KEY`, in the system keyring like the others:
+     - from the desktop app with `PUT /api/desktop/secrets`;
+     - otherwise with `python scripts/aehub.py setup`, then passed to Docker.
+2. **The request:** `POST /v1/tts` with `Authorization: Bearer`, and in the body:
    - `text`, `voice_id`, `language`;
-   - `output_format` con codec `mp3`, 24 kHz, 128 kbit/s.
+   - `output_format` with codec `mp3`, 24 kHz, 128 kbit/s.
 
-   La risposta è l'audio stesso.
-3. **Come ElevenLabs:**
-   - **Piper di riserva.** Parla Piper quando:
-     - manca la chiave;
-     - SpaceXAI risponde con un errore;
-     - la risposta supera 2.500 caratteri (`MAX_CLOUD_CHARS`), anche per non pagare un testo lungo che è meglio leggere.
-   - **L'anteprima** in VOICE mostra l'errore vero, senza passare a Piper.
-   - **Avviso:** il controllo della configurazione avvisa se è scelta SpaceXAI senza chiave (`voice_spacexai_key_missing`).
-4. **Lingua e costi:**
-   - La lingua della voce è quella scelta, e l'avviso di ADR-034 la confronta con l'interfaccia.
-   - La pagina VOICE mostra il prezzo e la stima mensile.
-   - Il registro del backend annota i caratteri e il costo di ogni frase.
+   The response is the audio itself.
+3. **Like ElevenLabs:**
+   - **Piper as the fallback.** Piper speaks when:
+     - the key is missing;
+     - SpaceXAI answers with an error;
+     - the answer is over 2,500 characters (`MAX_CLOUD_CHARS`), also so as not to pay for a long text better read.
+   - **The preview** on VOICE shows the real error, without falling back to Piper.
+   - **Notice:** the configuration check warns when SpaceXAI is chosen without a key (`voice_spacexai_key_missing`).
+4. **Language and costs:**
+   - The voice's language is the one chosen, and the ADR-034 notice compares it with the interface.
+   - The VOICE page shows the price and the monthly estimate.
+   - The backend log records the characters and the cost of each sentence.
 
 ## Consequences
-- **Dove va il testo:** il testo delle risposte lette ad alta voce va ai server di xAI; il microfono resta locale.
-- **Non verificato dal vivo.** Da qui `api.x.ai` e la sua documentazione non sono raggiungibili, e non c'è una chiave.
-  - Il formato della richiesta viene da un'integrazione open source che usa la stessa API (Home Assistant, `ha-spacexai`).
-  - Va provato con la chiave vera, con l'anteprima in VOICE.
-- **Test:**
+- **Where the text goes:** the text of the answers read aloud goes to xAI's servers; the microphone stays local.
+- **Not verified live.** From here `api.x.ai` and its documentation cannot be reached, and there is no key.
+  - The request format comes from an open-source integration that uses the same API (Home Assistant, `ha-spacexai`).
+  - It must be tried with the real key, with the preview on VOICE.
+- **Tests:**
   - `tests/agent_engine/test_voice_spacexai.py`;
-  - `frontend/tests/voice.test.tsx`: la scelta del motore, la voce, la lingua, la chiave e la stima.
+  - `frontend/tests/voice.test.tsx`: the choice of engine, voice, language, key and estimate.
 
 ## Alternatives considered
-- **Tutto il catalogo di voci (`GET /v1/tts/voices`):** l'utente ne vuole due fisse. Un elenco chiuso evita anche una chiamata in più.
-- **Streaming via WebSocket:** riduce la latenza della prima parola, ma l'orchestratore oggi restituisce l'audio intero, come per Piper ed ElevenLabs.
-- **Un contatore mensile dei caratteri nel database:** utile, ma per ora bastano la stima nella pagina e il registro. Si può aggiungere se l'uso cresce.
+- **The whole voice catalogue (`GET /v1/tts/voices`):** the user wants two fixed ones. A closed list also saves a call.
+- **Streaming over WebSocket:** it lowers the latency of the first word, but today the orchestrator returns the whole audio, as for Piper and ElevenLabs.
+- **A monthly character counter in the database:** useful, but for now the estimate on the page and the log are enough. It can be added if use grows.

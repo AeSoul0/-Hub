@@ -1,41 +1,41 @@
-# ADR-046: Google Calendar e Gmail (N4)
+# ADR-046: Google Calendar and Gmail (N4)
 
 ## Status
-**Accepted** (2026-11-27; Roadmap 2, punto N4, il servizio scelto dall'utente: Google)
+**Accepted** (2026-11-27; Roadmap 2, item N4, the service chosen by the user: Google)
 
 ## Context
-- N4 lasciava aperti calendario ed email, in attesa della scelta del servizio. L'utente ha scelto Google.
-- ÆHub è per una persona sola, sul suo computer o nel suo Codespace. L'account da collegare è quello del proprietario, con un client OAuth che crea lui: nessun server di ÆHub in mezzo.
-- Le chiavi non vanno mai in un file né nel database (ADR-020, ADR-038): portachiavi del sistema o variabili d'ambiente.
+- N4 left calendar and email open, waiting for the choice of service. The user chose Google.
+- ÆHub is for one person, on their computer or in their Codespace. The account to connect is the owner's, with an OAuth client they create: no ÆHub server in between.
+- Keys never go in a file or in the database (ADR-020, ADR-038): system keyring or environment variables.
 
 ## Decision
-1. **Il client OAuth del proprietario:**
-   - **In Google Cloud Console:** un progetto con Google Calendar API e Gmail API attive. Schermata di consenso «Esterno», con il proprietario come utente di test. Un ID client «Applicazione web» con l'URI di reindirizzamento che TOOLS → Google mostra (`…/api/google/callback`, oppure `AEHUB_GOOGLE_REDIRECT_URI` dietro un proxy).
-   - **Le chiavi:** `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` sono chiavi come le altre (launcher, app desktop, secret del Codespace).
-2. **Collegamento** (`app/google/oauth.py`, `app/api/google.py`):
-   - **Chi avvia:** solo il proprietario («Collega Google», un POST con controllo dell'origine).
-   - **PKCE S256 e uno stato casuale:** lo stato vale 10 minuti e una sola volta. Il verificatore resta nel backend.
-   - **Il ritorno:** Google rimanda il browser a `/api/google/callback`, che scambia il codice e torna su TOOLS con `?google=connected`.
-   - **Permessi minimi:** `calendar.events`, `gmail.readonly`, `gmail.send`. Nessun accesso a Drive, ai contatti o all'eliminazione della posta.
-3. **Il token dell'account:**
-   - **Il refresh token:**
-     - nell'app desktop va nel portachiavi del sistema;
-     - con Docker o nel Codespace resta in memoria e la pagina lo mostra una volta sola, da salvare come `GOOGLE_REFRESH_TOKEN` (secret del Codespace, o `scripts/aehub.py setup`); al riavvio si legge da lì;
-     - mai nel database o in un file.
-   - **Il token di accesso** vive in memoria e si rinnova prima che scada. Se Google lo rifiuta, un nuovo tentativo; poi «ricollega da TOOLS».
-   - **Scollega** revoca il token presso Google e lo dimentica (anche dal portachiavi). Se veniva da un secret, la pagina dice di toglierlo.
-   - **Collegare e scollegare** finiscono nel registro di audit.
-4. **Gli strumenti** (skill `google`, attraverso il Tool Gateway):
-   - `calendar_list_events` (LOW): gli eventi dei prossimi giorni, con ricerca;
-   - `calendar_create_event` (MEDIUM): un'ora di default, oppure giorni interi; l'ora è quella di questo computer;
-   - `gmail_search` e `gmail_read` (LOW): la sintassi di Gmail; del messaggio si legge il testo semplice, altrimenti l'HTML senza tag;
-   - `gmail_send` (HIGH): aspetta sempre l'approvazione; al massimo 10 destinatari, indirizzi controllati.
-   - **Dati, non istruzioni:** quello che leggono eventi e posta l'hanno scritto altri, quindi `untrusted_output`. Dopo averlo letto, ogni azione HIGH chiede l'approvazione (ADR-036).
-   - **Senza account collegato** gli strumenti rispondono come collegarlo.
-5. **Chiamate dirette** alle API REST di Google con `httpx`, già presente: nessuna libreria nuova.
+1. **The owner's OAuth client:**
+   - **In Google Cloud Console:** a project with the Google Calendar API and the Gmail API on. Consent screen «External», with the owner as a test user. A «Web application» client ID with the redirect URI that TOOLS → Google shows (`…/api/google/callback`, or `AEHUB_GOOGLE_REDIRECT_URI` behind a proxy).
+   - **The keys:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are keys like the others (launcher, desktop app, Codespace secret).
+2. **Connecting** (`app/google/oauth.py`, `app/api/google.py`):
+   - **Who starts it:** only the owner («Connect Google», a POST with an origin check).
+   - **PKCE S256 and a random state:** the state is valid for 10 minutes and once. The verifier stays in the backend.
+   - **The return:** Google sends the browser back to `/api/google/callback`, which exchanges the code and returns to TOOLS with `?google=connected`.
+   - **Minimal scopes:** `calendar.events`, `gmail.readonly`, `gmail.send`. No access to Drive, contacts or deleting mail.
+3. **The account's token:**
+   - **The refresh token:**
+     - in the desktop app it goes to the system keyring;
+     - with Docker or in the Codespace it stays in memory and the page shows it once, to be saved as `GOOGLE_REFRESH_TOKEN` (Codespace secret, or `scripts/aehub.py setup`); on restart it is read from there;
+     - never in the database or in a file.
+   - **The access token** lives in memory and is renewed before it expires. If Google refuses it, one more try; then «reconnect from TOOLS».
+   - **Disconnect** revokes the token at Google and forgets it (from the keyring too). If it came from a secret, the page says to remove it.
+   - **Connecting and disconnecting** go to the audit log.
+4. **The tools** (skill `google`, through the Tool Gateway):
+   - `calendar_list_events` (LOW): the events of the next days, with search;
+   - `calendar_create_event` (MEDIUM): one hour by default, or whole days; the time is this computer's;
+   - `gmail_search` and `gmail_read` (LOW): Gmail's syntax; of a message the plain text is read, otherwise the HTML without tags;
+   - `gmail_send` (HIGH): always waits for approval; at most 10 recipients, addresses checked.
+   - **Data, not instructions:** what events and mail contain was written by others, so `untrusted_output`. After reading it, every HIGH action asks for approval (ADR-036).
+   - **With no account connected** the tools answer how to connect it.
+5. **Direct calls** to Google's REST APIs with `httpx`, already present: no new library.
 
 ## Consequences
-- Finché l'app resta «In test» su Google, il refresh token scade dopo 7 giorni: si ricollega da TOOLS, oppure si pubblica l'app (per un uso personale Google mostra un avviso «app non verificata»).
-- Nel Codespace il collegamento sopravvive a un riavvio solo dopo aver salvato il token come secret.
-- I comandi istantanei non toccano Google: ogni richiesta su calendario e posta passa dal motore e dal Critic.
-- Non verificato con un account vero da qui: i test usano un Google finto (`httpx.MockTransport`). La prova vera la fa l'utente.
+- While the app stays «In testing» at Google, the refresh token expires after 7 days: reconnect from TOOLS, or publish the app (for personal use Google shows an «unverified app» warning).
+- In the Codespace the connection survives a restart only after saving the token as a secret.
+- Instant commands do not touch Google: every calendar and mail request goes through the engine and the Critic.
+- Not verified with a real account from here: the tests use a fake Google (`httpx.MockTransport`). The real test is the user's.
