@@ -124,7 +124,7 @@ describe("the voice switch", () => {
         expect(asked[1].get("output")).toBeNull();
     });
 
-    it("never renders the raw HTML of an answer", () => {
+    it("never renders the raw HTML of an answer", async () => {
         render(
             <ChatStream
                 chat={[
@@ -140,7 +140,7 @@ describe("the voice switch", () => {
                 now={0}
             />
         );
-        const shown = screen.getByTestId("markdown-answer");
+        const shown = await screen.findByTestId("markdown-answer");
         expect(shown.querySelector("img, script")).toBeNull();
         expect(shown.querySelector("strong")).toHaveTextContent("fatto");
         expect(shown.querySelector("a")?.getAttribute("href") ?? "").not.toContain("javascript");

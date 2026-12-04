@@ -11,7 +11,7 @@
  */
 "use client";
 
-import React from "react";
+import React, { Suspense, lazy } from "react";
 
 import Link from "next/link";
 
@@ -21,7 +21,6 @@ import type { ChatLine } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
 import { runHref } from "@/lib/routes";
 
-import Markdown from "./Markdown";
 import { TEXT, type Announced, type DraftState } from "./nucleoText";
 import { useSmoothText } from "./useSmoothText";
 import { useStickToBottom } from "./useStickToBottom";
@@ -38,9 +37,22 @@ interface Props {
     written?: boolean;
 }
 
+// The Markdown renderer loads only when a written answer shows (ADR-087):
+// the Nucleo's first load stays inside its JavaScript budget (Z9).
+const Markdown = lazy(() => import("./Markdown"));
+
+/** A written answer; until the renderer has loaded, its plain text. */
+function Written({ text, writing = false }: { text: string; writing?: boolean }) {
+    return (
+        <Suspense fallback={<p>{text}</p>}>
+            <Markdown text={text} writing={writing} />
+        </Suspense>
+    );
+}
+
 /** The draft of a written answer: formatted, growing as it is written, with a cursor. */
 function WrittenDraft({ text }: { text: string }) {
-    return <Markdown text={useSmoothText(text)} writing />;
+    return <Written text={useSmoothText(text)} writing />;
 }
 
 export default function ChatStream({
@@ -81,7 +93,7 @@ export default function ChatStream({
                                 {line.note ? ` · ${line.note}` : ""}
                             </span>
                             {line.who === "aehub" && line.written ? (
-                                <Markdown text={line.text} />
+                                <Written text={line.text} />
                             ) : (
                                 <p>
                                     {line.who === "aehub" ? (
