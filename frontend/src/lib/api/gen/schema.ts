@@ -540,7 +540,8 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
-         *     pick.
+         *     pick. `output` "text" answers in writing only (the Nucleo's voice is
+         *     off, ADR-087).
          */
         post: operations["process_orchestration_text_api_orchestrator_ask_post"];
         delete?: never;
@@ -1463,6 +1464,11 @@ export interface components {
             /** Image */
             image?: string | null;
             /**
+             * Output
+             * @default voice
+             */
+            output: string;
+            /**
              * Role
              * @default
              */
@@ -1659,6 +1665,8 @@ export interface components {
             transcription: string;
             /** Working */
             working?: boolean | null;
+            /** Written */
+            written?: boolean | null;
         };
         /** ConfigIssue */
         ConfigIssue: {

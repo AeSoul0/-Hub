@@ -234,6 +234,7 @@ class CriticMixin(RuntimeHost):
                 goal=str(loop.task.get("description", loop.task)),
                 result=guarded_result,
                 trusted=not loop.worker_context.get("untrusted_context"),
+                context_fill=float(loop.agent_run.usage.get("peak_context_fill", 0.0)),
             )
 
             # The Critic's verdicts in the timeline (F8): which attempt

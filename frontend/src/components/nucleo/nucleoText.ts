@@ -96,6 +96,9 @@ export const TEXT = catalog("nucleoText.TEXT", {
         emptyLog: "Run events appear here while the engine works.",
         sendVoice: "Stop and send the voice",
         speak: "Speak",
+        voiceOn: "Voice on: answers are also spoken. Click for written answers only",
+        voiceOff: "Voice off: answers are written only. Click to hear them too",
+        micOff: "The voice is off",
         roleLabel: "Role of the command",
         roleTitle: "Who works on the command: auto lets the triage choose",
         command: "Command",
@@ -169,6 +172,9 @@ export const TEXT = catalog("nucleoText.TEXT", {
         emptyLog: "Gli eventi delle run compaiono qui mentre il motore lavora.",
         sendVoice: "Ferma e invia la voce",
         speak: "Parla",
+        voiceOn: "Voce attiva: le risposte sono anche lette. Clicca per averle solo scritte",
+        voiceOff: "Voce spenta: le risposte sono solo scritte. Clicca per sentirle anche",
+        micOff: "La voce è spenta",
         roleLabel: "Ruolo del comando",
         roleTitle: "Chi lavora sul comando: automatico lascia scegliere il triage",
         command: "Comando",
@@ -192,7 +198,9 @@ export type Say = (
     line: string,
     channel?: ChatLine["channel"],
     note?: string,
-    runId?: string
+    runId?: string,
+    /** The whole answer in markdown: the voice was off (ADR-087). */
+    written?: boolean
 ) => void;
 
 export const errorOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

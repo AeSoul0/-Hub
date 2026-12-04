@@ -52,6 +52,8 @@ FALLBACK_SCAN_LIMIT = 2000
 # session, the oldest SUMMARY_BATCH become one summary, built from their
 # own text (no model call, no cost); the newest RECENT_TURNS go into every
 # run of the session, so a follow-up ("e domani?") knows what came before.
+# A run that filled AEHUB_CONTEXT_COMPACT_AT of its model's window compacts
+# at once: every run but the newest RECENT_TURNS (ADR-087).
 SUMMARY_AFTER = 30
 SUMMARY_BATCH = 15
 SUMMARY_SOURCE = "summary"
@@ -673,11 +675,13 @@ class MemoryStore:
 
             return [self._hit(row) for row in reversed(latest)]
 
-    def condense_session(self, session_id: Optional[str]) -> int:
+    def condense_session(self, session_id: Optional[str], compact: bool = False) -> int:
         """
         Past SUMMARY_AFTER runs in a session, its oldest SUMMARY_BATCH runs
         become one summary memory ("- task -> result" per run) and their
-        episodes are removed. Returns the number of runs summarized.
+        episodes are removed. With `compact` (a run filled its context
+        window, ADR-087), every run but the newest RECENT_TURNS is
+        summarized at once. Returns the number of runs summarized.
         """
         if not session_id:
             return 0
@@ -698,10 +702,14 @@ class MemoryStore:
             for row in rows:
                 runs.setdefault(row.run_id or row.id, []).append(row)
 
-            if len(runs) <= SUMMARY_AFTER:
+            if compact:
+                if len(runs) <= RECENT_TURNS:
+                    return 0
+                batch = list(runs.values())[: len(runs) - RECENT_TURNS]
+            elif len(runs) <= SUMMARY_AFTER:
                 return 0
-
-            batch = list(runs.values())[:SUMMARY_BATCH]
+            else:
+                batch = list(runs.values())[:SUMMARY_BATCH]
             lines = [_summary_line(" ".join(row.content for row in chunks)) for chunks in batch]
             first = batch[0][0].created_at
             last = batch[-1][-1].created_at

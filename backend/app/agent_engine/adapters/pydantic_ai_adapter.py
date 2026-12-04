@@ -15,8 +15,11 @@ Providers, each with its native Pydantic AI model:
   as Ollama or LM Studio): Chat Completions on their address;
 - groq, anthropic, google (Gemini).
 
-Every request carries the effort chosen in the settings (AEHUB_MODEL_EFFORT,
-or the one a quick call asks for), as Pydantic AI's `thinking` setting.
+Every request carries the effort chosen in the settings (AEHUB_MODEL_EFFORT:
+a level, or "auto" for one per role and step, ADR-087; or the one a quick
+call asks for), as Pydantic AI's `thinking` setting, and
+asks the provider to cache its stable prefix (Pydantic AI's `cache` setting,
+ADR-087; AEHUB_PROMPT_CACHE=0 turns it off).
 
 The input is rebuilt from the durable context on every turn
 (`model_input.build_input`), so a run can change provider mid-way.
@@ -62,15 +65,64 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 QUICK_EFFORT = "low"
 
 
+# The setting that lets ÆHub choose per role and step (ADR-087).
+AUTO_EFFORT = "auto"
+# "auto": the lowest effort that does the step well. Triage and quick work
+# think little; the Critic and the implementers think enough; a step that
+# comes back (the Critic sent the answer back, or the last tool call
+# failed) thinks harder. The ARES principle (arXiv 2603.07915), without its
+# router model: the signals are the run's own.
+AUTO_BY_ROLE = {
+    "triage": "low",
+    "fast_worker": "low",
+    "critic": "medium",
+    "architect": "medium",
+    "research": "medium",
+}
+AUTO_DEFAULT = "medium"
+
+
+def effort_setting() -> str:
+    """AEHUB_MODEL_EFFORT as written: a level, "auto", or empty."""
+    return (config_value("AEHUB_MODEL_EFFORT") or "").strip().lower()
+
+
+def auto_effort(role: str, context: Dict[str, Any]) -> str:
+    """The effort "auto" picks for one step of a role."""
+    effort = AUTO_BY_ROLE.get(role, AUTO_DEFAULT)
+    observations = context.get("observations") or []
+    last = observations[-1] if observations else None
+    failed = last is not None and (
+        last.get("succeeded") is False if isinstance(last, dict) else getattr(last, "succeeded", True) is False
+    )
+    if context.get("feedback") or failed:
+        # One level up, never past high: a step that came back gets another look, not the most expensive one.
+        effort = EFFORTS[min(EFFORTS.index(effort) + 1, EFFORTS.index("high"))]
+    return effort
+
+
 def effort_level(requested: Optional[str] = None) -> Optional[str]:
     """The effort of a request: the one asked, else the setting; None for the model's own default."""
-    value = (requested or config_value("AEHUB_MODEL_EFFORT") or "").strip().lower()
+    value = (requested or effort_setting()).strip().lower()
     return value if value in EFFORTS else None
 
 
+def prompt_cache_enabled() -> bool:
+    """Whether requests ask the provider to cache their stable prefix (ADR-087); on unless AEHUB_PROMPT_CACHE=0."""
+    value = (config_value("AEHUB_PROMPT_CACHE") or "1").strip().lower()
+    return value not in {"0", "false", "no", "off"}
+
+
 def model_settings(timeout: float, requested_effort: Optional[str] = None) -> Dict[str, Any]:
-    """The settings of one request: its timeout and, when one is chosen, its effort."""
+    """The settings of one request: its timeout, its prompt cache and, when one is chosen, its effort."""
     settings: Dict[str, Any] = {"timeout": timeout}
+    if prompt_cache_enabled():
+        # The tools, the instructions and the conversation so far are read
+        # back at about a tenth of the price on the next turn. Pydantic AI
+        # places the cache points for Anthropic, OpenRouter (Anthropic and
+        # Gemini) and OpenAI; the other providers cache on their own or not
+        # at all, and ignore it.
+        settings["cache"] = True
     effort = effort_level(requested_effort)
     if effort is not None:
         settings["thinking"] = effort
@@ -313,6 +365,16 @@ class PydanticAIAdapter(ModelProvider):
                     await draft.delta(event.delta.content_delta)
             return stream.get()
 
+    @staticmethod
+    def _effort(context: Dict[str, Any]) -> Optional[str]:
+        """The effort asked by the call, else "auto"'s choice for its role, else the setting's."""
+        requested = context.get("effort")
+        if requested:
+            return str(requested)
+        if effort_setting() == AUTO_EFFORT:
+            return auto_effort(str(context.get("model_role") or context.get("role") or ""), context)
+        return None
+
     async def generate(self, context: Dict[str, Any]) -> Dict[str, Any]:
         from pydantic_ai.direct import model_request
         from pydantic_ai.messages import TextPart, ToolCallPart
@@ -324,7 +386,7 @@ class PydanticAIAdapter(ModelProvider):
         arguments: Dict[str, Any] = {
             "model": self._get_model(),
             "messages": self.to_messages(system_prompt, build_input(context)),
-            "model_settings": model_settings(self._timeout, context.get("effort")),
+            "model_settings": model_settings(self._timeout, self._effort(context)),
             "model_request_parameters": ModelRequestParameters(
                 function_tools=self.to_tools(context.get("tools") or [])
             ),
@@ -370,6 +432,8 @@ class PydanticAIAdapter(ModelProvider):
 
 
 __all__ = [
+    "AUTO_BY_ROLE",
+    "AUTO_EFFORT",
     "EFFORTS",
     "LOCAL_BASE_URL",
     "OPENROUTER_BASE_URL",
@@ -377,6 +441,9 @@ __all__ = [
     "PROVIDER_KEYS",
     "PydanticAIAdapter",
     "QUICK_EFFORT",
+    "auto_effort",
     "effort_level",
+    "effort_setting",
     "model_settings",
+    "prompt_cache_enabled",
 ]

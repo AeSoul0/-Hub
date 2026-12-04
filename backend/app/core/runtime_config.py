@@ -107,9 +107,10 @@ SPECS: Tuple[SettingSpec, ...] = (
         default="",
         help=(
             "How hard the models think before answering: more effort, better answers on hard tasks, "
-            "but slower and dearer. Empty: each model's own default. Quick calls always use low."
+            "but slower and dearer. auto: the lowest that does each step well, per role, higher when "
+            "a step comes back. Empty: each model's own default. Quick calls always use low."
         ),
-        options=("low", "medium", "high", "xhigh", "max"),
+        options=("auto", "low", "medium", "high", "xhigh", "max"),
     ),
     SettingSpec(
         name="AEHUB_LOCAL_BASE_URL",
@@ -262,6 +263,41 @@ SPECS: Tuple[SettingSpec, ...] = (
         help="Older calls leave the recent window and are summarized (10-20).",
         minimum=10,
         maximum=20,
+    ),
+    SettingSpec(
+        name="AEHUB_CONTEXT_COMPACT_AT",
+        group="engine",
+        label="Compact the conversation at",
+        kind="ratio",
+        default="0.6",
+        help=(
+            "Share of the model's context window (0.3-0.95): a task that fills more compacts its "
+            "conversation as soon as it ends, never in the middle."
+        ),
+    ),
+    SettingSpec(
+        name="AEHUB_TERSE_STYLE",
+        group="engine",
+        label="Short writing",
+        kind="choice",
+        default="on",
+        options=("on", "off"),
+        help=(
+            "Aurora answers first, without filler, keeps code, numbers and errors exactly, and writes "
+            "warnings, irreversible actions and questions in full sentences."
+        ),
+    ),
+    SettingSpec(
+        name="AEHUB_PROMPT_CACHE",
+        group="engine",
+        label="Prompt cache",
+        kind="choice",
+        default="on",
+        options=("on", "off"),
+        help=(
+            "The provider keeps the tools, the instructions and the conversation so far: the next "
+            "request reads them back at about a tenth of the price."
+        ),
     ),
     # Instant commands (V1, ADR-035): read on every command.
     SettingSpec(

@@ -294,8 +294,16 @@ class LimitsMixin(RuntimeHost):
 
         totals["model_calls"] = int(totals.get("model_calls", 0)) + 1
 
-        for key in ("input_tokens", "output_tokens", "total_tokens"):
+        for key in ("input_tokens", "output_tokens", "total_tokens", "cache_read_tokens", "cache_write_tokens"):
             totals[key] = int(totals.get(key, 0)) + int(usage.get(key) or 0)
+
+        # How full the model's context window got (ADR-087): the session is
+        # compacted after the run when it passed the threshold.
+        from app.agent_engine.context_window import context_fill
+
+        fill = context_fill(model, int(usage.get("input_tokens") or 0))
+        if fill > float(totals.get("peak_context_fill", 0.0)):
+            totals["peak_context_fill"] = round(fill, 4)
 
         totals["cost"] = round(float(totals.get("cost", 0.0)) + cost, 8)
 

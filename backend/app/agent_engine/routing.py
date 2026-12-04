@@ -252,7 +252,8 @@ class FailoverProvider(ModelProvider):
                 continue
 
             try:
-                result = await provider.generate(context)
+                # The role, for the effort "auto" chooses (ADR-087).
+                result = await provider.generate({**context, "model_role": self.role.value})
             except Exception as exc:  # noqa: BLE001 - any provider error moves to the next target of the chain
                 breaker.record_failure()
                 errors.append(f"{label}: {type(exc).__name__}")

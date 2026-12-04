@@ -23,6 +23,11 @@
  * against the limits and their timeline; a run, or all of them, stops from
  * here (POST /api/runs/{id}/cancel, /api/runs/stop-all, /api/runs/resume).
  *
+ * ADR-087: the voice switch in the dock. Off, the same engine loop answers
+ * in writing only: commands go with output=text, the answer comes back
+ * whole and formatted, its draft grows as it is written, and nothing is
+ * spoken; the microphone, the wake word and barge-in rest.
+ *
  * Z2: the parts live next to it. The bar, the conversation, the log and the
  * dock are their own components; the commands, the stream, the voice, the
  * wake word, the runs and the conversation are hooks (use*.ts).
@@ -41,6 +46,7 @@ import {
 } from "@/lib/nucleo/engine";
 import { keepNucleo, recallNucleo } from "@/lib/nucleo/keep";
 import { liveCount } from "@/lib/nucleo/runs";
+import { readVoiceOn, saveVoiceOn } from "@/lib/nucleo/voiceSwitch";
 import { useInterface, useLanguage } from "@/lib/i18n";
 
 import ApprovalPrompt from "./ApprovalPrompt";
@@ -75,6 +81,8 @@ export default function Nucleo() {
     const [showEvents, setShowEvents] = useState(true);
     // The worker role for the next commands; "" lets triage pick (F8).
     const [role, setRole] = useState("");
+    // The voice switch (ADR-087), remembered in this browser.
+    const [voiceOn, setVoiceOn] = useState(readVoiceOn);
     const [now, setNow] = useState(() => Date.now());
     const [rightTab, setRightTab] = useState<"events" | "runs">(
         () => recallNucleo()?.tab ?? "events"
@@ -96,7 +104,7 @@ export default function Nucleo() {
     } = useSpeech();
     const controls = useRunControls(say, dispatch);
     const { runs, runsDispatch } = controls;
-    const commands = useCommands({ say, conversation, role, playAudio, speakText });
+    const commands = useCommands({ say, conversation, role, voiceOn, playAudio, speakText });
     const { sending, drafts, draftStates, announced } = commands;
     const { connection, spark } = useNucleoStream({
         say,
@@ -109,10 +117,11 @@ export default function Nucleo() {
         announce: commands.announce,
         draft: commands.draft,
         draftState: commands.draftState,
-        speakText,
-        speakLive,
+        // Voice off: nothing is said, whatever the stream brings.
+        speakText: voiceOn ? speakText : async () => undefined,
+        speakLive: voiceOn ? speakLive : () => undefined,
         hushLive,
-        announceAloud: announce,
+        announceAloud: voiceOn ? announce : async () => undefined,
         refreshApprovals: controls.refreshApprovals,
         refreshBudget: controls.refreshBudget,
         refreshLive: controls.refreshLive,
@@ -148,11 +157,12 @@ export default function Nucleo() {
         sendVoice: commands.sendVoice,
         setLevel,
         busyElsewhere: sending || speaking,
+        voiceOn,
     });
     // Speaking over the answer stops it and records the new command (Z6).
     const iface = useInterface();
     useBargeIn({
-        enabled: Boolean(iface?.voice.enabled && iface.voice.barge_in !== false),
+        enabled: Boolean(voiceOn && iface?.voice.enabled && iface.voice.barge_in !== false),
         speaking,
         level,
         interrupt,
@@ -237,6 +247,7 @@ export default function Nucleo() {
                         drafts={drafts}
                         states={draftStates}
                         now={now}
+                        written={!voiceOn}
                     />
                 )}
             </SidePane>
@@ -305,6 +316,15 @@ export default function Nucleo() {
                 role={role}
                 onRole={setRole}
                 onMic={() => void toggleMic()}
+                voiceOn={voiceOn}
+                onVoice={(on) => {
+                    setVoiceOn(on);
+                    saveVoiceOn(on);
+                    if (!on) {
+                        // Switched off while it speaks: it stops at once.
+                        interrupt();
+                    }
+                }}
                 onSend={(command) => void commands.send(command)}
                 wake={wake}
                 wakeStatus={wakeStatus}

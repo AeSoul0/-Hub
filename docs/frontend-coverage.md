@@ -9,7 +9,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 - ⏸ vuol dire **sospesa**: riguarda solo l'app desktop (Tauri), sospesa dal 2026-11-24. Non conta né tra le coperte né tra le mancanti.
 
 **Ultimo aggiornamento:** Z6 (2026-12-02): riga 68, interrompere la voce parlando (ADR-066). Z5: variabili del servizio sandbox (ADR-062); riga 67, backup cifrato e ripristino (ADR-060); riga 47, rotazione anche con Docker (ADR-059).
-**Copertura:** 67 righe su 67, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
+**Copertura:** 68 righe su 68, cioè **100%**, più 2 righe sospese (⏸). F10 ha confrontato la tabella con tutte le route e tutte le impostazioni del backend: l'[indice](#indice-ogni-route-e-ogni-impostazione) in fondo dice quale riga copre ciascuna, e un test in CI lo tiene allineato al codice.
 
 ## Conversazione e voce
 
@@ -17,6 +17,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 |---|---|---|---|---|
 | 1 | Comando scritto (`POST /api/orchestrator/ask`) | Nucleo, campo comando | ✓ | F1 |
 | 2 | Comando a voce (`POST /api/orchestrator/listen`) | Nucleo, microfono | ✓ | F1 |
+| 69 | Risposte solo scritte: lo stesso ciclo del motore, il campo `output=text` di `/ask` (nessuna versione parlata né audio; risposta intera in markdown, `written`) | Nucleo, interruttore della voce accanto al microfono (ricordato nel browser); la risposta formattata, la bozza che cresce mentre viene scritta con il cursore | ✓ | ADR-087 |
 | 4 | Modello e lingua del riconoscimento vocale | Control Plane → VOCE | ✓ | F3 |
 | 5 | Motore della voce (Piper, ElevenLabs o SpaceXAI), voce, modello o lingua, chiave | Control Plane → VOCE | ✓ | F3 |
 | 6 | Anteprima della voce | Control Plane → VOCE | ✓ | F3 |
@@ -53,7 +54,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | 24 | Server locale compatibile OpenAI (`AEHUB_LOCAL_BASE_URL`, chiave) | IMPOSTAZIONI → Modelli predefiniti; Chiavi | ✓ | F4 |
 | 25 | Circuit breaker dei provider | IMPOSTAZIONI → Motore | ✓ | F4 |
 | 26 | Durata delle approvazioni | IMPOSTAZIONI → Budget e limiti | ✓ | F4 |
-| 27 | Budget di contesto e snapshot | IMPOSTAZIONI → Motore | ✓ | F4 |
+| 27 | Budget di contesto e snapshot; compattazione della conversazione alla soglia della finestra del modello, cache del prompt, scrittura sintetica (ADR-087) | IMPOSTAZIONI → Motore | ✓ | F4 |
 
 ## Strumenti, skill e sicurezza
 
@@ -147,6 +148,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | Z4 (soglie del preventivo dei compiti lunghi nella riga 22, ADR-054) | 65 su 65 | 100% |
 | Z5 (riga 67: backup cifrato e ripristino, ADR-060) | 66 su 66 | 100% |
 | Z6 (riga 68: interrompere la voce parlando, ADR-066) | 67 su 67 | 100% |
+| ADR-087 (riga 69: risposte solo scritte con l'interruttore della voce) | 68 su 68 | 100% |
 
 ## Indice: ogni route e ogni impostazione
 
@@ -256,6 +258,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_BUDGET_WARNING_RATIO` | 22 |
 | `AEHUB_CHECKER_MODEL` | 20 |
 | `AEHUB_CONTEXT_BUDGET` | 27 |
+| `AEHUB_CONTEXT_COMPACT_AT` | 27 |
 | `AEHUB_DEFAULT_MODEL_PRICE` | 21 |
 | `AEHUB_DISABLED_TOOLS` | 29 |
 | `AEHUB_DOCUMENTS_MAX_FILE_MB` | 38 |
@@ -279,6 +282,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_MQTT_USERNAME` | 40 |
 | `AEHUB_PLAN_CONFIRM_COST` | 22 |
 | `AEHUB_PLAN_CONFIRM_MINUTES` | 22 |
+| `AEHUB_PROMPT_CACHE` | 27 |
 | `AEHUB_RUN_MAX_COST` | 22 |
 | `AEHUB_RUN_MAX_FAILED_TOOL_CALLS` | 22 |
 | `AEHUB_RUN_MAX_FILES_MODIFIED` | 22 |
@@ -289,6 +293,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_SPACEXAI_VOICE` | 5 |
 | `AEHUB_STT_LANGUAGE` | 4 |
 | `AEHUB_STT_MODEL` | 4 |
+| `AEHUB_TERSE_STYLE` | 27 |
 | `AEHUB_TOOL_SELECTION` | 32 |
 | `AEHUB_TOOL_TOP_K` | 32 |
 | `AEHUB_TTS_ENGINE` | 5 |
@@ -343,6 +348,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_LOCAL_TIMEOUT_SECONDS` | attesa massima di una risposta del server locale (600 nel Codespace con Ollama, dallo script) | 24 |
 | `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` | attesa massima della versione parlata scritta dal fast worker per un report che non ne ha una (6 s); poi resta la prima frase (ADR-079) | 20b |
 | `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | attesa massima del «Fatto: …» di un comando istantaneo a voce (1,5 s); poi resta la frase fissa del comando (ADR-079) | 20b |
+| `AEHUB_MODEL_CONTEXT` | finestre di contesto dei modelli in JSON (`{"qwen3:8b": 32768}`), sopra quelle note; per un server locale va messo il suo valore (Ollama: `OLLAMA_CONTEXT_LENGTH`). Abbassa il budget di contesto e misura il riempimento (ADR-087) | 27 |
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | quanto aspetta la richiesta di un comando del Nucleo; poi la run continua fino al suo limite e la risposta arriva come evento (900 nel Codespace con Ollama, dallo script) | 24 |
 | `AEHUB_MQTT_PASSWORD` | password del broker, nel keyring | 40 |
 | `AEHUB_MCP_TOKENS` | token dei server MCP con login (`host=token`), nel keyring | 52 |

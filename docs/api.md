@@ -337,7 +337,8 @@ Authenticate the request and execute a text command (an image is refused).
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
-pick.
+pick. `output` "text" answers in writing only (the Nucleo's voice is
+off, ADR-087).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -904,6 +905,7 @@ Logged in or out; the session itself is only in the cookie.
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
 | `image` | `string` or `null` | no |
+| `output` | `string` | no |
 | `role` | `string` | no |
 | `text` | `string` | yes |
 | `ui_context` | `string` | no |
@@ -1039,6 +1041,7 @@ The MQTT broker; its password only as set or not.
 | `stopped` | `string` or `null` | no |
 | `transcription` | `string` | yes |
 | `working` | `boolean` or `null` | no |
+| `written` | `boolean` or `null` | no |
 
 ### ConfigIssue
 

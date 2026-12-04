@@ -21,7 +21,8 @@ Every draft has a state (ADR-079), shown by the Nucleo as a tag:
   that changes anything, whose Critic is skipped, or an answer the Critic
   accepted.
 
-Only `final` text is spoken while it is written: each finished sentence
+With the voice off (ADR-087) nothing is spoken: the draft is only written.
+Otherwise only `final` text is spoken while it is written: each finished sentence
 passes the output guardrail and goes out as `answer.speak`, so the first
 sound comes after one sentence, not the whole answer. The live voice stops
 (`answer.hush`) when the text stops being speakable (code, a list, a table,
@@ -83,6 +84,10 @@ class DraftStream:
         # The whole answer was said while it was written: the Nucleo does
         # not say it again at the end.
         self.spoken_whole = False
+        # Voice off (ADR-087): the draft is only written, never said.
+        from app.agent_engine.spoken import reply_by_voice
+
+        self.by_voice = reply_by_voice()
 
     async def _publish(self, event_type: str, data: dict[str, Any]) -> None:
         from app.core.event_bus import event_bus
@@ -122,7 +127,7 @@ class DraftStream:
             self._last = time.monotonic()
             self.published = shown
             await self._publish("answer.delta", {"text": shown, "state": self.state})
-        if self.state == FINAL:
+        if self.state == FINAL and self.by_voice:
             await self._speak(shown, finished=False)
 
     async def finish(self) -> None:
@@ -130,7 +135,7 @@ class DraftStream:
         from app.agent_engine.spoken import visible_draft
 
         await self.flush()
-        if self.state == FINAL:
+        if self.state == FINAL and self.by_voice:
             await self._speak(visible_draft(self.text), finished=True)
             self.spoken_whole = bool(self.said) and not self.hushed
 

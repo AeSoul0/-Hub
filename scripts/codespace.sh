@@ -101,6 +101,8 @@ stop() {
 OLLAMA_URL="http://127.0.0.1:11434"
 OLLAMA_MAIN="${AEHUB_OLLAMA_MODEL:-qwen2.5:3b}"
 OLLAMA_CRITIC="${AEHUB_OLLAMA_CRITIC:-llama3.2:3b}"
+# The window Ollama gives each model; ÆHub is told the same (ADR-087).
+OLLAMA_CONTEXT=8192
 
 start_ollama() {
     if ! command -v ollama >/dev/null 2>&1; then
@@ -112,7 +114,7 @@ start_ollama() {
         # One request at a time and a context large enough for ÆHub's tools,
         # within the codespace's 8 GB.
         OLLAMA_HOST=127.0.0.1:11434 OLLAMA_KEEP_ALIVE=30m OLLAMA_NUM_PARALLEL=1 \
-            OLLAMA_MAX_LOADED_MODELS=2 OLLAMA_CONTEXT_LENGTH=8192 \
+            OLLAMA_MAX_LOADED_MODELS=2 OLLAMA_CONTEXT_LENGTH="$OLLAMA_CONTEXT" \
             nohup ollama serve > "$DATA/ollama.log" 2>&1 &
         for _ in $(seq 1 30); do
             curl -fsS -o /dev/null "$OLLAMA_URL/api/tags" 2>/dev/null && break
@@ -158,6 +160,10 @@ start() {
             export AEHUB_LOCAL_BASE_URL="$OLLAMA_URL/v1"
             # A CPU answers slowly: minutes, not seconds.
             export AEHUB_LOCAL_TIMEOUT_SECONDS="${AEHUB_LOCAL_TIMEOUT_SECONDS:-600}"
+            if [ -z "${AEHUB_MODEL_CONTEXT:-}" ]; then
+                # The context budget stays inside what Ollama reads (ADR-087).
+                export AEHUB_MODEL_CONTEXT="{\"$OLLAMA_MAIN\": $OLLAMA_CONTEXT, \"$OLLAMA_CRITIC\": $OLLAMA_CONTEXT}"
+            fi
             export AEHUB_ANSWER_TIMEOUT_SECONDS="${AEHUB_ANSWER_TIMEOUT_SECONDS:-900}"
             say "Ollama: $OLLAMA_MAIN does the work, $OLLAMA_CRITIC checks it (slow on 2 cores; log: ~/.aehub/ollama.log)."
         else

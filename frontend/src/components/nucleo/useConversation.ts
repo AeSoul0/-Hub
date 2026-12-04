@@ -31,9 +31,9 @@ export function useConversation() {
         () => recallNucleo()?.leftTab ?? "chat"
     );
 
-    const say: Say = useCallback((who, line, channel, note, runId) => {
+    const say: Say = useCallback((who, line, channel, note, runId, written) => {
         chatId.current += 1;
-        const entry = { id: chatId.current, who, text: line, channel, note, runId };
+        const entry = { id: chatId.current, who, text: line, channel, note, runId, written };
         setChat((current) => [...current.slice(-(CHAT_LIMIT - 1)), entry]);
     }, []);
 

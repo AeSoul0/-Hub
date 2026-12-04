@@ -25,7 +25,7 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         },
         AEHUB_MODEL_EFFORT: {
             label: "Model effort",
-            help: 'How hard the models think before answering: low, medium, high, xhigh, max. More effort, better answers on hard tasks, but slower and dearer. Quick calls (the spoken reply, "Done: …") always use low.',
+            help: 'How hard the models think before answering: low, medium, high, xhigh, max. More effort, better answers on hard tasks, but slower and dearer. auto: the lowest that does each step well, by role, one level higher when a step comes back. Quick calls (the spoken reply, "Done: …") always use low.',
         },
         AEHUB_FORCE_ROLE: {
             label: "Forced role",
@@ -99,6 +99,18 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
             label: "Calls between two summaries",
             help: "The oldest calls leave the recent window and are summarized (10–20).",
         },
+        AEHUB_CONTEXT_COMPACT_AT: {
+            label: "Compact the conversation at",
+            help: "Share of the model's context window (0.3–0.95): a task that fills more compacts its conversation as soon as it ends, never in the middle.",
+        },
+        AEHUB_TERSE_STYLE: {
+            label: "Short writing",
+            help: "Aurora answers first, without filler, keeps code, numbers and errors exactly, and writes warnings, irreversible actions and questions in full sentences.",
+        },
+        AEHUB_PROMPT_CACHE: {
+            label: "Prompt cache",
+            help: "The provider keeps the tools, the instructions and the conversation so far: the next request reads them back at about a tenth of the price.",
+        },
         AEHUB_INSTANT_COMMANDS: {
             label: "Instant commands",
             help: "Simple commands (open an app or a folder, a light on or off, lock a door) run at once, without the model. Anything else goes to the engine.",
@@ -123,7 +135,7 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         },
         AEHUB_MODEL_EFFORT: {
             label: "Impegno dei modelli",
-            help: "Quanto ragionano i modelli prima di rispondere: low, medium, high, xhigh, max. Più impegno, risposte migliori sui compiti difficili, ma più lente e care. Le chiamate rapide (la risposta parlata, «Fatto: …») usano sempre low.",
+            help: "Quanto ragionano i modelli prima di rispondere: low, medium, high, xhigh, max. Più impegno, risposte migliori sui compiti difficili, ma più lente e care. auto: il minimo che basta per ogni passo, per ruolo, un livello in più quando un passo torna indietro. Le chiamate rapide (la risposta parlata, «Fatto: …») usano sempre low.",
         },
         AEHUB_FORCE_ROLE: {
             label: "Ruolo forzato",
@@ -196,6 +208,18 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         AEHUB_SNAPSHOT_EVERY: {
             label: "Chiamate tra due riassunti",
             help: "Le chiamate più vecchie escono dalla finestra recente e vengono riassunte (10–20).",
+        },
+        AEHUB_CONTEXT_COMPACT_AT: {
+            label: "Compatta la conversazione al",
+            help: "Quota della finestra di contesto del modello (0,3–0,95): un compito che la riempie di più compatta la conversazione appena finisce, mai a metà.",
+        },
+        AEHUB_TERSE_STYLE: {
+            label: "Scrittura sintetica",
+            help: "Aurora risponde subito, senza riempitivi, riporta codice, numeri ed errori esatti, e scrive avvisi, azioni irreversibili e domande in frasi complete.",
+        },
+        AEHUB_PROMPT_CACHE: {
+            label: "Cache del prompt",
+            help: "Il provider conserva gli strumenti, le istruzioni e la conversazione fin qui: la richiesta dopo li rilegge a circa un decimo del prezzo.",
         },
         AEHUB_INSTANT_COMMANDS: {
             label: "Comandi istantanei",

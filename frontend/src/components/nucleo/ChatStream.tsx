@@ -4,6 +4,10 @@
  * line: your commands and the answers, then the commands being worked on
  * (what they look like and how long they usually take, Z1-B) and the drafts
  * of the answers being written (N1).
+ *
+ * With the voice off (ADR-087) an answer is written, not said: it shows as
+ * the model formatted it (Markdown), and its draft grows a few characters
+ * at a time with a cursor, as it is written.
  */
 "use client";
 
@@ -17,7 +21,9 @@ import type { ChatLine } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
 import { runHref } from "@/lib/routes";
 
+import Markdown from "./Markdown";
 import { TEXT, type Announced, type DraftState } from "./nucleoText";
+import { useSmoothText } from "./useSmoothText";
 import { useStickToBottom } from "./useStickToBottom";
 import styles from "./stream.module.css";
 
@@ -28,9 +34,23 @@ interface Props {
     /** The state of each draft (ADR-079); a draft without one is being worked on. */
     states?: Record<string, DraftState>;
     now: number;
+    /** The voice is off: the drafts are written answers, shown formatted (ADR-087). */
+    written?: boolean;
 }
 
-export default function ChatStream({ chat, announced, drafts, states = {}, now }: Props) {
+/** The draft of a written answer: formatted, growing as it is written, with a cursor. */
+function WrittenDraft({ text }: { text: string }) {
+    return <Markdown text={useSmoothText(text)} writing />;
+}
+
+export default function ChatStream({
+    chat,
+    announced,
+    drafts,
+    states = {},
+    now,
+    written = false,
+}: Props) {
     const t = useText(TEXT);
     const draftLength = Object.values(drafts).reduce((total, text) => total + text.length, 0);
     const list = useStickToBottom(`${chat.length}:${draftLength}`);
@@ -60,9 +80,17 @@ export default function ChatStream({ chat, announced, drafts, states = {}, now }
                                 {line.channel ? ` · ${t.channels[line.channel]}` : ""}
                                 {line.note ? ` · ${line.note}` : ""}
                             </span>
-                            <p>
-                                {line.who === "aehub" ? <CitedText text={line.text} /> : line.text}
-                            </p>
+                            {line.who === "aehub" && line.written ? (
+                                <Markdown text={line.text} />
+                            ) : (
+                                <p>
+                                    {line.who === "aehub" ? (
+                                        <CitedText text={line.text} />
+                                    ) : (
+                                        line.text
+                                    )}
+                                </p>
+                            )}
                             {line.runId && (
                                 <Link className={styles.fullAnswer} href={runHref(line.runId)}>
                                     {t.fullInRun}
@@ -107,7 +135,7 @@ export default function ChatStream({ chat, announced, drafts, states = {}, now }
                                 ÆHub · {t.draft} ·{" "}
                                 <span data-testid="draft-state">{states[id] ?? "processing"}</span>
                             </span>
-                            <p>{text}</p>
+                            {written ? <WrittenDraft text={text} /> : <p>{text}</p>}
                         </li>
                     ))}
             </ol>

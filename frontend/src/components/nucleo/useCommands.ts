@@ -5,6 +5,10 @@
  * locally, ADR-021), both with delivery=live (N1, ADR-040) and their own id.
  * More can be sent while others run.
  *
+ * With the voice off (ADR-087) a typed command goes with output=text: the
+ * same engine loop, the whole answer comes back written in markdown and is
+ * never spoken.
+ *
  * A command ends with the reply of its request, or with its answer.final
  * (or answer.failed) event when the request no longer brings it: a proxy
  * cut it (502/504), it took longer than the request waits (Z1), or the page
@@ -37,6 +41,8 @@ interface Options {
     conversation: string;
     /** The worker role; "" lets triage pick (F8). */
     role: string;
+    /** The answers are also spoken; false: written only (ADR-087). */
+    voiceOn: boolean;
     playAudio: (audioBase64: string) => Promise<void>;
     speakText: (reply: string) => Promise<void>;
 }
@@ -47,7 +53,7 @@ const without = <T>(current: Record<string, T>, id: string) => {
     return next;
 };
 
-export function useCommands({ say, conversation, role, playAudio, speakText }: Options) {
+export function useCommands({ say, conversation, role, voiceOn, playAudio, speakText }: Options) {
     const t = useText(TEXT);
     // Commands sent and not answered yet: more can be sent meanwhile.
     const [inFlight, setInFlight] = useState(() => liveCommands.size);
@@ -97,10 +103,13 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
                     reply.transcription,
                     undefined,
                     note,
-                    reply.full_in_run && reply.run_id ? reply.run_id : undefined
+                    reply.full_in_run && reply.run_id ? reply.run_id : undefined,
+                    reply.written ?? undefined
                 );
             }
-            if (reply.spoken_live) {
+            if (reply.written) {
+                // Written only (ADR-087): nothing to say.
+            } else if (reply.spoken_live) {
                 // Already said sentence by sentence while it was written (ADR-079).
             } else if (reply.speak === "sentences" && reply.transcription) {
                 await speakText(reply.transcription);
@@ -175,6 +184,7 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
                     who: reply.stopped ? "system" : "aehub",
                     text: reply.stopped || reply.transcription || "",
                     runId: reply.full_in_run && reply.run_id ? reply.run_id : undefined,
+                    written: reply.written ?? undefined,
                 });
             }
             return;
@@ -263,6 +273,9 @@ export function useCommands({ say, conversation, role, playAudio, speakText }: O
         form.append("text", command);
         if (role) {
             form.append("role", role);
+        }
+        if (!voiceOn) {
+            form.append("output", "text");
         }
         try {
             const reply = await post(id, "/api/orchestrator/ask", form);

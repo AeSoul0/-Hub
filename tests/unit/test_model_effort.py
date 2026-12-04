@@ -103,17 +103,19 @@ async def _sent(provider: str, model: str, bodies: List[Dict[str, Any]], effort:
 # ==============================================================================
 
 
-def test_the_levels_are_the_five_of_the_settings(monkeypatch):
+def test_the_levels_are_auto_and_the_five_of_the_settings(monkeypatch):
     from app.core.runtime_config import SPECS
 
     [spec] = [spec for spec in SPECS if spec.name == "AEHUB_MODEL_EFFORT"]
-    assert spec.options == EFFORTS == ("low", "medium", "high", "xhigh", "max")
+    assert spec.options == ("auto", *EFFORTS)
+    assert EFFORTS == ("low", "medium", "high", "xhigh", "max")
     # Empty: each model keeps its own default.
     assert spec.default == "" and spec.group == "models"
 
 
 def test_the_effort_of_a_request(monkeypatch):
     monkeypatch.delenv("AEHUB_MODEL_EFFORT", raising=False)
+    monkeypatch.setenv("AEHUB_PROMPT_CACHE", "off")
     assert effort_level() is None
     assert model_settings(30.0) == {"timeout": 30.0}
 
@@ -191,3 +193,45 @@ async def test_no_setting_sends_no_effort(monkeypatch, bodies):
     assert "effort" not in (await _sent("openai", "gpt-5.5", bodies)).get("reasoning", {})
     assert "reasoning" not in await _sent("openrouter", "anthropic/claude-sonnet-4.5", bodies)
     assert "output_config" not in await _sent("anthropic", "claude-opus-4-8", bodies)
+
+
+def test_every_request_asks_for_the_prompt_cache_unless_it_is_off(monkeypatch):
+    # ADR-087: the stable prefix and the conversation are read back cheaply.
+    monkeypatch.delenv("AEHUB_MODEL_EFFORT", raising=False)
+    monkeypatch.delenv("AEHUB_PROMPT_CACHE", raising=False)
+    assert model_settings(30.0) == {"timeout": 30.0, "cache": True}
+    monkeypatch.setenv("AEHUB_PROMPT_CACHE", "on")
+    assert model_settings(30.0)["cache"] is True
+    for off in ("off", "0", "false", "No"):
+        monkeypatch.setenv("AEHUB_PROMPT_CACHE", off)
+        assert "cache" not in model_settings(30.0)
+
+
+def test_auto_picks_the_lowest_effort_that_does_each_step(monkeypatch):
+    # ADR-087: by role, one level up when a step comes back, never past high.
+    from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter, auto_effort
+
+    assert auto_effort("triage", {}) == "low"
+    assert auto_effort("fast_worker", {}) == "low"
+    assert auto_effort("critic", {}) == "medium"
+    assert auto_effort("architect", {}) == "medium"
+    assert auto_effort("agent", {}) == "medium"
+    # The Critic sent the answer back.
+    assert auto_effort("architect", {"feedback": "The total is wrong."}) == "high"
+    assert auto_effort("fast_worker", {"feedback": "Missing the date."}) == "medium"
+    # The last tool call failed.
+    failed = {"observations": [{"succeeded": True}, {"succeeded": False}]}
+    assert auto_effort("research", failed) == "high"
+    assert auto_effort("research", {"observations": [{"succeeded": False}, {"succeeded": True}]}) == "medium"
+
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "auto")
+    assert PydanticAIAdapter._effort({"model_role": "triage"}) == "low"
+    assert PydanticAIAdapter._effort({"model_role": "architect", "feedback": "no"}) == "high"
+    # A quick call keeps its own.
+    assert PydanticAIAdapter._effort({"model_role": "architect", "effort": QUICK_EFFORT}) == "low"
+    # "auto" is not a level a provider knows: never sent as it is.
+    assert effort_level() is None
+
+    monkeypatch.setenv("AEHUB_MODEL_EFFORT", "high")
+    assert PydanticAIAdapter._effort({"model_role": "triage"}) is None
+    assert effort_level() == "high"

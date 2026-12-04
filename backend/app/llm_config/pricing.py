@@ -10,6 +10,12 @@ prices change and must not be guessed in code:
 A model missing from the table is priced with AEHUB_DEFAULT_MODEL_PRICE
 ("input,output", deliberately high by default) and the usage is flagged as
 estimated, so a misconfiguration overstates spend instead of hiding it.
+
+Input read from the provider's prompt cache costs CACHE_READ_SHARE of the
+input price, and input written to it CACHE_WRITE_SHARE (ADR-087): the
+providers' own ratios for their default cache (Anthropic 0.1x and 1.25x;
+OpenAI reads at 0.1x and writes at no extra cost, so this overstates it a
+little).
 """
 
 from __future__ import annotations
@@ -26,6 +32,9 @@ logger = logging.getLogger(__name__)
 
 # Conservative fallback (USD per 1M input / output tokens).
 FALLBACK_PRICE: Tuple[float, float] = (15.0, 60.0)
+# Price of cached input, as a share of the input price.
+CACHE_READ_SHARE = 0.1
+CACHE_WRITE_SHARE = 1.25
 
 
 @dataclass(frozen=True)
@@ -39,6 +48,9 @@ class ModelUsage:
     output_tokens: int = 0
     cost: float = 0.0
     estimated: bool = False
+    # Part of input_tokens read from, or written to, the prompt cache.
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
     @property
     def total_tokens(self) -> int:
@@ -52,6 +64,8 @@ class ModelUsage:
             "total_tokens": self.total_tokens,
             "cost": self.cost,
             "estimated": self.estimated,
+            "cache_read_tokens": self.cache_read_tokens,
+            "cache_write_tokens": self.cache_write_tokens,
         }
 
 
@@ -137,9 +151,20 @@ def price_for(model: str) -> Tuple[float, float, bool]:
     return input_price, output_price, True
 
 
-def compute_cost(model: str, input_tokens: int, output_tokens: int) -> Tuple[float, bool]:
+def compute_cost(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    cache_read_tokens: int = 0,
+    cache_write_tokens: int = 0,
+) -> Tuple[float, bool]:
     input_price, output_price, estimated = price_for(model)
-    cost = (input_tokens * input_price + output_tokens * output_price) / 1_000_000
+    # The cached part of the input is inside input_tokens; it is priced at its own rate.
+    cache_read = min(max(cache_read_tokens, 0), input_tokens)
+    cache_write = min(max(cache_write_tokens, 0), input_tokens - cache_read)
+    plain = input_tokens - cache_read - cache_write
+    weighted_input = plain + cache_read * CACHE_READ_SHARE + cache_write * CACHE_WRITE_SHARE
+    cost = (weighted_input * input_price + output_tokens * output_price) / 1_000_000
     return round(cost, 8), estimated
 
 
@@ -167,7 +192,9 @@ def usage_from_response(model: str, raw_usage: Any) -> ModelUsage:
 
     input_tokens = _read(raw_usage, "input_tokens", "prompt_tokens") or 0
     output_tokens = _read(raw_usage, "output_tokens", "completion_tokens") or 0
-    cost, estimated = compute_cost(model, input_tokens, output_tokens)
+    cache_read = _read(raw_usage, "cache_read_tokens") or 0
+    cache_write = _read(raw_usage, "cache_write_tokens") or 0
+    cost, estimated = compute_cost(model, input_tokens, output_tokens, cache_read, cache_write)
 
     return ModelUsage(
         model=model,
@@ -175,10 +202,14 @@ def usage_from_response(model: str, raw_usage: Any) -> ModelUsage:
         output_tokens=output_tokens,
         cost=cost,
         estimated=estimated,
+        cache_read_tokens=cache_read,
+        cache_write_tokens=cache_write,
     )
 
 
 __all__ = [
+    "CACHE_READ_SHARE",
+    "CACHE_WRITE_SHARE",
     "FALLBACK_PRICE",
     "ModelUsage",
     "compute_cost",
