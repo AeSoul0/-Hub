@@ -25,6 +25,11 @@ updates:
     directory: "/backend"
     schedule:
       interval: "weekly"
+    # A new Python minor waits for the wheels of the native packages
+    # (onnxruntime had none for 3.15): it is moved by hand, not by a bot.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: "docker"
     directory: "/frontend"
