@@ -22,7 +22,9 @@ from app.agent_engine.context_window import (
     compact_threshold,
     context_fill,
     context_window,
+    parse_windows,
     window_budget,
+    window_known,
 )
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
@@ -59,11 +61,19 @@ def test_the_published_windows_are_matched_by_the_start_of_the_name():
 
 
 def test_the_setting_overrides_and_adds_windows(monkeypatch):
-    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192, "claude-": 1_000_000, "tiny": 5}))
+    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192, "claude-": 1_000_000}))
     assert context_window("qwen3:8b", "local") == 8192
     assert context_window("claude-opus-5-5") == 1_000_000
-    # Below 1,000 tokens it is a typo: ignored.
-    assert context_window("tiny") == DEFAULT_WINDOW
+    assert window_known("qwen3:8b", "local") and not window_known("other:3b", "local")
+
+    # Below 1,000 tokens it is a typo: the setting is refused, and a bad
+    # value in the environment leaves the known windows.
+    with pytest.raises(ValueError):
+        parse_windows(json.dumps({"tiny": 5}))
+    with pytest.raises(ValueError):
+        parse_windows("[1, 2]")
+    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192, "tiny": 5}))
+    assert context_window("qwen3:8b", "local") == DEFAULT_LOCAL_WINDOW
 
     monkeypatch.setenv("AEHUB_MODEL_CONTEXT", "{not json")
     assert context_window("claude-opus-5-5") == 200_000
@@ -192,3 +202,15 @@ async def test_a_run_past_the_threshold_compacts_its_session_when_it_ends(
     ]
     # Six earlier runs and this one: compacted, only the last three stay whole.
     assert len(runs) == (memory_store.RECENT_TURNS if compacted else 7)
+
+
+def test_a_guessed_window_is_named_by_the_configuration_check(monkeypatch):
+    from app.core.settings_service import check_configuration
+
+    monkeypatch.setenv("AEHUB_MODEL_ROLES", json.dumps({"architect": ["local:qwen3:8b"], "critic": ["anthropic:claude-opus-5-5"]}))
+    [issue] = [issue for issue in check_configuration() if issue.code == "window_unknown"]
+    assert issue.severity == "info" and issue.setting == "AEHUB_MODEL_CONTEXT"
+    assert issue.params["models"] == "local:qwen3:8b"
+
+    monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192}))
+    assert not [issue for issue in check_configuration() if issue.code == "window_unknown"]

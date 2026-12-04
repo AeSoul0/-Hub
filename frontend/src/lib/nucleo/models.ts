@@ -266,6 +266,8 @@ const ISSUE_TEXT: Partial<Record<string, (p: IssueParams) => string>> = {
         `Il provider ${p.provider} serve a ${p.roles}, ma manca la chiave ${p.key}. ${SETUP}`,
     price_missing: (p) =>
         `Manca il prezzo di ${p.models}: il costo si stima con quello di un modello non in elenco (${p.price} USD per 1M token), quindi spesa e budget sono approssimati.`,
+    window_unknown: (p) =>
+        `La finestra di contesto di ${p.models} non è nota: ÆHub ipotizza ${p.cloud} token per un modello nel cloud e ${p.local} per uno locale. Imposta il valore vero in AEHUB_MODEL_CONTEXT.`,
     run_cost_above_budget: (p) =>
         `Una run può costare fino a ${p.run_cost} USD, più del budget mensile di ${p.monthly} USD.`,
     workspace_missing: (p) =>

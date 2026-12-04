@@ -124,6 +124,11 @@ def _check_value(name: str, value: str) -> Optional[str]:
 
             parse_prices(value)
 
+        elif name == "AEHUB_MODEL_CONTEXT":
+            from app.agent_engine.context_window import parse_windows
+
+            parse_windows(value)
+
         elif spec.kind == "apps":
             from app.instant.apps import parse_apps
 
@@ -387,6 +392,35 @@ def check_configuration() -> List[ConfigIssue]:
                         params={"provider": provider, "roles": ", ".join(roles), "key": key},
                     )
                 )
+
+        from app.agent_engine.context_window import DEFAULT_LOCAL_WINDOW, DEFAULT_WINDOW, window_known
+        from app.llm_config.routing import Role
+
+        # ADR-087: a model whose window is a guess bounds the context budget with it.
+        guessed = sorted(
+            {
+                target.label
+                for role in (Role.ARCHITECT, Role.RESEARCH, Role.FAST_WORKER, Role.CRITIC)
+                for target in routing.chain(role)
+                if not window_known(target.model, target.provider)
+            }
+        )
+        if guessed:
+            issues.append(
+                ConfigIssue(
+                    "window_unknown",
+                    "info",
+                    f"The context window of {', '.join(guessed)} is not known: ÆHub assumes "
+                    f"{DEFAULT_WINDOW:,} tokens for a cloud model and {DEFAULT_LOCAL_WINDOW:,} for a local one. "
+                    "Set the real value in AEHUB_MODEL_CONTEXT.",
+                    "AEHUB_MODEL_CONTEXT",
+                    {
+                        "models": ", ".join(guessed),
+                        "cloud": f"{DEFAULT_WINDOW:,}",
+                        "local": f"{DEFAULT_LOCAL_WINDOW:,}",
+                    },
+                )
+            )
 
         unpriced = sorted(models - configured_price_models())
 

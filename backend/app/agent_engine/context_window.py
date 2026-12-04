@@ -22,7 +22,9 @@ JSON object of model name (or name prefix) to tokens:
 
 A model of a local server (Ollama, LM Studio) has the window the server
 gives it, not the model's maximum: set it here to the server's value
-(Ollama: OLLAMA_CONTEXT_LENGTH).
+(Ollama: OLLAMA_CONTEXT_LENGTH). A model of the run chains whose window is
+neither set nor published is named by the configuration check
+(`window_unknown`), so the fallback is never silent.
 """
 
 from __future__ import annotations
@@ -68,23 +70,31 @@ KNOWN_WINDOWS: Tuple[Tuple[str, int], ...] = (
 )
 
 
+def parse_windows(raw: str) -> Dict[str, int]:
+    """
+    AEHUB_MODEL_CONTEXT as {model or prefix: tokens}. Raises ValueError on
+    anything but a JSON object of names to whole numbers of at least 1,000.
+    """
+    parsed = json.loads(raw)
+    if not isinstance(parsed, dict):
+        raise ValueError("The context windows must be a JSON object of model name to tokens.")
+    windows: Dict[str, int] = {}
+    for name, value in parsed.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 1_000:
+            raise ValueError(f"The context window of {name} must be a number of tokens, at least 1000.")
+        windows[str(name).strip().lower()] = int(value)
+    return windows
+
+
 def _configured() -> Dict[str, int]:
     raw = (config_value("AEHUB_MODEL_CONTEXT") or "").strip()
     if not raw:
         return {}
     try:
-        parsed = json.loads(raw)
-    except ValueError:
-        logger.warning("AEHUB_MODEL_CONTEXT is not valid JSON; the known windows are used.")
+        return parse_windows(raw)
+    except ValueError as exc:
+        logger.warning("AEHUB_MODEL_CONTEXT is not used (%s); the known windows are.", exc)
         return {}
-    if not isinstance(parsed, dict):
-        logger.warning("AEHUB_MODEL_CONTEXT must be a JSON object; the known windows are used.")
-        return {}
-    windows: Dict[str, int] = {}
-    for name, value in parsed.items():
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 1_000:
-            windows[str(name).strip().lower()] = int(value)
-    return windows
 
 
 def _match(model: str, table: Iterable[Tuple[str, int]]) -> Optional[int]:
@@ -94,6 +104,18 @@ def _match(model: str, table: Iterable[Tuple[str, int]]) -> Optional[int]:
             if best is None or len(prefix) > best[0]:
                 best = (len(prefix), window)
     return best[1] if best else None
+
+
+def window_known(model: str, provider: str = "") -> bool:
+    """Whether the window of this model is set or published, rather than the fallback."""
+    name = (model or "").strip().lower()
+    own = name.rsplit("/", 1)[-1]
+    configured = _configured()
+    if any(_match(candidate, configured.items()) is not None for candidate in (name, own)):
+        return True
+    if provider == "local":
+        return False
+    return any(_match(candidate, KNOWN_WINDOWS) is not None for candidate in (name, own))
 
 
 def context_window(model: str, provider: str = "") -> int:
@@ -179,6 +201,8 @@ __all__ = [
     "compact_threshold",
     "context_fill",
     "context_window",
+    "parse_windows",
     "smallest_window",
+    "window_known",
     "window_budget",
 ]

@@ -53,6 +53,8 @@ flowchart TB
 
 Every request asks Pydantic AI for `cache=True`. Pydantic AI places the cache points for Anthropic, OpenRouter (Anthropic and Gemini models) and OpenAI. Gemini and Groq cache on their own or not at all and ignore the setting.
 
+Only the roles that loop over turns ask for it (architect, research, a plain worker). Triage, the fast worker and the Critic make one request per call, and the tools of a run change with every task (the skill index picks the best six), so not even the prefix is shared across commands: for them a cache write at 1.25× would never be read back (`ONE_SHOT_ROLES`, added after the review of 2026-12-04).
+
 | | Before | After |
 |---|---|---|
 | Tools, instructions, earlier turns | Full input price on every turn | Read back at about 0.1× the input price |
@@ -190,7 +192,7 @@ With the voice off, the draft of the answer (`answer.delta`, every 80 ms) is sho
 | `AEHUB_TERSE_STYLE` | `on` | Settings → Engine |
 | `AEHUB_MODEL_EFFORT` | empty (each model's own); `auto` new | Settings → Models |
 | `AEHUB_CONTEXT_COMPACT_AT` | `0.6` | Settings → Engine |
-| `AEHUB_MODEL_CONTEXT` | none | environment (JSON) |
+| `AEHUB_MODEL_CONTEXT` | none | Settings → Engine (JSON); a model of the run chains whose window is a guess is named by the configuration check (`window_unknown`) |
 
 ## Tests
 

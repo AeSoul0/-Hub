@@ -113,10 +113,21 @@ def prompt_cache_enabled() -> bool:
     return value not in {"0", "false", "no", "off"}
 
 
-def model_settings(timeout: float, requested_effort: Optional[str] = None) -> Dict[str, Any]:
+# Roles whose calls are one request each: a cache write (1.25x the input
+# price) would never be read back. Their tools change with every task (the
+# skill index picks them), so not even the prefix is shared across commands.
+ONE_SHOT_ROLES = frozenset({"triage", "fast_worker", "critic"})
+
+
+def caches_role(role: str) -> bool:
+    """Whether a role's requests ask for the prompt cache: only the roles that loop over turns."""
+    return role not in ONE_SHOT_ROLES
+
+
+def model_settings(timeout: float, requested_effort: Optional[str] = None, cache: bool = True) -> Dict[str, Any]:
     """The settings of one request: its timeout, its prompt cache and, when one is chosen, its effort."""
     settings: Dict[str, Any] = {"timeout": timeout}
-    if prompt_cache_enabled():
+    if cache and prompt_cache_enabled():
         # The tools, the instructions and the conversation so far are read
         # back at about a tenth of the price on the next turn. Pydantic AI
         # places the cache points for Anthropic, OpenRouter (Anthropic and
@@ -386,7 +397,11 @@ class PydanticAIAdapter(ModelProvider):
         arguments: Dict[str, Any] = {
             "model": self._get_model(),
             "messages": self.to_messages(system_prompt, build_input(context)),
-            "model_settings": model_settings(self._timeout, self._effort(context)),
+            "model_settings": model_settings(
+                self._timeout,
+                self._effort(context),
+                cache=caches_role(str(context.get("model_role") or context.get("role") or "")),
+            ),
             "model_request_parameters": ModelRequestParameters(
                 function_tools=self.to_tools(context.get("tools") or [])
             ),
@@ -442,6 +457,7 @@ __all__ = [
     "PydanticAIAdapter",
     "QUICK_EFFORT",
     "auto_effort",
+    "caches_role",
     "effort_level",
     "effort_setting",
     "model_settings",

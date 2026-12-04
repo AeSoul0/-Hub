@@ -274,6 +274,7 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_MCP_TOOL_RISK` | 53 |
 | `AEHUB_MEMORY_ENABLED` | 36 |
 | `AEHUB_MEMORY_MIN_SIMILARITY` | 36 |
+| `AEHUB_MODEL_CONTEXT` | 27 |
 | `AEHUB_MODEL_EFFORT` | 20b |
 | `AEHUB_MODEL_PRICES` | 21 |
 | `AEHUB_MODEL_ROLES` | 19 |
@@ -348,7 +349,6 @@ F10 (2026-11-24, aggiornato in P1): l'elenco viene dal codice (`tests/security/t
 | `AEHUB_LOCAL_TIMEOUT_SECONDS` | attesa massima di una risposta del server locale (600 nel Codespace con Ollama, dallo script) | 24 |
 | `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` | attesa massima della versione parlata scritta dal fast worker per un report che non ne ha una (6 s); poi resta la prima frase (ADR-079) | 20b |
 | `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | attesa massima del «Fatto: …» di un comando istantaneo a voce (1,5 s); poi resta la frase fissa del comando (ADR-079) | 20b |
-| `AEHUB_MODEL_CONTEXT` | finestre di contesto dei modelli in JSON (`{"qwen3:8b": 32768}`), sopra quelle note; per un server locale va messo il suo valore (Ollama: `OLLAMA_CONTEXT_LENGTH`). Abbassa il budget di contesto e misura il riempimento (ADR-087) | 27 |
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | quanto aspetta la richiesta di un comando del Nucleo; poi la run continua fino al suo limite e la risposta arriva come evento (900 nel Codespace con Ollama, dallo script) | 24 |
 | `AEHUB_MQTT_PASSWORD` | password del broker, nel keyring | 40 |
 | `AEHUB_MCP_TOKENS` | token dei server MCP con login (`host=token`), nel keyring | 52 |

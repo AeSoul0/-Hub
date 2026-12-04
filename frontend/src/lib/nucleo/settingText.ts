@@ -103,6 +103,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
             label: "Compact the conversation at",
             help: "Share of the model's context window (0.3–0.95): a task that fills more compacts its conversation as soon as it ends, never in the middle.",
         },
+        AEHUB_MODEL_CONTEXT: {
+            label: "Context windows (JSON)",
+            help: 'Model name or name start → tokens, over the known windows: {"qwen3:8b": 32768}. For a local server, its own setting (Ollama: OLLAMA_CONTEXT_LENGTH).',
+        },
         AEHUB_TERSE_STYLE: {
             label: "Short writing",
             help: "Aurora answers first, without filler, keeps code, numbers and errors exactly, and writes warnings, irreversible actions and questions in full sentences.",
@@ -212,6 +216,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         AEHUB_CONTEXT_COMPACT_AT: {
             label: "Compatta la conversazione al",
             help: "Quota della finestra di contesto del modello (0,3–0,95): un compito che la riempie di più compatta la conversazione appena finisce, mai a metà.",
+        },
+        AEHUB_MODEL_CONTEXT: {
+            label: "Finestre di contesto (JSON)",
+            help: 'Nome del modello o suo inizio → token, sopra le finestre note: {"qwen3:8b": 32768}. Per un server locale, il suo valore (Ollama: OLLAMA_CONTEXT_LENGTH).',
         },
         AEHUB_TERSE_STYLE: {
             label: "Scrittura sintetica",

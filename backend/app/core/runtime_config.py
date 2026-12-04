@@ -276,6 +276,18 @@ SPECS: Tuple[SettingSpec, ...] = (
         ),
     ),
     SettingSpec(
+        name="AEHUB_MODEL_CONTEXT",
+        group="engine",
+        label="Context windows (JSON)",
+        kind="text",
+        default="",
+        help=(
+            'Model name or name start → tokens, over the known windows: {"qwen3:8b": 32768}. '
+            "For a local server, its own setting (Ollama: OLLAMA_CONTEXT_LENGTH)."
+        ),
+        pattern=r"\{.*\}",
+    ),
+    SettingSpec(
         name="AEHUB_TERSE_STYLE",
         group="engine",
         label="Short writing",

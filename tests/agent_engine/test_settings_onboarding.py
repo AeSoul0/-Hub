@@ -227,6 +227,8 @@ def test_check_configuration_explains_what_to_fix(monkeypatch, tmp_path):
         "run_cost_above_budget": "warning",
         "workspace_missing": "warning",
         "voice_disabled": "info",
+        # ADR-087: made-up model names have no known window.
+        "window_unknown": "info",
     }
 
     missing_key = next(issue for issue in issues if issue.code == "provider_key_missing")
@@ -242,6 +244,9 @@ def test_check_configuration_explains_what_to_fix(monkeypatch, tmp_path):
 
     unpriced = next(issue for issue in issues if issue.code == "price_missing")
     assert "critic-model" in unpriced.message and "worker-model" in unpriced.message
+    guessed = next(issue for issue in issues if issue.code == "window_unknown")
+    assert guessed.params["models"] == "openai:critic-model, openai:worker-model"
+    assert guessed.setting == "AEHUB_MODEL_CONTEXT"
 
 
 def test_check_configuration_flags_a_critic_equal_to_the_worker(monkeypatch):
@@ -395,6 +400,8 @@ async def test_onboarding_from_empty_database_to_first_completed_run(
                 ),
                 "AEHUB_MONTHLY_BUDGET": "5",
                 "AEHUB_RUN_MAX_COST": "1",
+                # ADR-087: the windows of models ÆHub does not know.
+                "AEHUB_MODEL_CONTEXT": json.dumps({"onboard-": 128_000}),
             }
         },
     )
