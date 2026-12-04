@@ -30,6 +30,30 @@ def test_a_short_measure_keeps_every_promise():
     assert report["cold_start"]["models_loaded"] == []
     assert report["memory"]["rss_mb"] > 0 and report["cpu"]["per_command_ms"] > 0
     assert "cold start" in perf.format_report(report)
+    # Every timer the measure set is gone: none fills the 20 places of the
+    # owner's reminders, and each instant sample timed a timer actually set.
+    from app.evaluation.engine import _principal
+    from app.instant import reminders
+
+    assert reminders.pending(_principal().workspace_id) == []
+
+
+def test_the_measure_s_database_file_does_not_flush_at_every_commit():
+    """
+    The commands at the same time share a SQLite file: in WAL mode, without a
+    flush to the disk at every commit, which on Windows cost an agentic run
+    about a second of what the measure called ÆHub's own time (CI-002).
+    """
+    from sqlalchemy import text
+
+    from app.core import db
+    from app.evaluation.engine import EvalSkill, eval_environment
+
+    with eval_environment(EvalSkill({}), concurrent=True):
+        with db.SessionLocal() as session:
+            assert session.execute(text("PRAGMA journal_mode")).scalar() == "wal"
+            # 1 is NORMAL (2 is FULL, the default).
+            assert session.execute(text("PRAGMA synchronous")).scalar() == 1
 
 
 def test_the_gate_catches_each_breach():
