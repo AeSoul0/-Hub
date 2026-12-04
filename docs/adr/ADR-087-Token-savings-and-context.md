@@ -184,6 +184,19 @@ With the voice off, the draft of the answer (`answer.delta`, every 80 ms) is sho
 | Evals | Unchanged: the scripted evals do not depend on prompt text, effort or caching |
 | Dependencies | `react-markdown` and `remark-gfm` in the frontend |
 
+## Measured in the Control Plane
+
+`GET /api/runs/stats` carries an `efficiency` block, shown on Control Plane → RUNS → EFFICIENCY (added after the review of 2026-12-04):
+
+| Figure | From |
+|---|---|
+| Cache hit ratio | Cache-read tokens over input tokens, per model call |
+| Money saved by the cache | Reads × input price × 0.9, minus writes × input price × 0.25, per call and model |
+| Context fill | Average and highest `peak_context_fill` of the runs |
+| Conversations compacted | Runs whose peak reached `AEHUB_CONTEXT_COMPACT_AT` |
+
+The savings of the output compactor and of the short writing are not in it: what the model would have read or written without them is not known at run time. Their effect is measured on fixed samples (the table above) and shows in the token totals.
+
 ## Settings
 
 | Variable | Default | Where |

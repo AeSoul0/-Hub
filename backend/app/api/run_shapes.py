@@ -121,6 +121,26 @@ class StatsRun(Shape):
     cost: float
 
 
+class Efficiency(Shape):
+    """What ADR-087 saved over the period, measured from the runs' own usage."""
+
+    input_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+    # Share of the input read back from the provider's cache.
+    cache_hit_ratio: float
+    # USD saved by the cache, net of the price of writing it (estimated
+    # when a model has no configured price).
+    cache_saved: float
+    # Runs whose context fill was measured, its average and its highest.
+    runs_measured: int
+    average_context_fill: float
+    peak_context_fill: float
+    # Runs that filled past AEHUB_CONTEXT_COMPACT_AT and compacted their conversation.
+    runs_compacted: int
+    compact_at: float
+
+
 class RunStats(Shape):
     days: int
     inferences_per_day: Dict[str, Dict[str, int]]
@@ -131,6 +151,7 @@ class RunStats(Shape):
     failed_tool_calls: FailedToolCalls
     cost_estimated: bool
     budget: Budget
+    efficiency: Efficiency
 
 
 class HistoryRun(Shape):

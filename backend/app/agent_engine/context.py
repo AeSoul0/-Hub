@@ -145,7 +145,7 @@ class ContextBudget:
         the chains can read (ADR-087), and AEHUB_SNAPSHOT_EVERY (tool calls,
         clamped to the 10-20 range of the spec).
         """
-        from app.agent_engine.context_window import window_budget
+        from app.llm_config.context_window import window_budget
 
         low, high = SNAPSHOT_EVERY_RANGE
         total = _env_int("AEHUB_CONTEXT_BUDGET", DEFAULT_CONTEXT_BUDGET)

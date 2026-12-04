@@ -125,7 +125,7 @@ def _check_value(name: str, value: str) -> Optional[str]:
             parse_prices(value)
 
         elif name == "AEHUB_MODEL_CONTEXT":
-            from app.agent_engine.context_window import parse_windows
+            from app.llm_config.context_window import parse_windows
 
             parse_windows(value)
 
@@ -393,7 +393,7 @@ def check_configuration() -> List[ConfigIssue]:
                     )
                 )
 
-        from app.agent_engine.context_window import DEFAULT_LOCAL_WINDOW, DEFAULT_WINDOW, window_known
+        from app.llm_config.context_window import DEFAULT_LOCAL_WINDOW, DEFAULT_WINDOW, window_known
         from app.llm_config.routing import Role
 
         # ADR-087: a model whose window is a guess bounds the context budget with it.

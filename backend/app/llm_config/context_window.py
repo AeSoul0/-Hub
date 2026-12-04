@@ -1,5 +1,5 @@
 """
-@file backend/app/agent_engine/context_window.py
+@file backend/app/llm_config/context_window.py
 @description How much a model can read at once, and how full a request got (ADR-087).
 
 Each model has a context window: the most tokens one request can carry.

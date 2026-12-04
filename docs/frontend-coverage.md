@@ -36,7 +36,7 @@ Il tag `v1.0.0` arriva quando questa tabella è al **100%** (fine di F10) e dopo
 | 13 | Stop di tutte le run e ripresa | Nucleo, FERMA TUTTO; Control Plane → RUN | ✓ | F2 |
 | 14 | Storico delle run con filtri | Control Plane → RUN | ✓ | F2 |
 | 15 | Vista di una run e timeline | Control Plane → RUN → Dettagli | ✓ | F2 |
-| 16 | Spesa e statistiche | Nucleo (chip del budget); Control Plane → RUN | ✓ | F2 |
+| 16 | Spesa e statistiche; efficienza (cache del prompt: letture, scritture, risparmio netto; riempimento della finestra di contesto e conversazioni compattate, ADR-087) | Nucleo (chip del budget); Control Plane → RUN, EFFICIENZA | ✓ | F2, ADR-087 |
 | 17 | Albero dei sub-agenti e verdetti del Critic | Control Plane → RUN (cronologia ad albero; Dettagli → SUB-AGENTI e timeline); Nucleo → RUN | ✓ | F8 |
 | 18 | Ruolo forzato (`AEHUB_FORCE_ROLE`) e ruolo di un comando | IMPOSTAZIONI → Modelli predefiniti; Nucleo, scelta del ruolo accanto al comando | ✓ | F4, F8 |
 | 49 | Delega a un sub-agente (`delegate_task`) e sub-agenti per run (`AEHUB_RUN_MAX_SUBAGENTS`) | STRUMENTI (acceso o spento); IMPOSTAZIONI → Limiti; il contatore nella run | ✓ | F8 |

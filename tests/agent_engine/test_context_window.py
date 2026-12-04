@@ -14,7 +14,7 @@ import pytest
 from app.agent_engine.application import NativeAgentWorker
 from app.agent_engine.checker import AgentChecker
 from app.agent_engine.context import DEFAULT_CONTEXT_BUDGET, ContextBudget
-from app.agent_engine.context_window import (
+from app.llm_config.context_window import (
     DEFAULT_COMPACT_AT,
     DEFAULT_LOCAL_WINDOW,
     DEFAULT_WINDOW,
@@ -214,3 +214,34 @@ def test_a_guessed_window_is_named_by_the_configuration_check(monkeypatch):
 
     monkeypatch.setenv("AEHUB_MODEL_CONTEXT", json.dumps({"qwen3:8b": 8192}))
     assert not [issue for issue in check_configuration() if issue.code == "window_unknown"]
+
+
+def test_the_efficiency_view_measures_the_cache_and_the_fill(monkeypatch):
+    # ADR-087 measured, not claimed: from the runs' own usage.
+    from app.api.runs import efficiency_of
+    from app.llm_config.pricing import price_for
+
+    monkeypatch.delenv("AEHUB_CONTEXT_COMPACT_AT", raising=False)
+    calls = [
+        {"model": "fake-model", "input_tokens": 1_000, "cache_read_tokens": 800, "cache_write_tokens": 0},
+        {"model": "fake-model", "input_tokens": 500, "cache_read_tokens": 0, "cache_write_tokens": 400},
+    ]
+    runs = [
+        {"usage": {"calls": calls, "peak_context_fill": 0.7}},
+        {"usage": {"calls": [], "peak_context_fill": 0.1}},
+        # A run from before ADR-087: no fill recorded.
+        {"usage": {"calls": [{"model": "fake-model", "input_tokens": 300}]}},
+    ]
+    view = efficiency_of(runs)
+    price = price_for("fake-model")[0] / 1_000_000
+    assert view["input_tokens"] == 1_800
+    assert view["cache_read_tokens"] == 800 and view["cache_write_tokens"] == 400
+    assert view["cache_hit_ratio"] == pytest.approx(800 / 1_800, abs=1e-4)
+    assert view["cache_saved"] == pytest.approx(800 * price * 0.9 - 400 * price * 0.25, rel=1e-4)
+    assert view["runs_measured"] == 2
+    assert view["average_context_fill"] == pytest.approx(0.4)
+    assert view["peak_context_fill"] == pytest.approx(0.7)
+    assert view["runs_compacted"] == 1 and view["compact_at"] == 0.6
+
+    empty = efficiency_of([])
+    assert empty["cache_hit_ratio"] == 0.0 and empty["runs_measured"] == 0

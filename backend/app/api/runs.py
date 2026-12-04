@@ -11,7 +11,9 @@ POST /api/runs/resume            lift the kill switch (admin)
 GET  /api/runs/live              live runs of the workspace with their totals,
                                  the per-run limits and the kill switch state
 GET  /api/runs                   run history with filters (F2)
-GET  /api/runs/stats             spend dashboard of the workspace
+GET  /api/runs/stats             spend dashboard of the workspace, with what
+                                 the prompt cache saved and how full the
+                                 context windows got (ADR-087)
 GET  /api/runs/{run_id}          one run: task, steps, observations, audit
 GET  /api/runs/{run_id}/events   the run timeline from the flight recorder (F2)
 """
@@ -433,6 +435,47 @@ def _failed_tool_calls(workspace_id: str, since: datetime) -> Dict[str, Any]:
     return {"total": sum(by_tool.values()), "by_tool": dict(by_tool)}
 
 
+def efficiency_of(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    ADR-087 measured, not claimed: the prompt cache's hits and the money they
+    saved net of the writes, and how full the context windows got.
+    """
+    from app.llm_config.context_window import compact_threshold
+    from app.llm_config.pricing import CACHE_READ_SHARE, CACHE_WRITE_SHARE, price_for
+
+    input_tokens = read = written = 0
+    saved = 0.0
+    fills: List[float] = []
+    threshold = compact_threshold()
+
+    for run in runs:
+        usage = run["usage"]
+        for call in usage.get("calls") or []:
+            call_read = int(call.get("cache_read_tokens") or 0)
+            call_written = int(call.get("cache_write_tokens") or 0)
+            input_tokens += int(call.get("input_tokens") or 0)
+            read += call_read
+            written += call_written
+            if call_read or call_written:
+                price = price_for(str(call.get("model") or "unknown"))[0] / 1_000_000
+                saved += call_read * price * (1 - CACHE_READ_SHARE) - call_written * price * (CACHE_WRITE_SHARE - 1)
+        if "peak_context_fill" in usage:
+            fills.append(float(usage.get("peak_context_fill") or 0.0))
+
+    return {
+        "input_tokens": input_tokens,
+        "cache_read_tokens": read,
+        "cache_write_tokens": written,
+        "cache_hit_ratio": round(read / input_tokens, 4) if input_tokens else 0.0,
+        "cache_saved": round(saved, 6),
+        "runs_measured": len(fills),
+        "average_context_fill": round(sum(fills) / len(fills), 4) if fills else 0.0,
+        "peak_context_fill": round(max(fills), 4) if fills else 0.0,
+        "runs_compacted": sum(1 for fill in fills if fill >= threshold),
+        "compact_at": threshold,
+    }
+
+
 def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
     since = utc_now() - timedelta(days=days)
     runs = _workspace_runs(principal.workspace_id, since)
@@ -498,6 +541,7 @@ def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
             "monthly_budget": limits.monthly_budget,
             "max_run_cost": limits.max_run_cost,
         },
+        "efficiency": efficiency_of(runs),
     }
 
 

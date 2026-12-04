@@ -2015,6 +2015,66 @@
         "title": "DownloadedModels",
         "type": "object"
       },
+      "Efficiency": {
+        "additionalProperties": false,
+        "description": "What ADR-087 saved over the period, measured from the runs' own usage.",
+        "properties": {
+          "average_context_fill": {
+            "title": "Average Context Fill",
+            "type": "number"
+          },
+          "cache_hit_ratio": {
+            "title": "Cache Hit Ratio",
+            "type": "number"
+          },
+          "cache_read_tokens": {
+            "title": "Cache Read Tokens",
+            "type": "integer"
+          },
+          "cache_saved": {
+            "title": "Cache Saved",
+            "type": "number"
+          },
+          "cache_write_tokens": {
+            "title": "Cache Write Tokens",
+            "type": "integer"
+          },
+          "compact_at": {
+            "title": "Compact At",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "peak_context_fill": {
+            "title": "Peak Context Fill",
+            "type": "number"
+          },
+          "runs_compacted": {
+            "title": "Runs Compacted",
+            "type": "integer"
+          },
+          "runs_measured": {
+            "title": "Runs Measured",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "cache_hit_ratio",
+          "cache_saved",
+          "runs_measured",
+          "average_context_fill",
+          "peak_context_fill",
+          "runs_compacted",
+          "compact_at"
+        ],
+        "title": "Efficiency",
+        "type": "object"
+      },
       "EvalCase": {
         "additionalProperties": false,
         "properties": {
@@ -4951,6 +5011,9 @@
             "title": "Days",
             "type": "integer"
           },
+          "efficiency": {
+            "$ref": "#/components/schemas/Efficiency"
+          },
           "failed_tool_calls": {
             "$ref": "#/components/schemas/FailedToolCalls"
           },
@@ -4981,7 +5044,8 @@
           "runs",
           "failed_tool_calls",
           "cost_estimated",
-          "budget"
+          "budget",
+          "efficiency"
         ],
         "title": "RunStats",
         "type": "object"
