@@ -1,7 +1,7 @@
 [package]
 name = "aehub-desktop"
 version = "1.0.0"
-description = "Personal AI assistant"
+description = "A.u.r.o.r.a. - Personal Agent OS"
 edition = "2021"
 publish = false
 
