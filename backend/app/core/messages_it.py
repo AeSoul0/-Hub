@@ -194,6 +194,13 @@ ITALIAN: Dict[str, str] = {
     "Confirm the rotation: every other session will be closed.": (
         "Conferma il cambio: ogni altra sessione verrà chiusa."
     ),
+    "Device not found.": "Dispositivo non trovato.",
+    "Sign in with the owner's access key to manage devices.": "Accedi con la chiave del proprietario per gestire i dispositivi.",
+    "Confirm that this device can act as the owner.": "Conferma che il dispositivo può agire come proprietario.",
+    "Sign in with the owner's access key to manage backups.": "Accedi con la chiave del proprietario per gestire i backup.",
+    "Notification expired or unavailable.": "Notifica scaduta o non disponibile.",
+    "The exact action is unavailable for review.": "Non è possibile esaminare i dettagli dell’azione.",
+    "Sign in with the owner's access key to rotate it.": "Accedi con la chiave del proprietario per cambiarla.",
     "The key is set in the environment: change AEHUB_SECRET_KEY where it is set and restart.": (
         "La chiave viene dall'ambiente: cambia AEHUB_SECRET_KEY dove è impostata e riavvia."
     ),

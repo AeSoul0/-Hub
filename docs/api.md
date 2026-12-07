@@ -7,14 +7,16 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 
 - [approvals](#approvals) (2)
 - [audit](#audit) (1)
-- [auth](#auth) (3)
+- [auth](#auth) (4)
 - [conversations](#conversations) (2)
 - [desktop](#desktop) (2)
+- [device access](#device access) (3)
 - [documents](#documents) (8)
 - [google](#google) (4)
 - [home](#home) (5)
 - [interface](#interface) (1)
 - [memory](#memory) (6)
+- [notifications](#notifications) (2)
 - [orchestrator](#orchestrator) (2)
 - [other](#other) (1)
 - [realtime](#realtime) (1)
@@ -81,6 +83,14 @@ The auth middleware skips /api/auth/*, so the check happens here.
 
 **Answers** 200: [AuthCheck](#authcheck)
 
+### `POST /api/v1/session`
+
+Client Login
+
+**Takes** (application/json): [ClientLogin](#clientlogin)
+
+**Answers** 200: [AuthOk](#authok)
+
 ## conversations
 
 ### `GET /api/conversations`
@@ -119,6 +129,32 @@ Save Secrets
 **Takes** (application/json): `object`
 
 **Answers** 200: [SavedSecrets](#savedsecrets)
+
+## device access
+
+### `GET /api/system/access-devices`
+
+List Devices
+
+**Answers** 200: list of [AccessDevice](#accessdevice)
+
+### `POST /api/system/access-devices`
+
+Enroll Device
+
+**Takes** (application/json): [DeviceEnrollment](#deviceenrollment)
+
+**Answers** 201: [EnrolledDevice](#enrolleddevice)
+
+### `DELETE /api/system/access-devices/{device_id}`
+
+Revoke Device
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `device_id` | path | `string` | yes |
+
+**Answers** 200: [DeviceRevocation](#devicerevocation)
 
 ## documents
 
@@ -328,6 +364,28 @@ Delete Memory
 | `memory_id` | path | `string` | yes |
 
 **Answers** 200: [MemoryForgotten](#memoryforgotten)
+
+## notifications
+
+### `GET /api/v1/notifications`
+
+Inbox
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `kind` | query | `reminder` | `approval` or `null` | no |
+
+**Answers** 200: list of [Notice](#notice)
+
+### `PUT /api/v1/notifications/{notice_id}/receipt`
+
+Acknowledge
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `notice_id` | path | `string` | yes |
+
+**Answers** 200: [NoticeReceipt](#noticereceipt)
 
 ## orchestrator
 
@@ -765,6 +823,15 @@ Wake Model
 
 ## Schemas
 
+### AccessDevice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `created_at` | `string` | yes |
+| `id` | `string` | yes |
+| `last_used_at` | `string` or `null` | yes |
+| `name` | `string` | yes |
+
 ### AccessKeyStatus
 
 | Field | Type | Required |
@@ -792,8 +859,6 @@ Body of a decision request.
 
 ### ApprovalRequest
 
-A request for the owner's yes or no (raw arguments are never stored).
-
 | Field | Type | Required |
 | --- | --- | --- |
 | `arguments_hash` | `string` | yes |
@@ -804,6 +869,7 @@ A request for the owner's yes or no (raw arguments are never stored).
 | `id` | `string` | yes |
 | `requested_at` | `string` | yes |
 | `requested_by` | `string` | yes |
+| `requires_screen` | `boolean` | no |
 | `risk` | `string` | yes |
 | `run_id` | `string` or `null` | yes |
 | `session_id` | `string` | yes |
@@ -1002,6 +1068,12 @@ The MQTT broker; its password only as set or not.
 | `simple` | [ClassTimings](#classtimings) | yes |
 | `tools` | [ClassTimings](#classtimings) | yes |
 
+### ClientLogin
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `key` | `string` | yes |
+
 ### CloudVoice
 
 | Field | Type | Required |
@@ -1134,6 +1206,13 @@ The last command ÆHub sent to a device.
 | `device` | [HomeDevice](#homedevice) | yes |
 | `output` | `any` | yes |
 
+### DeviceEnrollment
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `confirm` | `boolean` | no |
+| `name` | `string` | yes |
+
 ### DeviceIn
 
 | Field | Type | Required |
@@ -1159,6 +1238,12 @@ What the device last said; state is None when it was unreadable.
 | `at` | `string` | yes |
 | `brightness` | `integer` or `null` | no |
 | `state` | `on` | `off` | `locked` | `unlocked` or `null` | yes |
+
+### DeviceRevocation
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `revoked` | `boolean` | yes |
 
 ### DevicesIn
 
@@ -1257,6 +1342,13 @@ What ADR-087 saved over the period, measured from the runs' own usage.
 | `short_first_try` | `number` | yes |
 | `short_runs` | `integer` | yes |
 | `terse_style` | `boolean` | yes |
+
+### EnrolledDevice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `device` | [AccessDevice](#accessdevice) | yes |
+| `key` | `string` | yes |
 
 ### EvalCase
 
@@ -1697,6 +1789,23 @@ One memory as the MEMORIA page shows it (MemoryHit.to_dict).
 | `input` | `number` | yes |
 | `output` | `number` | yes |
 
+### Notice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `approval_id` | `string` or `null` | no |
+| `due_at` | `string` | yes |
+| `expires_at` | `string` | yes |
+| `id` | `string` | yes |
+| `kind` | `reminder` | `approval` | yes |
+| `text` | `string` | yes |
+
+### NoticeReceipt
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `accepted` | `boolean` | yes |
+
 ### Observation
 
 | Field | Type | Required |
@@ -1747,6 +1856,7 @@ OCR of scanned PDFs (ADR-071): the setting, and whether Tesseract is installed.
 | `id` | `string` | yes |
 | `requested_at` | `string` | yes |
 | `requested_by` | `string` | yes |
+| `requires_screen` | `boolean` | no |
 | `risk` | `string` | yes |
 | `run_id` | `string` or `null` | yes |
 | `session_id` | `string` | yes |
@@ -2051,6 +2161,7 @@ One editable setting, its value and where the value comes from.
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `confirm_mcp_downgrade` | `boolean` | no |
 | `values` | map of `string` or `null` | no |
 
 ### SettingsView

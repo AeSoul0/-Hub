@@ -34,6 +34,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agents import orchestrator
 from app.api import (
+    access_devices,
     approvals,
     audit,
     auth,
@@ -46,6 +47,7 @@ from app.api import (
     home as home_api,
     interface as interface_api,
     memory,
+    notifications,
     realtime,
     runs,
     settings as settings_api,
@@ -229,10 +231,16 @@ async def lifespan(
 
     mcp_refresh = asyncio.create_task(refresh_mcp_servers()) if configured_mcp_servers() else None
 
+    from app.instant.reminders import run_scheduler
+
+    scheduler = asyncio.create_task(run_scheduler())
+
     try:
         yield
 
     finally:
+        scheduler.cancel()
+        await asyncio.gather(scheduler, return_exceptions=True)
         voice_sweeper.cancel()
         if mcp_refresh is not None:
             mcp_refresh.cancel()
@@ -294,6 +302,7 @@ async def verify_api_key(
     protected_api_path = (
         request.url.path.startswith("/api/")
         and not request.url.path.startswith("/api/auth/")
+        and not (request.method == "POST" and request.url.path == "/api/v1/session")
     )
 
     if protected_api_path:
@@ -497,6 +506,10 @@ async def health_check() -> dict[str, str]:
 app.include_router(
     auth.router
 )
+
+app.include_router(access_devices.router)
+app.include_router(auth.client_router)
+app.include_router(notifications.router)
 
 app.include_router(
     orchestrator.router

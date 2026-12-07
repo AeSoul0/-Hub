@@ -295,6 +295,11 @@ async def decide_approval(
     """
     Record an allow/deny decision and resume the parked run.
     """
+    if body.decision.lower() == "allow":
+        pending = await ApprovalManager.list_pending(principal.workspace_id)
+        candidate = next((item for item in pending if item["id"] == approval_id), None)
+        if candidate and candidate.get("requires_screen") and _parked_call(candidate) is None:
+            raise HTTPException(status_code=409, detail="The exact action is unavailable for review.")
     try:
         approval = await record_decision(approval_id, body.decision, principal)
     except ApprovalClosedError as exc:

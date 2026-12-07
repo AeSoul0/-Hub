@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-
 SCRIPT = Path(__file__).resolve().parents[2] / "desktop" / "scripts" / "release_manifest.py"
 CONF = Path(__file__).resolve().parents[2] / "desktop" / "src-tauri" / "tauri.conf.json"
 
@@ -42,11 +41,31 @@ def test_unsigned_installer_is_refused(tmp_path):
         _module().manifest("v1.0.0", tmp_path)
 
 
+def test_manifest_routes_fedora_to_the_signed_rpm(tmp_path):
+    (tmp_path / "AEHub_1.0.1_x64-setup.exe").touch()
+    (tmp_path / "AEHub_1.0.1_x64-setup.exe.sig").write_text("windows-signature", encoding="utf-8")
+    (tmp_path / "AEHub-1.0.1-1.x86_64.rpm").touch()
+    signature = tmp_path / "AEHub-1.0.1-1.x86_64.rpm.sig"
+    signature.write_text("fedora-signature", encoding="utf-8")
+
+    platforms = _module().manifest("v1.0.1", tmp_path, tmp_path)["platforms"]
+    assert platforms["windows-x86_64"]["signature"] == "windows-signature"
+    assert platforms["linux-x86_64-rpm"] == {
+        "signature": "fedora-signature",
+        "url": "https://github.com/AeSoul0/-Hub/releases/download/v1.0.1/AEHub-1.0.1-1.x86_64.rpm",
+    }
+
+    signature.unlink()
+    with pytest.raises(SystemExit, match="signing key"):
+        _module().manifest("v1.0.1", tmp_path, tmp_path)
+
+
 def test_the_app_checks_updates_against_a_pinned_key():
     conf = json.loads(CONF.read_text(encoding="utf-8"))
     updater = conf["plugins"]["updater"]
 
     assert updater["pubkey"].strip()
+    assert updater["requireSignedVersion"] is True
     assert updater["endpoints"] == ["https://github.com/AeSoul0/-Hub/releases/latest/download/latest.json"]
     # Never a plain-HTTP endpoint.
     assert all(endpoint.startswith("https://") for endpoint in updater["endpoints"])

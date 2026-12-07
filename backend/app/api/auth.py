@@ -8,9 +8,11 @@ from typing import Dict, Literal
 
 from fastapi import APIRouter, Request, Response, Depends
 from fastapi.responses import JSONResponse
+from pydantic import SecretStr
 from sqlalchemy.orm import Session
 
 from app.api.shapes import Shape
+from app.api.access_devices import DEVICE_KEY_PREFIX, exchange_device_key
 from app.core.messages import translate
 from app.core.db import get_db
 from app.core.security import IdentityService, Principal, resolve_principal
@@ -18,6 +20,7 @@ from app.domain.models.identity import User, Workspace, WorkspaceMembership, Rol
 from app.core.config import settings
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+client_router = APIRouter(prefix="/api/v1", tags=["auth"])
 
 # The password of a user that has none: no key hashes to it.
 NO_PASSWORD = "!"
@@ -35,6 +38,10 @@ class AuthCheck(Shape):
     status: Literal["ok"]
     role: Literal["system", "admin", "member", "user"]
     workspace_id: str
+
+
+class ClientLogin(Shape):
+    key: SecretStr
 
 from app.core import login_guard
 
@@ -78,23 +85,36 @@ def set_session_cookie(response: Response, session_token: str) -> None:
 
 @router.post("/login", response_model=AuthOk)
 async def login(request: Request, response: Response, db: Session = Depends(get_db)) -> JSONResponse:
+    data = await request.json()
+    return await _login(request, data.get("key") if isinstance(data, dict) else None, db)
 
+
+@client_router.post("/session", response_model=AuthOk)
+async def client_login(payload: ClientLogin, request: Request, db: Session = Depends(get_db)) -> JSONResponse:
+    return await _login(request, payload.key.get_secret_value(), db)
+
+
+async def _login(request: Request, key: object, db: Session) -> JSONResponse:
     client_ip = request.client.host if request.client else "unknown"
     # Z5 (ADR-055): while the address is blocked the key is not even checked.
     wait = await login_guard.blocked_for(client_ip)
     if wait:
         return _blocked(wait)
 
-    data = await request.json()
-    key = data.get("key") if isinstance(data, dict) else None
     # Constant-time comparison: the response time must not reveal how much
     # of the key was right.
-    if isinstance(key, str) and hmac.compare_digest(
-        key.encode(), settings.AEHUB_SECRET_KEY.encode()
-    ):
+    session_token = None
+    if isinstance(key, str):
+        if hmac.compare_digest(key.encode(), settings.AEHUB_SECRET_KEY.encode()):
+            session_token = open_admin_session(db)
+        elif key.startswith(DEVICE_KEY_PREFIX) and len(key) == len(DEVICE_KEY_PREFIX) + 43:
+            session_token = exchange_device_key(db, SecretStr(key))
+
+    if session_token is not None:
         await login_guard.record_success(client_ip)
         response_obj = JSONResponse(content={"status": "ok"})
-        set_session_cookie(response_obj, open_admin_session(db))
+        response_obj.headers["Cache-Control"] = "no-store"
+        set_session_cookie(response_obj, session_token)
         return response_obj
 
     wait = await login_guard.record_failure(client_ip)

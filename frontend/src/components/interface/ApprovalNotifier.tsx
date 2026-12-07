@@ -18,8 +18,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type ApprovalRequest, secondsLeft } from "@/components/control-plane/ApprovalCard";
 import { formatArguments } from "@/components/nucleo/ApprovalPrompt";
-import { getJson } from "@/lib/api/client";
+import { getJson, putJson } from "@/lib/api/client";
 import type { ControlEvent } from "@/lib/api/events";
+import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { notifyState, showsApprovals, titleWithCount, wouldMiss } from "@/lib/notify";
 
@@ -30,11 +31,14 @@ const TEXT = catalog("ApprovalNotifier.TEXT", {
         title: "ÆHub · approval requested",
         expires: (minutes: number) =>
             `Expires in ${minutes} min. Decide in ÆHub, or tell Aurora yes or no.`,
+        review: (minutes: number) => `Expires in ${minutes} min. Open ÆHub to review and decide.`,
     },
     it: {
         title: "ÆHub · approvazione richiesta",
         expires: (minutes: number) =>
             `Scade tra ${minutes} min. Decidi in ÆHub, o di' ad Aurora sì o no.`,
+        review: (minutes: number) =>
+            `Scade tra ${minutes} min. Apri ÆHub per esaminare e decidere.`,
     },
 });
 
@@ -43,7 +47,7 @@ export function notificationBody(
     now: number,
     expires: (minutes: number) => string
 ): string {
-    const args = item.arguments ? formatArguments(item.arguments) : "";
+    const args = item.arguments && !item.requires_screen ? formatArguments(item.arguments) : "";
     const what = `${item.tool} · ${item.risk.toUpperCase()}${args ? `\n${args}` : ""}`;
     const short = what.length > BODY_LIMIT ? `${what.slice(0, BODY_LIMIT - 1)}…` : what;
     const minutes = Math.max(1, Math.round(secondsLeft(item.expires_at, now) / 60));
@@ -89,36 +93,49 @@ export function useApprovalNotices(): {
     }, []);
 
     const notify = useCallback(
-        async (id: string) => {
+        async (id?: string) => {
             const items = await pending();
-            const item = items?.find((candidate) => candidate.id === id);
-            if (!item || notifyState() !== "granted" || !wouldMiss(where.current)) {
+            if (!items || notifyState() !== "granted" || !wouldMiss(where.current)) {
                 return;
             }
             const t = TEXT[langRef.current];
-            try {
-                const notification = new Notification(t.title, {
-                    body: notificationBody(item, Date.now(), t.expires),
-                    tag: `aehub-approval-${item.id}`,
-                    requireInteraction: true,
-                });
-                notification.onclick = () => {
-                    window.focus();
-                    if (!showsApprovals(where.current)) {
-                        // Outside the router (root layout, every page): a plain load of the Nucleo.
-                        window.location.assign(new URL("/", window.location.href).toString());
-                    }
-                    notification.close();
-                };
-                notification.onclose = () => shown.current.delete(item.id);
-                shown.current.set(item.id, notification);
-                // An approval left to expire is denied: its notification goes too.
-                setTimeout(
-                    () => close(item.id),
-                    secondsLeft(item.expires_at, Date.now()) * 1000 + 1000
-                );
-            } catch {
-                // Some webviews have the API but refuse to show: the title still counts.
+            for (const item of items.filter(
+                (candidate) => id === undefined || candidate.id === id
+            )) {
+                try {
+                    const noticeId = `approval:${item.id}`;
+                    const receipt = await putJson<Schemas["NoticeReceipt"]>(
+                        `/api/v1/notifications/${encodeURIComponent(noticeId)}/receipt`,
+                        {}
+                    );
+                    if (!receipt.accepted) continue;
+                    const notification = new Notification(t.title, {
+                        body: notificationBody(
+                            item,
+                            Date.now(),
+                            item.requires_screen ? t.review : t.expires
+                        ),
+                        tag: `aehub-approval-${item.id}`,
+                        requireInteraction: true,
+                    });
+                    notification.onclick = () => {
+                        window.focus();
+                        if (!showsApprovals(where.current)) {
+                            // Outside the router (root layout, every page): a plain load of the Nucleo.
+                            window.location.assign(new URL("/", window.location.href).toString());
+                        }
+                        notification.close();
+                    };
+                    notification.onclose = () => shown.current.delete(item.id);
+                    shown.current.set(item.id, notification);
+                    // An approval left to expire is denied: its notification goes too.
+                    setTimeout(
+                        () => close(item.id),
+                        secondsLeft(item.expires_at, Date.now()) * 1000 + 1000
+                    );
+                } catch {
+                    // The tab still counts pending approvals if the desktop notification is unavailable.
+                }
             }
         },
         [pending, close]
@@ -138,7 +155,7 @@ export function useApprovalNotices(): {
         },
         [notify, close, pending]
     );
-    const onConnect = useCallback(() => void pending(), [pending]);
+    const onConnect = useCallback(() => void notify(), [notify]);
 
     // Next sets the title on navigation: count again after it.
     useEffect(() => {

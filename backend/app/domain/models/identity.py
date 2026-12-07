@@ -161,6 +161,9 @@ class Session(Base):
         default=RoleEnum.USER,
         nullable=False,
     )
+    device_id: Mapped[str | None] = mapped_column(
+        ForeignKey("device_credentials.id"), nullable=True, index=True
+    )
     expires_at: Mapped[datetime] = mapped_column(
         UTCDateTime,
         nullable=False,
@@ -171,6 +174,20 @@ class Session(Base):
         default=utc_now,
         nullable=False,
     )
+
+
+class DeviceCredential(Base):
+    """A named, revocable credential delegated by the owner."""
+
+    __tablename__ = "device_credentials"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class RefreshToken(Base):
@@ -222,5 +239,6 @@ __all__ = [
     "User",
     "WorkspaceMembership",
     "Session",
+    "DeviceCredential",
     "RefreshToken",
 ]

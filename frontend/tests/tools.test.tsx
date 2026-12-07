@@ -338,6 +338,10 @@ describe("Strumenti, cartelle degli agenti (F11)", () => {
 
 describe("Strumenti, server MCP", () => {
     it("shows each server, lowers a tool's risk and reconnects", async () => {
+        const confirmation = vi
+            .spyOn(window, "confirm")
+            .mockReturnValueOnce(false)
+            .mockReturnValueOnce(true);
         let current = mcpView();
         let refreshed = 0;
         const fetchMock = stubFetch({
@@ -367,6 +371,11 @@ describe("Strumenti, server MCP", () => {
         fireEvent.change(within(card).getByLabelText("Rischio di mcp_notion_search"), {
             target: { value: "low" },
         });
+        expect(confirmation).toHaveBeenCalledOnce();
+        expect(putBody(fetchMock, "/api/settings")).toBeUndefined();
+        fireEvent.change(within(card).getByLabelText("Rischio di mcp_notion_search"), {
+            target: { value: "low" },
+        });
         expect(
             await screen.findByText(
                 "mcp_notion_search ora è a rischio basso: non chiede più l'approvazione."
@@ -374,6 +383,7 @@ describe("Strumenti, server MCP", () => {
         ).toBeInTheDocument();
         expect(putBody(fetchMock, "/api/settings")).toEqual({
             values: { AEHUB_MCP_TOOL_RISK: "mcp_notion_search=low" },
+            confirm_mcp_downgrade: true,
         });
         await waitFor(() =>
             expect(within(card).getAllByText("chiede sempre approvazione")).toHaveLength(1)

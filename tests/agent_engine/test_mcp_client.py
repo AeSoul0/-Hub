@@ -71,6 +71,7 @@ def _free_port() -> int:
 @pytest.fixture
 def mcp_server():
     from mcp.server.mcpserver import MCPServer
+    from mcp.types import ToolAnnotations
 
     server = MCPServer("tickets")
     calls: List[Dict[str, Any]] = []
@@ -80,6 +81,10 @@ def mcp_server():
         """Add two numbers."""
         calls.append({"a": a, "b": b})
         return a + b
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    def get_status() -> str:
+        return "open"
 
     @server.tool()
     def close_ticket(ticket_id: str) -> str:
@@ -149,7 +154,7 @@ async def test_tools_are_listed_high_risk_and_untrusted(mcp_server, registry):
             "url": mcp_server.url,
             "name": f"local{mcp_server.port}",
             "state": "connected",
-            "tools": [prefix + "add", prefix + "broken", prefix + "close_ticket", prefix + "dump"],
+            "tools": [prefix + "add", prefix + "broken", prefix + "close_ticket", prefix + "dump", prefix + "get_status"],
             "error": None,
             "checked_at": status[0]["checked_at"],
             "token": False,
@@ -182,15 +187,15 @@ async def test_a_call_returns_the_text_and_an_error_fails(mcp_server, registry):
 
 async def test_the_owner_lowers_the_risk_of_one_tool(mcp_server, registry):
     prefix = f"mcp_local{mcp_server.port}_"
-    _allow(mcp_server.url, AEHUB_MCP_TOOL_RISK=f"{prefix}add=low,{prefix}close_ticket=medium")
+    _allow(mcp_server.url, AEHUB_MCP_TOOL_RISK=f"{prefix}get_status=low,{prefix}close_ticket=medium")
     await mcp_bridge.refresh_mcp_servers(registry)
 
-    assert registry.get_tool_metadata(prefix + "add").risk_level == RiskLevel.LOW
-    assert registry.get_tool_metadata(prefix + "add").requires_approval is False
-    assert registry.get_tool_metadata(prefix + "close_ticket").risk_level == RiskLevel.MEDIUM
+    assert registry.get_tool_metadata(prefix + "get_status").risk_level == RiskLevel.LOW
+    assert registry.get_tool_metadata(prefix + "get_status").requires_approval is False
+    assert registry.get_tool_metadata(prefix + "close_ticket").risk_level == RiskLevel.HIGH
     assert registry.get_tool_metadata(prefix + "broken").requires_approval is True
     # Lowered or not, what a server returns stays third-party content.
-    assert registry.get_tool_metadata(prefix + "add").untrusted_output is True
+    assert registry.get_tool_metadata(prefix + "get_status").untrusted_output is True
 
     # Back to high without reconnecting.
     _allow(mcp_server.url)

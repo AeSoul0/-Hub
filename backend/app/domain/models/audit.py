@@ -5,7 +5,7 @@
 import uuid
 from typing import Optional
 from datetime import datetime
-from sqlalchemy import String, Boolean, Integer, Text
+from sqlalchemy import String, Boolean, Integer, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.models.identity import Base
@@ -65,6 +65,7 @@ class ApprovalRecord(Base):
     tool: Mapped[str] = mapped_column(String, nullable=False)
     arguments_hash: Mapped[str] = mapped_column(String, nullable=False)
     risk: Mapped[str] = mapped_column(String, nullable=False, default="low")
+    requires_screen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     requested_by: Mapped[str] = mapped_column(String, nullable=False)
     requested_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)

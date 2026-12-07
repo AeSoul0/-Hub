@@ -32,6 +32,7 @@ class GuardrailException(Exception):
 
 
 SECRET_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
+    ("aehub_device_key", re.compile(r"\baehub_device_[A-Za-z0-9_-]{43}")),
     (
         "private_key",
         re.compile(
@@ -93,7 +94,11 @@ def _configured_secret_values() -> List[Tuple[str, str]]:
     """
     Return (env name, value) for every configured secret environment value.
     """
+    from app.core.config import settings
+
     values = []
+    if len(settings.AEHUB_SECRET_KEY) >= _MIN_ENV_SECRET_LENGTH:
+        values.append(("AEHUB_SECRET_KEY", settings.AEHUB_SECRET_KEY))
 
     for name, value in os.environ.items():
         if (

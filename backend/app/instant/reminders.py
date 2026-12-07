@@ -1,14 +1,6 @@
 """
 @file backend/app/instant/reminders.py
-@description Timers and reminders (N4): "timer di 5 minuti", "ricordami tra 10 minuti di chiamare Marco".
-
-A reminder waits in this process and, when due, publishes "reminder.due" on
-the owner's workspace channel: the Nucleo shows it in the conversation, rings
-and, when the page is in the background, raises a system notification.
-
-They live in memory: a restart of ÆHub forgets the ones still waiting (the
-answer says so). At most MAX_PENDING wait at once, each at most MAX_DELAY
-away. A time of day ("alle 18") is the time of the computer ÆHub runs on.
+@description Durable timers and reminders, with realtime delivery as a convenience.
 """
 
 from __future__ import annotations
@@ -18,16 +10,23 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional
+
+from sqlalchemy import delete, func, select, update
+
+from app.core import db as database
+from app.core.clock import utc_now
+from app.core.event_bus import event_bus
+from app.domain.models.notification import Notification, NotificationReceipt
 
 logger = logging.getLogger(__name__)
 
 MAX_PENDING = 20
 MAX_DELAY = timedelta(days=7)
 MAX_TEXT = 200
+RETENTION = timedelta(days=1)
 
 
-@dataclass
+@dataclass(frozen=True)
 class Reminder:
     id: str
     text: str
@@ -36,15 +35,7 @@ class Reminder:
     workspace_id: str
 
 
-_pending: Dict[str, Reminder] = {}
-_tasks: Dict[str, "asyncio.Task[None]"] = {}
-
-
-def due_at(minutes: float = 0, at: str = "", now: Optional[datetime] = None) -> datetime:
-    """
-    When a reminder is due: in `minutes`, or at "HH:MM" today (tomorrow when
-    that time has passed). ValueError for anything out of range.
-    """
+def due_at(minutes: float = 0, at: str = "", now: datetime | None = None) -> datetime:
     now = now or datetime.now()
     if at:
         try:
@@ -55,70 +46,128 @@ def due_at(minutes: float = 0, at: str = "", now: Optional[datetime] = None) -> 
         if when <= now:
             when += timedelta(days=1)
         return when
-    if minutes <= 0:
-        raise ValueError("A reminder needs a time: minutes from now or a time of day.")
-    delay = timedelta(minutes=minutes)
-    if delay > MAX_DELAY:
-        raise ValueError("A reminder can be at most 7 days away.")
-    return now + delay
+    if not 0 < minutes <= MAX_DELAY.total_seconds() / 60:
+        raise ValueError("A reminder needs a time between now and 7 days away.")
+    return now + timedelta(minutes=minutes)
 
 
-async def _fire(reminder: Reminder) -> None:
-    from app.core.event_bus import event_bus
-
-    try:
-        await asyncio.sleep(max(0.0, (reminder.due - datetime.now()).total_seconds()))
-        await event_bus.publish(
-            reminder.session_id,
-            "reminder.due",
-            {"id": reminder.id, "text": reminder.text, "due": reminder.due.isoformat(timespec="minutes")},
-            workspace_id=reminder.workspace_id,
-        )
-    except asyncio.CancelledError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - a lost reminder is logged, never raised into the loop
-        logger.warning("Reminder %s not delivered: %s", reminder.id, exc)
-    finally:
-        _pending.pop(reminder.id, None)
-        _tasks.pop(reminder.id, None)
+def _reminder(row: Notification) -> Reminder:
+    return Reminder(row.id, str(row.payload["text"]), row.due_at.astimezone(), row.session_id, row.workspace_id)
 
 
 def schedule(text: str, due: datetime, session_id: str, workspace_id: str) -> Reminder:
-    """Wait for `due` in the running event loop, then announce `text`."""
     text = " ".join(text.split())[:MAX_TEXT]
     if not text:
         raise ValueError("A reminder needs a text.")
-    if len(_pending) >= MAX_PENDING:
-        raise ValueError(f"There are already {MAX_PENDING} reminders waiting.")
-    if due - datetime.now() > MAX_DELAY:
+    # Naive input is the time of the machine running ÆHub.
+    due = due.astimezone()
+    now = utc_now()
+    if due - now > MAX_DELAY:
         raise ValueError("A reminder can be at most 7 days away.")
-    reminder = Reminder(uuid.uuid4().hex[:12], text, due, session_id, workspace_id)
-    _pending[reminder.id] = reminder
-    _tasks[reminder.id] = asyncio.get_running_loop().create_task(_fire(reminder))
-    return reminder
+    with database.SessionLocal() as db:
+        if db.get_bind().dialect.name == "postgresql":
+            db.execute(select(func.pg_advisory_xact_lock(func.hashtext("aehub-reminders:" + workspace_id))))
+        count = db.scalar(
+            select(func.count()).select_from(Notification).where(
+                Notification.workspace_id == workspace_id, Notification.kind == "reminder", Notification.due_at > now
+            )
+        )
+        if count is not None and count >= MAX_PENDING:
+            raise ValueError(f"There are already {MAX_PENDING} reminders waiting.")
+        row = Notification(
+            id=uuid.uuid4().hex,
+            workspace_id=workspace_id,
+            session_id=session_id,
+            kind="reminder",
+            payload={"text": text},
+            due_at=due,
+            expires_at=due + RETENTION,
+        )
+        result = _reminder(row)
+        db.add(row)
+        db.commit()
+        return result
 
 
-def pending(workspace_id: str) -> List[Reminder]:
-    return sorted((item for item in _pending.values() if item.workspace_id == workspace_id), key=lambda item: item.due)
+def pending(workspace_id: str) -> list[Reminder]:
+    with database.SessionLocal() as db:
+        rows = db.scalars(
+            select(Notification)
+            .where(
+                Notification.workspace_id == workspace_id,
+                Notification.kind == "reminder",
+                Notification.due_at > utc_now(),
+            )
+            .order_by(Notification.due_at, Notification.id)
+        )
+        return [_reminder(row) for row in rows]
 
 
 def cancel(reminder_id: str, workspace_id: str) -> bool:
-    reminder = _pending.get(reminder_id)
-    if reminder is None or reminder.workspace_id != workspace_id:
-        return False
-    task = _tasks.get(reminder_id)
-    if task is not None:
-        task.cancel()
-    _pending.pop(reminder_id, None)
-    return True
+    with database.SessionLocal() as db:
+        removed = db.scalar(
+            delete(Notification)
+            .where(
+                Notification.id == reminder_id,
+                Notification.workspace_id == workspace_id,
+                Notification.kind == "reminder",
+                Notification.due_at > utc_now(),
+            )
+            .returning(Notification.id)
+        )
+        db.commit()
+        return removed is not None
 
 
-def clear() -> None:
-    """Forget every reminder (tests)."""
-    for task in list(_tasks.values()):
-        task.cancel()
-    _tasks.clear()
-    _pending.clear()
+def _claim_announcements() -> list[Reminder]:
+    now = utc_now()
+    with database.SessionLocal() as db:
+        rows = db.scalars(
+            update(Notification)
+            .where(
+                Notification.kind == "reminder",
+                Notification.due_at <= now,
+                Notification.expires_at > now,
+                Notification.announced_at.is_(None),
+            )
+            .values(announced_at=now)
+            .returning(Notification)
+        )
+        reminders = [_reminder(row) for row in rows]
+        db.commit()
+        return reminders
 
 
-__all__ = ["MAX_PENDING", "Reminder", "cancel", "clear", "due_at", "pending", "schedule"]
+async def announce_due() -> None:
+    """Claim the live hint once. The durable inbox can still recover it."""
+    for reminder in await asyncio.to_thread(_claim_announcements):
+        try:
+            await event_bus.publish(
+                reminder.session_id,
+                "reminder.due",
+                {"id": reminder.id, "text": reminder.text, "due": reminder.due.isoformat(timespec="minutes")},
+                workspace_id=reminder.workspace_id,
+            )
+        except Exception:  # noqa: BLE001 - the inbox remains available for another read
+            logger.warning("Realtime delivery failed for reminder %s", reminder.id)
+
+
+def _prune_expired() -> None:
+    now = utc_now()
+    with database.SessionLocal() as db:
+        db.execute(delete(NotificationReceipt).where(NotificationReceipt.expires_at <= now))
+        db.execute(delete(Notification).where(Notification.expires_at <= now))
+        db.commit()
+
+
+async def run_scheduler() -> None:
+    iteration = 0
+    while True:
+        try:
+            await announce_due()
+            if iteration % 60 == 0:
+                await asyncio.to_thread(_prune_expired)
+        except Exception:
+            logger.exception("Could not check scheduled reminders")
+        iteration += 1
+        await asyncio.sleep(1)

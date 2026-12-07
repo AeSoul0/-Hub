@@ -35,6 +35,7 @@ SOURCES = REPO / "frontend" / "src"
 
 # Routes the frontend does not call, and why. Anything else must have a caller.
 NOT_FROM_THE_FRONTEND = {
+    "/api/v1/session": "Versioned sign-in for external clients. The browser uses its existing sign-in route.",
     "/api/google/callback": "Google sends the browser here at the end of the sign-in (OAuth redirect).",
     "/api/tools/mcp/oauth/callback": "An MCP server's sign-in page sends the browser here (OAuth redirect, ADR-086).",
     "/desktop/launch/{token}": "The desktop app opens it once, to set the session cookie (suspended).",

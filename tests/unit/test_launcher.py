@@ -200,7 +200,9 @@ def test_compose_secrets_match_the_launcher():
     """
     compose = (ROOT / "docker-compose.yaml").read_text(encoding="utf-8")
 
-    for key in aehub.SECRETS:
+    assert "environment: AEHUB_SECRET_KEY" in compose
+    assert "- AEHUB_SECRET_KEY=" not in compose
+    for key in aehub.SECRETS.keys() - {"AEHUB_SECRET_KEY"}:
         assert f"- {key}=${{{key}:-}}" in compose
 
 

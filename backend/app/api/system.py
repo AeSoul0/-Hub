@@ -189,6 +189,8 @@ async def rotate_access_key(
     can show it again.
     """
     _require_admin(principal)
+    if principal.device_id is not None:
+        raise HTTPException(status_code=403, detail="Sign in with the owner's access key to rotate it.")
 
     if not payload.confirm:
         raise HTTPException(status_code=428, detail="Confirm the rotation: every other session will be closed.")

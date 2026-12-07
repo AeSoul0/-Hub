@@ -22,6 +22,7 @@ const PENDING = {
     session_id: "s",
     tool: "delete_path",
     risk: "high",
+    requires_screen: false,
     arguments_hash: "abc",
     arguments: { path: "C:\\Users\\me\\Documenti\\vecchio.txt" },
     requested_by: "owner",
@@ -89,9 +90,15 @@ describe("approval notifications", () => {
         installEventSource();
         installNotification("granted");
         let pending = [PENDING];
+        let received = false;
         stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: pending }),
             "GET /api/interface": () => ({ status: 401, body: { detail: "no" } }),
+            "PUT /api/v1/notifications/approval%3Aappr-1/receipt": () => {
+                const accepted = !received;
+                received = true;
+                return { status: 200, body: { accepted } };
+            },
         });
         // The window is behind another one.
         vi.spyOn(document, "hasFocus").mockReturnValue(false);

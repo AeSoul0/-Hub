@@ -14,6 +14,9 @@ Output, in desktop/src-tauri/resources/ (gitignored):
     postgres/   bin/, lib/, share/ of the PostgreSQL install, which must
                 already hold pgvector (vector.control)
 
+On Linux, build with Python 3.12 and omit --pg-root. The RPM uses Python and
+PostgreSQL 16 from Fedora and includes the backend's Python packages.
+
 Only the standard library is used.
 """
 
@@ -24,7 +27,6 @@ import shutil
 import subprocess  # nosec B404 - runs the bundled interpreter only
 import sys
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "desktop" / "src-tauri" / "resources"
@@ -45,6 +47,18 @@ def folder_size(path: Path) -> str:
 
 
 def bundle_python(out: Path) -> Path:
+    if sys.platform == "linux":
+        target = out / "python-packages"
+        subprocess.run(  # nosec B603 - runs the build interpreter only
+            [
+                sys.executable, "-I", "-m", "pip", "install", "--disable-pip-version-check",
+                "--target", str(target), "-r", str(ROOT / "backend" / "requirements-desktop.txt"),
+                "keyring==25.7.0",
+            ],
+            check=True,
+        )
+        return target
+
     home = Path(sys.base_prefix)
     target = out / "python"
     shutil.copytree(home, target, ignore=ignore(SKIP_PYTHON))
@@ -109,20 +123,27 @@ def bundle_postgres(out: Path, pg_root: Path) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--pg-root", required=True, help="PostgreSQL install with pgvector")
+    parser.add_argument("--pg-root", help="Windows PostgreSQL install with pgvector")
     parser.add_argument("--out", default=str(OUT))
     args = parser.parse_args()
+    if sys.platform == "win32" and not args.pg_root:
+        parser.error("--pg-root is required on Windows")
+    if sys.platform == "linux" and sys.version_info[:2] != (3, 12):
+        parser.error("the Linux RPM requires Python 3.12")
 
     out = Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
 
-    for name, built in (
-        ("frontend", bundle_frontend(out)),
-        ("backend", bundle_backend(out)),
-        ("postgres", bundle_postgres(out, Path(args.pg_root))),
-        ("python", bundle_python(out)),
-    ):
+    bundled = {
+        "frontend": bundle_frontend(out),
+        "backend": bundle_backend(out),
+        "python": bundle_python(out),
+    }
+    if args.pg_root:
+        bundled["postgres"] = bundle_postgres(out, Path(args.pg_root))
+
+    for name, built in bundled.items():
         print(f"{name:9} {folder_size(built):>8}  {built}")
 
     print(f"{'total':9} {folder_size(out):>8}")

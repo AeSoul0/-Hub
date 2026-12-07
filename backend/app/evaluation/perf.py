@@ -99,8 +99,8 @@ async def _instant(sentence: str) -> float:
     started = time.perf_counter()
     reply = await try_instant(sentence, principal, f"perf-{uuid.uuid4().hex[:8]}", "text")
     elapsed = time.perf_counter() - started
-    if not reply:
-        raise RuntimeError(f"{sentence!r} was not an instant command.")
+    if not reply or not reply.get("success"):
+        raise RuntimeError(f"{sentence!r} did not complete as an instant command.")
     # The timer is set, then removed: past MAX_PENDING waiting, every later
     # timer would be refused, and the measure would time the refusal.
     for reminder in reminders.pending(principal.workspace_id):

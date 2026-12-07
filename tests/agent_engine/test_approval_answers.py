@@ -95,10 +95,10 @@ async def ask(text: str, channel: str = "voice") -> Dict[str, Any]:
         return await orchestrator.generate_ai_response(text, "", "", SESSION_ID, principal=OWNER, input_channel=channel)
 
 
-async def park(engine: AgentEngine) -> Dict[str, Any]:
+async def park(engine: AgentEngine, channel: str = "voice") -> Dict[str, Any]:
     """Ask through the orchestrator until the run waits on the owner."""
     with patch.object(orchestrator, "get_aurora_app", AsyncMock(return_value=engine)):
-        return await ask("Elimina vecchio.txt dai documenti")
+        return await ask("Elimina vecchio.txt dai documenti", channel)
 
 
 # ==============================================================================
@@ -167,27 +167,27 @@ def test_the_question_is_short_and_names_the_file():
 async def test_a_waiting_run_asks_one_short_question(engine):
     reply = await park(engine())
 
-    assert reply["transcription"] == "Posso eliminare vecchio.txt? Per confermare di' «sì, elimina», altrimenti no."
+    assert reply["transcription"] == "Posso eliminare vecchio.txt? Controlla i dettagli e conferma sullo schermo."
     assert reply["awaiting_approval"] is True
     assert engine.skill.calls == []
 
 
-async def test_a_spoken_yes_decides_and_the_run_goes_on(engine, agent_infrastructure):
+async def test_a_high_risk_voice_action_waits_for_an_explicit_screen_decision(engine, agent_infrastructure):
     await park(engine())
     [pending] = await ApprovalManager.list_pending(OWNER.workspace_id)
 
     with patch.object(approvals_api, "_schedule_resume") as schedule:
-        # N5: a plain yes does not delete: the words are asked again.
         again = await ask("Aurora, sì")
-        assert again["transcription"] == "Per questo serve «sì, elimina». Lo confermi?"
+        assert again["transcription"] == "Controlla i dettagli e conferma sullo schermo."
         assert again["decision"] is None
         assert len(await ApprovalManager.list_pending(OWNER.workspace_id)) == 1
         # Something else that is not an answer goes to the engine.
         assert await try_decision("sovrascrivi", OWNER, "it") is None
-        reply = await ask("Aurora, sì, elimina")
+        for channel in ("voice", "text"):
+            assert (await ask("Aurora, sì, elimina", channel))["decision"] is None
+        reply = await approvals_api.decide_approval(pending["id"], approvals_api.ApprovalDecision(decision="allow"), OWNER)
 
-    assert reply["transcription"] in REPLIES["it"]["allow"]
-    assert reply["decision"] == "allow" and reply["instant"]["tool"] == "approval"
+    assert reply["decision"] == "ALLOW"
     assert await ApprovalManager.list_pending(OWNER.workspace_id) == []
     decided = [data for _, kind, data in agent_infrastructure.published if kind == "approval.decided"]
     assert decided == [{"approval_id": pending["id"], "run_id": pending["run_id"], "decision": "ALLOW"}]
@@ -207,12 +207,12 @@ async def test_a_typed_no_denies(engine, agent_infrastructure):
 
 
 async def test_the_oldest_is_decided_and_the_others_are_counted(engine):
-    await park(engine())
-    await park(engine(paths=("C:\\Users\\me\\Documenti\\altro.txt",)))
+    await park(engine(), channel="text")
+    await park(engine(paths=("C:\\Users\\me\\Documenti\\altro.txt",)), channel="text")
     first, second = await ApprovalManager.list_pending(OWNER.workspace_id)
 
     with patch.object(approvals_api, "_schedule_resume"):
-        reply = await ask("elimina")
+        reply = await ask("elimina", channel="text")
 
     assert reply["transcription"].endswith("Ne resta un'altra.")
     assert [item["id"] for item in await ApprovalManager.list_pending(OWNER.workspace_id)] == [second["id"]]
@@ -220,10 +220,10 @@ async def test_the_oldest_is_decided_and_the_others_are_counted(engine):
 
 async def test_a_plain_yes_deletes_when_the_owner_turned_the_words_off(engine, monkeypatch):
     monkeypatch.setenv("AEHUB_CONFIRM_DELETIONS", "off")
-    reply = await park(engine())
+    reply = await park(engine(), channel="text")
     assert reply["transcription"] == "Posso eliminare vecchio.txt? Sì o no."
     with patch.object(approvals_api, "_schedule_resume"):
-        assert (await ask("sì"))["decision"] == "allow"
+        assert (await ask("sì", channel="text"))["decision"] == "allow"
 
 
 async def test_a_yes_with_nothing_pending_goes_on_as_before(agent_infrastructure):

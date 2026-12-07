@@ -19,10 +19,28 @@
       "nsis"
     ],
     "icon": [
-      "icons/icon.ico"
+      "icons/icon.ico",
+      "icons/icon.png"
     ],
     "resources": {
       "resources/": "resources/"
+    },
+    "licenseFile": "../../LICENSE",
+    "linux": {
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3",
+          "libxdo",
+          "gstreamer1-plugins-base",
+          "gstreamer1-plugins-good",
+          "gnome-keyring",
+          "polkit",
+          "python3.12",
+          "postgresql16-server",
+          "postgresql16-pgvector"
+        ]
+      }
     },
     "windows": {
       "nsis": {
@@ -32,7 +50,8 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzREU1OTNBMkVDQzI0RjkKUldUNUpNd3VPbG5lTThvbytQYkpGU3hMVVlaM1hSeVN5cE1DMS9vT2w4S3d2cU9paFpTQ1pWSFgK",
+      "requireSignedVersion": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlBRkVFRTFGMEFGMDhGMTUKUldRVmovQUtIKzcrbW5NcjBIWjNXYXg0bVB1Y3JKQUZzd3BPbDMxaHMzT2VpY2E0a3UxUzhPTTgK",
       "endpoints": [
         "https://github.com/AeSoul0/-Hub/releases/latest/download/latest.json"
       ],

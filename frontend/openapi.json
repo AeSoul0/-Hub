@@ -1,6 +1,44 @@
 {
   "components": {
     "schemas": {
+      "AccessDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "last_used_at"
+        ],
+        "title": "AccessDevice",
+        "type": "object"
+      },
       "AccessKeyStatus": {
         "additionalProperties": false,
         "properties": {
@@ -83,7 +121,6 @@
       },
       "ApprovalRequest": {
         "additionalProperties": false,
-        "description": "A request for the owner's yes or no (raw arguments are never stored).",
         "properties": {
           "arguments_hash": {
             "title": "Arguments Hash",
@@ -140,6 +177,11 @@
           "requested_by": {
             "title": "Requested By",
             "type": "string"
+          },
+          "requires_screen": {
+            "default": false,
+            "title": "Requires Screen",
+            "type": "boolean"
           },
           "risk": {
             "title": "Risk",
@@ -1027,6 +1069,22 @@
         "title": "ClassesTimings",
         "type": "object"
       },
+      "ClientLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "password",
+            "title": "Key",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "ClientLogin",
+        "type": "object"
+      },
       "CloudVoice": {
         "additionalProperties": false,
         "properties": {
@@ -1634,6 +1692,27 @@
         "title": "DeviceCommanded",
         "type": "object"
       },
+      "DeviceEnrollment": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DeviceEnrollment",
+        "type": "object"
+      },
       "DeviceIn": {
         "properties": {
           "format": {
@@ -1733,6 +1812,20 @@
           "at"
         ],
         "title": "DeviceReading",
+        "type": "object"
+      },
+      "DeviceRevocation": {
+        "additionalProperties": false,
+        "properties": {
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revoked"
+        ],
+        "title": "DeviceRevocation",
         "type": "object"
       },
       "DevicesIn": {
@@ -2098,6 +2191,25 @@
           "long_first_try"
         ],
         "title": "Efficiency",
+        "type": "object"
+      },
+      "EnrolledDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/AccessDevice"
+          },
+          "key": {
+            "description": "Device credential returned once. Store it privately.",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device",
+          "key"
+        ],
+        "title": "EnrolledDevice",
         "type": "object"
       },
       "EvalCase": {
@@ -3946,6 +4058,71 @@
         "title": "ModelPrice",
         "type": "object"
       },
+      "Notice": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "reminder",
+              "approval"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "due_at",
+          "expires_at"
+        ],
+        "title": "Notice",
+        "type": "object"
+      },
+      "NoticeReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accepted"
+        ],
+        "title": "NoticeReceipt",
+        "type": "object"
+      },
       "Observation": {
         "additionalProperties": false,
         "properties": {
@@ -4162,6 +4339,11 @@
           "requested_by": {
             "title": "Requested By",
             "type": "string"
+          },
+          "requires_screen": {
+            "default": false,
+            "title": "Requires Screen",
+            "type": "boolean"
           },
           "risk": {
             "title": "Risk",
@@ -5326,6 +5508,11 @@
       },
       "SettingsUpdate": {
         "properties": {
+          "confirm_mcp_downgrade": {
+            "default": false,
+            "title": "Confirm Mcp Downgrade",
+            "type": "boolean"
+          },
           "values": {
             "additionalProperties": {
               "anyOf": [
@@ -8961,6 +9148,112 @@
         ]
       }
     },
+    "/api/system/access-devices": {
+      "get": {
+        "operationId": "list_devices_api_system_access_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccessDevice"
+                  },
+                  "title": "Response List Devices Api System Access Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Devices",
+        "tags": [
+          "device access"
+        ]
+      },
+      "post": {
+        "operationId": "enroll_device_api_system_access_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceEnrollment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolledDevice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enroll Device",
+        "tags": [
+          "device access"
+        ]
+      }
+    },
+    "/api/system/access-devices/{device_id}": {
+      "delete": {
+        "operationId": "revoke_device_api_system_access_devices__device_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRevocation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Device",
+        "tags": [
+          "device access"
+        ]
+      }
+    },
     "/api/system/access-key/rotate": {
       "post": {
         "description": "The new key is in this answer only: it is not stored anywhere the API\ncan show it again.",
@@ -9837,6 +10130,146 @@
         "summary": "Restore Trash Item",
         "tags": [
           "tools"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "inbox_api_v1_notifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "reminder",
+                    "approval"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Notice"
+                  },
+                  "title": "Response Inbox Api V1 Notifications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inbox",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/{notice_id}/receipt": {
+      "put": {
+        "operationId": "acknowledge_api_v1_notifications__notice_id__receipt_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notice_id",
+            "required": true,
+            "schema": {
+              "title": "Notice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Acknowledge",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/session": {
+      "post": {
+        "operationId": "client_login_api_v1_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOk"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Client Login",
+        "tags": [
+          "auth"
         ]
       }
     },

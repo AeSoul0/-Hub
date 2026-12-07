@@ -25,6 +25,8 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
+#[cfg(target_os = "linux")]
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::UpdaterExt;
 
@@ -62,13 +64,18 @@ fn start_engine(app: &AppHandle) -> Result<Child, String> {
         .join("resources");
     let log = std::fs::File::create(log_file(app)?).map_err(|e| e.to_string())?;
 
-    let mut command = Command::new(resources.join("python").join("python.exe"));
+    #[cfg(target_os = "linux")]
+    let (python, postgres) = (PathBuf::from("/usr/bin/python3.12"), PathBuf::from("/usr/bin"));
+    #[cfg(not(target_os = "linux"))]
+    let (python, postgres) = (resources.join("python").join("python.exe"), resources.join("postgres").join("bin"));
+
+    let mut command = Command::new(python);
     command
         // Isolated mode: no PYTHONPATH, no user site-packages.
         .arg("-I")
         .arg(resources.join("backend").join("desktop.py"))
         .arg("--pg-bin")
-        .arg(resources.join("postgres").join("bin"))
+        .arg(postgres)
         .arg("--frontend-dir")
         .arg(resources.join("frontend"))
         // Shown on the SISTEMA page next to the latest published version (F9).
@@ -76,6 +83,9 @@ fn start_engine(app: &AppHandle) -> Result<Child, String> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::from(log));
+
+    #[cfg(target_os = "linux")]
+    command.arg("--python-packages").arg(resources.join("python-packages"));
 
     #[cfg(windows)]
     {
@@ -138,9 +148,11 @@ fn navigation_allowed(url: &Url) -> bool {
         return true;
     }
 
-    ENGINE_ORIGIN
-        .get()
-        .is_some_and(|origin| url.origin().ascii_serialization() == *origin)
+    engine_origin(url)
+}
+
+fn engine_origin(url: &Url) -> bool {
+    ENGINE_ORIGIN.get().is_some_and(|origin| url.origin().ascii_serialization() == *origin)
 }
 
 /// Read the engine's events and open the app when it is ready.
@@ -226,9 +238,21 @@ fn offer_update(app: AppHandle) {
             return;
         }
 
+        let bytes = match tauri::async_runtime::block_on(update.download(|_, _| {}, || {})) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                app.dialog()
+                    .message(format!("The update could not be downloaded or verified: {error}"))
+                    .title("ÆHub update")
+                    .kind(MessageDialogKind::Error)
+                    .blocking_show();
+                return;
+            }
+        };
+
         stop_engine(&app);
 
-        match tauri::async_runtime::block_on(update.download_and_install(|_, _| {}, || {})) {
+        match update.install(bytes) {
             Ok(()) => app.restart(),
             Err(error) => fail(&app, &format!("The update could not be installed: {error}")),
         }
@@ -240,12 +264,24 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ÆHub")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(800.0, 600.0)
-                .on_navigation(navigation_allowed)
-                .build()?;
+                .on_navigation(navigation_allowed);
+
+            #[cfg(target_os = "linux")]
+            let window = window.on_permission_request(|webview, permission| {
+                if matches!(permission, PermissionKind::Microphone | PermissionKind::Notifications)
+                    && webview.url().is_ok_and(|url| engine_origin(&url))
+                {
+                    PermissionResponse::Allow
+                } else {
+                    PermissionResponse::Deny
+                }
+            });
+
+            window.build()?;
 
             let handle = app.handle().clone();
 

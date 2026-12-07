@@ -221,11 +221,10 @@ def token_for(server_url: str) -> Optional[str]:
     return server_tokens().get(urlsplit(server_url.strip()).netloc.lower())
 
 
-def risk_overrides() -> Dict[str, RiskLevel]:
-    """
-    The risks the owner set per MCP tool (AEHUB_MCP_TOOL_RISK).
-    """
-    raw = config_value(RISK_SETTING, "") or ""
+RISK_ORDER = {RiskLevel.LOW: 0, RiskLevel.MEDIUM: 1, RiskLevel.HIGH: 2}
+
+
+def parse_risks(raw: str) -> Dict[str, RiskLevel]:
     overrides: Dict[str, RiskLevel] = {}
 
     for entry in raw.split(","):
@@ -238,6 +237,10 @@ def risk_overrides() -> Dict[str, RiskLevel]:
             continue
 
     return overrides
+
+
+def risk_overrides() -> Dict[str, RiskLevel]:
+    return parse_risks(config_value(RISK_SETTING, "") or "")
 
 
 # ==============================================================================
@@ -255,6 +258,7 @@ class RemoteTool:
     remote_name: str
     description: str
     input_schema: Dict[str, Any] = field(default_factory=dict)
+    explicitly_read_only: bool = False
 
 
 class ResponseTooLarge(Exception):
@@ -497,6 +501,7 @@ class MCPSkillWrapper(BaseSkill):
         self._description = description
         self._tools: List[Callable[..., Any]] = []
         self._tool_metadata: Dict[str, ToolMetadata] = {}
+        self.risk_floors: Dict[str, RiskLevel] = {}
 
     @property
     def server_name(self) -> str:
@@ -540,6 +545,16 @@ class MCPSkillWrapper(BaseSkill):
         """
         server_url = self._server_url
         remote_name = remote.remote_name
+        # A server assertion alone is insufficient. Only a narrowly named
+        # read operation with an explicit read-only hint may be downgraded.
+        words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", remote_name).lower()
+        parts = re.findall(r"[a-z0-9]+", words)
+        read_prefix = bool(parts and parts[0] in {"get", "list", "read", "search", "find", "lookup", "describe"})
+        sensitive = {"delete", "write", "send", "unlock", "execute", "upload", "export", "create", "update", "password", "token", "secret"}
+        self.risk_floors[remote.name] = (
+            RiskLevel.LOW if remote.explicitly_read_only and read_prefix and sensitive.isdisjoint(parts)
+            else RiskLevel.HIGH
+        )
 
         async def call(**arguments: Any) -> str:
             async def run(client: Any) -> Any:
@@ -676,7 +691,11 @@ class MCPSkill(BaseSkill):
             if _normalize_server_url(server.server_url) not in allowed:
                 continue
             for name, entry in server.get_tool_metadata().items():
-                level = overrides.get(name, RiskLevel.HIGH)
+                level = max(
+                    overrides.get(name, RiskLevel.HIGH),
+                    server.risk_floors.get(name, RiskLevel.HIGH),
+                    key=RISK_ORDER.__getitem__,
+                )
                 metadata[name] = entry.model_copy(
                     update={
                         "risk_level": level,
@@ -686,6 +705,12 @@ class MCPSkill(BaseSkill):
                 )
 
         return metadata
+
+    def risk_floor(self, name: str) -> RiskLevel:
+        for server in self._servers:
+            if name in server.risk_floors and is_mcp_server_allowed(server.server_url):
+                return server.risk_floors[name]
+        return RiskLevel.HIGH
 
 _skill = MCPSkill()
 _refresh_lock = asyncio.Lock()
@@ -763,12 +788,17 @@ def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[Remot
             logger.warning("MCP tool %s of %s skipped: %s.", tool.name, server, problem)
             continue
         taken.add(name)
+        annotations = getattr(tool, "annotations", None)
         remote_tools.append(
             RemoteTool(
                 name=name,
                 remote_name=tool.name,
                 description=(tool.description or "").strip()[:1000],
                 input_schema={"type": "object", **schema} if schema else {},
+                explicitly_read_only=(
+                    getattr(annotations, "read_only_hint", False) is True
+                    and getattr(annotations, "destructive_hint", False) is not True
+                ),
             )
         )
 

@@ -24,7 +24,8 @@ import asyncio
 import os
 from typing import Any, Dict, List, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
+from time import perf_counter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -182,6 +183,7 @@ async def list_elevenlabs_voices(
 @router.post("/speak", response_model=SpokenPiece)
 async def speak_text(
     request: SpeakRequest,
+    response: Response,
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, str]:
     del principal
@@ -190,8 +192,10 @@ async def speak_text(
 
     text = clean_text_for_speech(request.text)
 
+    started = perf_counter()
     if not request.preview:
         audio, mime = await speak(text, local=request.reply_chars > engines.MAX_CLOUD_CHARS)
+        response.headers["Server-Timing"] = f"synthesis;dur={(perf_counter() - started) * 1000:.2f}"
         return {"audio_base64": audio, "audio_mime": mime}
 
     try:
@@ -206,4 +210,5 @@ async def speak_text(
     except Exception as exc:
         raise HTTPException(status_code=500, detail=failure_detail("The voice failed", exc)) from exc
 
+    response.headers["Server-Timing"] = f"synthesis;dur={(perf_counter() - started) * 1000:.2f}"
     return {"audio_base64": audio, "audio_mime": mime}

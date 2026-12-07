@@ -138,5 +138,7 @@ def test_only_the_sandbox_holds_the_docker_socket_on_a_closed_network():
     sharing = [name for name, service in services.items() if "aehub-sandbox" in service.get("networks", [])]
     assert sorted(sharing) == ["backend", "sandbox"]
     backend_env = " ".join(services["backend"]["environment"])
-    assert "AEHUB_SANDBOX_URL=http://sandbox:8090" in backend_env
+    assert "AEHUB_SANDBOX_URL=${AEHUB_SANDBOX_URL:-}" in backend_env
     assert "AEHUB_SANDBOX_TOKEN" in backend_env
+    assert services["sandbox"]["profiles"] == ["sandbox"]
+    assert services["sandbox"]["volumes"][0]["bind"]["create_host_path"] is False

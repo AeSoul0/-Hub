@@ -9,6 +9,7 @@ an external tool-decorator framework.
 
 from __future__ import annotations
 
+import os
 from typing import Any, Callable, Dict, List
 
 from app.workers.sandbox import sandbox_manager
@@ -102,6 +103,8 @@ class SandboxSkill(BaseSkill):
         """
         Return the executable sandbox tools.
         """
+        if os.getenv("AEHUB_IN_CONTAINER") == "1" and not os.getenv("AEHUB_SANDBOX_URL"):
+            return []
         return [
             execute_python_code,
             execute_shell_script,
@@ -111,6 +114,8 @@ class SandboxSkill(BaseSkill):
         """
         Return security and execution metadata for sandbox tools.
         """
+        if not self.tools:
+            return {}
         return {
             "execute_python_code": ToolMetadata(
                 name="execute_python_code",

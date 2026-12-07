@@ -172,6 +172,7 @@ class Principal(BaseModel):
     id: str
     role: RoleEnum
     workspace_id: str
+    device_id: str | None = None
 
 
 class WorkspacePolicy(BaseModel):
@@ -343,6 +344,8 @@ class IdentityService:
         user_id: str,
         workspace_id: str,
         role: RoleEnum,
+        *,
+        device_id: str | None = None,
     ) -> str:
         user = (
             db.query(User)
@@ -390,6 +393,7 @@ class IdentityService:
             user_id=user_id,
             workspace_id=workspace_id,
             role=role,
+            device_id=device_id,
             expires_at=(
                 utc_now()
                 + timedelta(days=7)
@@ -528,6 +532,7 @@ def resolve_principal(
         id=session.user_id,
         role=session.role,
         workspace_id=session.workspace_id,
+        device_id=session.device_id,
     )
 
 

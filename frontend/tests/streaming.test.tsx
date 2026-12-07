@@ -400,8 +400,9 @@ describe("the draft in the Nucleo", () => {
         expect(quick).not.toHaveTextContent("di solito");
     });
 
-    it("shows a reminder when it is due", async () => {
+    it("recovers a due reminder when the stream connects", async () => {
         installEventSource();
+        let received = false;
         vi.stubGlobal(
             "fetch",
             vi.fn(async (input: RequestInfo | URL) => {
@@ -412,6 +413,14 @@ describe("the draft in the Nucleo", () => {
                 }
                 if (url.pathname === "/api/runs/stats") {
                     return json({ budget: { month_spent: 0, monthly_budget: 2 } });
+                }
+                if (url.pathname === "/api/v1/notifications") {
+                    return json(received ? [] : [{ id: "reminder:r1", text: "chiamare Marco" }]);
+                }
+                if (url.pathname === "/api/v1/notifications/reminder%3Ar1/receipt") {
+                    const accepted = !received;
+                    received = true;
+                    return json({ accepted });
                 }
                 return json([]);
             })
@@ -427,6 +436,7 @@ describe("the draft in the Nucleo", () => {
             })
         );
         expect(await screen.findByText("⏰ Promemoria: chiamare Marco")).toBeInTheDocument();
+        expect(received).toBe(true);
     });
 
     it("sends more commands while others run, each answer to its own, and keeps it all across pages", async () => {

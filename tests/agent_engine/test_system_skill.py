@@ -35,10 +35,8 @@ OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-n4")
 
 
 @pytest.fixture(autouse=True)
-def no_reminders():
-    reminders.clear()
-    yield
-    reminders.clear()
+def isolated_reminders(db_session_factory, monkeypatch):
+    monkeypatch.setattr("app.core.db.SessionLocal", db_session_factory)
 
 
 @pytest.mark.parametrize(
@@ -162,7 +160,8 @@ def test_a_reminder_rings_on_the_owners_workspace(monkeypatch):
             clear_memory_context()
         # One due now: it rings at once.
         reminders.schedule("Timer finito", datetime.now(), "owner", OWNER.workspace_id)
-        await asyncio.sleep(0.05)
+        await reminders.announce_due()
+        await reminders.announce_due()
         assert [item.text for item in reminders.pending(OWNER.workspace_id)] == ["chiamare Marco"]
         assert reminders.cancel(reminders.pending(OWNER.workspace_id)[0].id, OWNER.workspace_id)
         assert reminders.pending(OWNER.workspace_id) == []

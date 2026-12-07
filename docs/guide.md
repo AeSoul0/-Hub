@@ -46,6 +46,8 @@ At the first start the Control Plane takes you to the **First run**: language, t
 | **By voice** | Press the microphone, or the space bar, speak, and press again to send |
 | **Hands-free** | Choose a wake word on the VOICE page ("Hey Jarvis", "Alexa", "Hey Mycroft"). The Nucleo listens only for that word; after it, it records the command and stops by itself when you stop speaking. Before the word nothing is recorded or sent |
 
+ÆHub voice works one recording at a time. The wake word is detected in the browser. When the recording ends, the browser uploads the complete clip, faster-whisper transcribes it locally, and Aurora handles the transcript as a text command. The Nucleo receives progress over server-sent events and plays the synthesized reply. GPT Live Voice uses a continuous two-way audio session. In ÆHub, interrupting playback by speaking starts a new recording. Use the run's Stop control to cancel work that is still in progress.
+
 You can send **several commands one after another** without waiting: each has its own "moon" around the sphere, and the answers arrive in the conversation as they come.
 
 ### Voice on or off

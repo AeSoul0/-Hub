@@ -31,8 +31,10 @@ from fastapi import (
     Header,
     HTTPException,
     Request,
+    Response,
     UploadFile,
 )
+from time import perf_counter
 
 from app.core.public_errors import failure_detail
 from app.api.command_shapes import CommandReply
@@ -316,13 +318,14 @@ async def _decision_reply(
     text: str,
     principal: Any,
     session_id: str,
+    input_channel: str,
 ) -> Optional[dict[str, Any]]:
     """A few words when the text decides a pending approval, else None."""
     from app.core.interface import interface_language
     from app.instant.approvals import try_decision
 
     try:
-        decided = await try_decision(text, principal, interface_language())
+        decided = await try_decision(text, principal, interface_language(), input_channel=input_channel)
     except Exception:  # noqa: BLE001 - a failed check must never cost the command: the engine takes it
         logger.exception("Approval answer failed; the engine takes the text")
         return None
@@ -669,7 +672,7 @@ async def _generate_ai_response(
     # cucina") runs at once, without the engine. Anything else returns None.
     if isinstance(user_intent, str):
         timing = current_timing()
-        decided = await _decision_reply(intent_str, principal, session_id)
+        decided = await _decision_reply(intent_str, principal, session_id, input_channel)
         if decided is not None:
             # It resumes work already started: out of the medians (Z1).
             if timing is not None:
@@ -850,6 +853,7 @@ async def _generate_ai_response(
 @router.post("/listen", response_model=CommandReply, response_model_exclude_none=True)
 async def process_orchestration_voice(
     request: Request,
+    response: Response,
     file: UploadFile = File(...),
     ui_context: str = Form(default=""),
     delivery: str = Form(default="full"),
@@ -881,6 +885,7 @@ async def process_orchestration_voice(
         MAX_AUDIO_BYTES + 1
     )
 
+    transcribe_started = perf_counter()
     try:
         transcript = await transcribe_audio(
             audio_bytes
@@ -901,6 +906,8 @@ async def process_orchestration_voice(
             detail=failure_detail("Transcription failed", exc),
         ) from exc
 
+    transcribe_ms = (perf_counter() - transcribe_started) * 1000
+    response.headers["Server-Timing"] = f"transcription;dur={transcribe_ms:.2f}"
     if not transcript:
         return {
             "heard": "",
@@ -909,6 +916,7 @@ async def process_orchestration_voice(
             "audio_mime": "",
         }
 
+    agent_started = perf_counter()
     try:
         reply = await generate_ai_response(
             transcript,
@@ -926,6 +934,7 @@ async def process_orchestration_voice(
             detail=failure_detail("Voice node failure", exc),
         ) from exc
 
+    response.headers["Server-Timing"] += f", agent;dur={(perf_counter() - agent_started) * 1000:.2f}"
     return {
         "heard": transcript,
         **reply,

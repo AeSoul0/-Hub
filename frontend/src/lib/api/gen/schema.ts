@@ -837,6 +837,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/access-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Devices */
+        get: operations["list_devices_api_system_access_devices_get"];
+        put?: never;
+        /** Enroll Device */
+        post: operations["enroll_device_api_system_access_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/access-devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Device */
+        delete: operations["revoke_device_api_system_access_devices__device_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/access-key/rotate": {
         parameters: {
             query?: never;
@@ -1158,6 +1193,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox */
+        get: operations["inbox_api_v1_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{notice_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Acknowledge */
+        put: operations["acknowledge_api_v1_notifications__notice_id__receipt_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Client Login */
+        post: operations["client_login_api_v1_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/voice": {
         parameters: {
             query?: never;
@@ -1250,6 +1336,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessDevice */
+        AccessDevice: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+        };
         /** AccessKeyStatus */
         AccessKeyStatus: {
             /** Can Rotate */
@@ -1281,10 +1381,7 @@ export interface components {
              */
             decision: "allow" | "deny" | "ALLOW" | "DENY";
         };
-        /**
-         * ApprovalRequest
-         * @description A request for the owner's yes or no (raw arguments are never stored).
-         */
+        /** ApprovalRequest */
         ApprovalRequest: {
             /** Arguments Hash */
             arguments_hash: string;
@@ -1308,6 +1405,11 @@ export interface components {
             requested_at: string;
             /** Requested By */
             requested_by: string;
+            /**
+             * Requires Screen
+             * @default false
+             */
+            requires_screen: boolean;
             /** Risk */
             risk: string;
             /** Run Id */
@@ -1609,6 +1711,14 @@ export interface components {
             simple: components["schemas"]["ClassTimings"];
             tools: components["schemas"]["ClassTimings"];
         };
+        /** ClientLogin */
+        ClientLogin: {
+            /**
+             * Key
+             * Format: password
+             */
+            key: string;
+        };
         /** CloudVoice */
         CloudVoice: {
             /** Id */
@@ -1792,6 +1902,16 @@ export interface components {
             /** Output */
             output: unknown;
         };
+        /** DeviceEnrollment */
+        DeviceEnrollment: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Name */
+            name: string;
+        };
         /** DeviceIn */
         DeviceIn: {
             /**
@@ -1823,6 +1943,11 @@ export interface components {
             brightness?: number | null;
             /** State */
             state: ("on" | "off" | "locked" | "unlocked") | null;
+        };
+        /** DeviceRevocation */
+        DeviceRevocation: {
+            /** Revoked */
+            revoked: boolean;
         };
         /** DevicesIn */
         DevicesIn: {
@@ -1949,6 +2074,15 @@ export interface components {
             short_runs: number;
             /** Terse Style */
             terse_style: boolean;
+        };
+        /** EnrolledDevice */
+        EnrolledDevice: {
+            device: components["schemas"]["AccessDevice"];
+            /**
+             * Key
+             * @description Device credential returned once. Store it privately.
+             */
+            key: string;
         };
         /** EvalCase */
         EvalCase: {
@@ -2545,6 +2679,35 @@ export interface components {
             /** Output */
             output: number;
         };
+        /** Notice */
+        Notice: {
+            /** Approval Id */
+            approval_id?: string | null;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "reminder" | "approval";
+            /** Text */
+            text: string;
+        };
+        /** NoticeReceipt */
+        NoticeReceipt: {
+            /** Accepted */
+            accepted: boolean;
+        };
         /** Observation */
         Observation: {
             /** Arguments */
@@ -2619,6 +2782,11 @@ export interface components {
             requested_at: string;
             /** Requested By */
             requested_by: string;
+            /**
+             * Requires Screen
+             * @default false
+             */
+            requires_screen: boolean;
             /** Risk */
             risk: string;
             /** Run Id */
@@ -3040,6 +3208,11 @@ export interface components {
         };
         /** SettingsUpdate */
         SettingsUpdate: {
+            /**
+             * Confirm Mcp Downgrade
+             * @default false
+             */
+            confirm_mcp_downgrade: boolean;
             /** Values */
             values?: {
                 [key: string]: string | null;
@@ -5059,6 +5232,90 @@ export interface operations {
             };
         };
     };
+    list_devices_api_system_access_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessDevice"][];
+                };
+            };
+        };
+    };
+    enroll_device_api_system_access_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceEnrollment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolledDevice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_device_api_system_access_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceRevocation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rotate_access_key_api_system_access_key_rotate_post: {
         parameters: {
             query?: never;
@@ -5601,6 +5858,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Restored"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbox_api_v1_notifications_get: {
+        parameters: {
+            query?: {
+                kind?: ("reminder" | "approval") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_api_v1_notifications__notice_id__receipt_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeReceipt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_login_api_v1_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientLogin"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOk"];
                 };
             };
             /** @description Validation Error */
