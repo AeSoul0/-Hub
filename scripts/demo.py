@@ -14,7 +14,7 @@ Steps:
    the keys from the keyring.
 3. Logs in, sets the Worker and Critic models through the Settings API if
    they are not configured yet, and sends a real command whose execution
-   needs a HIGH tool (a shell command in the sandbox), so the run stops for
+   needs a HIGH tool (moving a disposable file to the trash), so the run stops for
    approval.
 4. Waits until you approve or deny it from http://localhost:3000.
 5. Prints what happened and what it cost.
@@ -34,6 +34,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 import aehub
@@ -45,10 +46,17 @@ ORIGIN = "http://localhost:3000"
 
 SERVICES = ["postgres", "redis", "backend", "frontend"]
 
-DEMO_COMMAND = (
-    "Use the execute_shell_script tool to run this command in the sandbox: "
-    "echo 'Hello from ÆHub' && date -u. Then tell me what it printed."
-)
+
+
+def demo_command() -> str:
+    directory = Path(aehub.read_env(aehub.ROOT_ENV).get("AEHUB_WORKSPACE_DIR", "./workspace")).expanduser()
+    if not directory.is_absolute():
+        directory = aehub.ROOT / directory
+    directory.mkdir(parents=True, exist_ok=True)
+    sample = directory / f"aehub-demo-{secrets.token_hex(8)}.txt"
+    with sample.open("x", encoding="utf-8") as file:
+        file.write("Disposable file created by the ÆHub approval demo.\n")
+    return f'Use the delete_path tool to move "{sample.name}" to the ÆHub trash, then report the outcome.'
 
 
 # ==============================================================================
@@ -248,12 +256,13 @@ def main() -> int:
         return 1
 
     known = {run["run_id"] for run in client.get("/api/runs/stats?days=1").get("runs", [])}
-    print(f"  > {DEMO_COMMAND}")
+    task = demo_command()
+    print(f"  > {task}")
 
     try:
         answer = client.post_form(
             "/api/orchestrator/ask",
-            {"text": DEMO_COMMAND},
+            {"text": task},
             timeout=120,
         )
     except urllib.error.HTTPError as exc:

@@ -370,6 +370,10 @@ class ToolGateway:
                     tool_name=invocation.tool_name,
                     arguments=invocation.arguments,
                     risk=invocation.spec.risk_level,
+                    requires_screen=(
+                        task_context.input_channel == "voice"
+                        and invocation.spec.risk_level.upper() == "HIGH"
+                    ),
                 )
 
                 raise ApprovalRequiredError(

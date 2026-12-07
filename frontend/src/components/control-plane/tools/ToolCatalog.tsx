@@ -22,7 +22,7 @@ import {
     type ToolInfo,
     type ToolsView,
 } from "@/lib/api/tools";
-import { useText } from "@/lib/i18n";
+import { useLanguage, useText } from "@/lib/i18n";
 
 import SkillCard from "./SkillCard";
 import { TEXT } from "./toolsText";
@@ -32,11 +32,12 @@ interface Props {
     busy: boolean;
     /** What the backend said about each setting. */
     errors: Record<string, string>;
-    apply: (changes: SettingChanges, done: string) => void;
+    apply: (changes: SettingChanges, done: string, confirmMcpDowngrade?: boolean) => void;
 }
 
 export default function ToolCatalog({ view, busy, errors, apply }: Props) {
     const t = useText(TEXT);
+    const language = useLanguage();
     const known = new Set(view.skills.flatMap((skill) => skill.tools).map((tool) => tool.name));
     const stale = view.disabled.filter((name) => !known.has(name));
 
@@ -46,11 +47,24 @@ export default function ToolCatalog({ view, busy, errors, apply }: Props) {
             enabled ? t.toolOn(tool.name) : t.toolOff(tool.name)
         );
 
-    const setRisk = (tool: ToolInfo, risk: Risk) =>
+    const setRisk = (tool: ToolInfo, risk: Risk) => {
+        const order: Record<Risk, number> = { low: 0, medium: 1, high: 2 };
+        const lower = order[risk] < order[tool.risk];
+        if (
+            lower &&
+            !window.confirm(
+                language === "it"
+                    ? `Abbassare il rischio di ${tool.name}? Potrà essere eseguito senza la tua approvazione.`
+                    : `Lower the risk of ${tool.name}? It may run without your approval.`
+            )
+        )
+            return;
         apply(
             { AEHUB_MCP_TOOL_RISK: riskValue(view.mcp.risk, tool.name, risk) },
-            risk === "high" ? t.riskHigh(tool.name) : t.riskLowered(tool.name, risk)
+            risk === "high" ? t.riskHigh(tool.name) : t.riskLowered(tool.name, risk),
+            lower
         );
+    };
 
     return (
         <section className={styles.section} aria-label={t.catalog}>

@@ -75,14 +75,20 @@ export function useSettings() {
         return () => clearTimeout(first);
     }, [refresh]);
 
-    const save = useCallback(async (values: SettingChanges): Promise<SaveOutcome> => {
-        try {
-            setView(await putJson<SettingsView>("/api/settings", { values }));
-            return { ok: true, errors: {} };
-        } catch (err) {
-            return failure(err);
-        }
-    }, []);
+    const save = useCallback(
+        async (values: SettingChanges, confirmMcpDowngrade = false): Promise<SaveOutcome> => {
+            try {
+                const body = confirmMcpDowngrade
+                    ? { values, confirm_mcp_downgrade: true }
+                    : { values };
+                setView(await putJson<SettingsView>("/api/settings", body));
+                return { ok: true, errors: {} };
+            } catch (err) {
+                return failure(err);
+            }
+        },
+        []
+    );
 
     const finishOnboarding = useCallback(async (): Promise<SaveOutcome> => {
         try {

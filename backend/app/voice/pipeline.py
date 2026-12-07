@@ -1,6 +1,6 @@
 """
 @file backend/app/voice/pipeline.py
-@description The one voice path (ADR-021), shared by HTTP and WebSocket.
+@description Turn-based speech transcription and synthesis for the HTTP API.
 
     audio --transcribe--> text --run(input_channel="voice")--> reply --speak--> audio
 

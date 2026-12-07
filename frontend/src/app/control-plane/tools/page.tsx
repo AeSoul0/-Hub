@@ -76,10 +76,10 @@ export default function ToolsPage() {
         return () => clearTimeout(first);
     }, [refresh, t]);
 
-    const apply = async (changes: SettingChanges, done: string) => {
+    const apply = async (changes: SettingChanges, done: string, confirmMcpDowngrade = false) => {
         setBusy(true);
         setNote(null);
-        const outcome = await save(changes);
+        const outcome = await save(changes, confirmMcpDowngrade);
         setBusy(false);
         setErrors(outcome.errors);
         if (outcome.ok) {

@@ -10,9 +10,11 @@
  * live runs are read again, and the stream's first event (stream.open) tells
  * whether ÆHub restarted meanwhile (Z4).
  */
-import { useRef, useState, type Dispatch } from "react";
+import { useEffect, useRef, useState, type Dispatch } from "react";
 
+import { getJson, putJson } from "@/lib/api/client";
 import { useWorkspaceEvents, type ControlEventType } from "@/lib/api/events";
+import type { Schemas } from "@/lib/api/types";
 import { chime } from "@/lib/nucleo/audio";
 import { resumedReply, toEngineEvent, type NucleoAction } from "@/lib/nucleo/engine";
 import { liveCommands, streamOpened } from "@/lib/nucleo/keep";
@@ -86,6 +88,41 @@ export function useNucleoStream(handlers: Handlers) {
     const [spark, setSpark] = useState({ count: 0, amber: false });
     // The step of each run's plan said last (Z2b), so a step is said once.
     const saidSteps = useRef(new Map<string, number>());
+    const receiving = useRef(false);
+    const latest = useRef({ say, label: t.reminder });
+    useEffect(() => {
+        latest.current = { say, label: t.reminder };
+    }, [say, t.reminder]);
+
+    async function readReminders() {
+        if (receiving.current) return;
+        receiving.current = true;
+        try {
+            const notices = await getJson<Schemas["Notice"][]>("/api/v1/notifications", {
+                params: { kind: "reminder" },
+            });
+            for (const notice of notices) {
+                const receipt = await putJson<Schemas["NoticeReceipt"]>(
+                    `/api/v1/notifications/${encodeURIComponent(notice.id)}/receipt`,
+                    {}
+                );
+                if (receipt.accepted) {
+                    latest.current.say("system", `${latest.current.label} ${notice.text}`);
+                    notifyNow("ÆHub", notice.text);
+                    void chime();
+                }
+            }
+        } catch {
+            // An unanswered inbox stays durable and is read again on reconnect.
+        } finally {
+            receiving.current = false;
+        }
+    }
+
+    useEffect(() => {
+        const poll = window.setInterval(() => void readReminders(), 30_000);
+        return () => window.clearInterval(poll);
+    }, []);
 
     const connection = useWorkspaceEvents(
         NUCLEO_EVENTS,
@@ -98,10 +135,7 @@ export function useNucleoStream(handlers: Handlers) {
                 return;
             }
             if (event.type === "reminder.due") {
-                const text = String(event.data.text ?? "");
-                say("system", `${t.reminder} ${text}`);
-                notifyNow("ÆHub", text);
-                void chime();
+                void readReminders();
                 return;
             }
             const commandId = String(event.data.command_id ?? "");
@@ -245,6 +279,7 @@ export function useNucleoStream(handlers: Handlers) {
             void handlers.refreshApprovals();
         },
         () => {
+            void readReminders();
             void handlers.refreshApprovals();
             void handlers.refreshBudget();
             void handlers.refreshLive();

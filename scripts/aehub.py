@@ -515,6 +515,11 @@ def compose_env(store: SecretStore, base: Optional[Dict[str, str]] = None) -> Di
         if value:
             env[key] = value
 
+    if env.get("AEHUB_DOCKER_SOCKET") or read_env(ROOT_ENV).get("AEHUB_DOCKER_SOCKET"):
+        profiles = env.get("COMPOSE_PROFILES") or read_env(ROOT_ENV).get("COMPOSE_PROFILES", "")
+        env["COMPOSE_PROFILES"] = ",".join(dict.fromkeys(filter(None, (*profiles.split(","), "sandbox"))))
+        env["AEHUB_SANDBOX_URL"] = "http://sandbox:8090"
+
     return env
 
 

@@ -177,6 +177,9 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/auth/login` | 41 |
 | `POST /api/auth/logout` | 41 |
 | `GET /api/auth/verify` | 41 |
+| `POST /api/v1/session` | 41 (external-client login) |
+| `GET /api/v1/notifications` | 59 |
+| `PUT /api/v1/notifications/{notice_id}/receipt` | 59 |
 | `GET /api/desktop` | 23 |
 | `PUT /api/desktop/secrets` | 23 |
 | `GET /api/conversations` | 63 |
@@ -227,6 +230,9 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `PUT /api/skills/{skill_id}` | 30 |
 | `GET /api/system` | 43, 44, 48 |
 | `POST /api/system/access-key/rotate` | 47 |
+| `GET /api/system/access-devices` | 47 |
+| `POST /api/system/access-devices` | 47 |
+| `DELETE /api/system/access-devices/{device_id}` | 47 |
 | `POST /api/system/backup` | 67 |
 | `POST /api/system/backup/restore` | 67 |
 | `GET /api/system/evals` | 46 |

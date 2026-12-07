@@ -259,10 +259,17 @@ async def question_for_run(run_id: str, principal: Any, language: str) -> Option
         parked = {}
     if parked.get("estimate"):
         return plan_question(parked["estimate"], language)
+    if approval.get("requires_screen"):
+        action = approval_question(str(approval.get("tool") or ""), parked.get("arguments"), language).partition("?")[0]
+        if language == "it":
+            return f"{action}? Controlla i dettagli e conferma sullo schermo."
+        return f"{action}? Review the details and confirm on screen."
     return approval_question(str(approval.get("tool") or ""), parked.get("arguments"), language)
 
 
-async def try_decision(text: str, principal: Any, default_language: str = "it") -> Optional[Dict[str, Any]]:
+async def try_decision(
+    text: str, principal: Any, default_language: str = "it", *, input_channel: str = "text"
+) -> Optional[Dict[str, Any]]:
     """
     Decide the oldest pending approval when the text is only a yes or a no.
     None when it is not, or when nothing is pending.
@@ -288,6 +295,19 @@ async def try_decision(text: str, principal: Any, default_language: str = "it") 
     else:
         decision, language = recognized
     replies = REPLIES[language]
+
+    high_risk_voice = str(oldest.get("risk", "")).upper() == "HIGH" and input_channel == "voice"
+    if decision == "allow" and (oldest.get("requires_screen") or high_risk_voice):
+        return {
+            "text": (
+                "Controlla i dettagli e conferma sullo schermo."
+                if language == "it" else "Review the details and confirm on screen."
+            ),
+            "decision": None,
+            "approval_id": oldest["id"],
+            "tool": tool,
+            "ms": round((time.perf_counter() - started) * 1000),
+        }
 
     # A plain yes does not delete or overwrite: ask for the words again (N5).
     if decision == "allow" and tool in _CONFIRM_WORDS and strict_deletions() and (strong is None or strong[0] != tool):

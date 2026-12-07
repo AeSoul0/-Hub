@@ -6,6 +6,7 @@ secret and the database and Redis URLs, read from the environment or
 `app/core/runtime_config.py` instead.
 """
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from app.core.mounted_secrets import read_owner_key
 
 
 class Settings(BaseSettings):
@@ -23,4 +24,4 @@ class Settings(BaseSettings):
 
 # The two settings without a default come from the environment or .env:
 # pydantic-settings reads them, mypy cannot see it.
-settings = Settings()  # type: ignore[call-arg]
+settings = Settings(**read_owner_key())

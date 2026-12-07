@@ -161,6 +161,7 @@ class ApprovalManager:
         arguments: Dict[str, Any],
         risk: str = "low",
         ttl: Optional[timedelta] = None,
+        requires_screen: bool = False,
     ) -> str:
         """
         Create a durable approval request for one exact execution context.
@@ -190,6 +191,7 @@ class ApprovalManager:
                 tool=tool_name,
                 arguments_hash=args_hash,
                 risk=risk,
+                requires_screen=requires_screen,
                 expires_at=utc_now() + ttl,
             )
 
@@ -309,6 +311,7 @@ class ApprovalManager:
             "workspace_id": record.workspace_id,
             "tool": record.tool,
             "risk": record.risk,
+            "requires_screen": record.requires_screen is True,
             "arguments_hash": record.arguments_hash,
             "requested_by": record.requested_by,
             "requested_at": record.requested_at,

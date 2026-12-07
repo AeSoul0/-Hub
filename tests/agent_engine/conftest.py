@@ -40,6 +40,7 @@ from app.domain.models.audit import ApprovalRecord, AuditChainLink, AuditLog
 from app.domain.models.documents import DocumentFile
 from app.domain.models.identity import Base
 from app.domain.models.memory import MemoryChunk
+from app.domain.models.notification import Notification, NotificationReceipt
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.domain.models.runtime_state import MonthlySpend
 from app.domain.models.settings import AppSetting
@@ -245,6 +246,8 @@ def db_session_factory():
             MonthlySpend.__table__,
             ApprovalRecord.__table__,
             MemoryChunk.__table__,
+            Notification.__table__,
+            NotificationReceipt.__table__,
             AppSetting.__table__,
             DocumentFile.__table__,
             ImportedSkill.__table__,

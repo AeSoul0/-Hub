@@ -205,6 +205,7 @@ jobs:
           AEHUB_TELEMETRY_CONSOLE: "0"
         run: |
           python scripts/export_openapi.py --check
+          python scripts/check_client_contract.py
           # The API reference follows the schema (Z11, ADR-083).
           python scripts/api_docs.py --check
           cd frontend
@@ -394,6 +395,7 @@ jobs:
       # Catches a broken Compose file before anyone runs `make demo`.
       - name: Validate Compose Configuration
         env:
+          AEHUB_SECRET_KEY: ci-only-not-a-secret
           POSTGRES_PASSWORD: ci-only-not-a-secret
           REDIS_PASSWORD: ci-only-not-a-secret
         run: |
@@ -610,7 +612,8 @@ jobs:
           pytest ../tests/ -rs --durations=25 --import-mode=importlib
 
   desktop-windows:
-    if: github.event_name == 'workflow_dispatch' || (startsWith(github.ref, 'refs/tags/v') && vars.DESKTOP_RELEASE == 'on')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'codex/aehub-1-0-0' && github.event.pull_request.head.repo.full_name == github.repository) || (startsWith(github.ref, 'refs/tags/v') && vars.DESKTOP_RELEASE == 'on')
+    needs: [build-and-test, docker-images, windows-launcher, backend-windows]
     runs-on: windows-latest
     timeout-minutes: 60
 
@@ -675,10 +678,10 @@ jobs:
         working-directory: desktop
         shell: pwsh
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          WINDOWS_CERTIFICATE: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERTIFICATE || '' }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
         run: |
           npm ci
           $bundle = @{}
@@ -720,12 +723,46 @@ jobs:
             desktop/src-tauri/Cargo.lock
           if-no-files-found: error
 
+  linux-installer:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'codex/aehub-1-0-0' && github.event.pull_request.head.repo.full_name == github.repository) || startsWith(github.ref, 'refs/tags/v')
+    needs: [build-and-test, docker-images, windows-launcher, backend-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and verify the Linux installer
+        shell: bash
+        run: |
+          version=1.0.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          installer="AEHub-${version}-linux.run"
+          python scripts/make_linux_installer.py --version "$version" --output "$installer"
+          export AEHUB_INSTALL_DIR="$RUNNER_TEMP/installed aehub"
+          export AEHUB_BIN_DIR="$RUNNER_TEMP/aehub-bin"
+          sh "$installer"
+          sh "$installer"
+          "$AEHUB_BIN_DIR/aehub" --help
+          test -f "$AEHUB_INSTALL_DIR/docker-compose.yaml"
+          test -f "$AEHUB_INSTALL_DIR/backend/alembic/versions/0008_visual_approvals.py"
+          sha256sum "$installer" > SHA256SUMS-linux.txt
+      - name: Upload Linux installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aehub-linux-installer
+          path: |
+            AEHub-*-linux.run
+            SHA256SUMS-linux.txt
+          if-no-files-found: error
+
   # Publishes the desktop app on a version tag: installer, its updater
   # signature and latest.json, which installed apps poll. The only job with
   # write access, and it runs no code from the repository.
   desktop-release:
     if: startsWith(github.ref, 'refs/tags/v') && vars.DESKTOP_RELEASE == 'on'
-    needs: [build-and-test, docker-images, desktop-windows]
+    needs: [build-and-test, docker-images, desktop-windows, linux-installer]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -738,6 +775,12 @@ jobs:
           name: aehub-windows-installer
           path: release
 
+      - name: Download Linux Installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aehub-linux-installer
+          path: linux-release
+
       - name: Publish to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -748,4 +791,6 @@ jobs:
           test -f latest.json || { echo "::error::no latest.json: is the TAURI_SIGNING_PRIVATE_KEY secret set?"; exit 1; }
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "ÆHub $TAG" --generate-notes
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*-setup.exe ./*-setup.exe.sig latest.json
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            ./*-setup.exe ./*-setup.exe.sig latest.json \
+            "$GITHUB_WORKSPACE"/linux-release/AEHub-*-linux.run "$GITHUB_WORKSPACE"/linux-release/SHA256SUMS-linux.txt

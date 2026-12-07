@@ -281,6 +281,7 @@ def test_execute_requires_approval():
         tool_name="test_tool",
         arguments={"value": "hello"},
         risk="HIGH",
+        requires_screen=False,
     )
 
 

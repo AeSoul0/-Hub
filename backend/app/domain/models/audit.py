@@ -65,6 +65,7 @@ class ApprovalRecord(Base):
     tool: Mapped[str] = mapped_column(String, nullable=False)
     arguments_hash: Mapped[str] = mapped_column(String, nullable=False)
     risk: Mapped[str] = mapped_column(String, nullable=False, default="low")
+    requires_screen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     requested_by: Mapped[str] = mapped_column(String, nullable=False)
     requested_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)

@@ -27,6 +27,7 @@ function approval(overrides: Partial<ApprovalRequest> = {}): ApprovalRequest {
         session_id: "s1",
         tool: "delete_record",
         risk: "high",
+        requires_screen: false,
         arguments_hash: "abcdef0123456789",
         arguments: { record_id: "r1" },
         requested_by: "u1",

@@ -60,6 +60,7 @@ async def sse_event_generator(
     queue: asyncio.Queue[str],
     request: Request,
     release: Callable[[], None],
+    valid: Callable[[], bool] | None = None,
 ) -> AsyncIterator[str]:
     """
     Yield EventBus messages from a subscribed queue until the client leaves.
@@ -72,6 +73,9 @@ async def sse_event_generator(
 
         while True:
             if await request.is_disconnected():
+                break
+
+            if valid is not None and not await asyncio.to_thread(valid):
                 break
 
             try:
@@ -103,7 +107,7 @@ async def get_events_stream(
       caller's workspace, for the Control Plane.
     """
     from app.core.db import SessionLocal
-    from app.core.security import resolve_session
+    from app.core.security import SESSION_COOKIE, IdentityService, resolve_session
 
     try:
         with SessionLocal() as db:
@@ -113,6 +117,7 @@ async def get_events_stream(
             )
             session_id = session.id
             workspace_id = session.workspace_id
+            device_session = session.device_id is not None
     except Exception:  # noqa: BLE001 - any token failure is a 401
         return JSONResponse(
             status_code=401,
@@ -140,11 +145,16 @@ async def get_events_stream(
         def release() -> None:
             event_bus.unsubscribe(session_id, queue)
 
+    def valid() -> bool:
+        with SessionLocal() as db:
+            return IdentityService.validate_session(db, request.cookies.get(SESSION_COOKIE, "")) is not None
+
     return StreamingResponse(
         sse_event_generator(
             queue,
             request,
             release,
+            valid if device_session else None,
         ),
         media_type="text/event-stream",
         headers={

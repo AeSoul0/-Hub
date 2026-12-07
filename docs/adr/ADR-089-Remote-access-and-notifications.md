@@ -1,0 +1,11 @@
+# ADR-089 — Device access, reminders and the external API
+
+ÆHub still has one owner. A device key delegates owner access to a named device without sharing the root key. The owner creates and revokes devices from System. Each device key is random, shown once, and stored as a hash. Revocation deletes every cookie session issued to that device. Device sessions cannot issue further keys, rotate the root key, or export or restore backups.
+
+The Docker deployment publishes the frontend and API on loopback. Tailcat forwards both ports between client and host loopback addresses through an encrypted, allowlisted peer connection. The app still verifies its cookie, allowed Host, and permitted browser Origin. The container ignores forwarded IP headers. The login limiter applies to the host-side connection address, so tunnel clients can share a bucket. The authenticated request budget remains shared by the owner, keeping overall tool and model traffic bounded.
+
+Pending timers and reminders live in PostgreSQL. The scheduler transaction claims the live hint once. A client that misses the hint can read the durable inbox until the reminder expires after 24 hours. An approval enters the inbox from its pending record and leaves it when decided or expired. A receipt is unique to an enrolled device or the primary owner's inbox. Consumers should persist notice IDs if they need to reconcile a crash around display.
+
+External clients can exchange an access key for the normal cookie at `POST /api/v1/session`, read the inbox at `GET /api/v1/notifications`, and acknowledge a delivered notice with `PUT /api/v1/notifications/{notice_id}/receipt`. Clients can ask for reminders or approvals separately. A receipt acknowledges delivery only. The approval decision still uses its existing endpoint. The compatibility check pins the public v1 operations and their referenced schemas.
+
+**Verification:** tests cover enrolling separate devices, revoking one device, recovering due reminders after a failed realtime notification, per-device receipts, and excluding expired and decided approvals. The release acceptance run also exercises the actual Tailcat bridge, database restart and device revocation on installed builds.

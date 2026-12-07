@@ -12,6 +12,7 @@ import React, { useEffect, useState } from "react";
 import {
     type ApprovalRequest,
     type Decision,
+    approvalConsequence,
     secondsLeft,
 } from "@/components/control-plane/ApprovalCard";
 
@@ -87,6 +88,7 @@ export default function ApprovalPrompt({
 
     const remaining = secondsLeft(item.expires_at, now);
     const disabled = busy || remaining === 0;
+    const consequence = approvalConsequence(item.tool, lang);
 
     return (
         <>
@@ -108,11 +110,12 @@ export default function ApprovalPrompt({
                 <div className={styles.approvalWhy}>
                     {remaining > 0 ? t.waiting(remaining) : t.expired}
                 </div>
+                {consequence && <div className={styles.approvalWhy}>{consequence}</div>}
                 <div className={runs.row}>
                     <button
                         type="button"
                         className={`${runs.btn} ${runs.go}`}
-                        disabled={disabled}
+                        disabled={disabled || (item.requires_screen && !item.arguments)}
                         onClick={() => onDecide(item.id, "allow")}
                     >
                         {t.allow}

@@ -122,6 +122,8 @@ flowchart LR
 | **T24** | Compacting tool output hides the failure the model needed, or drops the untrusted mark | Wrong action (Medium) | The compactor runs after secret redaction, keeps every problem line with its neighbours, never merges data rows, never makes output longer; provenance is set on the observation, not the text, so compaction cannot remove it; three eval cases guard it |
 
 ## 4. The "fail closed" policy
+
+Remote access uses the loopback forwarding and device trust boundaries in [ADR-089](../adr/ADR-089-Remote-access-and-notifications.md). A lost peer must be removed from both the Tailcat allowlist and the app's device list. The network limiter sees the transport peer and ignores forwarded IP headers in the container. Treat Tailcat addresses and device keys as secrets. A remote browser still uses the normal session cookie and origin check. Use the [release acceptance checks](../release-acceptance.md) to verify these controls from the installed deployment.
 When the database fails, a token cannot be decoded, a token has expired, or the policy engine cannot be reached, `HTTPException(401)` or `403` is raised by default. There is no privileged fallback.
 
 ## 5. Where each control is tested

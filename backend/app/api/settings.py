@@ -45,6 +45,7 @@ router = APIRouter(
 class SettingsUpdate(BaseModel):
     # Setting name -> new value; null or "" goes back to the environment.
     values: Dict[str, Optional[str]] = Field(default_factory=dict, max_length=64)
+    confirm_mcp_downgrade: bool = False
 
 
 class SettingField(Shape):
@@ -194,12 +195,28 @@ async def update_settings(
         SettingsValidationError,
         save_settings,
         settings_view,
+        validate_changes,
     )
 
     _require_admin(principal)
 
     with SessionLocal() as db:
         try:
+            if "AEHUB_MCP_TOOL_RISK" in update.values:
+                from app.core.runtime_config import candidate_values
+                from app.skills.base import RiskLevel
+                from app.skills.mcp_bridge import RISK_ORDER, get_skill, risk_overrides
+
+                before = risk_overrides()
+                with candidate_values(validate_changes(update.values)):
+                    after = risk_overrides()
+                for name, level in after.items():
+                    if RISK_ORDER[level] >= RISK_ORDER[before.get(name, RiskLevel.HIGH)]:
+                        continue
+                    if RISK_ORDER[level] < RISK_ORDER[get_skill().risk_floor(name)]:
+                        raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": f"{name} must keep its minimum risk level."})
+                    if not update.confirm_mcp_downgrade:
+                        raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": "Confirm the MCP risk downgrade explicitly."})
             save_settings(
                 db,
                 update.values,

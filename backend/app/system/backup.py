@@ -47,7 +47,7 @@ SCRYPT_P = 1
 MIN_PASSPHRASE = 12
 MAX_BACKUP_BYTES = 256 * 1024 * 1024
 # Signed-in sessions never travel in a backup.
-SKIPPED = frozenset({"sessions", "refresh_tokens"})
+SKIPPED = frozenset({"sessions", "refresh_tokens", "device_credentials"})
 
 
 class BackupError(ValueError):

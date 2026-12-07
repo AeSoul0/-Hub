@@ -194,7 +194,7 @@ async def set_timer(minutes: float, label: str = "") -> str:
     due = reminders.due_at(minutes=minutes)
     text = label.strip() or f"Timer of {minutes:g} minutes: time is up."
     reminders.schedule(text, due, scope.session_id, scope.workspace_id)
-    return f"Timer set for {minutes:g} minutes (until {due:%H:%M}). A restart of ÆHub forgets it."
+    return f"Timer set for {minutes:g} minutes (until {due:%H:%M})."
 
 
 async def set_reminder(text: str, minutes: float = 0, at: str = "") -> str:
@@ -204,7 +204,7 @@ async def set_reminder(text: str, minutes: float = 0, at: str = "") -> str:
     scope = _scope()
     due = reminders.due_at(minutes=minutes, at=at)
     reminders.schedule(text, due, scope.session_id, scope.workspace_id)
-    return f"Reminder set for {_when(due)}: {text.strip()}. A restart of ÆHub forgets it."
+    return f"Reminder set for {_when(due)}: {text.strip()}."
 
 
 async def list_reminders() -> str:

@@ -27,7 +27,7 @@ flowchart LR
 ```
 
 - **The model proposes, the engine decides.** Every tool call goes through the Tool Gateway: policy, guardrails, schema, idempotency, budget, approval and a hash-chained audit. HIGH-risk actions (a shell command, unlocking a door) wait for your approval.
-- **Runs are durable.** A run waiting for approval, or cut by a crash, resumes with the same id from PostgreSQL, and a tool already executed does not run again.
+- **Runs are durable.** A run waiting for approval resumes with the same ID from PostgreSQL. Startup closes runs interrupted during active work so it cannot replay an action whose outcome is uncertain.
 - **Any model, per role.** Architect, Research, Critic, Fast Worker and Triage each have a chain of models with fallbacks. Providers: OpenAI, OpenRouter, a local server (Ollama, LM Studio), Groq, Anthropic and Google Gemini, through Pydantic AI (ADR-032). The Critic never uses the same model as a worker.
 - **Limits you set.** Cost per run and per month, active time, failed tool calls, subagents and modified files; a stop button for one run or for all of them.
 - **Memory and documents.** Facts, preferences and rules across sessions; search over the documents of your working folder, with cited sources. Content from the web, files or MCP is untrusted: it never becomes a rule, and after reading it every HIGH-risk action needs an approval.
@@ -161,7 +161,7 @@ make demo
 
 1. through the launcher, creates the database password and the login key, and asks once (without echo) for the model API key, which goes to the OS keyring;
 2. starts PostgreSQL, Redis, backend and frontend with Docker Compose and waits for `/health`;
-3. if the Worker and Critic models are not configured, asks for them and saves them through the Settings API; then sends a real command that needs a HIGH-risk tool (a shell command in the sandbox), so the run stops for approval;
+3. if the Worker and Critic models are not configured, asks for them and saves them through the Settings API. It then asks the agent to move a disposable file to the ÆHub trash, which stops for approval.
 4. waits while you approve or deny it from http://localhost:3000;
 5. prints the outcome and its cost.
 
@@ -172,9 +172,9 @@ The current Compose configuration maps:
 ```text
 Frontend  → http://localhost:3000
 Backend   → http://localhost:3002
-PostgreSQL → localhost:5432
-Redis     → localhost:6379
 ```
+
+PostgreSQL and Redis are available on the internal Compose network.
 
 **Healthcheck**: The backend service includes a Docker `HEALTHCHECK` that probes `http://localhost:3002/health` every 30 seconds. This ensures the container is marked unhealthy if the API does not respond.
 

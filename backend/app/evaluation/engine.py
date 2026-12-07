@@ -190,6 +190,7 @@ def eval_environment(
     from app.domain.models.documents import DocumentFile
     from app.domain.models.identity import Base
     from app.domain.models.memory import MemoryChunk
+    from app.domain.models.notification import Notification
     from app.domain.models.runtime_state import AgentRun, MonthlySpend
     from app.domain.models.settings import AppSetting
     from app.skills.memory_skill import MemorySkill
@@ -224,7 +225,10 @@ def eval_environment(
         )
     # The engine's tables, and the settings of the Control Plane (home
     # devices, apps): read, empty.
-    models = (AgentRun, AuditLog, AuditChainLink, MonthlySpend, ApprovalRecord, MemoryChunk, DocumentFile, AppSetting)
+    models = (
+        AgentRun, AuditLog, AuditChainLink, MonthlySpend, ApprovalRecord,
+        MemoryChunk, DocumentFile, AppSetting, Notification,
+    )
     tables = Base.metadata.tables
     Base.metadata.create_all(engine, tables=[tables[model.__tablename__] for model in models])
     session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)

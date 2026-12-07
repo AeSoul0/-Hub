@@ -22,6 +22,7 @@ from .identity import (
 # Audit and memory domain models.
 from .audit import AuditLog
 from .memory import MemoryChunk
+from .notification import Notification, NotificationReceipt
 
 # Runtime persistence models.
 # Aliasing AgentRun avoids a naming collision with the Pydantic AgentRun model
@@ -55,6 +56,8 @@ __all__ = [
     "RoleEnum",
     "AuditLog",
     "MemoryChunk",
+    "Notification",
+    "NotificationReceipt",
     "RuntimeAgentRun",
     "IdempotencyKey",
     "Budget",

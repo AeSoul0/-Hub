@@ -275,6 +275,7 @@ class RunTimeline(Shape):
 
 
 class ApprovalRequest(Shape):
+    requires_screen: bool = False
     """A request for the owner's yes or no (raw arguments are never stored)."""
 
     id: str

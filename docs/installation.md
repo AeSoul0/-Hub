@@ -144,6 +144,10 @@ The PostgreSQL password is the one secret kept in a file (the root `.env`, ignor
 
 The API answers only to loopback host names (DNS rebinding) and refuses state-changing requests from pages of other origins. For cookies every `localhost` port is the same site, so a page on another local port would otherwise send requests with the owner's session.
 
+The default Compose stack mounts no Docker socket. For sandbox code execution, set `AEHUB_DOCKER_SOCKET` in the root `.env` to a dedicated daemon's socket and start through the launcher. Only the optional sandbox service mounts it. Keep the daemon separate from your application containers and host data. Direct Compose users also set `COMPOSE_PROFILES=sandbox` and `AEHUB_SANDBOX_URL=http://sandbox:8090`.
+
+The launcher passes the owner key from the OS keyring to Compose, which mounts it only for the backend. The backend reads the key into application settings during startup. Provider keys still use the keyring and the existing process bootstrap.
+
 **Pages open without login.** Every `/api/` route except `/api/auth/` needs the session cookie. The API's own pages do not: `/docs`, `/redoc` and `/openapi.json` (the description of the routes, no data), the Prometheus `/metrics` (the default counters of the Python process: memory, CPU, garbage collector) and the `/health` probe. This is deliberate for a single-user app on loopback: they answer only on `127.0.0.1` and loopback host names, and the SYSTEM page links them. If you ever publish the API under another name (`AEHUB_ALLOWED_HOSTS`), put a proxy with authentication in front of them.
 
 In the desktop app the database password is generated on first start and kept in the OS keyring, and Postgres listens only on `127.0.0.1` without a Unix socket.

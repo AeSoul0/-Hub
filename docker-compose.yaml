@@ -39,6 +39,11 @@ services:
     env_file:
       - path: ./backend/.env
         required: false
+    secrets:
+      - source: aehub_owner_key
+        uid: "1000"
+        gid: "1000"
+        mode: 0400
     environment:
       - POSTGRES_URL=postgresql://${POSTGRES_USER:-aehub_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aehub_db}
       # Redis asks for a password (ADR-063), created by the launcher in .env.
@@ -47,7 +52,6 @@ services:
       # SECRETS (M12): read from the OS keyring by `python scripts/aehub.py up`
       # and passed through this process environment, never from a file. They
       # override backend/.env, which keeps only non-secret settings.
-      - AEHUB_SECRET_KEY=${AEHUB_SECRET_KEY:-}
       - AEHUB_VAULT_KEY=${AEHUB_VAULT_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
@@ -65,12 +69,16 @@ services:
       - AEHUB_LOCAL_API_KEY=${AEHUB_LOCAL_API_KEY:-}
       # The agent's code runs in the sandbox service (ADR-062): the backend
       # has no Docker socket. Token created by the launcher in .env.
-      - AEHUB_SANDBOX_URL=http://sandbox:8090
+      - AEHUB_SANDBOX_URL=${AEHUB_SANDBOX_URL:-}
       - AEHUB_SANDBOX_TOKEN=${AEHUB_SANDBOX_TOKEN:-}
     depends_on:
-      - postgres
-      - redis
-      - sandbox
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+      sandbox:
+        condition: service_started
+        required: false
     restart: unless-stopped
     networks:
       - aehub-network
@@ -166,6 +174,7 @@ services:
   # Docker socket; reachable only from the backend, on its own network.
   # ---------------------------------------------------------
   sandbox:
+    profiles: ["sandbox"]
     build:
       context: ./backend
       dockerfile: sandbox.dockerfile
@@ -175,11 +184,22 @@ services:
     # limits (ADR-062): the agent's code never runs in this one.
     mem_limit: 256m
     memswap_limit: 256m
+    pids_limit: 128
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
     environment:
       - AEHUB_SANDBOX_TOKEN=${AEHUB_SANDBOX_TOKEN:-}
+      - DOCKER_CONFIG=/tmp/docker
     volumes:
-      # Docker Desktop (Windows, macOS) and Linux both serve the daemon here.
-      - ${AEHUB_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      # Use a dedicated daemon. The default stack mounts no Docker socket.
+      - type: bind
+        source: ${AEHUB_DOCKER_SOCKET:-./.aehub-sandbox-daemon-not-configured}
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
     networks:
       - aehub-sandbox
 
@@ -187,6 +207,10 @@ services:
 # ADR-063: three networks. The frontend meets only the backend; the
 # database and Redis sit on a network with no way out that only the backend
 # shares; the sandbox has its own (ADR-062).
+secrets:
+  aehub_owner_key:
+    environment: AEHUB_SECRET_KEY
+
 networks:
   aehub-network:
     driver: bridge
