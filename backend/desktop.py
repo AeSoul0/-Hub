@@ -60,7 +60,10 @@ def default_data_dir() -> Path:
     if sys.platform == "win32" and os.getenv("LOCALAPPDATA"):
         return Path(os.environ["LOCALAPPDATA"]) / "AEHub"
 
-    return Path.home() / ".local" / "share" / "aehub"
+    data_home = Path(os.getenv("XDG_DATA_HOME", ""))
+    if not data_home.is_absolute():
+        data_home = Path.home() / ".local" / "share"
+    return data_home / "aehub-desktop"
 
 
 def default_workspace() -> Path:
@@ -216,7 +219,7 @@ def run(args: argparse.Namespace) -> int:
     sys.stdout = sys.stderr
 
     data_dir = Path(args.data_dir) if args.data_dir else default_data_dir()
-    data_dir.mkdir(parents=True, exist_ok=True)
+    data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
 
     launcher = load_launcher()
     store = launcher.open_store()
@@ -225,6 +228,9 @@ def run(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(BACKEND_DIR))
     from app.desktop.postgres import EmbeddedPostgres, find_bin_dir, free_port
 
+    fixed_port = int(os.getenv("AEHUB_DESKTOP_PORT") or "0")
+    if not 0 <= fixed_port <= 65535:
+        raise ValueError("AEHUB_DESKTOP_PORT must be between 0 and 65535.")
     postgres = EmbeddedPostgres(
         bin_dir=find_bin_dir(args.pg_bin),
         data_dir=data_dir / "pgdata",
@@ -233,7 +239,7 @@ def run(args: argparse.Namespace) -> int:
     postgres.start()
 
     try:
-        api_port = free_port()
+        api_port = fixed_port or free_port()
         frontend_dir = Path(args.frontend_dir) if args.frontend_dir else BACKEND_DIR.parent / "frontend" / "out"
         frontend_ready = (frontend_dir / "index.html").is_file()
 
@@ -265,7 +271,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--data-dir", help="cluster and logs (default: per-user app data)")
     parser.add_argument("--pg-bin", help="folder with initdb and pg_ctl")
     parser.add_argument("--frontend-dir", help="exported frontend (default: ../frontend/out)")
+    parser.add_argument("--python-packages", help="directory of dependencies installed with the Linux app")
     args = parser.parse_args(argv)
+
+    if args.python_packages:
+        sys.path.insert(0, str(Path(args.python_packages).resolve()))
 
     try:
         return run(args)

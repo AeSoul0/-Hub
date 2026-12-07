@@ -17,6 +17,7 @@ import os
 import socket
 import subprocess  # nosec B404 - runs the bundled Postgres binaries only
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
@@ -127,11 +128,12 @@ class EmbeddedPostgres:
         """
         self.data_dir.parent.mkdir(parents=True, exist_ok=True)
         self._grant_current_user(self.data_dir.parent)
-        password_file = self.data_dir.parent / ".pgpass-init"
-        password_file.write_text(self.password, encoding="utf-8")
+        descriptor, name = tempfile.mkstemp(prefix=".pgpass-init-", dir=self.data_dir.parent)
+        password_file = Path(name)
 
         try:
-            os.chmod(password_file, 0o600)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+                file.write(self.password)
             result = self._run(
                 [
                     self._exe("initdb"),

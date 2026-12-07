@@ -1,13 +1,13 @@
 # Installation: the other ways, and configuration
 
-The README explains the two simplest ways (Codespace and Docker Compose). Here: local development of the backend and the frontend, the desktop app (suspended), the configuration and the security notes. Every variable is in [configuration.md](configuration.md).
+The README covers Codespaces and Docker Compose. This page covers local development, the desktop app, configuration and security. Every backend variable is in [configuration.md](configuration.md).
 
 | Way | For | Where |
 |---|---|---|
 | Codespace | Trying ÆHub in the browser, nothing installed | README |
 | Docker Compose (Windows launcher `AEHub.cmd`) | Everyday use on your PC | README |
 | Local backend and frontend | Development | Option B below |
-| Desktop app (Tauri) | One installer, no Docker | Option C below (suspended) |
+| Desktop app (Tauri) | Windows and Fedora, without Docker | Option C below |
 
 ### Open your Docker installation from another computer with Tailcat
 
@@ -34,6 +34,24 @@ tailcat forward --bind=127.0.0.1 SERVER_ADDRESS 3000 3002
 Keep both commands running. On the client, open [http://localhost:3000](http://localhost:3000) and sign in with the ÆHub access key. Use `localhost` so the browser uses the configured frontend origin and the API's session cookie. Both client ports must be free because the Docker frontend uses `localhost:3002` for API calls.
 
 Tailcat grants the listed client access to the forwarded HTTP ports, including API diagnostics. The ÆHub login still protects the Control Plane. Stop the host command with Ctrl+C to close the tunnel. Restarting it with `--key=new` generates a new address.
+
+### Open your desktop installation from another computer with Tailcat
+
+Close ÆHub if it is open. Start the desktop app on the host with a fixed port. On Fedora run `AEHUB_DESKTOP_PORT=3002 aehub-desktop`. The app opens its own window, and the engine listens on `127.0.0.1:3002` while the app stays open.
+
+Use the allowed client key from the Tailcat setup above. Run this command on the host.
+
+```bash
+tailcat serve --key=new --allow=CLIENT_PUBLIC_KEY 3002:127.0.0.1:3002
+```
+
+Run this command on the client with the address printed by the host command.
+
+```bash
+tailcat forward --bind=127.0.0.1 SERVER_ADDRESS 3002
+```
+
+On the client open `http://127.0.0.1:3002` in a browser and sign in with a device key enrolled from the host's **System** page. Keep both Tailcat listeners on loopback. Closing the desktop app stops the engine.
 
 ### Option B — Local backend development
 
@@ -84,19 +102,17 @@ The frontend development server runs on:
 http://localhost:2003
 ```
 
-### Option C — Desktop app (Windows)
+### Option C — Desktop app (Windows and Fedora)
 
-The desktop app needs no Docker: one installer holds the engine, its own PostgreSQL with pgvector and the frontend (roadmap M14, `docs/adr/ADR-020-Desktop-runtime.md`).
+The Tauri app opens ÆHub in its own window. It launches a per-user PostgreSQL cluster with pgvector and the local API, serves the packaged frontend, and stops its services when the window closes. The desktop app uses in-process events and needs neither Redis nor Docker.
 
-> **Suspended.** Work on the desktop app is paused, and the CI builds no installer: the `desktop-windows` and `desktop-release` jobs run on a version tag only when the repository variable `DESKTOP_RELEASE` is `on`. What follows describes the app as it was last built; it stays the final goal.
+- **Windows.** Run `AEHub_*-setup.exe`. It installs for the current user and bundles Python and PostgreSQL. Windows may show a SmartScreen prompt for builds without an Authenticode signature.
+- **Fedora 43 and later, x86-64.** Run `sudo dnf install ./AEHub-*.rpm` from the directory containing the downloaded package. DNF installs the required packages, including Python 3.12 and PostgreSQL 16 with pgvector. Open **AEHub** from the apps menu. The install uses your desktop's Secret Service keyring and keeps app data under `$XDG_DATA_HOME/aehub-desktop` or `~/.local/share/aehub-desktop`.
+- **Updates.** The app checks GitHub Releases on startup. It asks for confirmation, verifies the downloaded installer against the pinned updater key, then installs and restarts. On Fedora the system asks for administrator authorization to upgrade the RPM. CI builds versioned installers and the update manifest on a stable tag such as `v1.0.1`, using the repository's `TAURI_SIGNING_PRIVATE_KEY` secret to sign the packages. GitHub publishes the release after both installers and the manifest are uploaded.
+- **First start.** The app opens the Control Plane already signed in through a one-time token. Add provider keys and choose the models and voice in Settings. On Windows the database is stored in `%LOCALAPPDATA%\AEHub`.
+- **Memory.** The desktop app uses the `hash` embedder (ADR-020).
 
-- **Install:** run the `AEHub_*-setup.exe` from the GitHub Release of a version tag, or from the `aehub-windows-installer` artifact of the CI (`desktop-windows` job). It installs for the current user, without administrator rights. Without an Authenticode certificate in the CI secrets it is not code-signed, so Windows SmartScreen asks for confirmation.
-- **Updates:** on start the app looks for a newer release, signed with the updater's key, and installs it only if you say yes. Releases are published by the CI when `TAURI_SIGNING_PRIVATE_KEY` is among its secrets.
-- **First start:** the app creates its database in `%LOCALAPPDATA%\AEHub` and its working folder in `Documents\AEHub`, then opens the Control Plane already logged in. Add a provider key on the setup page: it goes to the Windows Credential Manager, never to a file. Then pick the models, the folders and the voice as with Docker.
-- **How it runs:** the window starts `backend/desktop.py`, which runs Postgres and the API on `127.0.0.1` on ports chosen at every start, with live events in-process instead of Redis. The window logs in with a one-time token. Closing the window stops everything.
-- **Memory:** the desktop app uses the `hash` embedder, which needs no model download and has weaker recall, until the local embedder is decided (ADR-020).
-
-Building the installer locally needs Rust, Node.js 20, Python 3.12, Visual Studio Build Tools and a PostgreSQL install with pgvector:
+Building the Windows installer locally needs Rust, Node.js, Python 3.12, Visual Studio Build Tools and a PostgreSQL install with pgvector.
 
 ```bash
 cd frontend && AEHUB_STATIC_EXPORT=1 npm run build && cd ..
