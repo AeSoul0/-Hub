@@ -28,6 +28,7 @@
     "licenseFile": "../../LICENSE",
     "linux": {
       "rpm": {
+        "desktopTemplate": "launcher.desktop",
         "depends": [
           "webkit2gtk4.1",
           "gtk3",

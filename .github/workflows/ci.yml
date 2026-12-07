@@ -788,7 +788,8 @@ jobs:
           bundle="$PWD/desktop/src-tauri/target/release/bundle/rpm"
           docker run --rm -v "$bundle:/packages:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" fedora:43 bash -euc '
             dnf -y install /packages/*.rpm dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool
-            rpm -qlp /packages/*.rpm | grep -E "/usr/share/applications/[^/]+[.]desktop$"
+            grep -Fx "Name=A.u.r.o.r.a. - Personal Agent OS" /usr/share/applications/AEHub.desktop
+            grep -Fx "Comment=Personal AI assistant" /usr/share/applications/AEHub.desktop
             useradd --create-home aehub-smoke
             runuser --user aehub-smoke -- dbus-run-session -- bash /smoke.sh
           '
