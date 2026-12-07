@@ -65,6 +65,7 @@ def test_the_app_checks_updates_against_a_pinned_key():
     updater = conf["plugins"]["updater"]
 
     assert updater["pubkey"].strip()
+    assert updater["requireSignedVersion"] is True
     assert updater["endpoints"] == ["https://github.com/AeSoul0/-Hub/releases/latest/download/latest.json"]
     # Never a plain-HTTP endpoint.
     assert all(endpoint.startswith("https://") for endpoint in updater["endpoints"])

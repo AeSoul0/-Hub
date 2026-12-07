@@ -49,6 +49,7 @@
   },
   "plugins": {
     "updater": {
+      "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlBRkVFRTFGMEFGMDhGMTUKUldRVmovQUtIKzcrbW5NcjBIWjNXYXg0bVB1Y3JKQUZzd3BPbDMxaHMzT2VpY2E0a3UxUzhPTTgK",
       "endpoints": [
         "https://github.com/AeSoul0/-Hub/releases/latest/download/latest.json"

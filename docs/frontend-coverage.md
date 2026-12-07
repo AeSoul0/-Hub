@@ -376,8 +376,10 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GOOGLE_REFRESH_TOKEN` | The linked Google account: in the keyring from the desktop app, otherwise shown once on TOOLS to save as a secret | 64 |
 | `AEHUB_GOOGLE_REDIRECT_URI` | The return address from Google, when it is not the API's own (behind a proxy) | 64 |
 | `AEHUB_APP_VERSION` | The version passed by the desktop app, shown in STATE | 43 |
-| `AEHUB_LAUNCHER` | The desktop launcher's internal signal | S1 (suspended) |
-| `AEHUB_DESKTOP_DB_PASSWORD` | The embedded PostgreSQL's password, in the keyring, never shown | S1 (suspended) |
+| `AEHUB_LAUNCHER` | The desktop launcher's internal signal | S1 |
+| `AEHUB_DESKTOP_DB_PASSWORD` | The desktop PostgreSQL password in the OS keyring | S1 |
+| `AEHUB_DESKTOP_PORT` | Optional fixed loopback port for forwarding the desktop engine through Tailcat | S1 |
+| `XDG_DATA_HOME` | Linux desktop data directory root | S1 |
 | `GROQ_API_KEY` | The groq provider's key, in the keyring (P1) | 23 |
 | `ANTHROPIC_API_KEY` | The anthropic provider's key, in the keyring (P1) | 23 |
 | `GEMINI_API_KEY` | The google (Gemini) provider's key, in the keyring (P1) | 23 |

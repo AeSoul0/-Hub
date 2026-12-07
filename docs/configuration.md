@@ -107,7 +107,10 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_HOST` | Bind address of `python main.py` | `127.0.0.1` |
 | `AEHUB_EVENT_BUS` | `memory` keeps live events and the cache inside the process, without Redis (the desktop app; also `REDIS_URL=memory://`) | Redis |
 | `AEHUB_FRONTEND_DIR` | Static frontend export the API serves from its own origin (the desktop app) | none |
-| `AEHUB_DATA_DIR` / `AEHUB_PG_BIN` | Desktop app: folder of the database cluster and logs; folder with `initdb` and `pg_ctl` | `%LOCALAPPDATA%\AEHub` / bundled |
+| `AEHUB_DATA_DIR` | Desktop database and logs | Windows `%LOCALAPPDATA%\AEHub`, Linux `$XDG_DATA_HOME/aehub-desktop` or `~/.local/share/aehub-desktop` |
+| `AEHUB_PG_BIN` | Directory with `initdb` and `pg_ctl` for development runs | Bundled on Windows and `/usr/bin` on Fedora |
+| `AEHUB_DESKTOP_PORT` | Fix the desktop engine's loopback port for Tailcat forwarding | `0` selects a free port |
+| `XDG_DATA_HOME` | Linux desktop data directory root | `~/.local/share` |
 | `AEHUB_VOICE` | `local` (faster-whisper + Piper on this machine) or `off`; also on the VOICE page, no restart | `local` |
 | `AEHUB_VOICE_IDLE_MINUTES` | Whisper, Piper and the memory's embedding model leave memory after this long without use and load again when needed; `0` keeps them (also on the VOICE page) | `15` |
 | `AEHUB_STT_MODEL` / `AEHUB_STT_LANGUAGE` / `AEHUB_TTS_VOICE` | Whisper model, spoken language (`auto` to detect), Piper voice; also editable on the VOICE page | `base` / `it` / `it_IT-paola-medium` |
