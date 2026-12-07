@@ -20,7 +20,16 @@ INSTALLER = """#!/bin/sh
 set -eu
 umask 077
 source_file=$0
-case "$source_file" in */*) ;; *) source_file=$(command -v "$source_file");; esac
+case "$source_file" in
+    */*) ;;
+    *)
+        if [ -f "$source_file" ]; then
+            source_file="./$source_file"
+        else
+            source_file=$(command -v "$source_file")
+        fi
+        ;;
+esac
 target=${AEHUB_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aehub}
 bindir=${AEHUB_BIN_DIR:-$HOME/.local/bin}
 case "$target" in /*) ;; *) printf '%s\\n' 'AEHUB_INSTALL_DIR must be absolute.' >&2; exit 1;; esac
