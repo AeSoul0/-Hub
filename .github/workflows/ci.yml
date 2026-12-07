@@ -787,7 +787,7 @@ jobs:
         run: |
           bundle="$PWD/desktop/src-tauri/target/release/bundle/rpm"
           docker run --rm -v "$bundle:/packages:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" fedora:43 bash -euc '
-            dnf -y install /packages/*.rpm dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool
+            dnf -y install /packages/*.rpm dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool openbox wmctrl
             grep -Fx "Name=ÆHub" /usr/share/applications/AEHub.desktop
             grep -Fx "Comment=A.u.r.o.r.a. - Personal Agent OS" /usr/share/applications/AEHub.desktop
             useradd --create-home aehub-smoke

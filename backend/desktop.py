@@ -192,6 +192,8 @@ def serve(api_port: int, token_url: str, frontend_ready: bool) -> None:
         log_level="warning",
         access_log=False,
         lifespan="on",
+        # A browser can keep an event stream open as the desktop window closes.
+        timeout_graceful_shutdown=10,
     )
     server = uvicorn.Server(config)
 
