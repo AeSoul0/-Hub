@@ -9,6 +9,32 @@ The README explains the two simplest ways (Codespace and Docker Compose). Here: 
 | Local backend and frontend | Development | Option B below |
 | Desktop app (Tauri) | One installer, no Docker | Option C below (suspended) |
 
+### Open your Docker installation from another computer with Tailcat
+
+Start ÆHub on the host with `python scripts/aehub.py up`. Install [Tailcat](https://github.com/tailscale/tailcat/blob/main/INSTALL.md) on the host and the computer that will open ÆHub.
+
+On the client, create a Tailcat client key if you do not already have one. Copy the `nodekey:…` public key it prints.
+
+```bash
+tailcat genkey --client --key=client-default
+```
+
+On the host, replace `CLIENT_PUBLIC_KEY` with that public key. Serve only the frontend and API on their existing loopback ports.
+
+```bash
+tailcat serve --key=new --allow=CLIENT_PUBLIC_KEY 3000:127.0.0.1:3000 3002:127.0.0.1:3002
+```
+
+Send the printed Tailcat address privately to the client. On the client, replace `SERVER_ADDRESS` with that address and run:
+
+```bash
+tailcat forward --bind=127.0.0.1 SERVER_ADDRESS 3000 3002
+```
+
+Keep both commands running. On the client, open [http://localhost:3000](http://localhost:3000) and sign in with the ÆHub access key. Use `localhost` so the browser uses the configured frontend origin and the API's session cookie. Both client ports must be free because the Docker frontend uses `localhost:3002` for API calls.
+
+Tailcat grants the listed client access to the forwarded HTTP ports, including API diagnostics. The ÆHub login still protects the Control Plane. Stop the host command with Ctrl+C to close the tunnel. Restarting it with `--key=new` generates a new address.
+
 ### Option B — Local backend development
 
 Install backend dependencies:
