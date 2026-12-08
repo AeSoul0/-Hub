@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=ÆHub
+Comment={{comment}}
+Exec={{exec}}{{exec_arg}}
+StartupWMClass={{exec}}
+Icon={{icon}}
+Terminal=false
+Categories={{categories}}
+{{#if mime_type}}
+MimeType={{mime_type}}
+{{/if}}

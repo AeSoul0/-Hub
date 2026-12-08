@@ -95,10 +95,6 @@
 .role:focus-visible {
     color: var(--ink);
 }
-.role option {
-    background: var(--deep);
-    color: var(--ink);
-}
 .ask:focus-within {
     border-color: var(--ice);
 }
@@ -167,6 +163,11 @@
 @media (max-width: 860px) {
     .hint {
         display: none;
+    }
+}
+@media (max-width: 480px) {
+    .bar {
+        gap: 8px;
     }
 }
 

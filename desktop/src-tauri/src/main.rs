@@ -24,7 +24,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 #[cfg(target_os = "linux")]
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
@@ -142,6 +142,12 @@ fn fail(app: &AppHandle, message: &str) {
     app.exit(1);
 }
 
+fn engine_failed(app: &AppHandle, message: &str) {
+    if !STOPPING.swap(true, Ordering::SeqCst) {
+        fail(app, message);
+    }
+}
+
 fn navigation_allowed(url: &Url) -> bool {
     // The start page is bundled (tauri://localhost, http://tauri.localhost on Windows).
     if url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") {
@@ -161,6 +167,9 @@ fn follow_engine(app: AppHandle, stdout: ChildStdout) {
 
     for line in BufReader::new(stdout).lines() {
         let Ok(line) = line else { break };
+        if STOPPING.load(Ordering::SeqCst) {
+            return;
+        }
         let Ok(event) = serde_json::from_str::<EngineEvent>(&line) else {
             continue;
         };
@@ -175,7 +184,7 @@ fn follow_engine(app: AppHandle, stdout: ChildStdout) {
                 let target = match url.parse::<Url>() {
                     Ok(target) if navigation_allowed(&target) => target,
                     _ => {
-                        fail(&app, "The ÆHub engine announced an unexpected address.");
+                        engine_failed(&app, "The ÆHub engine announced an unexpected address.");
                         return;
                     }
                 };
@@ -188,21 +197,19 @@ fn follow_engine(app: AppHandle, stdout: ChildStdout) {
             }
             "error" => {
                 let message = event.message.unwrap_or_default();
-                fail(&app, &format!("ÆHub could not start: {message}"));
+                engine_failed(&app, &format!("ÆHub could not start: {message}"));
                 return;
             }
             _ => {}
         }
     }
 
-    if !STOPPING.load(Ordering::SeqCst) {
-        let message = if opened {
-            "The ÆHub engine stopped. The app will close."
-        } else {
-            "The ÆHub engine stopped before it was ready."
-        };
-        fail(&app, message);
-    }
+    let message = if opened {
+        "The ÆHub engine stopped. The app will close."
+    } else {
+        "The ÆHub engine stopped before it was ready."
+    };
+    engine_failed(&app, message);
 }
 
 /// Offer a signed update, if there is one; never install without a yes.
@@ -220,6 +227,10 @@ fn offer_update(app: AppHandle) {
             }
         };
 
+        if STOPPING.load(Ordering::SeqCst) {
+            return;
+        }
+
         let accepted = app
             .dialog()
             .message(format!(
@@ -234,22 +245,27 @@ fn offer_update(app: AppHandle) {
             ))
             .blocking_show();
 
-        if !accepted {
+        if !accepted || STOPPING.load(Ordering::SeqCst) {
             return;
         }
 
         let bytes = match tauri::async_runtime::block_on(update.download(|_, _| {}, || {})) {
             Ok(bytes) => bytes,
             Err(error) => {
-                app.dialog()
-                    .message(format!("The update could not be downloaded or verified: {error}"))
-                    .title("ÆHub update")
-                    .kind(MessageDialogKind::Error)
-                    .blocking_show();
+                if !STOPPING.load(Ordering::SeqCst) {
+                    app.dialog()
+                        .message(format!("The update could not be downloaded or verified: {error}"))
+                        .title("ÆHub update")
+                        .kind(MessageDialogKind::Error)
+                        .blocking_show();
+                }
                 return;
             }
         };
 
+        if STOPPING.swap(true, Ordering::SeqCst) {
+            return;
+        }
         stop_engine(&app);
 
         match update.install(bytes) {
@@ -298,7 +314,7 @@ fn main() {
                     offer_update(handle);
                 }
                 Err(message) => {
-                    std::thread::spawn(move || fail(&handle, &message));
+                    std::thread::spawn(move || engine_failed(&handle, &message));
                 }
             }
 
@@ -306,9 +322,26 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("error while building the ÆHub app")
-        .run(|app, event| {
-            if let RunEvent::Exit = event {
-                stop_engine(app);
+        .run(|app, event| match event {
+            RunEvent::WindowEvent {
+                label,
+                event: WindowEvent::CloseRequested { api, .. },
+                ..
+            } if label == "main" => {
+                api.prevent_close();
+                if !STOPPING.swap(true, Ordering::SeqCst) {
+                    if let Some(window) = app.get_webview_window(&label) {
+                        let _ = window.hide();
+                    }
+                    // Keep the event loop alive while the sidecar closes PostgreSQL.
+                    let app = app.clone();
+                    std::thread::spawn(move || {
+                        stop_engine(&app);
+                        app.exit(0);
+                    });
+                }
             }
+            RunEvent::Exit => stop_engine(app),
+            _ => {}
         });
 }
