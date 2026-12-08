@@ -212,6 +212,48 @@ fn follow_engine(app: AppHandle, stdout: ChildStdout) {
     engine_failed(&app, message);
 }
 
+#[cfg(target_os = "linux")]
+fn install_fedora_update(bytes: &[u8]) -> Result<(), String> {
+    let staging = tempfile::tempdir().map_err(|error| format!("Could not stage the RPM: {error}"))?;
+    let package = staging.path().join("AEHub-update.rpm");
+    std::fs::write(&package, bytes).map_err(|error| format!("Could not save the RPM: {error}"))?;
+
+    // Let Fedora's package manager resolve dependencies and use the desktop's
+    // authorization agent. Tauri has already checked the download's signature.
+    let output = Command::new("/usr/bin/pkexec")
+        .args(["--disable-internal-agent", "/usr/bin/dnf", "--assumeyes", "install"])
+        .arg(&package)
+        .output()
+        .map_err(|error| format!("Could not start Fedora's package manager: {error}"))?;
+
+    if output.status.success() {
+        return Ok(());
+    }
+
+    let details = if output.stderr.is_empty() {
+        &output.stdout
+    } else {
+        &output.stderr
+    };
+    Err(format!(
+        "Fedora's package manager returned {}.\n{}",
+        output.status,
+        String::from_utf8_lossy(details).trim()
+    ))
+}
+
+fn install_downloaded_update(
+    update: &tauri_plugin_updater::Update,
+    bytes: Vec<u8>,
+) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if tauri::utils::platform::bundle_type() == Some(tauri::utils::config::BundleType::Rpm) {
+        return install_fedora_update(&bytes);
+    }
+
+    update.install(bytes).map_err(|error| error.to_string())
+}
+
 /// Offer a signed update, if there is one; never install without a yes.
 fn offer_update(app: AppHandle) {
     std::thread::spawn(move || {
@@ -268,9 +310,18 @@ fn offer_update(app: AppHandle) {
         }
         stop_engine(&app);
 
-        match update.install(bytes) {
+        match install_downloaded_update(&update, bytes) {
             Ok(()) => app.restart(),
-            Err(error) => fail(&app, &format!("The update could not be installed: {error}")),
+            Err(error) => {
+                app.dialog()
+                    .message(format!(
+                        "The update could not be installed.\n\n{error}\n\nYou can install it from the ÆHub GitHub Releases page."
+                    ))
+                    .title("ÆHub update")
+                    .kind(MessageDialogKind::Error)
+                    .blocking_show();
+                app.exit(1);
+            }
         }
     });
 }
