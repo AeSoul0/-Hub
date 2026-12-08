@@ -20,7 +20,7 @@ openai>=3.50,<4
 httpx>=0.25.0
 
 faster-whisper>=1.2.0
-piper-tts>=1.8.0
+piper-tts>=1.9.0
 
 # Local embedder of the long-term memory (O1): ONNX Runtime, no torch.
 onnxruntime>=1.20
