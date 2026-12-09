@@ -1,120 +1,141 @@
-# Installation: the other ways, and configuration
+# Installation
 
-The README covers Codespaces and Docker Compose. This page covers local development, the desktop app, configuration and security. Every backend variable is in [configuration.md](configuration.md).
+Pick one way. Every backend variable is in [configuration.md](configuration.md).
 
-| Way | For | Where |
-|---|---|---|
-| Codespace | Trying ÆHub in the browser, nothing installed | README |
-| Docker Compose (Windows launcher `AEHub.cmd`) | Everyday use on your PC | README |
-| Local backend and frontend | Development | Option B below |
-| Desktop app (Tauri) | Windows and Fedora, without Docker | Option C below |
+| Way | For |
+|---|---|
+| [Desktop app](#desktop-app-windows-and-fedora) | Everyday use. One installer; no Docker |
+| [Docker Compose](#docker-compose) | Everyday use on a PC that already runs Docker |
+| [GitHub Codespaces](#github-codespaces) | Trying ÆHub in the browser, with nothing installed |
+| [From source](#from-source-development) | Development |
+
+Each way needs a key for at least one model provider (OpenAI, OpenRouter, Groq, Anthropic or Gemini), or a local OpenAI-compatible server such as Ollama.
+
+## Desktop app (Windows and Fedora)
+
+Download the installer from the [latest release](https://github.com/AeSoul0/-Hub/releases/latest).
+
+- **Windows (x64):** run `AEHub_<version>_x64-setup.exe`. It installs for your user only and brings its own Python and PostgreSQL. SmartScreen may warn you when a build has no Authenticode signature.
+- **Fedora 43 and later (x86-64):** run `sudo dnf install ./AEHub-*.rpm`. DNF also installs Python 3.12 and PostgreSQL 16 with pgvector. Then open **AEHub** from the apps menu.
+
+![The first run: the language and the model providers' keys](images/first-run.jpg)
+
+**First start.** The app opens already signed in, on the **first run**: language and a model key, folders, voice. Prices, budget and the models of each role start from their defaults; you can change them later in **Settings**.
+
+**Where things are.**
+- The keys are in the system keyring: Windows Credential Manager, or the Secret Service on Fedora.
+- The data is in `%LOCALAPPDATA%\AEHub` on Windows, and in `~/.local/share/aehub-desktop` on Fedora.
+- The app starts its own database and engine, and stops them when you close the window.
+
+**Updates.** At start the app checks GitHub Releases. If there is a new version, it asks you first, checks the signature, then installs it and restarts. On Fedora you confirm the DNF upgrade in the system dialog. You can also install the new RPM by hand, the same way as the first one.
+
+The desktop app's memory uses the simpler `hash` embedder (ADR-020). The Docker install uses the better one.
+
+## Docker Compose
+
+You need Docker (Docker Desktop on Windows) and Python 3.
+
+```bash
+git clone https://github.com/AeSoul0/-Hub.git
+cd -Hub
+python scripts/aehub.py setup    # the keys, into the OS keyring; the working folder
+python scripts/aehub.py up       # starts ÆHub
+```
+
+Open http://localhost:3000 and sign in with the key that `python scripts/aehub.py login-key` prints. The first run starts there.
+
+**On Windows, with a double click:** open `AEHub.cmd`. It starts Docker Desktop, runs `setup` the first time and `up` afterwards, and opens the browser. It also puts an **ÆHub** icon on the desktop. `AEHub.cmd -Stop` stops it.
+
+The launcher (`scripts/aehub.py`) keeps every key in the OS keyring, never in a file:
+
+| Command | What it does |
+| --- | --- |
+| `setup` | Creates the login key and the database password; asks for the provider keys and the working folder |
+| `up` / `down` | Starts / stops ÆHub |
+| `login-key` | Prints the login key |
+| `secrets` | Which keys are set (never their values) |
+| `perf` | Memory, CPU and response times of the running install |
+
+Outside Windows the launcher needs the `keyring` package (`pip install keyring`). The `make setup`, `make up` and `make down` targets do the same. `make demo` sets up and starts ÆHub, then runs one task that waits for your approval.
+
+**Optional extras, in the root `.env`:**
+- `AEHUB_BROWSER=1` adds Chromium for the browser tool. Rebuild with `docker compose build backend` after setting it. Web search works without it.
+- `AEHUB_DOCKER_SOCKET` turns on the code sandbox. Point it at the socket of a separate Docker daemon, not the one that runs ÆHub, and start through the launcher.
+
+## GitHub Codespaces
+
+1. On the repository page: **Code → Codespaces → Create codespace on main** (2 cores and 8 GB are enough).
+2. GitHub asks for the secrets: give at least one model key, for example `OPENAI_API_KEY`. You can change them later in GitHub → Settings → Codespaces → Secrets.
+3. The first start takes a few minutes, then opens ÆHub in the browser. `bash scripts/codespace.sh key` prints the login key.
+
+The models of each role are chosen from the keys you gave. With no key, Ollama runs small open models on the codespace's CPU: it is free, but slow. `bash scripts/codespace.sh stop`, `start`, `status` and `logs` control it.
+
+ÆHub then runs on GitHub's machine: it cannot open your apps or folders, or reach your home devices. Stop the codespace when you are done, because free accounts have limited hours.
+
+## Open ÆHub from another computer
+
+[Tailcat](https://github.com/tailscale/tailcat/blob/main/INSTALL.md) makes an encrypted tunnel between the computer that runs ÆHub (the host) and the one you open it from (the client). Install it on both. Then, once, on the client:
+
+```bash
+tailcat genkey --client --key=client-default   # prints the client's public key, nodekey:…
+```
+
+The host serves only to that key; the client forwards the same ports to its own loopback. In the commands, `CLIENT_PUBLIC_KEY` is that key and `SERVER_ADDRESS` is the address the host command prints. Send that address to the client privately.
 
 ### Open your Docker installation from another computer with Tailcat
 
-Start ÆHub on the host with `python scripts/aehub.py up`. Install [Tailcat](https://github.com/tailscale/tailcat/blob/main/INSTALL.md) on the host and the computer that will open ÆHub.
-
-On the client, create a Tailcat client key if you do not already have one. Copy the `nodekey:…` public key it prints.
-
 ```bash
-tailcat genkey --client --key=client-default
-```
-
-On the host, replace `CLIENT_PUBLIC_KEY` with that public key. Serve only the frontend and API on their existing loopback ports.
-
-```bash
+# host, with ÆHub started
 tailcat serve --key=new --allow=CLIENT_PUBLIC_KEY 3000:127.0.0.1:3000 3002:127.0.0.1:3002
-```
-
-Send the printed Tailcat address privately to the client. On the client, replace `SERVER_ADDRESS` with that address and run:
-
-```bash
+# client: ports 3000 and 3002 must be free
 tailcat forward --bind=127.0.0.1 SERVER_ADDRESS 3000 3002
 ```
 
-Keep both commands running. On the client, open [http://localhost:3000](http://localhost:3000) and sign in with the ÆHub access key. Use `localhost` so the browser uses the configured frontend origin and the API's session cookie. Both client ports must be free because the Docker frontend uses `localhost:3002` for API calls.
-
-Tailcat grants the listed client access to the forwarded HTTP ports, including API diagnostics. The ÆHub login still protects the Control Plane. Stop the host command with Ctrl+C to close the tunnel. Restarting it with `--key=new` generates a new address.
+On the client open http://localhost:3000. Use `localhost`, not `127.0.0.1`, so the login cookie works. Sign in with the access key or a device key.
 
 ### Open your desktop installation from another computer with Tailcat
 
-Close ÆHub if it is open. Start the desktop app on the host with a fixed port. On Fedora run `AEHUB_DESKTOP_PORT=3002 aehub-desktop`. The app opens its own window, and the engine listens on `127.0.0.1:3002` while the app stays open.
-
-Use the allowed client key from the Tailcat setup above. Run this command on the host.
+The desktop app normally picks a free port. To serve it, start it with a fixed one: on Fedora, `AEHUB_DESKTOP_PORT=3002 aehub-desktop`.
 
 ```bash
+# host
 tailcat serve --key=new --allow=CLIENT_PUBLIC_KEY 3002:127.0.0.1:3002
-```
-
-Run this command on the client with the address printed by the host command.
-
-```bash
+# client
 tailcat forward --bind=127.0.0.1 SERVER_ADDRESS 3002
 ```
 
-On the client open `http://127.0.0.1:3002` in a browser and sign in with a device key enrolled from the host's **System** page. Keep both Tailcat listeners on loopback. Closing the desktop app stops the engine.
+On the client open http://127.0.0.1:3002 and sign in with a device key. You make device keys on the host, on **System → Devices**.
 
-### Option B — Local backend development
+Keep both commands running. Ctrl+C on the host closes the tunnel, and `--key=new` gives a new address each time.
 
-Install backend dependencies:
+## From source (development)
+
+You need Python 3.12, Node.js and PostgreSQL with pgvector. Redis is optional: `REDIS_URL=memory://` keeps events in the process.
 
 ```bash
+# backend
 cd backend
 python -m venv .venv
-```
-
-Activate the environment.
-
-Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Install packages (`requirements-dev.txt` adds pytest and Ruff, for the tests):
-
-```bash
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt -r requirements-browser.txt -r requirements-dev.txt
-```
+uvicorn main:app --host 127.0.0.1 --port 3002
 
-Start the API:
-
-```bash
-uvicorn main:app --host 0.0.0.0 --port 3002
-```
-
-### Local frontend development
-
-```bash
+# frontend, in another terminal
 cd frontend
 npm install
-npm run dev
+npm run dev                        # http://localhost:2003
 ```
 
-The frontend development server runs on:
+`backend/.env` holds only the non-secret settings:
 
-```text
-http://localhost:2003
+```env
+POSTGRES_URL=postgresql://aehub_user:replace_password@localhost:5432/aehub_db
+REDIS_URL=memory://
 ```
 
-### Option C — Desktop app (Windows and Fedora)
+Put the keys in your shell environment, not in this file: `AEHUB_SECRET_KEY` (the login key, required) and a provider key such as `OPENAI_API_KEY`. The frontend reads the API address from `frontend/.env.local` (`NEXT_PUBLIC_API_URL=http://localhost:3002`).
 
-![The first run of a new installation: the language and the model providers' keys](images/first-run.jpg)
-
-The Tauri app opens ÆHub in its own window. It launches a per-user PostgreSQL cluster with pgvector and the local API, serves the packaged frontend, and stops its services when the window closes. The desktop app uses in-process events and needs neither Redis nor Docker.
-
-- **Windows.** Run `AEHub_*-setup.exe`. It installs for the current user and bundles Python and PostgreSQL. Windows may show a SmartScreen prompt for builds without an Authenticode signature.
-- **Fedora 43 and later, x86-64.** Run `sudo dnf install ./AEHub-*.rpm` from the directory containing the downloaded package. DNF installs the required packages, including Python 3.12 and PostgreSQL 16 with pgvector. Open **AEHub** from the apps menu. The install uses your desktop's Secret Service keyring and keeps app data under `$XDG_DATA_HOME/aehub-desktop` or `~/.local/share/aehub-desktop`.
-- **Updates.** The app checks GitHub Releases on startup. It asks for confirmation, verifies the downloaded installer against the pinned updater key, then installs and restarts. On Fedora, authorize the DNF upgrade in the system dialog. If installation fails, the app displays the package manager's error. You can also close the app and install the new RPM from GitHub Releases with `sudo dnf install ./AEHub-*.rpm`. CI builds and signs the installers and verifies the update manifest on each stable tag. GitHub publishes the release after both installers and the manifest are uploaded.
-- **First start.** The app opens the Control Plane already signed in through a one-time token. Add provider keys and choose the models and voice in Settings. On Windows the database is stored in `%LOCALAPPDATA%\AEHub`.
-- **Memory.** The desktop app uses the `hash` embedder (ADR-020).
-
-Building the Windows installer locally needs Rust, Node.js, Python 3.12, Visual Studio Build Tools and a PostgreSQL install with pgvector.
+Tests, checks and releases are in [development.md](development.md). The desktop installers are built by CI. To build the Windows one locally you also need Rust and the Visual Studio Build Tools:
 
 ```bash
 cd frontend && AEHUB_STATIC_EXPORT=1 npm run build && cd ..
@@ -125,49 +146,16 @@ cd desktop && npm ci && npx tauri build
 
 ## Configuration
 
-Configuration has three homes:
+- **Keys** live in the OS keyring, or in the encrypted vault with Docker. The launcher or the desktop app puts them there.
+- **Settings** live in the database. You change them on the Control Plane without a restart, and every change is audited.
+- **Start-up parameters** (database, ports, paths) live in the environment.
 
-* **Secrets** (provider API keys, the login key) — the OS keyring, through the launcher (see *First run*) or the desktop app. The backend reads them from its environment.
-* **Settings** — model roles, prices, budget and run limits, voice, the tool settings (disabled tools, skill index, MCP servers), memory (on/off, similarity, embedder), the document size limit and the home MQTT broker. Edited in the Control Plane (**Settings**, `GET`/`PUT /api/settings`), stored in the `app_settings` table, applied from the next run without a restart. A setting never edited falls back to the environment variable of the same name, then to its default, so `backend/.env`, CI and tests keep working. Every change is validated as a whole (a Critic equal to a Worker is refused before it is saved) and recorded in the audit log as `settings.update`.
-* **Infrastructure** — database, Redis, CORS, paths: environment only (`backend/.env`, root `.env` for Compose).
+At start the backend checks the configuration. The Settings page shows what is wrong: for example a Critic equal to a Worker, a provider without its key, or a model without a price. While an error remains, runs are refused.
 
-At startup the backend logs one line per configuration problem (`[CONFIG ERROR]`, `[CONFIG WARNING]`, …): Critic equal to a Worker, a provider without its key, models without a price, a run limit above the monthly budget, a missing working folder. The Settings page shows the same list. The API starts anyway, so the page can fix what it can; runs are refused while an error remains.
+## Security notes
 
-**Every variable, with its default, is in [`docs/configuration.md`](configuration.md).**
-
-### Backend `.env` (local development)
-
-Example for running the backend outside Docker:
-
-```env
-POSTGRES_URL=postgresql://aehub_user:replace_password@localhost:5432/aehub_db
-REDIS_URL=redis://localhost:6379/0
-```
-
-Outside Docker, put the keys in your shell environment (for example `AEHUB_SECRET_KEY`, `OPENAI_API_KEY`) rather than in this file. Voice needs no key: it runs on this machine (see Voice).
-
-### Frontend `.env.local`
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:3002
-```
-
-Do not expose private backend secrets through `NEXT_PUBLIC_*` variables.
-
-### Security notes
-
-The backend refuses to start without `AEHUB_SECRET_KEY` (or with the old placeholder value). The launcher creates a random one in the keyring.
-
-The PostgreSQL password is the one secret kept in a file (the root `.env`, ignored by Git), because the database container reads it too. All ports are bound to `127.0.0.1`.
-
-The API answers only to loopback host names (DNS rebinding) and refuses state-changing requests from pages of other origins. For cookies every `localhost` port is the same site, so a page on another local port would otherwise send requests with the owner's session.
-
-The default Compose stack mounts no Docker socket. For sandbox code execution, set `AEHUB_DOCKER_SOCKET` in the root `.env` to a dedicated daemon's socket and start through the launcher. Only the optional sandbox service mounts it. Keep the daemon separate from your application containers and host data. Direct Compose users also set `COMPOSE_PROFILES=sandbox` and `AEHUB_SANDBOX_URL=http://sandbox:8090`.
-
-The launcher passes the owner key from the OS keyring to Compose, which mounts it only for the backend. The backend reads the key into application settings during startup. Provider keys still use the keyring and the existing process bootstrap.
-
-**Pages open without login.** Every `/api/` route except `/api/auth/` needs the session cookie. The API's own pages do not: `/docs`, `/redoc` and `/openapi.json` (the description of the routes, no data), the Prometheus `/metrics` (the default counters of the Python process: memory, CPU, garbage collector) and the `/health` probe. This is deliberate for a single-user app on loopback: they answer only on `127.0.0.1` and loopback host names, and the SYSTEM page links them. If you ever publish the API under another name (`AEHUB_ALLOWED_HOSTS`), put a proxy with authentication in front of them.
-
-In the desktop app the database password is generated on first start and kept in the OS keyring, and Postgres listens only on `127.0.0.1` without a Unix socket.
-
----
+- **Login key.** The backend refuses to start without `AEHUB_SECRET_KEY`. The launcher and the desktop app create a random one.
+- **Ports.** Every port listens on `127.0.0.1` only. The API answers only to loopback host names, and refuses changes from pages of other origins.
+- **The one secret in a file.** The database password is in the root `.env`, which Git ignores, because the database container needs it too. The desktop app keeps its own in the keyring.
+- **Pages without login.** `/docs`, `/redoc`, `/openapi.json`, `/metrics` and `/health` answer without login, on loopback only. They hold no data. If you ever publish the API under another name (`AEHUB_ALLOWED_HOSTS`), put a proxy with authentication in front of them.
+- **Never in `NEXT_PUBLIC_*`.** Do not put secrets in `NEXT_PUBLIC_*` variables: they end up in the pages.

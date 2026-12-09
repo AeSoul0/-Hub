@@ -81,121 +81,18 @@ The engine is described in [`docs/architecture/AEHUB_ENGINE_V1.md`](docs/archite
 
 # Installation
 
-## Prerequisites
+Download the installer for your system from the [latest release](https://github.com/AeSoul0/-Hub/releases/latest):
 
-Recommended development environment:
+| System | File |
+|---|---|
+| Windows (x64) | `AEHub_<version>_x64-setup.exe`: run it |
+| Fedora 43 and later (x86-64) | `AEHub-<version>-1.x86_64.rpm`: `sudo dnf install ./AEHub-*.rpm` |
 
-* Python 3.12 (the version of the backend image and of CI)
-* Node.js compatible with the project's Next.js version
-* npm
-* Docker
-* Docker Compose
-* Git
-
-A key for at least one model provider (OpenAI, OpenRouter, Groq, Anthropic or Gemini), or a local OpenAI-compatible server such as Ollama.
-
-### Clone the repository
-
-```bash
-git clone https://github.com/AeSoul0/-Hub.git
-cd -Hub
-```
-
-## Try it in GitHub Codespaces (nothing to install)
-
-ÆHub runs in a codespace, a Linux machine of GitHub opened from the browser, and you use it at a private HTTPS address that only your GitHub account can open (the microphone works there too).
-
-1. On the repository page: **Code → Codespaces → Create codespace on main** (2 cores and 8 GB are enough).
-2. When it is created, GitHub asks for the secrets listed in `.devcontainer/devcontainer.json`: put at least one model key (for example `OPENAI_API_KEY`). `AEHUB_SECRET_KEY` is the key you log in with; left empty, one is made for you. You can add or change them later in GitHub → Settings → Codespaces → Secrets, then restart the codespace.
-3. The first start installs PostgreSQL with pgvector, the backend and the pages (a few minutes), then starts ÆHub and opens port 3002 in the browser. Log in with the key shown by:
-
-```bash
-bash scripts/codespace.sh key
-```
-
-The models of each role are chosen at start from the keys you gave, reading each provider's own model list (`scripts/codespace_models.py`):
-
-- **Anthropic and Gemini:** Claude Opus plans, Gemini Pro researches, Claude Haiku and Gemini Flash-Lite do the quick jobs; the Critic is Gemini Flash, so another family checks Claude's answers, with Claude Sonnet as its fallback. Each role falls back on the other provider.
-- **Only one of them:** the same split inside it (with Claude alone, Opus plans and Sonnet is the Critic; with Gemini alone, Flash is the Critic).
-- **Only OpenRouter:** its free models that can call tools, the largest first, with a different one as the Critic. Free models have tight daily limits.
-- **No key, or the `AEHUB_USE_OLLAMA=1` secret:** Ollama runs open models on the codespace's own CPU.
-  - **Models:** Qwen 2.5 3B (`qwen2.5:3b`) does the work and Llama 3.2 3B (`llama3.2:3b`) is the Critic. Change them with `AEHUB_OLLAMA_MODEL` and `AEHUB_OLLAMA_CRITIC`.
-  - **First start:** the models are downloaded once, about 4 GB.
-  - **Cost and limits:** no account, no key, no daily limit.
-  - **Speed:** slow. On 2 cores a command takes minutes, so the timeouts are raised. A 4-core machine (Code → Codespaces → ⋯ → Change machine type) is about twice as fast. Small models also use tools less reliably.
-
-What you save in SETTINGS wins over this choice.
-
-Other commands: `bash scripts/codespace.sh start` (again, after a stop), `stop`, `status`, `logs`, and `build` after changing the frontend. Keys stay in the codespace's secrets, data in `~/.aehub`.
-
-In a codespace ÆHub is on GitHub's machine, not on your PC: opening your apps and your folders, and the home devices on your network, do not reach your computer. Free accounts have a monthly allowance of codespace hours; stop the codespace when you are done.
-
-## Option A — Docker Compose
-
-The repository includes services for:
-
-* backend;
-* frontend;
-* PostgreSQL;
-* Redis.
-
-### First run (about ten minutes)
-
-```bash
-python scripts/aehub.py setup    # or: make setup
-python scripts/aehub.py up       # or: make up
-```
-
-Then open http://localhost:3000/control-plane, sign in with the key printed by `python scripts/aehub.py login-key`, and follow the first-run setup, three steps: the model (key, Worker and a different Critic), the folders, the voice with a final check. Prices, budget and the models of each role start from their defaults. Everything can be changed later in **Settings** without a restart.
+After the install, open ÆHub: the first start takes you through the **first run** (language, a model key, folders and voice). You need a key for at least one model provider, or a local server such as Ollama.
 
 ![The first run: the language and the model providers' keys](docs/images/first-run.jpg)
 
-The launcher (`scripts/aehub.py`, Python standard library only) keeps every secret in the **OS keyring** — Windows Credential Manager, macOS Keychain or the Linux Secret Service — never in a file:
-
-| Command | What it does |
-| --- | --- |
-| `setup` | Creates the database password (`.env`) and the Control Plane login key; asks for the provider keys (hidden input) and the agent's working folder; moves any key found in `backend/.env` into the keyring and removes it from the file. |
-| `up` / `down` | Starts / stops the stack. `up` reads the keys from the keyring and hands them to `docker compose` through its process environment; `docker-compose.yaml` passes them to the backend container. |
-| `secrets` | Which keys are set (never their values). |
-| `login-key` | Prints the Control Plane login key. |
-| `perf` | RAM, CPU and response times of the running stack: ÆHub's own times measured on this PC, each container's memory, and the real commands' times against their promises. Sends nothing to a model (Z9, ADR-076). |
-
-On Windows the launcher talks to Credential Manager directly. Elsewhere it needs the `keyring` package (`pip install keyring`), which it also prefers on Windows when installed; both read the same entries (service `aehub`).
-
-**On Windows, with a double click:** open `AEHub.cmd` in the repository folder. It starts Docker Desktop if it is not running, runs `setup` on the first start (keys to Credential Manager, working folder) and `up` afterwards, waits until ÆHub answers and opens it in the browser (the first time on the setup page). It also puts an **ÆHub** icon on the desktop, so the next start is one double click there. `AEHub.cmd -Stop` (or `.\start.ps1 -Stop`) stops it; `-NoBrowser` and `-NoShortcut` skip the browser and the icon. Docker Desktop and Python 3 must be installed.
-
-**The browser skill** (reading web pages with Chromium) needs Chromium in the backend image, which by default leaves it out to stay small. To add it, put `AEHUB_BROWSER=1` in the root `.env` and rebuild with `docker compose build backend`; web search works either way (ADR-039).
-
-Keys passed by the launcher win over `backend/.env`, which now holds only non-secret settings. Running `docker compose up` by hand starts the backend without keys (it exits without a login key); put them in your shell environment or use the launcher.
-
-### One-command demo
-
-```bash
-make demo
-```
-
-`make demo` (or `python scripts/demo.py`, which needs only the Python standard library) runs the whole loop on a clean machine:
-
-1. through the launcher, creates the database password and the login key, and asks once (without echo) for the model API key, which goes to the OS keyring;
-2. starts PostgreSQL, Redis, backend and frontend with Docker Compose and waits for `/health`;
-3. if the Worker and Critic models are not configured, asks for them and saves them through the Settings API. It then asks the agent to move a disposable file to the ÆHub trash, which stops for approval.
-4. waits while you approve or deny it from http://localhost:3000;
-5. prints the outcome and its cost.
-
-The backend container builds its `POSTGRES_URL` from `POSTGRES_PASSWORD` in the root `.env`, so the password lives in one place; the database is reachable only on this machine. The agent's working folder (`./workspace`, or the one chosen with `setup`, stored as `AEHUB_WORKSPACE_DIR` in `.env`) is mounted into the backend container.
-
-The current Compose configuration maps:
-
-```text
-Frontend  → http://localhost:3000
-Backend   → http://localhost:3002
-```
-
-PostgreSQL and Redis are available on the internal Compose network.
-
-**Healthcheck**: The backend service includes a Docker `HEALTHCHECK` that probes `http://localhost:3002/health` every 30 seconds. This ensures the container is marked unhealthy if the API does not respond.
-
-Other ways (local development, the desktop app) and the configuration: [docs/installation.md](docs/installation.md).
+Docker, GitHub Codespaces and development from source: [docs/installation.md](docs/installation.md).
 
 ---
 
@@ -204,7 +101,7 @@ Other ways (local development, the desktop app) and the configuration: [docs/ins
 | Read | For |
 | --- | --- |
 | [docs/guide.md](docs/guide.md) | **Everyday use**: what to say to Aurora, approvals, folders, voice, the history |
-| [docs/installation.md](docs/installation.md) | Local development, Windows and Fedora desktop apps, configuration and security notes |
+| [docs/installation.md](docs/installation.md) | Every way to install: the desktop app, Docker, Codespaces, from source; remote access and security notes |
 | [docs/usage.md](docs/usage.md) | The API for developers: requests, documents, Python client, voice, home, slash commands, the `/api/v1` client API |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | How ÆHub is built: components, repository, memory and RAG, subagents, observability, security |
 | [docs/architecture/AEHUB_ENGINE_V1.md](docs/architecture/AEHUB_ENGINE_V1.md) | The A.U.R.O.R.A. engine in detail |

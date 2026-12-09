@@ -2,9 +2,9 @@
 
 ÆHub is an assistant that works on your own computer: you ask it something by voice or in writing, and Aurora (its engine) does it with the tools you gave it. Before doing anything risky, it asks you.
 
-This guide is for everyday use. To install it, read the [README](../README.md). The pictures are the real pages, captured by `python scripts/screenshots.py` (with the interface in Italian).
+This guide is for everyday use. To install it, read the [README](../README.md) or [installation](installation.md). The pictures are the real pages, captured by `python scripts/screenshots.py`.
 
-**On Windows** ÆHub starts with a double click on `AEHub.cmd` (in ÆHub's folder) or, after the first start, on the **ÆHub** icon on the desktop: it starts Docker Desktop if needed, waits for ÆHub to be ready and opens the browser. To stop it: `AEHub.cmd -Stop`.
+**To start it:** open **AEHub** from the Start menu (Windows) or the apps menu (Fedora); closing the window stops it. With Docker on Windows, double-click `AEHub.cmd` or the **ÆHub** icon it puts on the desktop; `AEHub.cmd -Stop` stops it.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
 | **The Nucleo** (the home page) | Where you talk to Aurora. The sphere in the middle changes while it listens, thinks, uses a tool or answers. On the left, the **conversation**; on the right, the **events** and the **runs**: every command is a run, with its cost and its time |
 | **The Control Plane** (top right, "Control Plane") | The settings and the control pages: APPROVALS, RUNS, TOOLS, VOICE, MEMORY, DOCUMENTS, SETTINGS and the others |
 
-The first time, you sign in with the **access key**: `python scripts/aehub.py login-key` prints it, or in the Codespace `bash scripts/codespace.sh key`.
+The desktop app signs you in by itself. With Docker you sign in with the **access key**: `python scripts/aehub.py login-key` prints it, or in a codespace `bash scripts/codespace.sh key`.
 
 ![The Nucleo: the sphere in the middle, the conversation on the left, events and runs on the right](images/nucleo.jpg)
 

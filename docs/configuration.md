@@ -1,6 +1,6 @@
 # Configuration
 
-Every variable the backend reads, with its default. The README explains
+Every variable the backend reads, with its default. The table below says
 where each kind lives (keyring, Settings, environment); the index of
 `docs/frontend-coverage.md` says which page of the interface shows or
 changes each one, and `tests/security/test_frontend_coverage.py` fails when
