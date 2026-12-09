@@ -849,19 +849,40 @@ jobs:
           if [[ "$signed" == true ]]; then test -s "${packages[0]}.sig"; fi
           sha256sum "${packages[0]}" > SHA256SUMS-linux.txt
 
+      # The upgrade starts from the newest published release older than this
+      # package, checked against that release's own SHA256SUMS-linux.txt. With
+      # none (the first release, or every older one withdrawn) the package is
+      # installed fresh: the launch test is the same.
       - name: Upgrade through DNF and launch the RPM on Fedora
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           bundle="$PWD/desktop/src-tauri/target/release/bundle/rpm"
-          previous="$RUNNER_TEMP/AEHub-1.0.1-1.x86_64.rpm"
-          curl --fail --show-error --location --retry 3 https://github.com/AeSoul0/-Hub/releases/download/v1.0.1/AEHub-1.0.1-1.x86_64.rpm --output "$previous"
-          printf "64943cc4840c8a7c9476f60a7e879edf704b453b8bcc8882959e4d1096db54b1  %s\n" "$previous" | sha256sum --check
+          version=$(rpm -qp --queryformat '%{VERSION}' "$bundle"/*.rpm)
+          previous="$RUNNER_TEMP/previous"
+          mkdir -p "$previous"
+          previous_version=""
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [ -n "$latest" ] && [ "${latest#v}" != "$version" ] \
+            && [ "$(printf '%s\n%s\n' "${latest#v}" "$version" | sort -V | head -n 1)" = "${latest#v}" ]; then
+            gh release download "$latest" --repo "$GITHUB_REPOSITORY" --dir "$previous" \
+              --pattern '*.rpm' --pattern 'SHA256SUMS-linux.txt'
+            (cd "$previous" && sha256sum --check SHA256SUMS-linux.txt)
+            previous_version="${latest#v}"
+            echo "Upgrading from $latest to $version."
+          else
+            echo "No published release older than $version: installing it fresh."
+          fi
           for fedora in 43 45; do
-            echo "::group::Fedora $fedora RPM upgrade"
-            docker run --rm -v "$bundle:/packages:ro" -v "$previous:/previous.rpm:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" "fedora:$fedora" bash -euc '
-              dnf -y install /previous.rpm dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool openbox wmctrl
+            echo "::group::Fedora $fedora RPM install"
+            docker run --rm -e PREVIOUS_VERSION="$previous_version" -v "$bundle:/packages:ro" -v "$previous:/previous:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" "fedora:$fedora" bash -euc '
+              dnf -y install dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool openbox wmctrl
               package_name=$(rpm -qp --queryformat "%{NAME}" /packages/*.rpm)
               package_version=$(rpm -qp --queryformat "%{VERSION}" /packages/*.rpm)
-              test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = 1.0.1
+              if [ -n "$PREVIOUS_VERSION" ]; then
+                dnf -y install /previous/*.rpm
+                test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = "$PREVIOUS_VERSION"
+              fi
               if [[ $(rpm --eval "%{_pkgverify_level}") == all ]]; then
                 if rpm --upgrade --test /packages/*.rpm >/tmp/raw-rpm.log 2>&1; then
                   echo "Expected raw RPM to reject the package without an RPM signature" >&2
