@@ -165,7 +165,7 @@ The version follows the scope of what ships since the last tag:
 
 With squash merges the pull request title is the commit subject, so put `[minor]` or `[major]` there. A higher version written in `desktop/src-tauri/tauri.conf.json` wins. The workflow tags the commit and starts `ci.yml` on the tag, which builds, signs and publishes the installers and `latest.json`. The run summary says why it released or not. `python scripts/release_decision.py --help` runs the same decision locally.
 
-To release by hand: run «Automatic release» from Actions with `force`, or push a `v*` tag.
+To release by hand: run «Automatic release» from Actions with `force`, or with `version` set (for example `1.0.0`) to release exactly that version; or push a `v*` tag. Main must be green either way, and a tag that already exists is never moved.
 
 ### Dependency updates
 

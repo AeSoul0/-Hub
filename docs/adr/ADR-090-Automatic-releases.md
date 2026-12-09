@@ -32,5 +32,5 @@
 ## Consequences
 - `tests/unit/test_release_decision.py` pins the rules: docs, tests, CI and dev-only bumps never release; a shipped change waits for the cadence unless it is a security fix or forced; fixes and bumps are a patch; something new, or 2000 shipped lines, is a minor; a major only with `[major]`; the configured version wins only when higher; renames count by their new path; the command line writes `$GITHUB_OUTPUT` lines.
 - The installed apps see at most one update every two days in normal times.
-- A release can still be made by hand: push a `v*` tag, or run «Automatic release» with `force`.
+- A release can still be made by hand: push a `v*` tag, or run «Automatic release» with `force`, or with `version` to release exactly that version (main still green, the tag new).
 - Release notes are GitHub's generated notes from the merged pull requests.
