@@ -6,7 +6,9 @@ The daily release workflow asks this script. A release is worth it when:
 - something that ships changed since the last tag: the backend's code and
   requirements, the frontend's sources, the desktop app, the launcher, the
   Compose file. Documentation, tests, evals and CI alone do not ship, and
-  neither do development-only dependency bumps (`build(deps-dev)`);
+  neither do development-only dependency bumps (`build(deps-dev)`). A
+  commit whose subject says `[no release]` (a cosmetic change) does not
+  start a release either: it goes out with the next one;
 - the last release is at least MIN_DAYS old, so a busy week gives one
   release, not ten; a security fix does not wait.
 
@@ -66,6 +68,7 @@ SHIPPED = (
 NOT_SHIPPED = ("desktop/scripts/smoke", "desktop/README", ".md")
 
 DEV_ONLY = re.compile(r"^build\(deps-dev\)", re.IGNORECASE)
+NO_RELEASE = re.compile(r"\[no release\]", re.IGNORECASE)
 SECURITY = re.compile(r"\bsecurity\b|\bCVE-\d{4}-\d+|\bGHSA-", re.IGNORECASE)
 NEW_ADR = re.compile(r"^docs/adr/ADR-\d+.*\.md$")
 
@@ -131,7 +134,13 @@ def decide(
     size: int = 0,
 ) -> Decision:
     last = version_of(last_tag) or (0, 0, 0)
-    shipped = [c for c in commits if not DEV_ONLY.match(c.subject) and any(ships(path) for _, path in c.files)]
+    shipped = [
+        c
+        for c in commits
+        if not DEV_ONLY.match(c.subject)
+        and not NO_RELEASE.search(c.subject)
+        and any(ships(path) for _, path in c.files)
+    ]
     if not shipped:
         return Decision(False, "", "nothing that ships changed since the last release")
 
