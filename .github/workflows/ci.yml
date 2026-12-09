@@ -343,10 +343,18 @@ jobs:
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
 
+      # A push or a pull request scans its own commits. A run by hand has no
+      # "before" commit, and without one TruffleHog scans the whole history,
+      # old example passwords of the docs and tests included, every time: it
+      # scans what the branch adds to main instead. On main itself every
+      # commit was scanned when it was pushed.
       - name: Secret Scanning (TruffleHog)
+        if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main'
         uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
         with:
           extra_args: --results=verified,unknown
+          base: ${{ github.event_name == 'workflow_dispatch' && 'origin/main' || '' }}
+          head: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
 
       # =========================================================================
       # RELEASE GATE (M7)
