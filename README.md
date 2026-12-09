@@ -17,15 +17,20 @@
 ```mermaid
 flowchart LR
     U[You: text or voice] --> N[Nucleo]
-    N --> I{Instant command?}
-    I -- yes --> G
-    I -- no --> E[A.U.R.O.R.A. engine]
-    E -- "proposes a tool call" --> G[Tool Gateway:<br/>policy, guardrails, approval,<br/>budget, audit]
+    N --> R{What is it?}
+    R -- "/command" --> S[Runs at once]
+    R -- "yes or no to<br/>a waiting approval" --> D[Decides it]
+    R -- "instant command:<br/>open an app, a light, a timer" --> G
+    R -- "anything else" --> E[A.U.R.O.R.A. engine:<br/>triage, context, memory]
+    M[(Models per role:<br/>OpenAI, Anthropic, Gemini,<br/>Groq, OpenRouter, local)] <--> E
+    E -- "proposes a tool call" --> G[Tool Gateway:<br/>policy, guardrails, budget,<br/>approval, audit]
+    G -. "HIGH risk: waits for your yes" .-> N
     G --> T[Tools: files, web, documents,<br/>home, Google, MCP, sandbox]
     T -- "result, compacted,<br/>marked untrusted" --> E
-    E --> C[Critic checks the answer]
-    C --> N
-    M[(Models per role:<br/>OpenAI, Anthropic, Gemini,<br/>Groq, OpenRouter, local)] <--> E
+    T -- "instant: done" --> N
+    E -- "answer" --> C{Critic:<br/>another model}
+    C -- "rejected, with feedback:<br/>a new attempt" --> E
+    C -- "accepted<br/>(simple answers skip it)" --> N
 ```
 
 - **The model proposes, the engine decides.** Every tool call goes through the Tool Gateway: policy, guardrails, schema, idempotency, budget, approval and a hash-chained audit. HIGH-risk actions (a shell command, unlocking a door) wait for your approval.
