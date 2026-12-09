@@ -29,6 +29,17 @@ from urllib.parse import urlsplit
 
 
 RESOURCES = Path(__file__).resolve().parents[1] / "src-tauri" / "resources"
+
+
+def _as_the_app_passes_it(path: Path) -> str:
+    r"""
+    On Windows, Tauri's resource_dir() can give a verbatim path (\\?\C:\...).
+    v1.0.0 passed it on, and initdb could not find postgres.exe next to
+    itself: the first start failed. The smoke test passes the same form, so
+    the engine must cope with it.
+    """
+    text = str(path.resolve())
+    return "\\\\?\\" + text if os.name == "nt" and not text.startswith("\\\\") else text
 STARTUP_SECONDS = 240
 
 FAKE_LAUNCHER = '''
@@ -97,7 +108,7 @@ def main() -> int:
                 [
                     str(python), "-I", str(RESOURCES / "backend" / "desktop.py"),
                     "--data-dir", str(temp_dir / "data"),
-                    "--pg-bin", str(RESOURCES / "postgres" / "bin"),
+                    "--pg-bin", _as_the_app_passes_it(RESOURCES / "postgres" / "bin"),
                     "--frontend-dir", str(RESOURCES / "frontend"),
                 ],
                 stdin=subprocess.PIPE,

@@ -64,3 +64,24 @@ def test_publishing_needs_both_installers_and_the_manifest_to_succeed():
     assert "needs.desktop-windows.result == 'success'" in JOBS["updater-manifest"]["if"]
     assert "needs.linux-installer.result == 'success'" in JOBS["updater-manifest"]["if"]
     assert "needs.updater-manifest.result == 'success'" in JOBS["desktop-release"]["if"]
+
+
+def test_windows_shows_the_ae_name_and_the_installer_is_tried():
+    """
+    Windows shows ÆHub while the files keep "AEHub" (GitHub renames release
+    assets with Æ, and the install folder and registry keys must not move
+    under an update): the installer hooks rename what the owner sees, and
+    the Windows job installs and uninstalls the built installer to check it.
+    """
+    import json
+
+    config = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    assert config["productName"] == "AEHub"
+    hooks = ROOT / "desktop" / "src-tauri" / config["bundle"]["windows"]["nsis"]["installerHooks"]
+    text = hooks.read_text(encoding="utf-8")
+    assert '!define AEHUB_SHOWN_NAME "ÆHub"' in text
+    assert "NSIS_HOOK_POSTINSTALL" in text and "NSIS_HOOK_PREUNINSTALL" in text
+
+    steps = {step.get("name"): step for step in JOBS["desktop-windows"]["steps"]}
+    tried = steps["Install and Uninstall the Installer"]["run"]
+    assert "0x00C6" in tried and "uninstall.exe" in tried

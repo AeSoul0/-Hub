@@ -775,6 +775,34 @@ jobs:
           if ($env:GITHUB_REF -like 'refs/tags/v*' -and -not (Test-Path "$($installers[0].FullName).sig")) { throw 'Installer is missing its updater signature' }
           if ($env:AEHUB_SIGNING_PFX) { Remove-Item $env:AEHUB_SIGNING_PFX }
 
+      # The installer as the owner runs it: what Windows shows is named ÆHub
+      # (windows/hooks.nsh) while the files keep "AEHub", and uninstalling
+      # leaves no shortcut behind.
+      - name: Install and Uninstall the Installer
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $shown = [string][char]0x00C6 + "Hub"
+          $installer = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)[0].FullName
+          Start-Process -FilePath $installer -ArgumentList "/S" -Wait
+          $programs = [Environment]::GetFolderPath("Programs")
+          $desktop = [Environment]::GetFolderPath("Desktop")
+          foreach ($folder in @($programs, $desktop)) {
+            if (-not (Test-Path -LiteralPath (Join-Path $folder "$shown.lnk"))) { throw "No $shown shortcut in $folder" }
+            if (Test-Path -LiteralPath (Join-Path $folder "AEHub.lnk")) { throw "AEHub.lnk is still in $folder" }
+          }
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AEHub"
+          $listed = (Get-ItemProperty -LiteralPath $key).DisplayName
+          if ($listed -ne $shown) { throw "Settings -> Apps lists '$listed', not $shown" }
+          $installed = Join-Path $env:LOCALAPPDATA "AEHub"
+          if (-not (Test-Path -LiteralPath (Join-Path $installed "resources\postgres\bin\initdb.exe"))) { throw "Not installed in $installed" }
+          Start-Process -FilePath (Join-Path $installed "uninstall.exe") -ArgumentList "/S", "_?=$installed" -Wait
+          foreach ($folder in @($programs, $desktop)) {
+            if (Test-Path -LiteralPath (Join-Path $folder "$shown.lnk")) { throw "The $shown shortcut is left in $folder" }
+          }
+          if (Test-Path -LiteralPath $key) { throw "Settings -> Apps still lists it" }
+          "Installed as $shown, uninstalled cleanly."
+
       - name: Upload Installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

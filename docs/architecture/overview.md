@@ -9,15 +9,18 @@ flowchart TD
     User[You: browser, desktop window, voice]
     Frontend[Next.js: Nucleo and Control Plane]
     API[FastAPI API]
+    Instant[Instant commands<br/>no model]
     Engine[A.U.R.O.R.A. engine<br/>worker, Critic, triage]
     Models[Pydantic AI<br/>OpenAI, OpenRouter, local,<br/>Groq, Anthropic, Gemini]
     Gateway[Tool Gateway<br/>policy, approvals, budget, audit]
-    Tools[Skills and tools<br/>web, browser, sandbox, files,<br/>documents, memory, home, subagents]
+    Tools[Skills and tools<br/>web, browser, sandbox, files, documents,<br/>memory, home, Google, MCP, subagents]
     DB[(PostgreSQL + pgvector<br/>runs, approvals, audit,<br/>settings, memory, documents)]
-    Bus[(Redis<br/>live events, cache,<br/>rate limits)]
+    Bus[(Redis, or in process in the desktop app<br/>live events, cache, rate limits)]
 
     User --> Frontend
-    Frontend -->|REST, SSE, WebSocket| API
+    Frontend -->|REST and SSE| API
+    API --> Instant
+    Instant --> Gateway
     API --> Engine
     Engine -->|one request per turn| Models
     Models -->|proposed tool calls| Engine

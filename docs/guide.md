@@ -4,7 +4,7 @@
 
 This guide is for everyday use. To install it, read the [README](../README.md) or [installation](installation.md). The pictures are the real pages, captured by `python scripts/screenshots.py`.
 
-**To start it:** open **AEHub** from the Start menu (Windows) or the apps menu (Fedora); closing the window stops it. With Docker on Windows, double-click `AEHub.cmd` or the **ÆHub** icon it puts on the desktop; `AEHub.cmd -Stop` stops it.
+**To start it:** open **ÆHub** from the Start menu (Windows) or the apps menu (Fedora); closing the window stops it. With Docker on Windows, double-click `AEHub.cmd` or the **ÆHub** icon it puts on the desktop; `AEHub.cmd -Stop` stops it.
 
 ```mermaid
 flowchart LR

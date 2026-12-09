@@ -44,6 +44,20 @@ def free_port() -> int:
         return port
 
 
+def plain_path(text: str) -> str:
+    r"""
+    A Windows path without its verbatim prefix: `\\?\C:\x` -> `C:\x`,
+    `\\?\UNC\host\share` -> `\\host\share` (also with forward slashes).
+    initdb finds `postgres` by its own path and cannot run a verbatim one
+    ("no data was returned by command //?/C:/.../postgres.exe -V").
+    """
+    for prefix, unc in (("\\\\?\\", "\\\\"), ("//?/", "//")):
+        if text.startswith(prefix):
+            rest = text[len(prefix):]
+            return unc + rest[4:] if rest[:4].upper() in ("UNC\\", "UNC/") else rest
+    return text
+
+
 def find_bin_dir(explicit: Optional[str] = None) -> Path:
     """
     The folder holding initdb, pg_ctl and postgres: AEHUB_PG_BIN, the copy
@@ -54,7 +68,7 @@ def find_bin_dir(explicit: Optional[str] = None) -> Path:
 
     for value in (explicit, os.getenv("AEHUB_PG_BIN")):
         if value:
-            candidates.append(Path(value))
+            candidates.append(Path(plain_path(value)))
 
     candidates.append(Path(sys.prefix).parent / "postgres" / "bin")
 
