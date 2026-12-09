@@ -72,3 +72,16 @@ def test_the_guide_shows_every_screenshot_and_nothing_missing():
         assert picture.exists(), f"docs/images/{name}: python scripts/screenshots.py"
         # Pictures stay light: JPEG, well under half a megabyte each.
         assert picture.stat().st_size < 400_000
+
+
+def test_every_picture_in_the_docs_is_a_screenshot_the_script_takes():
+    """README and the other docs show only pictures the script retakes, so none goes stale or missing."""
+    taken = {name for _, name in screenshots.PAGES}
+    documents = [ROOT / "README.md", *(ROOT / "docs").rglob("*.md")]
+    for document in documents:
+        text = document.read_text(encoding="utf-8")
+        for target in re.findall(r"!\[[^\]]*\]\(([^)\s]+\.(?:jpg|png))\)", text):
+            picture = (document.parent / target).resolve()
+            assert picture.exists(), f"{document.relative_to(ROOT)}: {target} does not exist"
+            assert picture.parent == ROOT / "docs" / "images", f"{document.relative_to(ROOT)}: {target} is outside docs/images"
+            assert picture.name in taken, f"{document.relative_to(ROOT)}: {target} is not taken by scripts/screenshots.py"

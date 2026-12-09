@@ -171,6 +171,10 @@ To release by hand: run «Automatic release» from Actions with `force`, or with
 
 Dependabot opens one grouped pull request per ecosystem and week (`.github/dependabot.yml`). It proposes a version only once it is 14 days old (`cooldown`); security updates do not wait. A bump that changes the API schema (FastAPI, Pydantic) also needs `python scripts/export_openapi.py`, `npm run api:types` in `frontend/` and `python scripts/api_docs.py`, which Dependabot cannot do: such a bump is redone by hand on a branch.
 
+### Superseded runs
+
+A new push to a pull request cancels the CI run of the commit it replaced (`concurrency` in `ci.yml`): only the newest commit's checks count. Runs on main, on a version tag and by hand are never cancelled.
+
 ### Installers on a pull request
 
 A pull request does not build the installers by default: it takes long. Add the `desktop-build` label to build and smoke-test the Windows and Fedora installers on it (`desktop-windows`, `linux-installer`): adding the label starts `ci.yml` on the branch at once (`desktop-build-label.yml`), and every later push builds them again while the label is on. Nothing is signed or published from a pull request. Running «ÆHub CI and release gate» by hand on any branch does the same.
