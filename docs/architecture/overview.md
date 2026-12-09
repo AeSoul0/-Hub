@@ -11,7 +11,7 @@ flowchart TD
     API[FastAPI API]
     Instant[Instant commands<br/>no model]
     Engine[A.U.R.O.R.A. engine<br/>worker, Critic, triage]
-    Models[Pydantic AI<br/>OpenAI, OpenRouter, local,<br/>Groq, Anthropic, Gemini]
+    Models[Pydantic AI<br/>OpenAI, OpenRouter, local,<br/>Groq, Anthropic, Gemini,<br/>the ChatGPT plan]
     Gateway[Tool Gateway<br/>policy, approvals, budget, audit]
     Tools[Skills and tools<br/>web, browser, sandbox, files, documents,<br/>memory, home, Google, MCP, subagents]
     DB[(PostgreSQL + pgvector<br/>runs, approvals, audit,<br/>settings, memory, documents)]

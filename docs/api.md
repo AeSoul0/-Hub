@@ -21,7 +21,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (4)
+- [settings](#settings) (7)
 - [skills](#skills) (5)
 - [system](#system) (12)
 - [tools](#tools) (9)
@@ -526,6 +526,26 @@ Get Run Timeline
 
 ## settings
 
+### `GET /api/models/chatgpt`
+
+Chatgpt Plan Status
+
+**Answers** 200: [ChatGPTPlan](#chatgptplan)
+
+### `DELETE /api/models/chatgpt`
+
+Chatgpt Disconnect
+
+**Answers** 200: [ChatGPTDisconnected](#chatgptdisconnected)
+
+### `POST /api/models/chatgpt/connect`
+
+Chatgpt Connect
+
+**Takes** (application/json): [ChatGPTConnectRequest](#chatgptconnectrequest)
+
+**Answers** 200: [ChatGPTConnect](#chatgptconnect)
+
 ### `GET /api/settings`
 
 Get Settings
@@ -552,7 +572,7 @@ List Provider Models
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
-| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | yes |
+| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | `chatgpt` | yes |
 
 **Answers** 200: [ProviderModels](#providermodels)
 
@@ -1043,6 +1063,55 @@ The MQTT broker; its password only as set or not.
 | `error` | `string` or `null` | yes |
 | `kind` | `memory` | `redis` | yes |
 | `ok` | `boolean` | yes |
+
+### ChatGPTConnect
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `url` | `string` | yes |
+
+### ChatGPTConnectRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `origin` | `string` | no |
+
+### ChatGPTDisconnected
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `disconnected` | `boolean` | yes |
+| `revoked` | `boolean` | yes |
+
+### ChatGPTLimit
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `number` | yes |
+| `code` | `string` | yes |
+| `kind` | `string` | yes |
+
+### ChatGPTPlan
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `connected` | `boolean` | yes |
+| `email` | `string` or `null` | yes |
+| `limit` | [ChatGPTLimit](#chatgptlimit) or `null` | yes |
+| `plan_usage` | `boolean` | yes |
+| `storage` | `string` | yes |
+| `usage_page` | `string` | yes |
+| `windows` | list of [ChatGPTUsageWindow](#chatgptusagewindow) | yes |
+| `windows_at` | `number` or `null` | yes |
+
+### ChatGPTUsageWindow
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `name` | `string` | yes |
+| `resets_in_seconds` | `integer` or `null` | yes |
+| `used_percent` | `number` or `null` | yes |
+| `window_minutes` | `integer` or `null` | yes |
 
 ### ClassTimings
 
@@ -1939,6 +2008,7 @@ One model a provider offers, for the role editor (F4).
 | Field | Type | Required |
 | --- | --- | --- |
 | `anthropic` | [ProviderState](#providerstate) | yes |
+| `chatgpt` | [ProviderState](#providerstate) | yes |
 | `google` | [ProviderState](#providerstate) | yes |
 | `groq` | [ProviderState](#providerstate) | yes |
 | `local` | [LocalProviderState](#localproviderstate) | yes |

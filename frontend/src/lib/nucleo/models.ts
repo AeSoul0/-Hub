@@ -24,6 +24,7 @@ export const PROVIDERS: ProviderName[] = [
     "groq",
     "anthropic",
     "google",
+    "chatgpt",
 ];
 /** Always offered in the role editor. */
 export const BASE_PROVIDERS: ProviderName[] = ["openai", "openrouter", "local"];
@@ -80,6 +81,7 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         groq: "Groq",
         anthropic: "Anthropic",
         google: "Google Gemini",
+        chatgpt: "ChatGPT plan",
     },
     it: {
         openai: "OpenAI",
@@ -88,12 +90,14 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         groq: "Groq",
         anthropic: "Anthropic",
         google: "Google Gemini",
+        chatgpt: "Piano ChatGPT",
     },
 });
 
 /**
  * The providers the role editor offers (P1, ADR-032): the base ones always,
- * a newer one (Groq, Anthropic, Gemini) once its key is set, or when a saved
+ * a newer one (Groq, Anthropic, Gemini) once its key is set, the ChatGPT plan
+ * once it is connected (ADR-092), or when a saved
  * chain already uses it, so an existing routing never disappears.
  */
 export function offeredProviders(
@@ -262,6 +266,8 @@ const SETUP =
 /** Each configuration issue in Italian, from its code and values; unknown codes keep the backend text. */
 const ISSUE_TEXT: Partial<Record<string, (p: IssueParams) => string>> = {
     routing_invalid: (p) => `I modelli per ruolo non sono validi: ${p.error}`,
+    chatgpt_signed_out: (p) =>
+        `Il piano ChatGPT serve a ${p.roles}, ma non è collegato: IMPOSTAZIONI → Continua con ChatGPT.`,
     provider_key_missing: (p) =>
         `Il provider ${p.provider} serve a ${p.roles}, ma manca la chiave ${p.key}. ${SETUP}`,
     price_missing: (p) =>

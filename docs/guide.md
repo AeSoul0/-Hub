@@ -177,6 +177,7 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 - Limits and budget change in SETTINGS.
 - RUNS → EFFICIENCY shows what the savings did: the share of input read back from the providers' cache and the money it saved, and how full the models' memory got, and how often the Critic accepted the first answer on short and on long tasks.
 - With local models (Ollama) nothing is spent, but they are slower.
+- **Your ChatGPT plan.** SETTINGS → ChatGPT plan → **Continue with ChatGPT**: sign in on OpenAI's page and allow ÆHub to use your plan. Then choose the plan's models for the roles you want (Models by role, "ChatGPT plan"). Those runs cost nothing per token; they count toward your plan's limits (five hours and weekly). When a limit is reached, the run goes on with the next model of the chain, and SETTINGS tells you, with **Manage usage**. It works with ÆHub open on your computer, not from a codespace.
 
 ![RUNS: the running runs, the month's budget and the history](images/runs.jpg)
 

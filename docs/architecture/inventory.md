@@ -19,7 +19,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
 
   See `AEHUB_ENGINE_V1.md`.
 - `app/contracts/`: the engine's models and errors, shared by the core and the engine (ADR-081).
-- `app/llm_config/`: providers, prices, roles and model chains, read by the settings and by the engine (ADR-081).
+- `app/llm_config/`: providers, prices, roles and model chains, read by the settings and by the engine (ADR-081); `chatgpt_plan.py`, the owner's ChatGPT plan as a provider: sign-in, tokens, limits (ADR-092).
 - `app/runtime/`: the Tool Gateway, the audit hash chain, a tool call without a model (`direct_tool.py`) and the `aurora.py` facade.
 - `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/api.md`. Among them: `access_devices.py`, the owner's other devices (ADR-089); `notifications.py`, the inbox and the `/api/v1` client routes, pinned by `docs/client-api-v1.json`.
 - `app/core/`:

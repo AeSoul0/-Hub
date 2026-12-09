@@ -35,6 +35,8 @@ app, never in a file. The backend reads them from its environment.
 | `ELEVENLABS_API_KEY` | Optional cloud voice (ADR-024) |
 | `XAI_API_KEY` | Optional SpaceXAI (xAI) cloud voice (ADR-038) |
 | `AEHUB_MQTT_PASSWORD` | Home MQTT broker, when it needs one |
+| `AEHUB_CHATGPT_PLAN` | The ChatGPT plan's issued client id and tokens, written by SETTINGS → ChatGPT plan → Continue with ChatGPT; never set by hand (ADR-092) |
+| `AEHUB_CHATGPT_HOST_ID` | This installation's opaque id for OpenAI, made on the first ChatGPT sign-in (ADR-092) |
 | `AEHUB_MCP_TOKENS` | Bearer tokens of MCP servers that need a login, as `host=token,host=token` (host with its port, if any), or as a JSON object `{"host": "token"}` for a token that holds a comma; each is sent only to its host (ADR-033, ADR-085) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The owner's own Google OAuth client ("Web application"), for Calendar and Gmail (ADR-046) |
 | `GOOGLE_REFRESH_TOKEN` | The connected Google account. TOOLS → Google writes it to the keyring in the desktop app; elsewhere it shows it once, to save here (a codespace secret, or `scripts/aehub.py setup`) |
@@ -72,7 +74,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `AEHUB_MODEL_ROLES` | Models per role (spec 4.1) as JSON: `{"architect": ["openrouter:<model>", "openai:<model>"], "critic": ["local:<model>"], ...}`. Roles: `architect`, `research`, `critic`, `fast_worker`, `triage`. The first entry is the primary model, the others are fallbacks. Providers: `openai`, `openrouter`, `local`, `groq`, `anthropic`, `google` (ADR-032). | every role uses `OPENAI_MODEL` on `openai` |
+| `AEHUB_MODEL_ROLES` | Models per role (spec 4.1) as JSON: `{"architect": ["openrouter:<model>", "openai:<model>"], "critic": ["local:<model>"], ...}`. Roles: `architect`, `research`, `critic`, `fast_worker`, `triage`. The first entry is the primary model, the others are fallbacks. Providers: `openai`, `openrouter`, `local`, `groq`, `anthropic`, `google` (ADR-032), and `chatgpt`, the owner's ChatGPT plan, connected from SETTINGS instead of a key (ADR-092). | every role uses `OPENAI_MODEL` on `openai` |
 | `AEHUB_CHECKER_MODEL` | Critic model when `AEHUB_MODEL_ROLES` does not set `critic`. The Critic must differ from every Implementer model, otherwise agent runs are refused. | none |
 | `AEHUB_MODEL_EFFORT` | How hard the models think: `auto` (the lowest that does each step well, per role, higher when a step comes back), `low`, `medium`, `high`, `xhigh`, `max`; empty keeps each model's own default. Quick calls always use `low` (ADR-079, ADR-087; also in Settings) | empty |
 | `AEHUB_CRITIC_SIMPLE` | `skip`: a simple request (triage or fast-worker role) answered with no tool call, or only read-only ones (`search_documents`), on trusted context, is not sent to the Critic (the timeline shows `checker.skipped`). `check`: the Critic checks these too | `skip` |

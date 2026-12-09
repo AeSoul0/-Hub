@@ -225,6 +225,16 @@ ITALIAN: Dict[str, str] = {
     "This server already has a fixed token (AEHUB_MCP_TOKENS).": "Questo server ha già un token fisso (AEHUB_MCP_TOKENS).",
     "The server's sign-in did not start: {exc}": "L'accesso al server non è partito: {exc}",
     "Not signed in to that server.": "Non c'è un accesso a quel server.",
+    "Only the owner can connect the ChatGPT plan.": "Solo il proprietario può collegare il piano ChatGPT.",
+    "The ChatGPT plan is not connected.": "Il piano ChatGPT non è collegato.",
+    (
+        "Continue with ChatGPT needs ÆHub opened on this computer (or through a Tailcat forward): "
+        "OpenAI sends the browser back only to 127.0.0.1."
+    ): (
+        "Continua con ChatGPT richiede ÆHub aperto su questo computer (o tramite un inoltro Tailcat): "
+        "OpenAI rimanda il browser solo a 127.0.0.1."
+    ),
+    "The ChatGPT plan's models cannot be listed ({kind}).": "Non riesco a elencare i modelli del piano ChatGPT ({kind}).",
     "Only the owner can {action}.": "Solo il proprietario può {action}.",
     "Only the owner can manage the Google account.": "Solo il proprietario può gestire l'account Google.",
     "Only an administrator can use the global kill switch.": "Solo un amministratore può usare FERMA TUTTO.",

@@ -184,6 +184,16 @@ async def test_a_missing_key_fails_the_call(monkeypatch):
 def test_every_provider_builds_its_model(monkeypatch):
     for variable in ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
         monkeypatch.setenv(variable, "test-only")
+    # The ChatGPT plan is signed in, not keyed (ADR-092): tokens in memory.
+    from app.core import split_secret
+    from app.llm_config import chatgpt_plan
+
+    monkeypatch.setattr("app.core.vault.key_store", lambda: None)
+    monkeypatch.setitem(
+        split_secret._memory,
+        chatgpt_plan.SECRET,
+        json.dumps({"client_id": "c", "access_token": "a", "refresh_token": "r", "scope": "chatgpt.tokens.use.direct"}),
+    )
 
     for provider in PROVIDERS:
         adapter = default_provider_factory(ModelTarget(provider, "some-model"))
