@@ -82,7 +82,6 @@ The Tauri desktop app for Windows (NSIS installer) and Fedora (RPM), ADR-020: `s
   - `translate.py` (and `translate_glossary.json`): an interface language generated from English (ADR-080);
   - `train_aurora.py` and `aurora_wake.py`: the "Aurora" wake word, trained on synthetic voices (ADR-067);
   - `codespace.sh` and `codespace_models.py`: ÆHub in GitHub Codespaces (`.devcontainer/devcontainer.json`): PostgreSQL with pgvector, the backend, and the pages served by the backend on one port.
-- `infra/backup.ps1`: a snapshot of PostgreSQL, Redis and the volumes of the Docker install, on Windows.
 - `docs/`: the user guide (`guide.md`), installation, API usage, the API reference, development, configuration, the ADRs, the architecture, frontend coverage, design and security.
 
 ## 2. Dependencies
