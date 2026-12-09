@@ -12,7 +12,7 @@
 
 ![The Nucleo: Aurora's sphere, the conversation on the left, the engine's events and runs on the right](docs/images/nucleo.jpg)
 
-ÆHub runs on your own computer, for one person. You give it a task by text or voice; its engine, **A.U.R.O.R.A.**, asks a model what to do, runs the tools the model proposes through one gateway, has an independent Critic check the answer, and shows every step live.
+ÆHub is a personal assistant that runs on your own computer, for you alone. Ask it something by text or by voice: **Aurora** works out what to do, uses only the tools you allow, has a second AI check the result, and shows you every step as it happens.
 
 ```mermaid
 flowchart LR
@@ -33,44 +33,59 @@ flowchart LR
     C -- "accepted<br/>(simple answers skip it)" --> N
 ```
 
-- **The model proposes, the engine decides.** Every tool call goes through the Tool Gateway: policy, guardrails, schema, idempotency, budget, approval and a hash-chained audit. HIGH-risk actions (a shell command, unlocking a door) wait for your approval.
-- **Runs are durable.** A run waiting for approval resumes with the same ID from PostgreSQL. Startup closes runs interrupted during active work so it cannot replay an action whose outcome is uncertain.
-- **Any model, per role.** Architect, Research, Critic, Fast Worker and Triage each have a chain of models with fallbacks. Providers: OpenAI, OpenRouter, a local server (Ollama, LM Studio), Groq, Anthropic and Google Gemini, through Pydantic AI (ADR-032). The Critic never uses the same model as a worker.
-- **Your ChatGPT plan instead of a key.** Continue with ChatGPT on SETTINGS, and the plan's models run the roles you choose, at no cost per token. When the plan's five-hour or weekly limit is reached, runs move to the next model of the chain, and SETTINGS says so with a link to ChatGPT's usage page (ADR-092). Claude subscriptions cannot be used by other apps under Anthropic's terms: Claude takes an API key.
-- **Limits you set.** Cost per run and per month, active time, failed tool calls, subagents and modified files; a stop button for one run or for all of them.
-- **Memory and documents.** Facts, preferences and rules across sessions; search over the documents of your working folder, with cited sources. Content from the web, files or MCP is untrusted: it never becomes a rule, and after reading it every HIGH-risk action needs an approval.
-- **Voice and home.** Speech recognition and synthesis run on this machine (faster-whisper, Piper); lights and locks through your MQTT broker.
-- **Your files, where you say.** The agents list, find, read, write and move files in the working folder and in the folders you add on TOOLS; replacing or deleting a file waits for your approval. ÆHub's own files, hidden files (`.ssh`, `.env`) and AppData stay out of reach (ADR-036).
-- **Answers as they are written.** In the Nucleo the answer appears while the model writes it, marked as a draft until the Critic accepts it; the accepted answer is then spoken sentence by sentence, the next one prepared while one plays (ADR-040).
-- **Hands-free.** Choose a wake word on the VOICE page ("Hey Jarvis", "Alexa", "Hey Mycroft", or your own "Aurora" model): the Nucleo listens for it in the page, then records the command until you stop speaking. No audio is recorded or sent anywhere before the word (ADR-041).
-- **A memory that follows the conversation.**
-  - **Follow-ups:** every command sees the last turns of the conversation, so "and tomorrow?" knows what came before.
-  - **Long conversations:** their oldest turns become one summary.
-  - **Documents:** search with cited sources covers the working folder and the folders you give the agents.
-  - **Italian:** a multilingual embedding model, better for Italian, can be chosen on MEMORY (ADR-042).
-- **Everyday commands at once.**
-  - "Alza il volume", "pausa", "blocca lo schermo", "fai uno screenshot", "timer di 5 minuti" and "ricordami alle 18 di chiamare Marco" run without the model.
-  - A reminder rings in the Nucleo and, with the page in the background, as a notification.
-  - The agents can also search inside your text files and PDFs, and read PDFs (ADR-043).
-- **Your Google Calendar and Gmail.** Connect your own Google account on TOOLS: the agents read your events and mail, create events, and send an email only after your yes. The token stays in the keyring or in a secret, never in a file (ADR-046).
-- **Long tasks in steps.** For a task with several things to do, the agent first writes a plan and marks each step as it works; the Nucleo shows the plan with the state of every step. The plan is saved with the run: after an approval, a retry or a restart the run goes on from the step it reached (ADR-047).
-- **Deleting is undoable.**
-  - What the agents delete goes to ÆHub's trash, out of their reach, and can be restored from TOOLS for 30 days.
-  - By voice, deleting or overwriting needs "sì, elimina" / "sì, sovrascrivi", not a plain yes (ADR-044).
-- **Past conversations.** The Nucleo's HISTORY tab lists your conversations, searches their commands and answers, and opens one to go on with it: the agents remember that conversation, not the others; "New conversation" starts from nothing (ADR-045).
-- **Approvals that reach you.** A run that waits for you asks one short question ("May I delete old.txt? Yes or no."); a plain "yes" or "no", spoken or typed, decides it and Aurora answers in a word. A system notification and the tab title tell you when a request waits and ÆHub is not in front (ADR-037).
-- **Instant commands.** "Open Spotify", "open the downloads folder", "accendi la luce della cucina": simple commands run at once through the Tool Gateway, without the model, in milliseconds. The apps are the ones you list in Settings → Apps; anything else goes to the engine (ADR-035).
-- **Fewer tokens, the same facts.** Requests ask the provider to cache their stable part (read back at about a tenth of the price); tool and terminal output loses colour codes, progress bars and repeated lines but keeps every error; Aurora writes short, with code, numbers and errors exact; the reasoning effort can be `auto`, per role and step; and each model's context window bounds what it is sent, with the conversation tidied up after a task that filled 60% of it. RUNS → EFFICIENCY shows what it saved (ADR-087).
-- **Voice on or off.** A switch beside the microphone: off, the same engine answers in writing only, the whole answer formatted as markdown and streaming as it is written (ADR-087).
-- **MCP servers, with sign-in.** Tools from allowed MCP servers, with bounded answers and checked schemas; a server that wants OAuth is signed into from TOOLS, and its tokens stay in the keyring (ADR-033, ADR-085, ADR-086).
-- **Your other devices.** Add a phone or a laptop on SYSTEM (**Add device**): each gets its own key, shown once, and can be revoked alone, which closes its sessions. A device acts as you but cannot add devices, rotate the access key or touch backups; adding, revoking and every sign-in are audited (ADR-089).
-- **Open it from another computer.** The Docker install and the desktop app can be reached from your other computers through an encrypted Tailcat tunnel, with the normal login ([installation](docs/user/installation.md#open-your-docker-installation-from-another-computer-with-tailcat), ADR-089).
-- **Reminders and approvals that wait for you.** Timers, reminders and pending approvals stay in an inbox in PostgreSQL until each device has received them, also after a restart; external clients read it through the versioned `/api/v1` API (ADR-089).
-- **Updates by themselves.** The Windows and Fedora apps check GitHub Releases at start and install a signed update after your yes. A new release is cut automatically when something that ships has changed: a patch for fixes, a minor for new things (ADR-090).
-- **Accessible.** Every control works with the keyboard and has a name for screen readers, the text colors meet WCAG AA contrast, and an automatic check (axe-core) runs in CI (ADR-045).
-- **An interface for everything.** The Nucleo (home) and the Control Plane cover every route and setting of the backend (`docs/coverage/frontend-coverage.md`). They are in English by default, or in Italian (Settings → Language, or ask Aurora); the voice keeps the language of the voice you choose, and a notice says when the two differ (ADR-034).
+### 💬 Talk to it
 
-It is not a multi-user service: there is one owner, and every port listens on `127.0.0.1`.
+- **Type or speak.** Ask by text or by voice; the answer appears while it is written, then Aurora reads it aloud.
+- **Hands-free.** Say a wake word ("Hey Jarvis", "Alexa", or your own "Aurora") and just speak. Nothing is heard or sent before it.
+- **Quiet when you want.** One switch turns the voice off: the answers come in writing only.
+- **Everyday things at once.** "Turn up the volume", "lock the screen", "open Spotify", "timer for 5 minutes", "remind me at 6 to call Marco": done in an instant, without the AI.
+- **Your language.** The pages are in English or Italian; Aurora can switch them for you.
+
+### 🛡️ You stay in control
+
+- **It asks before anything risky.** Running a command, deleting a file, sending an email, unlocking a door: Aurora asks one short question, and a "yes" or "no" decides.
+- **You are told when it waits.** A notification and the tab title tell you, even when ÆHub is in the background.
+- **Deleting can be undone.** Deleted files go to ÆHub's trash for 30 days.
+- **Limits you set.** A budget per task and per month, time limits, and a stop button for one task or all of them.
+- **Untrusted is untrusted.** What comes from the web, files or other services can never give orders; after reading it, every risky step needs your yes.
+- **Everything is recorded.** A tamper-evident log of every action, checked on the SECURITY page.
+
+### 🧠 Any AI you like
+
+- **The model you choose, for each job.** Planning, research, quick tasks and checking each have their own model, with backups if one fails. OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, or a model on your own computer (Ollama, LM Studio).
+- **Your ChatGPT plan instead of a key.** "Continue with ChatGPT" in SETTINGS, and your plan runs the jobs you choose, with no bill per word. When the plan's limit is reached, the next model takes over and SETTINGS tells you. (Claude subscriptions can't be used this way: Claude needs an API key.)
+- **A second opinion on every answer.** A different model checks the result before you get it.
+- **Less spending, same facts.** Shorter answers, smarter reuse of what was already sent, and a page that shows what it saved.
+
+### 📚 It remembers
+
+- **Facts and preferences** across sessions, which you can see, correct and delete on MEMORY.
+- **The conversation.** "And tomorrow?" knows what you were talking about; past conversations are in HISTORY, ready to continue.
+- **Your documents.** It searches your folders, PDFs and Office files and tells you where each answer comes from.
+- **Long tasks in steps.** It writes a plan and ticks each step; after a restart it carries on from where it was.
+
+### 🏠 Connected to your world
+
+- **Your files**, in the folders you choose, and only those.
+- **Google Calendar and Gmail**, with your own account; an email leaves only after your yes.
+- **Lights and locks** at home, through your MQTT broker.
+- **More tools** from MCP servers you allow, with their own sign-in.
+
+### 📱 Wherever you are
+
+- **On your phone or laptop.** Add a device in SYSTEM: it gets its own key, which you can revoke at any time.
+- **From another computer**, through an encrypted tunnel ([how](docs/user/installation.md#open-your-docker-installation-from-another-computer-with-tailcat)).
+- **Reminders that don't get lost.** Timers, reminders and questions wait for each device, even after a restart.
+- **Updates by themselves.** The Windows and Fedora apps check for a new version at start and install it after your yes.
+
+### ♿ For everyone
+
+- Every control works with the keyboard and a screen reader, and the colours are easy to read.
+- Every setting of ÆHub can be changed from its pages: no files to edit.
+
+How each of these works, and why it was built that way, is in the [documentation](docs/README.md) and the [decisions](docs/adr/).
+
+ÆHub has one owner, and it listens only on your own computer: nothing is open to the network unless you open it.
 
 | | |
 |---|---|
