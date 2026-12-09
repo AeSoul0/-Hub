@@ -19,6 +19,13 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run of the commit it replaced:
+# only the newest commit's checks count. Runs on main, on a tag (a release)
+# and by hand are never cancelled: each has its own group.
+concurrency:
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-and-test:
     # On a version tag the commit was already tested on main: see `tested`.
@@ -336,10 +343,18 @@ jobs:
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
 
+      # A push or a pull request scans its own commits. A run by hand has no
+      # "before" commit, and without one TruffleHog scans the whole history,
+      # old example passwords of the docs and tests included, every time: it
+      # scans what the branch adds to main instead. On main itself every
+      # commit was scanned when it was pushed.
       - name: Secret Scanning (TruffleHog)
+        if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main'
         uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
         with:
           extra_args: --results=verified,unknown
+          base: ${{ github.event_name == 'workflow_dispatch' && 'origin/main' || '' }}
+          head: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
 
       # =========================================================================
       # RELEASE GATE (M7)
@@ -842,25 +857,49 @@ jobs:
           if [[ "$signed" == true ]]; then test -s "${packages[0]}.sig"; fi
           sha256sum "${packages[0]}" > SHA256SUMS-linux.txt
 
+      # The upgrade starts from the newest published release older than this
+      # package, checked against that release's own SHA256SUMS-linux.txt. With
+      # none (the first release, or every older one withdrawn) the package is
+      # installed fresh: the launch test is the same.
       - name: Upgrade through DNF and launch the RPM on Fedora
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           bundle="$PWD/desktop/src-tauri/target/release/bundle/rpm"
-          previous="$RUNNER_TEMP/AEHub-1.0.1-1.x86_64.rpm"
-          curl --fail --show-error --location --retry 3 https://github.com/AeSoul0/-Hub/releases/download/v1.0.1/AEHub-1.0.1-1.x86_64.rpm --output "$previous"
-          printf "64943cc4840c8a7c9476f60a7e879edf704b453b8bcc8882959e4d1096db54b1  %s\n" "$previous" | sha256sum --check
+          version=$(rpm -qp --queryformat '%{VERSION}' "$bundle"/*.rpm)
+          previous="$RUNNER_TEMP/previous"
+          mkdir -p "$previous"
+          previous_version=""
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [ -n "$latest" ] && [ "${latest#v}" != "$version" ] \
+            && [ "$(printf '%s\n%s\n' "${latest#v}" "$version" | sort -V | head -n 1)" = "${latest#v}" ]; then
+            gh release download "$latest" --repo "$GITHUB_REPOSITORY" --dir "$previous" \
+              --pattern '*.rpm' --pattern 'SHA256SUMS-linux.txt'
+            (cd "$previous" && sha256sum --check SHA256SUMS-linux.txt)
+            previous_version="${latest#v}"
+            echo "Upgrading from $latest to $version."
+          else
+            echo "No published release older than $version: installing it fresh."
+          fi
           for fedora in 43 45; do
-            echo "::group::Fedora $fedora RPM upgrade"
-            docker run --rm -v "$bundle:/packages:ro" -v "$previous:/previous.rpm:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" "fedora:$fedora" bash -euc '
-              dnf -y install /previous.rpm dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool openbox wmctrl
+            echo "::group::Fedora $fedora RPM install"
+            docker run --rm -e PREVIOUS_VERSION="$previous_version" -v "$bundle:/packages:ro" -v "$previous:/previous:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" "fedora:$fedora" bash -euc '
+              dnf -y install dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool openbox wmctrl
               package_name=$(rpm -qp --queryformat "%{NAME}" /packages/*.rpm)
               package_version=$(rpm -qp --queryformat "%{VERSION}" /packages/*.rpm)
-              test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = 1.0.1
+              if [ -n "$PREVIOUS_VERSION" ]; then
+                dnf -y install /previous/*.rpm
+                test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = "$PREVIOUS_VERSION"
+              fi
+              # Raw RPM must refuse the unsigned package for its signature
+              # (--nodeps: on a fresh install the missing dependencies would
+              # fail it first and hide what this checks).
               if [[ $(rpm --eval "%{_pkgverify_level}") == all ]]; then
-                if rpm --upgrade --test /packages/*.rpm >/tmp/raw-rpm.log 2>&1; then
+                if rpm --upgrade --test --nodeps /packages/*.rpm >/tmp/raw-rpm.log 2>&1; then
                   echo "Expected raw RPM to reject the package without an RPM signature" >&2
                   exit 1
                 fi
-                grep -i signature /tmp/raw-rpm.log
+                grep -i signature /tmp/raw-rpm.log || { cat /tmp/raw-rpm.log >&2; exit 1; }
               fi
               /usr/bin/dnf --assumeyes install /packages/*.rpm
               test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = "$package_version"

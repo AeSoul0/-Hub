@@ -104,6 +104,8 @@ http://localhost:2003
 
 ### Option C — Desktop app (Windows and Fedora)
 
+![The first run of a new installation: the language and the model providers' keys](images/first-run.jpg)
+
 The Tauri app opens ÆHub in its own window. It launches a per-user PostgreSQL cluster with pgvector and the local API, serves the packaged frontend, and stops its services when the window closes. The desktop app uses in-process events and needs neither Redis nor Docker.
 
 - **Windows.** Run `AEHub_*-setup.exe`. It installs for the current user and bundles Python and PostgreSQL. Windows may show a SmartScreen prompt for builds without an Authenticode signature.

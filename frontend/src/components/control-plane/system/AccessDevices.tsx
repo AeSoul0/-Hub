@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import styles from "@/components/control-plane/control.module.css";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
 import { ApiError, fetchApi, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage, useText } from "@/lib/i18n";
@@ -16,6 +17,7 @@ import { catalog, useLanguage, useText } from "@/lib/i18n";
 const TEXT = catalog("AccessDevices.TEXT", {
     en: {
         name: "Device name",
+        placeholder: "My phone",
         add: "Add device",
         confirm: "This device will be able to act as the owner.",
         enroll: "Create device key",
@@ -30,6 +32,7 @@ const TEXT = catalog("AccessDevices.TEXT", {
     },
     it: {
         name: "Nome del dispositivo",
+        placeholder: "Il mio telefono",
         add: "Aggiungi dispositivo",
         confirm: "Questo dispositivo potrà agire come proprietario.",
         enroll: "Crea chiave del dispositivo",
@@ -129,15 +132,16 @@ export function AccessDevices() {
             ))}
             {devices && (
                 <div className={styles.row}>
-                    <label>
-                        {t.name}{" "}
+                    <Field>
+                        {t.name}
                         <input
                             value={name}
                             maxLength={80}
+                            placeholder={t.placeholder}
                             disabled={confirming || busy}
                             onChange={(event) => setName(event.target.value)}
                         />
-                    </label>
+                    </Field>
                     {confirming ? (
                         <>
                             <span>{t.confirm}</span>

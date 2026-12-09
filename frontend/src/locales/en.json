@@ -1,5 +1,6 @@
 {
   "AccessDevices.TEXT.name": "Device name",
+  "AccessDevices.TEXT.placeholder": "My phone",
   "AccessDevices.TEXT.add": "Add device",
   "AccessDevices.TEXT.confirm": "This device will be able to act as the owner.",
   "AccessDevices.TEXT.enroll": "Create device key",
@@ -1052,6 +1053,7 @@
   "systemText.TEXT.sections.recorder": "FLIGHT RECORDER",
   "systemText.TEXT.sections.evals": "EVALS",
   "systemText.TEXT.sections.key": "ACCESS KEY",
+  "systemText.TEXT.sections.devices": "DEVICES",
   "systemText.TEXT.sections.backup": "BACKUP",
   "systemText.TEXT.sections.logs": "WARNINGS",
   "systemText.TEXT.sections.startup": "STARTUP PARAMETERS",

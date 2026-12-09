@@ -94,6 +94,8 @@ export default function SystemPage() {
                     </Section>
                     <Section id="key-title" title={t.sections.key}>
                         <AccessKey view={view} />
+                    </Section>
+                    <Section id="devices-title" title={t.sections.devices}>
                         <AccessDevices />
                     </Section>
                     <Section id="backup-title" title={t.sections.backup}>

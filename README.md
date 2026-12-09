@@ -10,6 +10,8 @@
 
 ## Overview
 
+![The Nucleo: Aurora's sphere, the conversation on the left, the engine's events and runs on the right](docs/images/nucleo.jpg)
+
 ÆHub runs on your own computer, for one person. You give it a task by text or voice; its engine, **A.U.R.O.R.A.**, asks a model what to do, runs the tools the model proposes through one gateway, has an independent Critic check the answer, and shows every step live.
 
 ```mermaid
@@ -63,6 +65,15 @@ flowchart LR
 - **An interface for everything.** The Nucleo (home) and the Control Plane cover every route and setting of the backend (`docs/frontend-coverage.md`). They are in English by default, or in Italian (Settings → Language, or ask Aurora); the voice keeps the language of the voice you choose, and a notice says when the two differ (ADR-034).
 
 It is not a multi-user service: there is one owner, and every port listens on `127.0.0.1`.
+
+| | |
+|---|---|
+| ![TOOLS: every tool with its risk, and the skill index](docs/images/tools.jpg) | ![RUNS: the running runs, the month's budget and the history](docs/images/runs.jpg) |
+| **TOOLS**: every tool with its risk; any of them can be switched off | **RUNS**: what is running, what it costs, the history |
+| ![SECURITY: the audit chain and what counts as external content](docs/images/security.jpg) | ![SYSTEM: the owner's other devices, each revocable](docs/images/system.jpg) |
+| **SECURITY**: the hash-chained audit, checked | **SYSTEM**: your other devices, the access key, backups |
+
+More of the pages, with what to do on each, in the [guide](docs/guide.md).
 
 The engine is described in [`docs/architecture/AEHUB_ENGINE_V1.md`](docs/architecture/AEHUB_ENGINE_V1.md), the decisions in [`docs/adr/`](docs/adr/), and the repository in [`docs/architecture/inventory.md`](docs/architecture/inventory.md).
 
@@ -136,6 +147,8 @@ python scripts/aehub.py up       # or: make up
 ```
 
 Then open http://localhost:3000/control-plane, sign in with the key printed by `python scripts/aehub.py login-key`, and follow the first-run setup, three steps: the model (key, Worker and a different Critic), the folders, the voice with a final check. Prices, budget and the models of each role start from their defaults. Everything can be changed later in **Settings** without a restart.
+
+![The first run: the language and the model providers' keys](docs/images/first-run.jpg)
 
 The launcher (`scripts/aehub.py`, Python standard library only) keeps every secret in the **OS keyring** — Windows Credential Manager, macOS Keychain or the Linux Secret Service — never in a file:
 

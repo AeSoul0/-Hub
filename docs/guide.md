@@ -34,7 +34,7 @@ The first time, you sign in with the **access key**: `python scripts/aehub.py lo
 
 At the first start the Control Plane takes you to the **First run**: language, the key of a model provider, folders and voice, in three steps.
 
-![The first run: the language and the providers' keys](images/primo-avvio.jpg)
+![The first run: the language and the providers' keys](images/first-run.jpg)
 
 ---
 
@@ -103,6 +103,10 @@ Risky actions (deleting or overwriting a file, sending an email, opening a lock,
 
 What the agents delete does not disappear: it goes to the **trash**, in TOOLS → Trash, and can be restored for 30 days.
 
+Every decision, every tool call and every change made from the Control Plane is written to the audit log first. SECURITY shows it and checks that no record was removed or changed.
+
+![SECURITY: the audit chain, intact, and what counts as external content](images/security.jpg)
+
 ---
 
 ## 4. Stopping
@@ -136,7 +140,11 @@ If you go to another page and come back, the conversation is still there, with t
 | **Always out** | ÆHub's own files, hidden files (such as `.ssh` or `.env`) and AppData |
 | **Document search** | Covers the working folder and the folders you added. DOCUMENTS shows what is indexed, and lets you refresh it |
 
-![DOCUMENTS: the working folder, uploads and search](images/documenti.jpg)
+![DOCUMENTS: the working folder, uploads and search](images/documents.jpg)
+
+TOOLS lists every tool with its risk, and switches any of them off. A tool that is off is never shown to the agent.
+
+![TOOLS: the skill index and the catalogue, each tool with its risk](images/tools.jpg)
 
 ---
 
@@ -147,7 +155,7 @@ If you go to another page and come back, the conversation is still there, with t
   - choose the recognition language and the wake word;
   - "Preview" plays the voice.
 
-  ![VOICE: on/off, wake word, interruption and recognition](images/voce.jpg)
+  ![VOICE: on/off, wake word, interruption and recognition](images/voice.jpg)
 
 - **MEMORY:**
   - Aurora remembers facts, preferences and rules from one conversation to the next;
@@ -170,11 +178,11 @@ If you go to another page and come back, the conversation is still there, with t
 - RUNS → EFFICIENCY shows what the savings did: the share of input read back from the providers' cache and the money it saved, and how full the models' memory got, and how often the Critic accepted the first answer on short and on long tasks.
 - With local models (Ollama) nothing is spent, but they are slower.
 
-![RUNS: the running runs, the month's budget and the history](images/run.jpg)
+![RUNS: the running runs, the month's budget and the history](images/runs.jpg)
 
 SETTINGS also has the checks: what blocks the runs and how to fix it, for example a missing key.
 
-![SETTINGS: language, checks and keys](images/impostazioni.jpg)
+![SETTINGS: language, checks and keys](images/settings.jpg)
 
 ---
 
@@ -186,6 +194,8 @@ SETTINGS also has the checks: what blocks the runs and how to fix it, for exampl
 | Get a device key | SYSTEM → **Add device** → name it and confirm. The key is shown **once**: copy it to that device and sign in with it like the access key |
 | Lose a device | SYSTEM → **Revoke access** on that device: its key stops working and its sessions close at once; remove it from Tailcat too |
 | See who signed in | SECURITY: adding, revoking and every sign-in of a device are in the audit log |
+
+![SYSTEM: two devices, one used an hour ago, each with its own Revoke access](images/system.jpg)
 
 A device can do what you do, except add devices, rotate the access key and export or restore backups. Reminders and approvals reach every device; one that was offline finds them in its inbox until they expire.
 
