@@ -33,7 +33,7 @@ The desktop app's memory uses the simpler `hash` embedder (ADR-020). The Docker 
 
 ## Docker Compose
 
-You need Docker (Docker Desktop on Windows) and Python 3.
+You need Docker (Docker Desktop on Windows), Python 3 and Git. Docker builds ÆHub from its source code, so this way starts from a copy of the repository.
 
 ```bash
 git clone https://github.com/AeSoul0/-Hub.git
@@ -110,7 +110,7 @@ Keep both commands running. Ctrl+C on the host closes the tunnel, and `--key=new
 
 ## From source (development)
 
-You need Python 3.12, Node.js and PostgreSQL with pgvector. Redis is optional: `REDIS_URL=memory://` keeps events in the process.
+You need Git, Python 3.12, Node.js and PostgreSQL with pgvector. Clone the repository as for Docker. Redis is optional: `REDIS_URL=memory://` keeps events in the process.
 
 ```bash
 # backend
@@ -135,14 +135,7 @@ REDIS_URL=memory://
 
 Put the keys in your shell environment, not in this file: `AEHUB_SECRET_KEY` (the login key, required) and a provider key such as `OPENAI_API_KEY`. The frontend reads the API address from `frontend/.env.local` (`NEXT_PUBLIC_API_URL=http://localhost:3002`).
 
-Tests, checks and releases are in [development.md](development.md). The desktop installers are built by CI. To build the Windows one locally you also need Rust and the Visual Studio Build Tools:
-
-```bash
-cd frontend && AEHUB_STATIC_EXPORT=1 npm run build && cd ..
-python desktop/scripts/bundle.py --pg-root "C:/Program Files/PostgreSQL/17"
-python desktop/scripts/smoke_sidecar.py
-cd desktop && npm ci && npx tauri build
-```
+Tests, checks and releases are in [development.md](development.md). The installers are built by CI: you never build them by hand.
 
 ## Configuration
 
