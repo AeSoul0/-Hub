@@ -341,6 +341,24 @@ fn offer_update(app: AppHandle) {
     });
 }
 
+/// The installer keeps the file names in ASCII ("AEHub", windows/hooks.nsh)
+/// and renames what the owner sees to ÆHub. The desktop shortcut ticked on
+/// the installer's last page is made after its hooks, so it is renamed here.
+#[cfg(windows)]
+fn show_the_ae_name(app: &AppHandle) {
+    let Ok(desktop) = app.path().desktop_dir() else {
+        return;
+    };
+    let (old, new) = (desktop.join("AEHub.lnk"), desktop.join("ÆHub.lnk"));
+    if old.is_file() {
+        let _ = if new.exists() {
+            std::fs::remove_file(&old)
+        } else {
+            std::fs::rename(&old, &new)
+        };
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -366,6 +384,9 @@ fn main() {
             window.build()?;
 
             let handle = app.handle().clone();
+
+            #[cfg(windows)]
+            show_the_ae_name(&handle);
 
             match start_engine(&handle) {
                 Ok(mut child) => {

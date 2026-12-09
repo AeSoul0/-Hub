@@ -16,7 +16,7 @@ Each way needs a key for at least one model provider (OpenAI, OpenRouter, Groq, 
 Download the installer from the [latest release](https://github.com/AeSoul0/-Hub/releases/latest).
 
 - **Windows (x64):** run `AEHub_<version>_x64-setup.exe`. It installs for your user only and brings its own Python and PostgreSQL. SmartScreen may warn you when a build has no Authenticode signature.
-- **Fedora 43 and later (x86-64):** run `sudo dnf install ./AEHub-*.rpm`. DNF also installs Python 3.12 and PostgreSQL 16 with pgvector. Then open **AEHub** from the apps menu.
+- **Fedora 43 and later (x86-64):** run `sudo dnf install ./AEHub-*.rpm`. DNF also installs Python 3.12 and PostgreSQL 16 with pgvector. Then open **ÆHub** from the apps menu.
 
 ![The first run: the language and the model providers' keys](images/first-run.jpg)
 
