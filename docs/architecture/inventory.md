@@ -1,6 +1,6 @@
 # Repository inventory
 
-The state of the repository on 2026-12-03, before `v1.0.0`. The M0 version of this file described the first prototype; it is summarized at the end, under **History**.
+The state of the repository on 2026-12-09, at `v1.0.0`. The M0 version of this file described the first prototype; it is summarized at the end, under **History**.
 
 ## 1. Folders
 

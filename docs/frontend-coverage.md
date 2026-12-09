@@ -1,6 +1,6 @@
 # Interface coverage: how much of the backend the UI controls
 
-The `v1.0.0` tag comes when this table is at **100%** (end of F10) and after D1 (migrations), P1 (Pydantic AI), R1 (general review) and Q1 (`runtime.py`), as ROADMAP §6 says (2026-11-24). Every milestone updates it.
+The `v1.0.0` tag (2026-12-09) came when this table was at **100%** (end of F10) and after D1 (migrations), P1 (Pydantic AI), R1 (general review) and Q1 (`runtime.py`), as ROADMAP §6 said (2026-11-24). Every milestone updates it.
 
 **Rules:**
 
@@ -8,10 +8,10 @@ The `v1.0.0` tag comes when this table is at **100%** (end of F10) and after D1 
 |---|---|
 | ✓ | Covered: the function is used or changed from the interface, the Nucleo or the Control Plane. A start-up parameter (ports, database URL, data folders) counts as covered when the System page shows it read-only |
 | ◐ | Partial, counts as half: for example it is shown but cannot be changed, or changes only by writing JSON |
-| ⏸ | **Suspended**: it concerns only the desktop app (Tauri), suspended since 2026-11-24. It counts neither as covered nor as missing |
+| ⏸ | **Waiting**: it can only be checked on the real desktop app (Tauri). It counts neither as covered nor as missing |
 
-**Last update:** ADR-087 (2026-12-04): row 69, written answers with the voice switch; the efficiency view in row 16; compaction, prompt cache, short writing and context windows in row 27.
-**Coverage:** 68 rows of 68, that is **100%**, plus 2 suspended rows (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
+**Last update:** Phase 1.5 (ADR-089, 2026-12-09): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
+**Coverage:** 69 rows of 69, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
 ```mermaid
 pie title Rows by area
@@ -86,7 +86,7 @@ pie title Rows by area
 | 56 | Instant commands: simple commands (open an app or a folder, a light, lock) start without the model (`AEHUB_INSTANT_COMMANDS`) | Nucleo, the answer marked "instant · N ms"; SETTINGS → Engine | ✓ | V1, ADR-035 |
 | 57 | Apps ÆHub can open (`AEHUB_APPS`, `apps` skill: `open_app`, `open_folder`) | SETTINGS → Apps, one row per app (name, program, arguments) | ✓ | V1, ADR-035 |
 | 58 | The user's files for the agents (`files` skill: list, search, read, write, make folders, move; replace and delete with approval) | TOOLS: the tools, each with its switch and risk; the folders in Boundaries (row 33) | ✓ | F11, ADR-036 |
-| 59 | One-word approvals and notifications: a waiting run's short question, "yes"/"no" by voice or in writing, the system notification and the count in the title | Nucleo (the question; the answer marked "instant · N ms"); a notification on every page; APPROVALS: the notifications' state and the button to turn them on | ✓ | ADR-037 |
+| 59 | One-word approvals and notifications: a waiting run's short question, "yes"/"no" by voice or in writing, the system notification and the count in the title; reminders that survive a restart, and the inbox where an offline device finds them | Nucleo (the question; the answer marked "instant · N ms"); a notification on every page; APPROVALS: the notifications' state and the button to turn them on; the Nucleo reads the inbox when it opens | ✓ | ADR-037, ADR-089 |
 | 60 | Streamed answers: the draft while the model writes (`delivery=live`, `answer.delta`/`answer.reset`) and the voice sentence by sentence (`reply_chars` on `/api/voice/speak`) | Nucleo: "draft · being checked", then the accepted answer, read piece by piece | ✓ | N1, ADR-040 |
 | 61 | Wake word: "Hey Jarvis", "Alexa", "Hey Mycroft" or your own «Aurora» model, recognised in the page; the models from `GET /api/voice/wake/{model}` (downloaded once, SHA-256 checked); sensitivity | VOICE: Wake word (word, sensitivity, where the Aurora model goes); Nucleo: listening indicator, sound, the command ends when you stop speaking | ✓ | N2, ADR-041 |
 | 68 | Interrupting the voice by speaking: while an answer is read, speaking over it stops it and the Nucleo listens to the new command (`AEHUB_BARGE_IN`, `voice.barge_in` in `GET /api/interface`); the microphone opens only during the reading, with echo cancellation, and the page reads only the volume | VOICE → Interrupt by speaking; Nucleo: the reading stops and recording starts | ✓ | Z6, ADR-066 |
@@ -116,23 +116,23 @@ pie title Rows by area
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 41 | Sign-in and sign-out | The sign-in screen; Sign out | ✓ | M11 |
+| 41 | Sign-in and sign-out, also of an external client with its device key (`POST /api/v1/session`) | The sign-in screen; Sign out; the device key shown once on SYSTEM → DEVICES | ✓ | M11, ADR-089 |
 | 42 | A three-step first run: model (language, key, model and Critic), folders, voice and check; prices, budget and roles stay at their defaults | Control Plane → First run | ✓ | M12, F4, N6 |
 | 43 | State of the database (with the schema revision), sidecar, event bus and updates | Control Plane → SYSTEM, State and Updates | ✓ | F9, D1 |
 | 44 | Start-up parameters, read-only (database, Redis, bus, the API's hosts and names, origins, data and model folders, environment, traces, OpenAI and OpenRouter addresses) | Control Plane → SYSTEM, Start-up parameters | ✓ | F9, F10 |
 | 45 | Flight recorder: search and export | Control Plane → SYSTEM, Flight recorder | ✓ | F9 |
 | 46 | Evals from the interface | Control Plane → SYSTEM, Evals | ✓ | F9 |
-| 47 | Rotating the access key | Control Plane → SYSTEM, Access key (with the keyring or, with Docker, the encrypted vault) | ✓ | F9, Z5 |
+| 47 | Rotating the access key; the owner's other devices: add, revoke, last use | Control Plane → SYSTEM, Access key (with the keyring or, with Docker, the encrypted vault); SYSTEM → DEVICES | ✓ | F9, Z5, ADR-089 |
 | 48 | The components' RAM | Control Plane → SYSTEM, Memory | ✓ | F9 |
 | 50 | The backend's recent warnings and errors (`GET /api/system/logs`) | Control Plane → SYSTEM, Warnings | ✓ | F9 (row added in F10) |
 | 67 | Encrypted database backup and restore | Control Plane → SYSTEM, Backup | ✓ | Z5 |
 | 51 | The API's own pages: documentation (`/docs`, `/redoc`, `/openapi.json`), Prometheus metrics (`/metrics`), health check (`/health`) | Control Plane → SYSTEM, API: one link each | ✓ | F10 |
 
-## Suspended: desktop app only (Tauri)
+## Desktop app only (Tauri)
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| S1 | Starting the desktop app: launch token (`GET /desktop/launch/{token}`), launcher (`AEHUB_LAUNCHER`), the embedded PostgreSQL's password (`AEHUB_DESKTOP_DB_PASSWORD`) | The desktop app itself: no control to add | ⏸ | M14 |
+| S1 | Starting the desktop app: launch token (`GET /desktop/launch/{token}`), launcher (`AEHUB_LAUNCHER`), the embedded PostgreSQL's password (`AEHUB_DESKTOP_DB_PASSWORD`) | The desktop app itself: no control to add | ✓ | M14, Phase 1.5 |
 | S2 | WebView2 with the window minimised (memory at the low level, the sphere still) | To be measured on the real app | ⏸ | postponed from F9 |
 
 ## History
@@ -162,6 +162,7 @@ pie title Rows by area
 | Z5 (row 67: encrypted backup and restore, ADR-060) | 66 of 66 | 100% |
 | Z6 (row 68: interrupting the voice by speaking, ADR-066) | 67 of 67 | 100% |
 | ADR-087 (row 69: written-only answers with the voice switch) | 68 of 68 | 100% |
+| Phase 1.5 (the desktop app ships: S1 counted; devices, notification inbox and `/api/v1` in rows 41, 47 and 59, ADR-089) | 69 of 69 | 100% |
 
 ## Index: every route and every setting
 
@@ -256,7 +257,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GET /api/voice/elevenlabs/voices` | 5 |
 | `POST /api/voice/speak` | 6 |
 | `GET /api/voice/wake/{model}` | 61 |
-| `GET /desktop/launch/{token}` | S1 (sospesa) |
+| `GET /desktop/launch/{token}` | S1 |
 | `GET /docs` | 51 |
 | `GET /docs/oauth2-redirect` | 51 |
 | `GET /health` | 51 |

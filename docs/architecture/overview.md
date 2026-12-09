@@ -141,22 +141,29 @@ Only what you turn on: the model providers you give a key to, DuckDuckGo for web
 │   ├── alembic/             # schema revisions (ADR-031)
 │   └── app/
 │       ├── agent_engine/    # A.U.R.O.R.A.: loop, Critic, routing, context, budget, adapter
+│       ├── contracts/       # the engine's models and errors (ADR-081)
+│       ├── llm_config/      # providers, prices, roles and model chains (ADR-081)
 │       ├── runtime/         # Tool Gateway and audit hash chain
-│       ├── api/             # HTTP, SSE and WebSocket routes
+│       ├── api/             # HTTP, SSE and WebSocket routes, and the /api/v1 client API
 │       ├── core/            # database, event bus, cache, security, settings, telemetry
-│       ├── skills/          # tools: web, browser, sandbox, files, documents, memory, home, delegation
+│       ├── skills/          # tools: web, browser, sandbox, files, documents, memory, home, MCP, delegation
+│       ├── instant/         # instant commands, reminders, notifications
 │       ├── memory/          # long-term memory
 │       ├── documents/       # index of the working folder
+│       ├── files/ google/   # ÆHub's trash (ADR-044); Calendar and Gmail
 │       ├── voice/ home/     # local voice; MQTT devices
-│       ├── system/          # the SYSTEM page: status, logs, evals, recorder, updates
+│       ├── system/          # the SYSTEM page: status, logs, evals, recorder, backup, updates
+│       ├── agents/          # the request orchestrator: text, voice, / commands
+│       ├── desktop/         # keyring, launch and embedded PostgreSQL of the desktop app
+│       ├── workers/         # the Docker sandbox and its service
 │       ├── evaluation/      # eval suite and release gate
 │       └── domain/models/   # SQLAlchemy models
 ├── frontend/                # Next.js: src/app (pages), src/components, src/lib, tests
-├── desktop/                 # Tauri shell of the Windows app (suspended)
+├── desktop/                 # Tauri app: Windows installer and Fedora RPM, signed updates (ADR-020)
 ├── tests/                   # backend tests (pytest)
-├── evals/                   # run_evals.py and baseline.json
-├── scripts/                 # aehub.py launcher, demo.py, check_headers.py
-├── docs/                    # ADRs, architecture, configuration, coverage, design
+├── evals/                   # the four offline gates and their baselines
+├── scripts/                 # aehub.py launcher, release, docs, screenshots and checks
+├── docs/                    # ADRs, architecture, configuration, coverage, guide, API
 ├── config/                  # home.example.json
 └── docker-compose.yaml
 ```
