@@ -108,7 +108,7 @@ Each role has its chain of `provider:model` (Settings, or `AEHUB_MODEL_ROLES`). 
 
 Skills live in `backend/app/skills/` and expose plain Python functions with metadata: risk (LOW, MEDIUM, HIGH), approval, permissions, network and file access, and whether the output is untrusted. The registry loads every module with a `get_skill()`.
 
-At the start of a run the skill index shows the model only the tools the task names (see [Which tools a run sees](../usage.md#which-tools-a-run-sees)). Skills in the open `SKILL.md` format can be imported from the SKILL page; their text reaches the agent as untrusted content. The MCP client (ADR-033) connects only to the allowed servers, over Streamable HTTP. Each MCP tool is high risk and waits for your approval on every call until you lower its risk on TOOLS. Its output is always untrusted, and a server that needs a login gets its token from the keyring (`AEHUB_MCP_TOKENS`).
+At the start of a run the skill index shows the model only the tools the task names (see [Which tools a run sees](../usage.md#which-tools-a-run-sees)). Skills in the open `SKILL.md` format can be imported from the SKILL page; their text reaches the agent as untrusted content. The MCP client (ADR-033) connects only to the allowed servers, over Streamable HTTP. Each MCP tool is high risk and waits for your approval on every call until you lower its risk on TOOLS; only a tool the server declares read-only, named as a plain read, can be lowered (ADR-091). Its output is always untrusted, and a server that needs a login gets its token from the keyring (`AEHUB_MCP_TOKENS`).
 
 #### Memory
 

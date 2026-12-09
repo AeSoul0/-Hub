@@ -155,6 +155,18 @@ Releases are automatic (ADR-090). Every day at 03:17 UTC the «Automatic release
 | Main's CI is green on that commit | `build-and-test`, `docker-images`, `windows-launcher`, `backend-windows` |
 | The last release is at least two days old | Not for a commit whose subject names a security fix (`security`, a CVE or GHSA id), nor for a run started by hand with `force` |
 
-The version is the next patch, or the next minor when a new ADR was added since the last tag; a higher version written in `desktop/src-tauri/tauri.conf.json` wins. The workflow tags the commit and starts `ci.yml` on the tag, which builds, signs and publishes the installers and `latest.json`. The run summary says why it released or not. `python scripts/release_decision.py --help` runs the same decision locally.
+The version follows the scope of what ships since the last tag:
+
+| Bump | When |
+|---|---|
+| Patch (1.0.1 → 1.0.2) | Fixes, dependency bumps, small changes |
+| Minor (1.0.x → 1.1.0) | A `feat:` commit, a new ADR, migration, API module, page or skill, `[minor]` in a commit subject, or at least 2000 shipped lines changed (lockfiles do not count) |
+| Major (1.x → 2.0.0) | Only `[major]` in a commit subject |
+
+With squash merges the pull request title is the commit subject, so put `[minor]` or `[major]` there. A higher version written in `desktop/src-tauri/tauri.conf.json` wins. The workflow tags the commit and starts `ci.yml` on the tag, which builds, signs and publishes the installers and `latest.json`. The run summary says why it released or not. `python scripts/release_decision.py --help` runs the same decision locally.
 
 To release by hand: run «Automatic release» from Actions with `force`, or push a `v*` tag.
+
+### Installers on a pull request
+
+A pull request does not build the installers by default: it takes long. Add the `desktop-build` label to build and smoke-test the Windows and Fedora installers on it (`desktop-windows`, `linux-installer`): adding the label starts `ci.yml` on the branch at once (`desktop-build-label.yml`), and every later push builds them again while the label is on. Nothing is signed or published from a pull request. Running «ÆHub CI and release gate» by hand on any branch does the same.

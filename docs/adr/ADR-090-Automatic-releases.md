@@ -1,7 +1,7 @@
 # ADR-090: Automatic releases
 
 ## Status
-**Accepted** (2026-12-09; the owner asked to automate releases «when it makes sense»).
+**Accepted** (2026-12-09; the owner asked to automate releases «when it makes sense», then for the version to follow the scope: small steps for fixes, a minor for new things).
 
 ## Context
 - A release already does everything by itself once a `v*` tag exists: `ci.yml` builds, signs and smoke-tests the Windows and Fedora installers, writes `latest.json` for the updater and publishes the GitHub Release (ADR-089, `desktop-release`).
@@ -17,12 +17,20 @@
    | The required CI jobs (`build-and-test`, `docker-images`, `windows-launcher`, `backend-windows`) succeeded on that commit, the newest attempt of each | A red main is never released |
    | The last release is at least two days old | A busy week makes one or two releases, not ten updates; a commit whose subject names a security fix (`security`, a CVE or GHSA id) does not wait, nor a run started by hand with `force` |
 
-2. **The version** (`scripts/release_decision.py`): the next patch of the last tag; the next minor when a new ADR was added since (a new decision, so a feature). A major is never automatic. When `desktop/src-tauri/tauri.conf.json` already names a higher version, that one wins, so the owner can always choose.
+2. **The version follows the scope** (`scripts/release_decision.py`). Only commits that ship count, so an ADR or a marker on a docs-only commit changes nothing:
+
+   | Bump | Example | When |
+   |---|---|---|
+   | Patch | 1.0.1 → 1.0.2 | Fixes, dependency bumps, small changes: everything that is not a minor or a major |
+   | Minor | 1.0.x → 1.1.0 | Something new: a `feat:` commit, a new ADR, a new migration, a new API module, a new page, a new skill, or `[minor]` in a commit subject. Or a lot of change: at least 2000 shipped lines added or removed since the last tag (`git diff --numstat`; lockfiles and binaries do not count) |
+   | Major | 1.x → 2.0.0 | Only when a commit subject says `[major]`: never guessed from size or features |
+
+   When `desktop/src-tauri/tauri.conf.json` already names a higher version, that one wins, so the owner can always choose. The reason names the bump and why (for example «minor (a new migration (backend/alembic/versions/0009_inbox.py))»). With squash merges the commit subject is the pull request title, so `[minor]` or `[major]` goes there.
 3. **How it releases:** the workflow creates the tag on the commit it checked and starts `ci.yml` on that tag with `workflow_dispatch`. A tag pushed with the workflow token starts no workflow by itself; a dispatch does. The release jobs are unchanged.
 4. **Every run leaves its reason** in the run summary: released (version and why), or not (CI not green, nothing shipped, or waiting for the cadence).
 
 ## Consequences
-- `tests/unit/test_release_decision.py` pins the rules: docs, tests, CI and dev-only bumps never release; a shipped change waits for the cadence unless it is a security fix or forced; a new ADR makes a minor; the configured version wins only when higher; renames count by their new path; the command line writes `$GITHUB_OUTPUT` lines.
+- `tests/unit/test_release_decision.py` pins the rules: docs, tests, CI and dev-only bumps never release; a shipped change waits for the cadence unless it is a security fix or forced; fixes and bumps are a patch; something new, or 2000 shipped lines, is a minor; a major only with `[major]`; the configured version wins only when higher; renames count by their new path; the command line writes `$GITHUB_OUTPUT` lines.
 - The installed apps see at most one update every two days in normal times.
 - A release can still be made by hand: push a `v*` tag, or run «Automatic release» with `force`.
 - Release notes are GitHub's generated notes from the merged pull requests.

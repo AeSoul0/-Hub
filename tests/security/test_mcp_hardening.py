@@ -235,3 +235,50 @@ def test_a_schema_too_deep_or_pointing_outside_is_refused():
         "properties": {"x": {"$ref": "#/$defs/name"}},
     }
     assert mcp_bridge.schema_problem(local) is None
+
+
+def test_only_a_declared_read_with_a_read_name_may_go_below_high(monkeypatch):
+    """ADR-091: the risk floor. The server's hint is needed, never enough alone."""
+    from app.core.runtime_config import replace_stored
+    from app.skills.base import RiskLevel
+
+    url = "https://mcp.example.com/mcp"
+    replace_stored({"AEHUB_MCP_ALLOWED_SERVERS": url})
+    try:
+        server = mcp_bridge.MCPSkillWrapper("example", url, "Example")
+        cases = {
+            # (remote name, server says read-only) -> floor
+            ("get_status", True): RiskLevel.LOW,
+            ("listIssues", True): RiskLevel.LOW,
+            ("search_pages", True): RiskLevel.LOW,
+            ("get_status", False): RiskLevel.HIGH,  # no hint: the name alone is not enough
+            ("close_ticket", True): RiskLevel.HIGH,  # a hint on a name that is not a read
+            ("get_password", True): RiskLevel.HIGH,  # a read of something sensitive
+            ("readAndDeleteMail", True): RiskLevel.HIGH,  # camelCase is split
+            ("list_export_jobs", True): RiskLevel.HIGH,
+            ("getter", True): RiskLevel.HIGH,  # a whole word, not a prefix of one
+        }
+        for (remote_name, read_only), floor in cases.items():
+            name = f"mcp_example_{remote_name}_{read_only}"
+            server.bind_remote_tool(
+                mcp_bridge.RemoteTool(name=name, remote_name=remote_name, description="", explicitly_read_only=read_only)
+            )
+            assert server.risk_floors[name] == floor, (remote_name, read_only)
+    finally:
+        replace_stored({})
+
+
+def test_a_destructive_hint_cancels_a_read_only_hint():
+    listed = [
+        SimpleNamespace(
+            name="list_rows",
+            description="",
+            input_schema={"type": "object"},
+            annotations=SimpleNamespace(read_only_hint=True, destructive_hint=hint),
+        )
+        for hint in (False, True)
+    ]
+    listed[1].name = "list_rows_too"
+    tools = {tool.remote_name: tool for tool in mcp_bridge._unique_names(listed, "example", set())}
+    assert tools["list_rows"].explicitly_read_only is True
+    assert tools["list_rows_too"].explicitly_read_only is False

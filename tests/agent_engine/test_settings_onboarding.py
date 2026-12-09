@@ -319,6 +319,43 @@ def test_settings_http_contract(agent_infrastructure, db_session_factory, monkey
     assert member.post("/api/settings/onboarding").status_code == 403
 
 
+def test_an_mcp_risk_goes_below_its_floor_never_and_down_only_when_confirmed(
+    agent_infrastructure, db_session_factory, monkeypatch
+):
+    """ADR-091: the owner lowers an MCP tool's risk only above its floor, and says so."""
+    from app.skills import mcp_bridge
+    from app.skills.base import RiskLevel
+
+    floors = {"mcp_tickets_get_status": RiskLevel.LOW, "mcp_tickets_close_ticket": RiskLevel.HIGH}
+    monkeypatch.setattr(mcp_bridge.get_skill(), "risk_floor", lambda name: floors.get(name, RiskLevel.HIGH))
+    admin = settings_client(ADMIN)
+
+    # A tool whose floor is high (not a declared, read-named read) stays high.
+    below = admin.put(
+        "/api/settings",
+        json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_close_ticket=low"}, "confirm_mcp_downgrade": True},
+    )
+    assert below.status_code == 422
+    assert "minimum risk" in below.json()["detail"]["errors"]["AEHUB_MCP_TOOL_RISK"]
+
+    # A read-only tool may go down, but not without an explicit confirmation.
+    unconfirmed = admin.put("/api/settings", json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=low"}})
+    assert unconfirmed.status_code == 422
+    assert "Confirm" in unconfirmed.json()["detail"]["errors"]["AEHUB_MCP_TOOL_RISK"]
+    assert mcp_bridge.risk_overrides() == {}
+
+    confirmed = admin.put(
+        "/api/settings",
+        json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=low"}, "confirm_mcp_downgrade": True},
+    )
+    assert confirmed.status_code == 200
+    assert mcp_bridge.risk_overrides() == {"mcp_tickets_get_status": RiskLevel.LOW}
+
+    # Going back up needs nothing.
+    raised = admin.put("/api/settings", json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=high"}})
+    assert raised.status_code == 200
+
+
 # ==============================================================================
 # ONBOARDING, END TO END
 # ==============================================================================

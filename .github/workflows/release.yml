@@ -4,8 +4,10 @@
 #
 # A release happens when something that ships changed since the last tag,
 # main's CI is green on its latest commit, and the last release is at least
-# two days old (a security fix does not wait). scripts/release_decision.py
-# decides, and its test says exactly when. The release itself is unchanged:
+# two days old (a security fix does not wait). The version follows the
+# scope: a patch for fixes, a minor for something new or a large change, a
+# major only when a commit asks for it. scripts/release_decision.py decides,
+# and its test says exactly when. The release itself is unchanged:
 # ci.yml on a v* ref builds, signs and smoke-tests both installers, writes
 # latest.json and publishes the GitHub Release.
 #
@@ -85,10 +87,12 @@ jobs:
             days=1000000
           fi
           git log --name-status --format='@@%s' "$range" > "$RUNNER_TEMP/changes.txt"
+          # The size of the change since the last tag (none before the first one).
+          if [ -n "$last" ]; then git diff --numstat "$range" > "$RUNNER_TEMP/sizes.txt"; else : > "$RUNNER_TEMP/sizes.txt"; fi
           force=""
           if [ "${{ inputs.force }}" = "true" ]; then force="--force"; fi
           python3 scripts/release_decision.py --last-tag "$last" --days "$days" \
-            --log "$RUNNER_TEMP/changes.txt" --tauri-config desktop/src-tauri/tauri.conf.json $force \
+            --log "$RUNNER_TEMP/changes.txt" --numstat "$RUNNER_TEMP/sizes.txt" --tauri-config desktop/src-tauri/tauri.conf.json $force \
             | tee -a "$GITHUB_OUTPUT"
           echo "last=$last" >> "$GITHUB_OUTPUT"
 

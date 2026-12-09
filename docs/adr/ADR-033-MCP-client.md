@@ -22,7 +22,7 @@
 
    A server that does not answer shows its error and has no tools; the others do not change.
 3. **A single skill, `mcp`.** Each tool becomes `mcp_<server>_<tool>`, at most 64 characters, safe for every provider. The server's name comes from the host: `https://mcp.notion.com/mcp` → `notion`, `http://127.0.0.1:9000/mcp` → `local9000`. A name already taken skips the tool, with a warning in the log.
-4. **The owner decides the risk, not the server.**
+4. **The owner decides the risk, not the server.** **Refined by ADR-091:** the owner lowers a tool only above its floor, which is high unless the server declares it read-only and its name is a plain read.
    - Every MCP tool starts at **high** risk and asks for approval **on every call** (`requires_approval`).
    - The owner lowers it tool by tool from TOOLS: `AEHUB_MCP_TOOL_RISK`, `tool=low|medium`. Setting it back to high removes the entry.
    - The server's `annotations` do not count.
