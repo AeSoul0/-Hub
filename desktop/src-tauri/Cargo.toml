@@ -1,6 +1,6 @@
 [package]
 name = "aehub-desktop"
-version = "1.0.2"
+version = "1.0.0"
 description = "A.u.r.o.r.a. - Personal Agent OS"
 edition = "2021"
 publish = false

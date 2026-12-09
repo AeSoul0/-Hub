@@ -61,7 +61,6 @@ SHIPPED = (
     "desktop/",
     "docker-compose.yaml",
     "scripts/aehub.py",
-    "scripts/make_linux_installer.py",
 )
 # Inside a shipped folder, still not shipped.
 NOT_SHIPPED = ("desktop/scripts/smoke", "desktop/README", ".md")

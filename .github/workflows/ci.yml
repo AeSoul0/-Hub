@@ -21,6 +21,8 @@ permissions:
 
 jobs:
   build-and-test:
+    # On a version tag the commit was already tested on main: see `tested`.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -387,6 +389,8 @@ jobs:
           if-no-files-found: ignore
 
   docker-images:
+    # On a version tag the commit was already tested on main: see `tested`.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -536,6 +540,8 @@ jobs:
   # parse the script, and it must keep its UTF-8 BOM, without which 5.1
   # reads the accents as ANSI.
   windows-launcher:
+    # On a version tag the commit was already tested on main: see `tested`.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: windows-latest
     timeout-minutes: 10
 
@@ -566,6 +572,8 @@ jobs:
   # runner has no Linux service containers): the tests that need one skip
   # with their reason, as they do on a computer without them.
   backend-windows:
+    # On a version tag the commit was already tested on main: see `tested`.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -607,14 +615,50 @@ jobs:
         run: |
           pytest ../tests/ -rs --durations=25 --import-mode=importlib
 
+  # A version tag points at a commit main already tested: running the four
+  # test jobs again would test the same code twice. This job checks instead
+  # that each of them succeeded on this commit (the newest attempt that ran;
+  # this run's own skipped ones do not count), and the installers start at
+  # once. A tag on a commit main never tested stops here.
+  tested:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+    steps:
+      - name: The four test jobs succeeded on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions") | {id, name, conclusion}]' \
+            | python3 -c '
+          import json, sys
+          runs = json.load(sys.stdin)
+          required = {"build-and-test", "docker-images", "windows-launcher", "backend-windows"}
+          newest = {}
+          for run in sorted(runs, key=lambda run: run["id"]):
+              if run["conclusion"] != "skipped":
+                  newest[run["name"]] = run
+          bad = sorted(n for n in required if newest.get(n, {}).get("conclusion") != "success")
+          if bad:
+              print(f"Not tested green on this commit: {bad}. Release a commit of main whose CI passed.")
+              sys.exit(1)
+          print("The four test jobs succeeded on this commit.")
+          '
+
   desktop-windows:
+    # The tests ran here (a pull request, a run by hand) or on main (a tag,
+    # checked by `tested`): either way none of them failed.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
+      (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' &&
         contains(github.event.pull_request.labels.*.name, 'desktop-build') &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
-      startsWith(github.ref, 'refs/tags/v')
-    needs: [build-and-test, docker-images, windows-launcher, backend-windows]
+      startsWith(github.ref, 'refs/tags/v'))
+    needs: [build-and-test, docker-images, windows-launcher, backend-windows, tested]
     runs-on: windows-latest
     timeout-minutes: 60
 
@@ -727,13 +771,16 @@ jobs:
           if-no-files-found: error
 
   linux-installer:
+    # The tests ran here (a pull request, a run by hand) or on main (a tag,
+    # checked by `tested`): either way none of them failed.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
+      (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' &&
         contains(github.event.pull_request.labels.*.name, 'desktop-build') &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
-      startsWith(github.ref, 'refs/tags/v')
-    needs: [build-and-test, docker-images, windows-launcher, backend-windows]
+      startsWith(github.ref, 'refs/tags/v'))
+    needs: [build-and-test, docker-images, windows-launcher, backend-windows, tested]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

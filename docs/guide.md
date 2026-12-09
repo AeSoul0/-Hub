@@ -178,7 +178,18 @@ SETTINGS also has the checks: what blocks the runs and how to fix it, for exampl
 
 ---
 
-## 9. When something goes wrong
+## 9. Other devices and remote access
+
+| You want to | Do this |
+|---|---|
+| Use ÆHub from your phone or another computer | Open it through Tailcat ([installation](installation.md#open-your-docker-installation-from-another-computer-with-tailcat)), then sign in there with a **device key** |
+| Get a device key | SYSTEM → **Add device** → name it and confirm. The key is shown **once**: copy it to that device and sign in with it like the access key |
+| Lose a device | SYSTEM → **Revoke access** on that device: its key stops working and its sessions close at once; remove it from Tailcat too |
+| See who signed in | SECURITY: adding, revoking and every sign-in of a device are in the audit log |
+
+A device can do what you do, except add devices, rotate the access key and export or restore backups. Reminders and approvals reach every device; one that was offline finds them in its inbox until they expire.
+
+## 10. When something goes wrong
 
 | What happens | What to do |
 |---|---|
@@ -190,4 +201,4 @@ SETTINGS also has the checks: what blocks the runs and how to fix it, for exampl
 | "The context window of … is not known" | Set the model's real window in SETTINGS → Engine → Context windows (for Ollama, its `OLLAMA_CONTEXT_LENGTH`) |
 | You do not know what it is doing | RUNS pane → Timeline, or "Details →" for the whole run |
 
-The SYSTEM page shows the services' state, the logs and the updates.
+The SYSTEM page shows the services' state, the logs and the updates. The desktop app checks for a new version at start and installs it after your yes.

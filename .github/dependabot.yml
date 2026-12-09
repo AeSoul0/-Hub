@@ -2,11 +2,18 @@ version: 2
 
 # One grouped pull request per ecosystem and week instead of one per package.
 # Major versions stay separate: they need a deliberate look.
+#
+# Cooldown: a version is proposed only once it is 14 days old, so a broken or
+# withdrawn release is usually caught by others first (the project's rule for
+# every dependency). Security updates do not wait: cooldown does not apply
+# to them.
 updates:
   - package-ecosystem: "pip"
     directory: "/backend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 14
     open-pull-requests-limit: 5
     groups:
       backend-minor-and-patch:
@@ -16,6 +23,8 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 14
     open-pull-requests-limit: 5
     groups:
       frontend-minor-and-patch:
@@ -25,6 +34,8 @@ updates:
     directory: "/backend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 14
     # A new Python minor waits for the wheels of the native packages
     # (onnxruntime had none for 3.15): it is moved by hand, not by a bot.
     ignore:
@@ -35,11 +46,15 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 14
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 14
     groups:
       actions:
         patterns: ["*"]
