@@ -116,10 +116,18 @@ A command from the Nucleo is streamed (N1, ADR-040): the draft goes out as
 write into it, and only the accepted, guarded answer stays and is spoken.
 
 ### Subagents
-The `delegate_task` tool (ADR-029) starts a subagent with at most the
-parent's tools, permissions and remaining budget. It cannot delegate again,
-starts tainted when the parent read untrusted content, and its cost counts
-toward the parent.
+The `delegate_task` tool (ADR-029) goes through the Tool Gateway like any
+other tool and needs the `agent:invoke` permission. The subagent:
+- works with the role asked for, otherwise the one triage picks, and is
+  checked by the same Critic;
+- gets at most its parent's tools and permissions, and half of the budget
+  the parent has left unless it asks for less (1 USD by default when the
+  parent has no cost cap);
+- starts tainted when the parent read untrusted content, and its answer is
+  untrusted for the parent;
+- cannot delegate again; a run starts at most `AEHUB_RUN_MAX_SUBAGENTS`;
+- costs its parent what it spent, even when it fails. If it needs an
+  approval it waits on its own, and the parent is told and goes on.
 
 ### Context Manager and memory
 `context.py` builds each request inside one token budget
@@ -140,10 +148,20 @@ reads it back cheaply (`cache=True` for the roles that loop, ADR-087). Every
 model call records how full the model's window got; a run whose fullest
 request passed `AEHUB_CONTEXT_COMPACT_AT` (0.60) compacts its conversation
 as soon as it ends.
-Long-term memory (`memory/store.py`, ADR-027) is scoped to workspace and
-user. Retrieval fuses PostgreSQL full-text search and pgvector similarity
-with Reciprocal Rank Fusion. Anything written while untrusted content is in
-the run is stored as untrusted and recalled only inside a fence.
+Long-term memory (`memory/store.py`, table `memory_chunks`, ADR-027) is
+scoped to workspace and user, not to the login session, so a fact saved in
+one session is recalled in the next.
+- **Indexing.** The memory tools (`save_semantic_memory`,
+  `save_procedural_memory`, `save_user_preference`) and every run the
+  Critic accepted, chunked and embedded.
+- **Retrieval.** PostgreSQL full-text search (GIN on `tsvector`) and
+  pgvector cosine distance, fused with Reciprocal Rank Fusion, packed into
+  L5 at the start of each run.
+- **Poisoning.** Anything written while untrusted content is in the run is
+  stored as untrusted: it never becomes a preference or a rule (L2) and is
+  recalled only inside a fence.
+- **Control.** `GET`, `POST`, `PUT` and `DELETE /api/memory` let the owner
+  review, add, edit, vouch for and forget memories (the MEMORY page).
 
 ### Guardrails
 In `core/guardrails.py`:

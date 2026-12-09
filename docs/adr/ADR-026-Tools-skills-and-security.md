@@ -87,4 +87,4 @@ flowchart TD
 - `tests/security/test_api_surface.py` lists the new routes. None of them starts work: a skill is used only through the engine and the Gateway.
 - The first download of a skill from GitHub makes one request to `raw.githubusercontent.com`, only when the user presses Import.
 - The MCP bridge stays as it was: the list of allowed servers now changes from the interface, but a real MCP client is out of F5 (it came with ADR-033).
-- The interface coverage (`docs/frontend-coverage.md`) goes from 62.5% to 74%.
+- The interface coverage (`docs/coverage/frontend-coverage.md`) goes from 62.5% to 74%.

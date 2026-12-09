@@ -45,5 +45,5 @@
 - **Only in CI and on the PC:**
   - building the images (job `docker-images`) and compiling the bytecode;
   - real consumption (`docker stats`) and the test of a memory leak stopped in its container. This development environment has no Docker daemon.
-- **Whisper `medium` with the default cap** does not load: the backend stops for memory and Docker restarts it. The VOICE page and `docs/configuration.md` say to raise `AEHUB_BACKEND_MEM`.
+- **Whisper `medium` with the default cap** does not load: the backend stops for memory and Docker restarts it. The VOICE page and `docs/user/configuration.md` say to raise `AEHUB_BACKEND_MEM`.
 - **Redis evicts a little-used key only beyond 96 MB.** That is where the event bus, the rate limits and the wrong-login counters (`login_guard`) live. They are a few bytes each, with an expiry: it would take millions of keys to reach the cap.

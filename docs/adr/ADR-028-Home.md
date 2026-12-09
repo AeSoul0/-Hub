@@ -36,5 +36,5 @@ The MQTT home node (M15, ADR-021) works in the engine, but the interface did not
 ## Consequences
 - `tests/security/test_api_surface.py` lists the new routes. A command runs a tool, but only through the Gateway, and is reserved to the admin like every write of this API.
 - A device with an id already in the file cannot be added; if the conflict arises later, by editing the file, the home tools stop until it is resolved.
-- Interface coverage (`docs/frontend-coverage.md`) goes from 80% to 84%.
+- Interface coverage (`docs/coverage/frontend-coverage.md`) goes from 80% to 84%.
 - Tests on a real broker run only in CI (Mosquitto).

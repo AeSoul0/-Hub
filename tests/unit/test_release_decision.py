@@ -27,7 +27,7 @@ def _log(*commits: tuple) -> list:
 
 def test_only_docs_tests_and_ci_never_release():
     commits = _log(
-        ("Docs in English", [("M", "docs/guide.md"), ("A", "docs/adr/ADR-091-X.md")]),
+        ("Docs in English", [("M", "docs/user/guide.md"), ("A", "docs/adr/ADR-091-X.md")]),
         ("Tests for the cache", [("M", "tests/unit/test_cache.py"), ("M", "frontend/tests/runs.test.tsx")]),
         ("CI: pin an action", [("M", ".github/workflows/ci.yml")]),
         ("Readme of the desktop", [("M", "desktop/README.md")]),
@@ -121,7 +121,7 @@ def test_a_large_change_is_a_minor_and_lockfiles_do_not_count():
         "1500\t700\tfrontend/src/components/runs/RunView.tsx\n"
         "9000\t9000\tfrontend/package-lock.json\n"
         "3000\t0\ttests/unit/test_runs.py\n"
-        "800\t0\tdocs/guide.md\n"
+        "800\t0\tdocs/user/guide.md\n"
         "-\t-\tfrontend/public/icon.png\n"
     )
     size = rd.parse_numstat(numstat)

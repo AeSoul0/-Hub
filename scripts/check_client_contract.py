@@ -12,7 +12,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "frontend" / "openapi.json"
-BASELINE = ROOT / "docs" / "client-api-v1.json"
+BASELINE = ROOT / "docs" / "developers" / "client-api-v1.json"
 
 # Descriptions and generated IDs are documentation, not HTTP behavior.
 DOC_FIELDS = {"description", "summary", "operationId", "title", "tags", "examples"}

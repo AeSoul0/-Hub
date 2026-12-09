@@ -86,7 +86,7 @@ sequenceDiagram
 The last 300 log messages at WARNING or above, in memory. Nothing on disk, and a restart clears them.
 
 ## Consequences
-- The interface coverage (`docs/frontend-coverage.md`) goes from 87% to 100% of the rows. F10 checks that the table left out no backend function; the `v1.0.0` tag comes after the migration to Pydantic AI (P1).
+- The interface coverage (`docs/coverage/frontend-coverage.md`) goes from 87% to 100% of the rows. F10 checks that the table left out no backend function; the `v1.0.0` tag comes after the migration to Pydantic AI (P1).
 - **WebView2 with the window minimized** (memory at the low level, the sphere still) leaves F9 and moves to the desktop app block (the user's decision of 2026-11-24), because it depends on Tauri, suspended today. The ROADMAP wants it only if it frees RAM visibly, and it must be measured on the real app. The page now shows the window's RAM, so it can be.
 - The Rust line that passes the version is not compiled in CI while the Tauri build runs only on tags (the user's choice of 2026-11-04).
 - An eval started from here takes a second Python process for a few tens of seconds, with 200–300 MB.

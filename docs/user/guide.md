@@ -2,7 +2,7 @@
 
 ÆHub is an assistant that works on your own computer: you ask it something by voice or in writing, and Aurora (its engine) does it with the tools you gave it. Before doing anything risky, it asks you.
 
-This guide is for everyday use. To install it, read the [README](../README.md) or [installation](installation.md). The pictures are the real pages, captured by `python scripts/screenshots.py`.
+This guide is for everyday use. To install it, read the [README](../../README.md) or [installation](installation.md). The pictures are the real pages, captured by `python scripts/screenshots.py`.
 
 **To start it:** open **ÆHub** from the Start menu (Windows) or the apps menu (Fedora); closing the window stops it. With Docker on Windows, double-click `AEHub.cmd` or the **ÆHub** icon it puts on the desktop; `AEHub.cmd -Stop` stops it.
 
@@ -30,11 +30,11 @@ flowchart LR
 
 The desktop app signs you in by itself. With Docker you sign in with the **access key**: `python scripts/aehub.py login-key` prints it, or in a codespace `bash scripts/codespace.sh key`.
 
-![The Nucleo: the sphere in the middle, the conversation on the left, events and runs on the right](images/nucleo.jpg)
+![The Nucleo: the sphere in the middle, the conversation on the left, events and runs on the right](../images/nucleo.jpg)
 
 At the first start the Control Plane takes you to the **First run**: language, the key of a model provider, folders and voice, in three steps.
 
-![The first run: the language and the providers' keys](images/first-run.jpg)
+![The first run: the language and the providers' keys](../images/first-run.jpg)
 
 ---
 
@@ -105,7 +105,7 @@ What the agents delete does not disappear: it goes to the **trash**, in TOOLS �
 
 Every decision, every tool call and every change made from the Control Plane is written to the audit log first. SECURITY shows it and checks that no record was removed or changed.
 
-![SECURITY: the audit chain, intact, and what counts as external content](images/security.jpg)
+![SECURITY: the audit chain, intact, and what counts as external content](../images/security.jpg)
 
 ---
 
@@ -140,11 +140,11 @@ If you go to another page and come back, the conversation is still there, with t
 | **Always out** | ÆHub's own files, hidden files (such as `.ssh` or `.env`) and AppData |
 | **Document search** | Covers the working folder and the folders you added. DOCUMENTS shows what is indexed, and lets you refresh it |
 
-![DOCUMENTS: the working folder, uploads and search](images/documents.jpg)
+![DOCUMENTS: the working folder, uploads and search](../images/documents.jpg)
 
 TOOLS lists every tool with its risk, and switches any of them off. A tool that is off is never shown to the agent.
 
-![TOOLS: the skill index and the catalogue, each tool with its risk](images/tools.jpg)
+![TOOLS: the skill index and the catalogue, each tool with its risk](../images/tools.jpg)
 
 ---
 
@@ -155,7 +155,7 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
   - choose the recognition language and the wake word;
   - "Preview" plays the voice.
 
-  ![VOICE: on/off, wake word, interruption and recognition](images/voice.jpg)
+  ![VOICE: on/off, wake word, interruption and recognition](../images/voice.jpg)
 
 - **MEMORY:**
   - Aurora remembers facts, preferences and rules from one conversation to the next;
@@ -179,11 +179,11 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 - With local models (Ollama) nothing is spent, but they are slower.
 - **Your ChatGPT plan.** SETTINGS → ChatGPT plan → **Continue with ChatGPT**: sign in on OpenAI's page and allow ÆHub to use your plan. Then choose the plan's models for the roles you want (Models by role, "ChatGPT plan"). Those runs cost nothing per token; they count toward your plan's limits (five hours and weekly). When a limit is reached, the run goes on with the next model of the chain, and SETTINGS tells you, with **Manage usage**. It works with ÆHub open on your computer, not from a codespace.
 
-![RUNS: the running runs, the month's budget and the history](images/runs.jpg)
+![RUNS: the running runs, the month's budget and the history](../images/runs.jpg)
 
 SETTINGS also has the checks: what blocks the runs and how to fix it, for example a missing key.
 
-![SETTINGS: language, checks and keys](images/settings.jpg)
+![SETTINGS: language, checks and keys](../images/settings.jpg)
 
 ---
 
@@ -196,7 +196,7 @@ SETTINGS also has the checks: what blocks the runs and how to fix it, for exampl
 | Lose a device | SYSTEM → **Revoke access** on that device: its key stops working and its sessions close at once; remove it from Tailcat too |
 | See who signed in | SECURITY: adding, revoking and every sign-in of a device are in the audit log |
 
-![SYSTEM: two devices, one used an hour ago, each with its own Revoke access](images/system.jpg)
+![SYSTEM: two devices, one used an hour ago, each with its own Revoke access](../images/system.jpg)
 
 A device can do what you do, except add devices, rotate the access key and export or restore backups. Reminders and approvals reach every device; one that was offline finds them in its inbox until they expire.
 

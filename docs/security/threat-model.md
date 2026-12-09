@@ -51,7 +51,7 @@ flowchart LR
 
 ## 3. Threats and mitigations
 
-### M1/M2: foundation
+### Sessions, authorisation and the model (M1, M2)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
@@ -60,7 +60,7 @@ flowchart LR
 | **T03** | Cross-tenant data leak (workspace contamination) | Exfiltration of sensitive data (High) | Sessions bind the user to a `workspace_id`; every query filters by the workspace of the token |
 | **T04** | LLM confused deputy through prompt injection | Arbitrary execution (Critical) | The LLM never runs tools directly. It produces a declarative call; the executor checks it with the Policy Engine before any side effect |
 
-### N5 (2026-11-27, ADR-044)
+### Files, the trash and computer commands (ADR-044)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
@@ -70,13 +70,13 @@ flowchart LR
 | **T08** | Computer commands (volume, lock, screenshot) used to run something else | Arbitrary execution (Critical) | Fixed commands per system, argument lists, never a shell; the action is an enum; no computer tool in a container (ADR-043) |
 | **T09** | The Codespace's addresses and keys: another site calling the API | Unauthorised access (High) | GitHub's private port (owner only); `AEHUB_ALLOWED_HOSTS` and `AEHUB_ALLOWED_ORIGINS` with only the Codespace's host, plus `https://localhost:<port>` for GitHub's rewrite; keys as Codespaces secrets (environment variables), never in files |
 
-### N6 (2026-11-27, ADR-045)
+### Conversations (ADR-045)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
 | **T10** | A client sends a conversation id to read or continue someone else's | Disclosure (Medium) | The session is always `<authenticated principal>~<id>`: the id alone never leads out of the caller's sessions. The list and the turns read only the caller's principal and workspace runs, never subagents'. An id that is not letters, digits and hyphens (at most 64) falls back to the principal's session |
 
-### N4, Google (2026-11-27, ADR-046)
+### Google Calendar and Gmail (ADR-046)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
@@ -84,7 +84,7 @@ flowchart LR
 | **T12** | The Google account's token stolen from disk or the database | Access to the mail (Critical) | The refresh token never goes in a file or the database: in the system keyring (desktop app), the encrypted vault (Docker, ADR-059) or an environment secret; otherwise it stays in memory and the page shows it once. The access token lives in memory. Disconnecting revokes it at Google |
 | **T13** | A site starts or completes the link with an attacker's account | The user's mail going to another account (High) | Only the owner starts the link (POST with an origin check). The state is random, valid for 10 minutes and once; the code is bound to the PKCE verifier (S256) kept in the backend. Linking and unlinking go to the audit log |
 
-### N7 (2026-11-27, ADR-047)
+### Plans of long tasks (ADR-047)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
@@ -123,9 +123,18 @@ flowchart LR
 | **T23** | An answer formatted as markdown carries HTML or a script (from injected content the model repeated) | Cross-site scripting (High) | `react-markdown` renders no raw HTML (`skipHtml`), unsafe link schemes (`javascript:`) are dropped, links open in a new tab with `rel="noopener noreferrer"`; a frontend test checks `<img onerror>`, `<script>` and a `javascript:` link |
 | **T24** | Compacting tool output hides the failure the model needed, or drops the untrusted mark | Wrong action (Medium) | The compactor runs after secret redaction, keeps every problem line with its neighbours, never merges data rows, never makes output longer; provenance is set on the observation, not the text, so compaction cannot remove it; three eval cases guard it |
 
+### Remote access and other devices (ADR-089)
+
+Remote access uses the loopback forwarding and device trust boundaries in [ADR-089](../adr/ADR-089-Remote-access-and-notifications.md):
+- A lost device must be removed from both the Tailcat allowlist and the app's device list.
+- The network limiter sees the transport peer and ignores forwarded IP headers in the container.
+- Treat Tailcat addresses and device keys as secrets.
+- A remote browser still uses the normal session cookie and origin check.
+
+The [release acceptance checks](../developers/release-acceptance.md) verify these controls on an installed release.
+
 ## 4. The "fail closed" policy
 
-Remote access uses the loopback forwarding and device trust boundaries in [ADR-089](../adr/ADR-089-Remote-access-and-notifications.md). A lost peer must be removed from both the Tailcat allowlist and the app's device list. The network limiter sees the transport peer and ignores forwarded IP headers in the container. Treat Tailcat addresses and device keys as secrets. A remote browser still uses the normal session cookie and origin check. Use the [release acceptance checks](../release-acceptance.md) to verify these controls from the installed deployment.
 When the database fails, a token cannot be decoded, a token has expired, or the policy engine cannot be reached, `HTTPException(401)` or `403` is raised by default. There is no privileged fallback.
 
 ## 5. Where each control is tested

@@ -30,7 +30,7 @@ flowchart LR
 
 ## Local checks
 
-The full list, with what each one guards, is in [docs/development.md](docs/development.md). The ones CI runs:
+The full list, with what each one guards, is in [docs/developers/development.md](docs/developers/development.md). The ones CI runs:
 
 | Area | Command (from the repository root) |
 |---|---|
@@ -45,7 +45,7 @@ The full list, with what each one guards, is in [docs/development.md](docs/devel
 | Frontend weight | `python scripts/check_frontend_perf.py` (after the build) |
 | File headers and sizes | `python scripts/check_headers.py` and `python scripts/check_file_sizes.py` |
 
-A new API route, setting or environment variable also needs its row in `docs/frontend-coverage.md` and, for the API, `python scripts/export_openapi.py`, `npm run api:types` in `frontend/` and `python scripts/api_docs.py`: tests fail until they agree.
+A new API route, setting or environment variable also needs its row in `docs/coverage/frontend-coverage.md` and, for the API, `python scripts/export_openapi.py`, `npm run api:types` in `frontend/` and `python scripts/api_docs.py`: tests fail until they agree.
 
 ## What not to break
 

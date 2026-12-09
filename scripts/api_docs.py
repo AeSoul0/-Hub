@@ -3,8 +3,8 @@
 @description Z11 (ADR-083): the API reference, generated from the backend's
 OpenAPI schema (frontend/openapi.json, written by scripts/export_openapi.py).
 
-    python scripts/api_docs.py           write docs/api.md
-    python scripts/api_docs.py --check   exit 1 if docs/api.md is out of date
+    python scripts/api_docs.py           write docs/developers/api.md
+    python scripts/api_docs.py --check   exit 1 if docs/developers/api.md is out of date
 
 One section per area (the route's tag), one entry per route: method, path,
 what it does (the route's docstring), its parameters, what it takes and what
@@ -23,7 +23,7 @@ from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "frontend" / "openapi.json"
-TARGET = ROOT / "docs" / "api.md"
+TARGET = ROOT / "docs" / "developers" / "api.md"
 METHODS = ("get", "post", "put", "patch", "delete")
 
 
@@ -120,7 +120,7 @@ def render(schema: Dict[str, Any]) -> str:
 
 def main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(description="The API reference from the OpenAPI schema (Z11).")
-    parser.add_argument("--check", action="store_true", help="exit 1 if docs/api.md is out of date")
+    parser.add_argument("--check", action="store_true", help="exit 1 if docs/developers/api.md is out of date")
     args = parser.parse_args(argv)
     text = render(json.loads(SCHEMA.read_text(encoding="utf-8")))
     if args.check:

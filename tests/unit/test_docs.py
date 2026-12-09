@@ -2,7 +2,7 @@
 @file tests/unit/test_docs.py
 @description Z11 (ADR-083): the documentation that is generated stays true.
 
-- docs/api.md is what scripts/api_docs.py writes from the OpenAPI schema;
+- docs/developers/api.md is what scripts/api_docs.py writes from the OpenAPI schema;
 - every picture the guide shows exists, and every page the screenshot script
   takes is in the guide (no picture lost, none left unused);
 - a schema change shows up in the reference: a route and a shape appear in it.
@@ -32,8 +32,8 @@ screenshots = _script("screenshots")
 def test_the_api_reference_matches_the_schema():
     schema = json.loads((ROOT / "frontend" / "openapi.json").read_text(encoding="utf-8"))
     expected = api_docs.render(schema)
-    assert (ROOT / "docs" / "api.md").read_text(encoding="utf-8") == expected, (
-        "docs/api.md is out of date: python scripts/api_docs.py"
+    assert (ROOT / "docs" / "developers" / "api.md").read_text(encoding="utf-8") == expected, (
+        "docs/developers/api.md is out of date: python scripts/api_docs.py"
     )
     # Every route of the schema has its entry.
     for path, operations in schema["paths"].items():
@@ -63,8 +63,8 @@ def test_the_reference_links_the_shapes():
 
 
 def test_the_guide_shows_every_screenshot_and_nothing_missing():
-    guide = (ROOT / "docs" / "guide.md").read_text(encoding="utf-8")
-    shown = set(re.findall(r"\]\(images/([^)]+)\)", guide))
+    guide = (ROOT / "docs" / "user" / "guide.md").read_text(encoding="utf-8")
+    shown = set(re.findall(r"\]\(\.\./images/([^)]+)\)", guide))
     taken = {name for _, name in screenshots.PAGES}
     assert shown == taken
     for name in taken:

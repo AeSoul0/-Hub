@@ -1,6 +1,8 @@
-# ÆHub 1.0.0 installer acceptance
+# Installer acceptance
 
-Run the Windows NSIS package on Windows, or install the RPM with `sudo dnf install ./AEHub-*.rpm` on Fedora x86-64. Open ÆHub from the Windows Start menu or the Fedora apps menu. The desktop window starts and stops its own engine. Enable a fixed loopback port only when you want [remote access through Tailcat](installation.md#open-your-desktop-installation-from-another-computer-with-tailcat).
+The checks to run by hand on an installed release, beyond what CI tests: real devices over Tailcat, a restart, real voice and approvals. Run them before announcing a release that changes the desktop app, remote access or the voice.
+
+Run the Windows NSIS package on Windows, or install the RPM with `sudo dnf install ./AEHub-*.rpm` on Fedora x86-64. Open ÆHub from the Windows Start menu or the Fedora apps menu. The desktop window starts and stops its own engine. Enable a fixed loopback port only when you want [remote access through Tailcat](../user/installation.md#open-your-desktop-installation-from-another-computer-with-tailcat).
 
 Record the installer SHA-256, Git commit from the Actions run, OS and browser version, microphone and speaker combination, and the models and voices used. Use a disposable workspace and test provider data when checking approvals.
 

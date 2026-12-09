@@ -42,7 +42,7 @@
    - The Nucleo has the choice next to the command field: "auto" lets the triage decide.
 
 ## Consequences
-- Interface coverage (`docs/frontend-coverage.md`) goes from 84% to 87%.
+- Interface coverage (`docs/coverage/frontend-coverage.md`) goes from 84% to 87%.
 - The child has the maximum time the ResourceManager gives its task.
 - The Nucleo waits at most 45 seconds for a command (`/api/orchestrator/ask`), so a long delegation started from there can be cut off. The limit already existed; it is to be reviewed with the System page (F9). **Superseded by ADR-048 (Z1):** after 45 seconds the request leaves the answer to the `answer.final` event and the run goes on until its limit.
 - Evals do not use delegation: their tool catalogue does not contain it.

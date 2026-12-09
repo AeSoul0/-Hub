@@ -77,4 +77,4 @@ It holds:
 - With the default engine nothing changes: everything stays on the computer, as in ADR-021.
 - With ElevenLabs the answers go through ElevenLabs' servers, under their retention rules (zero retention only on enterprise plans) and at a cost per character.
 - The configuration check warns, without blocking, when ElevenLabs is chosen but the key or the voice is missing.
-- `docs/frontend-coverage.md` starts with this milestone and tracks the interface's coverage up to 100% in F10.
+- `docs/coverage/frontend-coverage.md` starts with this milestone and tracks the interface's coverage up to 100% in F10.

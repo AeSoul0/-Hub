@@ -40,7 +40,7 @@ NOT_FROM_THE_FRONTEND = {
     "/api/tools/mcp/oauth/callback": "An MCP server's sign-in page sends the browser here (OAuth redirect, ADR-086).",
     "/auth/callback": "OpenAI sends the browser here at the end of Continue with ChatGPT (OAuth redirect on 127.0.0.1, ADR-092).",
     "/desktop/launch/{token}": "The desktop app opens it once, to set the session cookie (suspended).",
-    "/api/documents/sync": "Re-indexing from a script, waiting for the end (docs/usage.md); the page indexes in the background (ADR-069).",
+    "/api/documents/sync": "Re-indexing from a script, waiting for the end (docs/developers/usage.md); the page indexes in the background (ADR-069).",
     "/health": "The launcher, Docker and the CI wait on it before the app is used.",
     "/docs": "FastAPI's API reference, for a developer.",
     "/docs/oauth2-redirect": "Part of FastAPI's API reference.",

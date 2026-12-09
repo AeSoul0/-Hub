@@ -36,6 +36,6 @@
 ## Consequences
 - A single path for commands: every improvement to `/ask` (streaming, waits, spoken answer) applies to all.
 - One surface fewer: one audio input and one Origin check fewer to maintain.
-- Interface coverage goes from 66 to 65 rows, still 100% (`docs/frontend-coverage.md`).
+- Interface coverage goes from 66 to 65 rows, still 100% (`docs/coverage/frontend-coverage.md`).
 - Three more tests in CI keep frontend and backend aligned: routes, events and settings can no longer be left without an interface.
 - ADR-019 and ADR-021 still name the WebSocket: they are history, and stay as they are.

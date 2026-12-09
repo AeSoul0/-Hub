@@ -1,5 +1,7 @@
 # V1: every item of spec §6.8, with the test that proves it
 
+The record of the V1 milestone (M15), kept current: when a test moves or is renamed, its row follows it. New features are mapped in [frontend-coverage.md](frontend-coverage.md) and in their ADRs instead.
+
 V1 ends (roadmap M15) when every V1 item of §6.8 of the specification, and the First Milestone, is covered by a test or an eval case that runs green in CI.
 
 All the tests below run in the `build-and-test` CI job. The two security tests marked *gate* also run in their own step, and the eval cases run in the eval gate: `python evals/run_evals.py --baseline evals/baseline.json`, 51 cases, no regression allowed.
