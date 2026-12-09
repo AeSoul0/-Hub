@@ -4,7 +4,7 @@ Requests to the agent for developers: text, documents, a Python client, voice, h
 
 | Route | What it does |
 |---|---|
-| `POST /api/auth/login` | Signs in with the access key; sets the session cookie |
+| `POST /api/auth/login` | Signs in with the access key or a device key; sets the session cookie |
 | `POST /api/orchestrator/ask` | A text command (multipart form) |
 | `POST /api/orchestrator/listen` | A voice command (audio file) |
 | `GET /api/documents`, `POST /api/documents/sync` | The indexed documents, and re-indexing |
@@ -128,3 +128,15 @@ At the start of every run the skill index, a SQLite database of its own, picks f
 ### Slash commands
 
 `/stop` is the only command (`/clear`, `/precise`, `/creative`, `/deep` and `/fast` never had an effect and were removed in M15). To stop a running agent, use **Stop** on the Runs page.
+
+### The client API (`/api/v1`)
+
+A stable, versioned API for other clients (a phone app, a watch, a script on another computer), ADR-089. Its operations and schemas are pinned by `docs/client-api-v1.json`, which CI checks with `scripts/check_client_contract.py`, so they do not change without a new version.
+
+| Route | What it does |
+|---|---|
+| `POST /api/v1/session` | Exchanges the access key or a device key for the session cookie |
+| `GET /api/v1/notifications` | The inbox: due reminders and pending approvals not yet received by this device (filter with `kind`) |
+| `PUT /api/v1/notifications/{notice_id}/receipt` | Marks a notice as received by this device. It only acknowledges delivery: an approval is still decided on its own route |
+
+A device key comes from SYSTEM → **Add device** and is shown once. Keep the notice IDs you have shown if you need to reconcile after a crash.

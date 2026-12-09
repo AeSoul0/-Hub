@@ -55,6 +55,10 @@ flowchart LR
 - **Fewer tokens, the same facts.** Requests ask the provider to cache their stable part (read back at about a tenth of the price); tool and terminal output loses colour codes, progress bars and repeated lines but keeps every error; Aurora writes short, with code, numbers and errors exact; the reasoning effort can be `auto`, per role and step; and each model's context window bounds what it is sent, with the conversation tidied up after a task that filled 60% of it. RUNS → EFFICIENCY shows what it saved (ADR-087).
 - **Voice on or off.** A switch beside the microphone: off, the same engine answers in writing only, the whole answer formatted as markdown and streaming as it is written (ADR-087).
 - **MCP servers, with sign-in.** Tools from allowed MCP servers, with bounded answers and checked schemas; a server that wants OAuth is signed into from TOOLS, and its tokens stay in the keyring (ADR-033, ADR-085, ADR-086).
+- **Your other devices.** Add a phone or a laptop on SYSTEM (**Add device**): each gets its own key, shown once, and can be revoked alone, which closes its sessions. A device acts as you but cannot add devices, rotate the access key or touch backups; adding, revoking and every sign-in are audited (ADR-089).
+- **Open it from another computer.** The Docker install and the desktop app can be reached from your other computers through an encrypted Tailcat tunnel, with the normal login ([installation](docs/installation.md#open-your-docker-installation-from-another-computer-with-tailcat), ADR-089).
+- **Reminders and approvals that wait for you.** Timers, reminders and pending approvals stay in an inbox in PostgreSQL until each device has received them, also after a restart; external clients read it through the versioned `/api/v1` API (ADR-089).
+- **Updates by themselves.** The Windows and Fedora apps check GitHub Releases at start and install a signed update after your yes. A new release is cut automatically when something that ships has changed: a patch for fixes, a minor for new things (ADR-090).
 - **Accessible.** Every control works with the keyboard and has a name for screen readers, the text colors meet WCAG AA contrast, and an automatic check (axe-core) runs in CI (ADR-045).
 - **An interface for everything.** The Nucleo (home) and the Control Plane cover every route and setting of the backend (`docs/frontend-coverage.md`). They are in English by default, or in Italian (Settings → Language, or ask Aurora); the voice keeps the language of the voice you choose, and a notice says when the two differ (ADR-034).
 
@@ -188,10 +192,11 @@ Other ways (local development, the desktop app) and the configuration: [docs/ins
 | --- | --- |
 | [docs/guide.md](docs/guide.md) | **Everyday use**: what to say to Aurora, approvals, folders, voice, the history |
 | [docs/installation.md](docs/installation.md) | Local development, Windows and Fedora desktop apps, configuration and security notes |
-| [docs/usage.md](docs/usage.md) | The API for developers: requests, documents, Python client, voice, home, slash commands |
+| [docs/usage.md](docs/usage.md) | The API for developers: requests, documents, Python client, voice, home, slash commands, the `/api/v1` client API |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | How ÆHub is built: components, repository, memory and RAG, subagents, observability, security |
 | [docs/architecture/AEHUB_ENGINE_V1.md](docs/architecture/AEHUB_ENGINE_V1.md) | The A.U.R.O.R.A. engine in detail |
-| [docs/development.md](docs/development.md) | Contributing: schema changes, code quality, tests and agent evaluations |
+| [docs/development.md](docs/development.md) | Contributing: schema changes, code quality, tests, agent evaluations and releases |
+| [docs/release-acceptance.md](docs/release-acceptance.md) | The checks an installed release passes: remote access, restart, device revocation |
 | [docs/configuration.md](docs/configuration.md) | Every setting and environment variable |
 | [docs/frontend-coverage.md](docs/frontend-coverage.md) | Where every backend feature is in the interface |
 | [docs/adr/](docs/adr/) | The decisions, one record each |

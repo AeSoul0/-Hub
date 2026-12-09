@@ -21,7 +21,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
 - `app/contracts/`: the engine's models and errors, shared by the core and the engine (ADR-081).
 - `app/llm_config/`: providers, prices, roles and model chains, read by the settings and by the engine (ADR-081).
 - `app/runtime/`: the Tool Gateway, the audit hash chain, a tool call without a model (`direct_tool.py`) and the `aurora.py` facade.
-- `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/api.md`.
+- `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/api.md`. Among them: `access_devices.py`, the owner's other devices (ADR-089); `notifications.py`, the inbox and the `/api/v1` client routes, pinned by `docs/client-api-v1.json`.
 - `app/core/`:
   - the database, Alembic migrations and the one clock in UTC (`clock.py`, ADR-051);
   - the event bus and the cache (Redis, or in process);
@@ -29,7 +29,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   - runtime configuration, interface messages (`messages.py`, `messages_it.py`), telemetry.
 - `app/memory/`: long-term memory (`store.py`: pgvector and full-text search; `embeddings.py`: the pinned embedding model, ADR-042).
 - `app/documents/`: the index of the working folder with citations (`index.py`), background indexing (`background.py`, ADR-069), Word, Excel and PowerPoint (`office.py`, ADR-070), OCR of scanned PDFs (`ocr.py`, ADR-071).
-- `app/instant/`: instant commands (ADR-035): recognition without a model (`matcher.py`), the app list (`apps.py`), reminders (`reminders.py`), the run through the Tool Gateway (`runner.py`); `approvals.py`, the short question of a waiting run and the "yes" or "no" that decides it (ADR-037).
+- `app/instant/`: instant commands (ADR-035): recognition without a model (`matcher.py`), the app list (`apps.py`), reminders kept in PostgreSQL (`reminders.py`, ADR-089), the run through the Tool Gateway (`runner.py`); `approvals.py`, the short question of a waiting run and the "yes" or "no" that decides it (ADR-037).
 - `app/skills/`: the skills and their tools:
   - web, browser, sandbox, memory, documents and home;
   - files (ADR-036): list, find, search inside, read and write files in the folders the owner chooses; replacing and deleting wait for an approval;
@@ -39,7 +39,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   - Google Calendar and Gmail (`google_skill.py`, ADR-046);
   - delegation to subagents;
   - imported `SKILL.md` skills;
-  - the MCP client (ADR-033): the tools of the allowed servers, high risk until the owner lowers it;
+  - the MCP client (ADR-033, ADR-088): the tools of the allowed servers, high risk until the owner lowers it above its floor (ADR-091);
   - the interface (ADR-034): Aurora changes the language of the pages and the notice about the voice language;
   - the skill index.
 - `app/voice/`: local voice (faster-whisper, Piper), optional ElevenLabs and SpaceXAI (`engines.py`); the one voice path (`pipeline.py`); the wake word models (`wake.py`, ADR-041); the language of each ElevenLabs voice (`languages.py`).
@@ -62,7 +62,7 @@ Next.js 16 with React 19 and TypeScript. The interface is in English, Italian, o
 - `tests/`: Vitest tests (Testing Library, jsdom).
 
 ### Desktop (`desktop/`)
-The Tauri shell of the Windows app (ADR-020): `src-tauri/` (Rust), `ui/`, `scripts/` (bundle, smoke test, update manifest). **On hold**; it remains the final goal.
+The Tauri desktop app for Windows (NSIS installer) and Fedora (RPM), ADR-020: `src-tauri/` (Rust: the window, the engine sidecar, the signed updater), `ui/`, `scripts/` (bundle, signing, the Windows and Fedora smoke tests, the update manifest). Released since v1.0.1 from `v*` tags, which `.github/workflows/release.yml` creates when main deserves one (ADR-090).
 
 ### Other
 - `tests/`: the backend tests (pytest): engine, security, database, desktop and units.
@@ -71,6 +71,8 @@ The Tauri shell of the Windows app (ADR-020): `src-tauri/` (Rust), `ui/`, `scrip
   - `aehub.py`, the launcher, with the keys in the keyring;
   - `demo.py` (`make demo`);
   - `check_headers.py`: every source file opens with its `@file` / `@description` header;
+  - `check_client_contract.py`: the `/api/v1` client API still matches `docs/client-api-v1.json` (ADR-089);
+  - `release_decision.py`: whether main deserves a release, and which version (ADR-090);
   - `check_file_sizes.py`: every frontend file stays within 400 lines (Z2);
   - `check_embedding_pin.py`: the pinned embedding model (ADR-039);
   - `check_frontend_perf.py`: the frontend's weight and its Lighthouse score (ADR-077);
@@ -122,7 +124,10 @@ In CI, on every push and pull request (`.github/workflows/ci.yml`):
 - **`docker-images`**: the Compose file, both images, a migration from inside the backend image, the skills loaded in the image, no torch in it, the browser skill, code through the sandbox service, the frontend image started.
 - **`backend-windows`**: the backend tests on Windows.
 - **`windows-launcher`**: `start.ps1` in Windows PowerShell and PowerShell 7.
-- **`desktop-windows`** and **`desktop-release`**: the installer, built and smoke-tested on version tags.
+- **`desktop-windows`** and **`linux-installer`**: the Windows and Fedora installers, built and smoke-tested on version tags, by hand, or on a pull request with the `desktop-build` label (`desktop-build-label.yml`).
+- **`updater-manifest`** and **`desktop-release`**: on a version tag, the signed `latest.json` for the updater and the GitHub Release.
+
+Other workflows: `release.yml` cuts a release every day when something that ships changed and main is green (ADR-090); `live-check.yml` and `train-aurora.yml` run by hand.
 
 Two more workflows: `live-check.yml` runs a dozen eval cases on real models once a week through OpenRouter, and `train-aurora.yml` trains the wake word by hand from the Actions tab.
 

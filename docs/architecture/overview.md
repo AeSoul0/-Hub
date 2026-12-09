@@ -56,6 +56,7 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
   - flight recorder search and JSONL export;
   - the offline evals, run in a separate process (the release gate when `evals/baseline.json` is there);
   - rotating the access key (desktop app, keyring), which closes every other session;
+  - the owner's other devices (ADR-089): enroll one with its own key, shown once, or revoke one, which closes its sessions;
   - the backend's recent warnings and errors;
   - links to the API's own pages: `/docs`, `/redoc`, `/openapi.json`, the Prometheus `/metrics` and the `/health` probe (they need no login and answer on the API's host).
   - **The run view** also lists the tools the skill index picked for the run.
@@ -241,14 +242,15 @@ The model is treated as untrusted; the engine and the Tool Gateway hold the auth
 
 | Layer | What it does |
 | --- | --- |
-| Login | One owner, one access key (`AEHUB_SECRET_KEY`); an HttpOnly session cookie is the only credential. The key can be rotated from SYSTEM, which closes every other session. After 5 wrong keys the address is blocked for 5 minutes, doubling with each new block up to one hour (ADR-055). |
-| Network | Every port on `127.0.0.1`; loopback host names only; state-changing requests only from the frontend's origin; rate limits per user (API, model calls, uploads) |
+| Login | One owner, one access key (`AEHUB_SECRET_KEY`), plus a revocable key per enrolled device, stored as a hash (ADR-089); an HttpOnly session cookie is the only credential. The key can be rotated from SYSTEM, which closes every other session. After 5 wrong keys the address is blocked for 5 minutes, doubling with each new block up to one hour (ADR-055). |
+| Network | Every port on `127.0.0.1`; loopback host names only; other computers reach it only through an encrypted Tailcat tunnel to loopback (ADR-089); state-changing requests only from the frontend's origin; rate limits per user (API, model calls, uploads) |
 | Tool Gateway | Policy, argument guardrails (SSRF, paths, dangerous commands), schema, idempotency, budget, approval and audit before every call; secrets redacted from the output. |
 | Approvals | HIGH-risk calls wait for the owner, in the Nucleo or on the Approvals page; undecided ones are denied after `AEHUB_APPROVAL_TTL_SECONDS`. After untrusted content, and for voice commands, every HIGH-risk call needs one. |
 | Untrusted content | Web pages, files, MCP output and imported skills reach the model inside an `<untrusted_tool_output>` fence. Memories written after reading them are untrusted and never become preferences or rules. |
 | Guardrails | Prompt-injection patterns in user text are refused; answers have secrets removed. CI runs a prompt-injection gate. |
-| Sandbox | Python and shell run in Docker with no network, a read-only root, a memory, CPU and process limit, and no capabilities. |
-| Audit | A hash chain in PostgreSQL of every tool call and every Control Plane change; the SECURITY page verifies it. |
+| Sandbox | Python and shell run in Docker with no network, a read-only root, a memory, CPU and process limit, and no capabilities; the sandbox service that holds the Docker socket builds the one command itself (ADR-088). |
+| MCP | Every connection through the pinned proxy, bounded listings and schemas (ADR-088); every tool high risk, lowered only above its floor (ADR-091). |
+| Audit | A hash chain in PostgreSQL of every tool call, every Control Plane change and every device enrolled, revoked or signed in; the SECURITY page verifies it. |
 | Secrets | In the OS keyring, never in the database or in logs; the interface writes keys but never shows them again. |
 
 The threat model is in [`docs/security/threat-model.md`](../security/threat-model.md).
