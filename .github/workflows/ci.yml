@@ -891,12 +891,15 @@ jobs:
                 dnf -y install /previous/*.rpm
                 test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = "$PREVIOUS_VERSION"
               fi
+              # Raw RPM must refuse the unsigned package for its signature
+              # (--nodeps: on a fresh install the missing dependencies would
+              # fail it first and hide what this checks).
               if [[ $(rpm --eval "%{_pkgverify_level}") == all ]]; then
-                if rpm --upgrade --test /packages/*.rpm >/tmp/raw-rpm.log 2>&1; then
+                if rpm --upgrade --test --nodeps /packages/*.rpm >/tmp/raw-rpm.log 2>&1; then
                   echo "Expected raw RPM to reject the package without an RPM signature" >&2
                   exit 1
                 fi
-                grep -i signature /tmp/raw-rpm.log
+                grep -i signature /tmp/raw-rpm.log || { cat /tmp/raw-rpm.log >&2; exit 1; }
               fi
               /usr/bin/dnf --assumeyes install /packages/*.rpm
               test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = "$package_version"
