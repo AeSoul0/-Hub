@@ -10,15 +10,23 @@ The daily release workflow asks this script. A release is worth it when:
 - the last release is at least MIN_DAYS old, so a busy week gives one
   release, not ten; a security fix does not wait.
 
-The version is the last tag's next patch; a new ADR since the last tag (a
-decision, so a feature) makes it the next minor. A major is never automatic.
+The version follows the size of what ships (scope):
+- patch (1.0.1 -> 1.0.2): fixes, dependency bumps, small changes;
+- minor (1.0.x -> 1.1.0): something new, or a lot of change. A shipped
+  commit adds a feature (`feat:` subject, a new ADR, a new migration, a new
+  API module, a new page, a new skill), or the shipped code changed by at
+  least MINOR_LINES lines since the last tag (lockfiles do not count);
+- major (1.x -> 2.0.0): never guessed, only when a shipped commit's subject
+  says `[major]`. `[minor]` asks for a minor the same way.
 When desktop/src-tauri/tauri.conf.json already names a higher version, that
 one wins: the owner can always choose.
 
 Usage (the workflow):
     python scripts/release_decision.py --last-tag v1.0.1 --days 3.5 \
         --tauri-config desktop/src-tauri/tauri.conf.json --log changes.txt
-where changes.txt is `git log --name-status --format='@@%s' v1.0.1..HEAD`.
+        --numstat sizes.txt
+where changes.txt is `git log --name-status --format='@@%s' v1.0.1..HEAD`
+and sizes.txt is `git diff --numstat v1.0.1..HEAD` (optional).
 It prints `release=true|false`, `version=…` and `reason=…` lines for
 $GITHUB_OUTPUT.
 """
@@ -61,6 +69,21 @@ NOT_SHIPPED = ("desktop/scripts/smoke", "desktop/README", ".md")
 DEV_ONLY = re.compile(r"^build\(deps-dev\)", re.IGNORECASE)
 SECURITY = re.compile(r"\bsecurity\b|\bCVE-\d{4}-\d+|\bGHSA-", re.IGNORECASE)
 NEW_ADR = re.compile(r"^docs/adr/ADR-\d+.*\.md$")
+
+# Scope: what makes a release a minor rather than a patch.
+MINOR_LINES = 2000
+FEATURE_SUBJECT = re.compile(r"^feat(\([^)]*\))?!?:", re.IGNORECASE)
+MINOR_MARK = re.compile(r"\[minor\]", re.IGNORECASE)
+MAJOR_MARK = re.compile(r"\[major\]", re.IGNORECASE)
+# A file added here is something new for the user.
+NEW_FEATURE_FILES = (
+    ("a new migration", re.compile(r"^backend/alembic/versions/[^/]+\.py$")),
+    ("a new API module", re.compile(r"^backend/app/api/[^/]+\.py$")),
+    ("a new page", re.compile(r"^frontend/src/app/(.+/)?page\.tsx$")),
+    ("a new skill", re.compile(r"^backend/app/skills/[^/]+_skill\.py$")),
+)
+# Generated, so their size says nothing about the change.
+NOT_SIZED = ("package-lock.json", "Cargo.lock")
 SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 
 
@@ -106,6 +129,7 @@ def decide(
     days_since_last: float,
     configured: Optional[str] = None,
     force: bool = False,
+    size: int = 0,
 ) -> Decision:
     last = version_of(last_tag) or (0, 0, 0)
     shipped = [c for c in commits if not DEV_ONLY.match(c.subject) and any(ships(path) for _, path in c.files)]
@@ -121,18 +145,63 @@ def decide(
             f"under {MIN_DAYS:g}",
         )
 
-    feature = any(status == "A" and NEW_ADR.match(path) for c in commits for status, path in c.files)
-    proposed = (last[0], last[1] + 1, 0) if feature else (last[0], last[1], last[2] + 1)
+    kind, why_kind = scope(shipped, size)
+    if kind == "major":
+        proposed = (last[0] + 1, 0, 0)
+    elif kind == "minor":
+        proposed = (last[0], last[1] + 1, 0)
+    else:
+        proposed = (last[0], last[1], last[2] + 1)
     chosen = version_of(configured)
     if chosen and chosen > proposed:
         proposed = chosen
+        why_kind = f"{why_kind}; tauri.conf.json asks for {configured}"
     version = "{}.{}.{}".format(*proposed)
 
     why = "a security fix" if urgent else "forced by hand" if force and days_since_last < MIN_DAYS else (
         f"{len(shipped)} shipped change(s)"
     )
-    kind = "minor (a new ADR)" if feature else "patch"
-    return Decision(True, version, f"{why} since {last_tag or 'the start'}; {kind}")
+    return Decision(True, version, f"{why} since {last_tag or 'the start'}; {kind} ({why_kind})")
+
+
+def parse_numstat(text: str) -> int:
+    """Lines changed in shipped files, from `git diff --numstat`; binaries and lockfiles do not count."""
+    total = 0
+    for line in text.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3 or not parts[0].isdigit() or not parts[1].isdigit():
+            continue
+        path = parts[-1]
+        if " => " in path:  # a rename: {old => new} or old => new
+            path = re.sub(r"\{[^}]* => ([^}]*)\}", r"\1", path).split(" => ")[-1].replace("//", "/")
+        if ships(path) and not path.endswith(NOT_SIZED):
+            total += int(parts[0]) + int(parts[1])
+    return total
+
+
+def scope(shipped: Sequence[Commit], size: int) -> Tuple[str, str]:
+    """patch, minor or major, and why: only shipped commits count."""
+    if any(MAJOR_MARK.search(c.subject) for c in shipped):
+        return "major", "a commit asks for [major]"
+    reasons: List[str] = []
+    if any(MINOR_MARK.search(c.subject) for c in shipped):
+        reasons.append("a commit asks for [minor]")
+    if any(FEATURE_SUBJECT.match(c.subject) for c in shipped):
+        reasons.append("a feat: commit")
+    for commit in shipped:
+        for status, path in commit.files:
+            if status != "A":
+                continue
+            if NEW_ADR.match(path):
+                reasons.append(f"a new ADR ({path.rsplit('/', 1)[-1]})")
+            for label, pattern in NEW_FEATURE_FILES:
+                if pattern.match(path):
+                    reasons.append(f"{label} ({path})")
+    if size >= MINOR_LINES:
+        reasons.append(f"{size} shipped lines changed, at least {MINOR_LINES}")
+    if reasons:
+        return "minor", ", ".join(dict.fromkeys(reasons))
+    return "patch", "fixes and small changes" + (f", {size} shipped lines" if size else "")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -140,6 +209,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--last-tag", default="")
     parser.add_argument("--days", type=float, default=1e9, help="days since the last release")
     parser.add_argument("--log", required=True, help="git log --name-status --format='@@%%s' since the last tag")
+    parser.add_argument("--numstat", default="", help="git diff --numstat since the last tag (the size of the change)")
     parser.add_argument("--tauri-config", default="")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
@@ -154,6 +224,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         args.days,
         configured,
         args.force,
+        parse_numstat(Path(args.numstat).read_text(encoding="utf-8")) if args.numstat else 0,
     )
     print(f"release={'true' if decision.release else 'false'}")
     print(f"version={decision.version}")

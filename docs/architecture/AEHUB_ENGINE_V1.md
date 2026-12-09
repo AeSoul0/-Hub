@@ -187,7 +187,7 @@ container.
 `skills/mcp_bridge.py` (ADR-033) lists the tools of the allowed MCP servers
 (Streamable HTTP; https, or http only to this computer) as
 `mcp_<server>_<tool>` in the `mcp` skill. Each one is HIGH risk and asks for
-approval on every call until the owner lowers it (`AEHUB_MCP_TOOL_RISK`); its
+approval on every call until the owner lowers it (`AEHUB_MCP_TOOL_RISK`, only above its floor: ADR-091); its
 output is always untrusted. Each call opens its own connection, with the
 host's token from the keyring when there is one.
 

@@ -73,6 +73,69 @@ def test_a_new_adr_makes_a_minor_and_the_config_can_choose_higher():
     # An edited ADR is not a new decision.
     edited = _log(("Fix ADR typo", [("M", "docs/adr/ADR-089-Remote.md"), ("M", "backend/app/api/auth.py")]))
     assert rd.decide("v1.0.1", edited, 5).version == "1.0.2"
+    # An ADR about CI or docs only, next to a small fix, is not a feature of the app.
+    ci_adr = patch + _log(("Automatic releases (ADR-090)", [("A", "docs/adr/ADR-090-X.md"), ("A", ".github/workflows/release.yml")]))
+    assert rd.decide("v1.0.1", ci_adr, 5).version == "1.0.2"
+
+
+def test_fixes_and_bumps_are_a_patch():
+    commits = _log(
+        ("Fix the voice switch", [("M", "frontend/src/components/nucleo/CommandDock.tsx")]),
+        ("build(deps): bump next in /frontend", [("M", "frontend/package.json"), ("M", "frontend/package-lock.json")]),
+        ("fix(api): reject an empty device name", [("M", "backend/app/api/access_devices.py")]),
+    )
+    decision = rd.decide("v1.4.2", commits, 5, size=300)
+    assert decision.version == "1.4.3" and "patch" in decision.reason
+
+
+def test_something_new_is_a_minor_and_says_why():
+    new_things = {
+        "feat(voice): wake word": [("M", "backend/app/voice/wake.py")],
+        "Notifications inbox": [("A", "backend/alembic/versions/0009_inbox.py")],
+        "Session API": [("A", "backend/app/api/session.py")],
+        "Devices page": [("A", "frontend/src/app/control-plane/devices/page.tsx")],
+        "Calendar skill": [("A", "backend/app/skills/calendar_skill.py")],
+        "Polish the dropdowns [minor]": [("M", "frontend/src/components/ui/Select.tsx")],
+    }
+    for subject, files in new_things.items():
+        decision = rd.decide("v1.0.4", _log((subject, files)), 5)
+        assert decision.version == "1.1.0", subject
+        assert "minor" in decision.reason, subject
+    # A new file that is not a feature (a helper, a test) stays a patch.
+    helper = _log(("Split a helper", [("A", "backend/app/core/text_utils.py"), ("A", "tests/unit/test_text.py")]))
+    assert rd.decide("v1.0.4", helper, 5).version == "1.0.5"
+
+
+def test_a_large_change_is_a_minor_and_lockfiles_do_not_count():
+    commits = _log(("Rework the run view", [("M", "frontend/src/components/runs/RunView.tsx")]))
+    numstat = (
+        "1500\t700\tfrontend/src/components/runs/RunView.tsx\n"
+        "9000\t9000\tfrontend/package-lock.json\n"
+        "3000\t0\ttests/unit/test_runs.py\n"
+        "800\t0\tdocs/guide.md\n"
+        "-\t-\tfrontend/public/icon.png\n"
+    )
+    size = rd.parse_numstat(numstat)
+    assert size == 2200
+    large = rd.decide("v1.2.3", commits, 5, size=size)
+    assert large.version == "1.3.0" and "2200 shipped lines" in large.reason
+    assert rd.decide("v1.2.3", commits, 5, size=rd.MINOR_LINES - 1).version == "1.2.4"
+    # Renames count by their new path.
+    assert rd.parse_numstat("10\t5\tbackend/app/{old.py => new.py}\n4\t0\ttests/{a.py => b.py}\n") == 15
+
+
+def test_a_major_only_when_asked():
+    big = _log(
+        ("feat: new engine [major]", [("M", "backend/app/core/orchestrator.py")]),
+        ("Remove the old API", [("D", "backend/app/api/legacy.py")]),
+    )
+    assert rd.decide("v1.7.3", big, 5).version == "2.0.0"
+    # Even a huge feature is a minor without the marker.
+    huge = _log(("feat!: rewrite the engine", [("M", "backend/app/core/orchestrator.py")]))
+    assert rd.decide("v1.7.3", huge, 5, size=50_000).version == "1.8.0"
+    # The marker on a commit that ships nothing does not count.
+    docs = _log(("Plan v2 [major]", [("M", "docs/roadmap.md")])) + _log(("Fix a label", [("M", "frontend/src/lib/i18n.tsx")]))
+    assert rd.decide("v1.7.3", docs, 5).version == "1.7.4"
 
 
 def test_the_first_release_and_renames():
@@ -91,3 +154,11 @@ def test_the_command_line_writes_github_outputs(tmp_path):
         capture_output=True, text=True, check=True,
     ).stdout.splitlines()
     assert out[0] == "release=true" and out[1] == "version=1.0.2" and out[2].startswith("reason=")
+
+    sizes = tmp_path / "sizes.txt"
+    sizes.write_text("2400\t100\tfrontend/src/components/nucleo/CommandDock.tsx\n", encoding="utf-8")
+    out = subprocess.run(
+        [sys.executable, str(SCRIPT), "--last-tag", "v1.0.1", "--days", "3", "--log", str(log), "--numstat", str(sizes)],
+        capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    assert out[1] == "version=1.1.0" and "2500 shipped lines" in out[2]

@@ -1,0 +1,42 @@
+# ==============================================================================
+# DESKTOP BUILD ON A PULL REQUEST: the `desktop-build` label.
+#
+# Building and smoke-testing the Windows and Fedora installers takes a long
+# time, so a pull request does it only when asked: with the `desktop-build`
+# label. Once the label is on, every push builds them (ci.yml checks the
+# label). This workflow covers the moment the label is added: it starts
+# ci.yml on the pull request's branch by hand (workflow_dispatch), which
+# builds both installers and publishes nothing.
+#
+# Why not run ci.yml itself on `labeled`: a run started by another label
+# would have to skip the required jobs, and a skipped job counts as passed.
+# Branches of forks are left out: a dispatch runs only on this repository.
+# ==============================================================================
+
+name: Desktop build label
+
+on:
+  pull_request:
+    branches: ["main"]
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    if: >-
+      github.event.label.name == 'desktop-build' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # start ci.yml on the branch
+    steps:
+      - name: Start the desktop build on the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          echo "Started ci.yml on $BRANCH: it builds and smoke-tests both installers." >> "$GITHUB_STEP_SUMMARY"
