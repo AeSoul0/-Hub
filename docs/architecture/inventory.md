@@ -125,6 +125,7 @@ In CI, on every push and pull request (`.github/workflows/ci.yml`):
 - **`backend-windows`**: the backend tests on Windows.
 - **`windows-launcher`**: `start.ps1` in Windows PowerShell and PowerShell 7.
 - **`desktop-windows`** and **`linux-installer`**: the Windows and Fedora installers, built and smoke-tested on version tags, by hand, or on a pull request with the `desktop-build` label (`desktop-build-label.yml`).
+- **`tested`**: on a version tag, instead of the four test jobs, a check that they succeeded on that commit on main.
 - **`updater-manifest`** and **`desktop-release`**: on a version tag, the signed `latest.json` for the updater and the GitHub Release.
 
 Other workflows: `release.yml` cuts a release every day when something that ships changed and main is green (ADR-090); `live-check.yml` and `train-aurora.yml` run by hand.

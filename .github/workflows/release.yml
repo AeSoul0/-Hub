@@ -66,10 +66,12 @@ jobs:
           import json, sys
           runs = json.load(sys.stdin)
           required = {"build-and-test", "docker-images", "windows-launcher", "backend-windows"}
-          # A re-run leaves the old attempt in the list: the newest counts.
+          # A re-run leaves the old attempt in the list: the newest counts. A
+          # tag run skips the tests of a commit main tested: skipped ones do not.
           by_name = {}
           for run in sorted(runs, key=lambda run: run["id"]):
-              by_name[run["name"]] = run
+              if run["conclusion"] != "skipped":
+                  by_name[run["name"]] = run
           missing = sorted(required - by_name.keys())
           not_green = sorted(n for n in required & by_name.keys() if by_name[n]["conclusion"] != "success")
           if missing or not_green:
