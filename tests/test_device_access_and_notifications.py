@@ -1,8 +1,9 @@
 """
 @file tests/test_device_access_and_notifications.py
-@description Device enrollment, individual revocation, and durable notification delivery.
+@description Device enrollment, individual revocation, their audit, and durable notification delivery.
 """
 
+import json
 from datetime import timedelta
 from unittest.mock import AsyncMock
 
@@ -15,16 +16,17 @@ from sqlalchemy.orm import sessionmaker
 from app.api import access_devices, auth, notifications
 from app.core import db as database, login_guard
 from app.core.clock import utc_now
-from app.domain.models.audit import ApprovalRecord
+from app.domain.models.audit import ApprovalRecord, AuditChainLink, AuditLog
 from app.domain.models.identity import Base, DeviceCredential, Session, User, Workspace, WorkspaceMembership
 from app.domain.models.notification import Notification, NotificationReceipt
 from app.instant import reminders
+from app.runtime.audit_chain import verify_audit_chain
 
 
 @pytest.fixture
 def api(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'devices.sqlite3'}")
-    models = [Workspace, User, WorkspaceMembership, DeviceCredential, Session, Notification, NotificationReceipt, ApprovalRecord]
+    models = [Workspace, User, WorkspaceMembership, DeviceCredential, Session, Notification, NotificationReceipt, ApprovalRecord, AuditLog, AuditChainLink]
     Base.metadata.create_all(engine, tables=[model.__table__ for model in models])
     factory = sessionmaker(bind=engine, autoflush=False)
     monkeypatch.setattr(database, "SessionLocal", factory)
@@ -72,6 +74,28 @@ def test_revoking_one_credential_closes_its_sessions_only(api):
     assert phone_client.get("/api/auth/verify").status_code == 401
     assert phone_client.post("/api/v1/session", json={"key": phone["key"]}).status_code == 401
     assert watch_client.get("/api/auth/verify").status_code == owner.get("/api/auth/verify").status_code == 200
+
+
+def test_enrolling_signing_in_and_revoking_a_device_are_audited(api):
+    owner = _owner(api)
+    phone = _enroll(owner, "Phone")
+    _device(api, phone)
+    assert owner.delete(f'/api/system/access-devices/{phone["device"]["id"]}').status_code == 200
+    # A wrong key signs nothing in and writes nothing.
+    TestClient(api).post("/api/v1/session", json={"key": phone["key"]})
+
+    with database.SessionLocal() as db:
+        records = db.query(AuditLog).order_by(AuditLog.timestamp, AuditLog.id).all()
+        by_action = {record.tool_name: record for record in records}
+        assert [record.tool_name for record in records].count("access_device.login") == 1
+        assert set(by_action) == {"access_device.enroll", "access_device.login", "access_device.revoke"}
+        assert (by_action["access_device.enroll"].risk, by_action["access_device.revoke"].risk) == ("high", "high")
+        for record in records:
+            result = json.loads(record.execution_result)
+            assert result["device_id"] == phone["device"]["id"] and result["name"] == "Phone"
+            assert phone["key"] not in record.execution_result
+        assert json.loads(by_action["access_device.revoke"].execution_result)["sessions_closed"] == 1
+        assert verify_audit_chain(db).valid is True
 
 
 @pytest.mark.asyncio

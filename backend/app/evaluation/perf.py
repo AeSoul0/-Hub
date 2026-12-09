@@ -103,7 +103,10 @@ async def _instant(sentence: str) -> float:
         raise RuntimeError(f"{sentence!r} did not complete as an instant command.")
     # The timer is set, then removed: past MAX_PENDING waiting, every later
     # timer would be refused, and the measure would time the refusal.
-    for reminder in reminders.pending(principal.workspace_id):
+    waiting = reminders.pending(principal.workspace_id)
+    if not waiting:
+        raise RuntimeError(f"{sentence!r} answered without setting a timer: the sample would time nothing.")
+    for reminder in waiting:
         reminders.cancel(reminder.id, principal.workspace_id)
     return elapsed
 
@@ -172,8 +175,13 @@ def run_bench(repeat: int = REPEAT, concurrent: int = CONCURRENT) -> Dict[str, A
     cpu_before = process.cpu_times()
     started = time.perf_counter()
 
+    from app.evaluation.engine import _principal
+    from app.instant import reminders
+
     with eval_environment(EvalSkill({}), extra_skills=[PlanSkill(), SystemSkill()], concurrent=True):
         times = asyncio.run(_measure(repeat, concurrent))
+        # Read inside the measure's own database, which goes with it.
+        timers_left = len(reminders.pending(_principal().workspace_id))
 
     cpu_after = process.cpu_times()
     rss_after = process.memory_info().rss
@@ -195,6 +203,8 @@ def run_bench(repeat: int = REPEAT, concurrent: int = CONCURRENT) -> Dict[str, A
             "growth_mb": round((rss_after - rss_before) / 2**20, 1),
             "ceiling_mb": RSS_CEILING_MB,
         },
+        # Every timer the measure set is gone: none fills the owner's places.
+        "timers_left": timers_left,
         "cpu": {
             "seconds": round(cpu, 3),
             "per_command_ms": round(1000 * cpu / commands, 2),

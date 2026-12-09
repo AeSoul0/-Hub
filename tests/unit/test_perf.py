@@ -30,6 +30,9 @@ def test_a_short_measure_keeps_every_promise():
     assert report["cold_start"]["models_loaded"] == []
     assert report["memory"]["rss_mb"] > 0 and report["cpu"]["per_command_ms"] > 0
     assert "cold start" in perf.format_report(report)
+    # Every timer the measure set is gone (each instant sample checks it set
+    # one): none fills the places of the owner's reminders.
+    assert report["timers_left"] == 0
 
 
 def test_the_measure_s_database_file_does_not_flush_at_every_commit():
