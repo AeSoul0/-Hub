@@ -55,7 +55,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
 
 ### Frontend (`frontend/`)
 Next.js 16 with React 19 and TypeScript. The interface is in English, Italian, or a language generated from English (ADR-034, ADR-080), with a deep-blue space theme and squircle corners.
-- `src/app/`: the pages. The home is the Nucleo (`/`); the Control Plane is under `/control-plane`.
+- `src/app/`: the pages. The home is the Nucleo (`/`); the Control Plane is under `/control-plane`. `favicon.ico` and `icon.png` are the desktop app's icon (`desktop/src-tauri/icons/`), so the tab and the app look the same.
 - `src/components/`: the components of the Nucleo and of the Control Plane.
 - `src/lib/`: the API client and its types generated from the backend's schema (`api/gen/schema.ts`, ADR-050), live events, page logic; `nucleo/wake.ts` and `nucleo/wakeListener.ts` recognize the wake word in the page (onnxruntime-web, ADR-041).
 - `src/locales/`: the interface catalogs; `en.json` is generated from the English texts.

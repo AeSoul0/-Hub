@@ -43,6 +43,15 @@ def test_dev_only_dependency_bumps_do_not_ship():
     assert rd.decide("v1.0.1", runtime, 30).release is True
 
 
+def test_a_no_release_commit_waits_for_the_next_release():
+    icon = ("Use the app's icon as the pages' favicon [No Release] (#254)", [("A", "frontend/src/app/favicon.ico")])
+    assert rd.decide("v1.0.0", _log(icon), 30).release is False
+    fix = ("Fix the voice timeout (#255)", [("M", "backend/app/voice/stt.py")])
+    decision = rd.decide("v1.0.0", _log(icon, fix), 30)
+    assert decision.release is True and decision.version == "1.0.1"
+    assert "1 shipped change(s)" in decision.reason
+
+
 def test_a_shipped_change_waits_for_the_cadence_unless_security_or_forced():
     commits = _log(("Style the dropdowns", [("M", "frontend/src/components/ui/Select.tsx")]))
     waiting = rd.decide("v1.0.1", commits, days_since_last=0.5)
