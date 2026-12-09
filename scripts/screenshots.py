@@ -50,7 +50,7 @@ PAGES: List[Tuple[str, str]] = [
 EXAMPLE_DEVICES = ("Phone", "Laptop")
 
 # A page whose subject is below the first screen: the text to scroll to.
-FOCUS = {"system.jpg": "Add device"}
+FOCUS = {"system.jpg": "DEVICES"}
 
 # An example installation: models chosen, nothing secret.
 EXAMPLE_SETTINGS = {
