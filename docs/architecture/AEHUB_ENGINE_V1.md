@@ -221,7 +221,7 @@ parallelism of that class.
 - **Evaluation** (`backend/app/evaluation/`, `evals/`): four gates run in CI,
   offline and free, through the real engine with a scripted model and
   deterministic tools:
-  - `run_evals.py`: 48 cases. The release gate fails when a security case
+  - `run_evals.py`: 51 cases. The release gate fails when a security case
     fails or a metric is worse than `evals/baseline.json`. `--live` uses the
     configured models instead.
   - `run_retrieval.py`: the memory and document search on a fixed corpus

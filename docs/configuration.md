@@ -38,6 +38,11 @@ app, never in a file. The backend reads them from its environment.
 | `AEHUB_MCP_TOKENS` | Bearer tokens of MCP servers that need a login, as `host=token,host=token` (host with its port, if any), or as a JSON object `{"host": "token"}` for a token that holds a comma; each is sent only to its host (ADR-033, ADR-085) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The owner's own Google OAuth client ("Web application"), for Calendar and Gmail (ADR-046) |
 | `GOOGLE_REFRESH_TOKEN` | The connected Google account. TOOLS → Google writes it to the keyring in the desktop app; elsewhere it shows it once, to save here (a codespace secret, or `scripts/aehub.py setup`) |
+| `AEHUB_VAULT_KEY` | Encrypts the keys changed from the Control Plane (Docker, ADR-059) and signs the audit chain's checkpoints (ADR-064); created by `scripts/aehub.py setup` and `up` |
+| `AEHUB_AUDIT_KEY` | Signs the audit chain's checkpoints in the desktop app, where there is no vault key; created in the keyring on first use (ADR-064) |
+| `AEHUB_DESKTOP_DB_PASSWORD` | Password of the desktop app's embedded PostgreSQL; created in the keyring on first start |
+| `AEHUB_MCP_OAUTH_<id>` | One per MCP server signed in with OAuth: its tokens, client registration and return address; written by TOOLS → MCP sign-in, removed on sign-out (ADR-086) |
+| `AEHUB_SANDBOX_TOKEN` | Shared by the backend and the sandbox service; the launcher writes it to the root `.env`, and the service refuses every run without it (ADR-062) |
 
 ## Infrastructure
 
@@ -52,6 +57,13 @@ Environment only (`backend/.env`, the root `.env` for Compose).
 | `AEHUB_BACKEND_MEM` | Root `.env`: memory ceiling of the backend container (ADR-082). It holds Whisper, Piper and, with `AEHUB_BROWSER=1`, Chromium; raise it for Whisper `medium` (about +1 GB) or the large models | `1g` |
 | `AEHUB_POSTGRES_MEM` | Root `.env`: memory ceiling of PostgreSQL, sized for its 256 MB of shared buffers (ADR-082) | `1g` |
 | `AEHUB_FRONTEND_MEM` | Root `.env`: memory ceiling of the frontend container (ADR-082) | `256m` |
+| `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose with the `sandbox` profile (`http://sandbox:8090`, ADR-062); without it the sandbox calls Docker directly (desktop app) | none |
+| `ENVIRONMENT` | `production` marks the session cookie `Secure` (HTTPS only) | `development` |
+| `AEHUB_TELEMETRY_CONSOLE` | `0` stops printing OpenTelemetry spans to the backend log | `1` |
+| `AEHUB_FLIGHT_RECORDER_PATH` | The flight recorder's JSONL file, the engine events of every run | `flight_recorder.jsonl` |
+| `AEHUB_IN_CONTAINER` | Set to `1` by the backend's Docker image: the PC's apps and folders do not open from there (ADR-035); not to set by hand | none |
+| `AEHUB_APP_VERSION` | Passed by the desktop app: its version, shown in STATE and used for the update check; not to set by hand | none |
+| `AEHUB_LAUNCHER` | The desktop app's own path to the launcher script, tried before the bundled ones; not to set by hand | none |
 
 ## Engine, tools, memory, voice and home
 
@@ -62,6 +74,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | --- | --- | --- |
 | `AEHUB_MODEL_ROLES` | Models per role (spec 4.1) as JSON: `{"architect": ["openrouter:<model>", "openai:<model>"], "critic": ["local:<model>"], ...}`. Roles: `architect`, `research`, `critic`, `fast_worker`, `triage`. The first entry is the primary model, the others are fallbacks. Providers: `openai`, `openrouter`, `local`, `groq`, `anthropic`, `google` (ADR-032). | every role uses `OPENAI_MODEL` on `openai` |
 | `AEHUB_CHECKER_MODEL` | Critic model when `AEHUB_MODEL_ROLES` does not set `critic`. The Critic must differ from every Implementer model, otherwise agent runs are refused. | none |
+| `AEHUB_MODEL_EFFORT` | How hard the models think: `auto` (the lowest that does each step well, per role, higher when a step comes back), `low`, `medium`, `high`, `xhigh`, `max`; empty keeps each model's own default. Quick calls always use `low` (ADR-079, ADR-087; also in Settings) | empty |
 | `AEHUB_CRITIC_SIMPLE` | `skip`: a simple request (triage or fast-worker role) answered with no tool call, or only read-only ones (`search_documents`), on trusted context, is not sent to the Critic (the timeline shows `checker.skipped`). `check`: the Critic checks these too | `skip` |
 | `AEHUB_GOOGLE_REDIRECT_URI` | Where Google sends the browser back after Connect, when it is not this API's own `…/api/google/callback` (behind a proxy); register the same address at Google (ADR-046) | the API's own address |
 | `AEHUB_MCP_REDIRECT_URI` | Where an MCP server's OAuth sign-in page sends the browser back, when it is not this API's own `…/api/tools/mcp/oauth/callback` (behind a proxy) (ADR-086) | the API's own address |
@@ -81,6 +94,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_RUN_MAX_FAILED_TOOL_CALLS` | Failed tool calls after which a run stops (`LIMIT_EXCEEDED`), e.g. a loop on a failing tool or test. `0` disables it | `10` |
 | `AEHUB_RUN_MAX_SUBAGENTS` | Subagents one run may start with `delegate_task`; their cost counts toward the run. `0` turns delegation off (also in Settings) | `3` |
 | `AEHUB_RUN_MAX_FILES_MODIFIED` | Distinct files a run may change through tools flagged `modifies_files`; a call on one more file is refused. `0` disables it | `20` |
+| `AEHUB_PLAN_CONFIRM_COST` / `AEHUB_PLAN_CONFIRM_MINUTES` | A long task whose plan is estimated over either limit asks before starting; `0` turns that limit off (ADR-054; also in Settings) | `0.5` / `10` |
 | `AEHUB_APPROVAL_TTL_SECONDS` | An approval left undecided this long is denied (30 s – 24 h; also in Settings) | `300` |
 | `AEHUB_CONTEXT_BUDGET` | Token budget of one model request, split across the Context Manager levels L0–L5 (spec 4.2; also in Settings) | `88000` |
 | `AEHUB_CONTEXT_COMPACT_AT` | Share of the model's context window (0.30–0.95): a run whose fullest request passed it compacts its conversation as soon as it ends: every run but the last three becomes one summary, with no model call (ADR-087; also in Settings) | `0.6` |
@@ -89,7 +103,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_TERSE_STYLE` | `on`: Aurora answers first, without filler, keeps code, numbers and errors exactly, and writes warnings, irreversible actions and questions in full sentences; `off` leaves the model's own way of writing (ADR-087; also in Settings) | `on` |
 | `AEHUB_SNAPSHOT_EVERY` | Tool calls between State Snapshots; older calls leave the recent window and are summarized (clamped to 10–20) | `15` |
 | `AEHUB_MEMORY_ENABLED` | Cross-session long-term memory: recall at run start, indexing of accepted runs (`on`/`off`; also on the MEMORY page) | `on` |
-| `AEHUB_EMBEDDER` / `AEHUB_EMBEDDING_MODEL` | Memory embedder: `sentence-transformers` (a local MiniLM model on ONNX Runtime, no torch, ADR-039; `all-MiniLM-L6-v2` (English) and `paraphrase-multilingual-MiniLM-L12-v2` (50+ languages, int8, better for Italian, ADR-042) are pinned and checked, another model is named with its commit, `owner/name@<commit>`, and must publish an ONNX export) or `hash` (no download, weaker recall); also on the MEMORY page | `sentence-transformers` / `all-MiniLM-L6-v2` |
+| `AEHUB_EMBEDDER` / `AEHUB_EMBEDDING_MODEL` | Memory embedder: `sentence-transformers` (a local MiniLM model on ONNX Runtime, no torch, ADR-039; `all-MiniLM-L6-v2` (English) and `paraphrase-multilingual-MiniLM-L12-v2` (50+ languages, int8, better for Italian, ADR-042) are pinned and checked, another model is named with its commit, `owner/name@<commit>`, and must publish an ONNX export) or `hash` (no download, weaker recall); also on the MEMORY page | `sentence-transformers` / `all-MiniLM-L6-v2` (the desktop app starts with `hash`, ADR-020) |
 | `AEHUB_MEMORY_MIN_SIMILARITY` | Minimum cosine similarity for a vector match in hybrid retrieval; also on the MEMORY page | `0.25` |
 | `AEHUB_ALLOWED_DIRS` | The working folders (`os.pathsep`-separated), set at start; the first one is the folder searched by `search_documents` | `./workspace` |
 | `AEHUB_AGENT_FOLDERS` | JSON list of folders the agents' file tools may use besides the working folders, e.g. `["C:\\Users\\me\\Documents"]`; each must exist. ÆHub's own code and data, the home device file, hidden files and folders, and AppData stay out of reach (ADR-036). Set from the TOOLS page | none |
@@ -120,6 +134,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_WAKE_WORD` / `AEHUB_WAKE_SENSITIVITY` | Wake word the Nucleo listens for, recognized in the page with openWakeWord on onnxruntime-web, no audio leaves the page before it (ADR-041): `off`, `hey_jarvis`, `alexa`, `hey_mycroft` (pinned release models, SHA-256 checked) or `aurora` (your own model in `<AEHUB_VOICE_MODELS_DIR>/wake/aurora.onnx`); sensitivity `low`, `medium` or `high` (threshold 0.7, 0.5, 0.35). Also on the VOICE page | `off` / `medium` |
 | `AEHUB_BARGE_IN` | Interrupt by speaking (Z6, ADR-066): while an answer is read aloud, speaking over it stops it and the Nucleo records the new command. The microphone is open only while the answer is read, with the browser's echo cancellation; only the level is read in the page. Also on the VOICE page | `on` |
 | `AEHUB_VOICE_MODELS_DIR` | Where the speech models are downloaded on first use | `~/.cache/aehub/voice` |
+| `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` / `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | The longest wait for the spoken version of a report that has none, and for the "Done: …" line of an instant voice command; after it, the first sentence or the command's fixed sentence is read (ADR-079) | `6` / `1.5` |
 | `AEHUB_HOME_DEVICES` | JSON file of the home devices, outside the working folder (see Home devices); optional, devices can also be declared on the HOME page | none |
 | `AEHUB_MQTT_URL` / `AEHUB_MQTT_USERNAME` | Home MQTT broker (`mqtt://host:1883`, `mqtts://host:8883`) and user; also editable on the HOME page, without a restart | none |
 | `AEHUB_TOOL_SELECTION` / `AEHUB_TOOL_TOP_K` | Skill index: show each run only the tools its task names (`AEHUB_TOOL_TOP_K` 1–50); also editable on the TOOLS page | `on` / `6` |
