@@ -1,6 +1,6 @@
 """
 @file tests/security/test_frontend_coverage.py
-@description F10 exit test: docs/frontend-coverage.md names every route and
+@description F10 exit test: docs/coverage/frontend-coverage.md names every route and
 every setting of the backend, so the 100% of the table cannot go stale.
 
 The index at the end of the document maps each route, each setting changed
@@ -22,7 +22,7 @@ from app.core.runtime_config import SPEC_BY_NAME
 from app.system.status import STARTUP_PARAMETERS
 
 REPO = Path(__file__).resolve().parents[2]
-COVERAGE = REPO / "docs" / "frontend-coverage.md"
+COVERAGE = REPO / "docs" / "coverage" / "frontend-coverage.md"
 BACKEND = REPO / "backend"
 
 # Variables of the operating system, not of ÆHub.
@@ -73,19 +73,19 @@ def _variables_read_by_the_backend() -> set[str]:
 
 def test_every_route_has_its_row():
     missing = set(_routes(main.app.routes)) - _index()
-    assert not missing, f"Routes missing from the index of docs/frontend-coverage.md: {sorted(missing)}"
+    assert not missing, f"Routes missing from the index of docs/coverage/frontend-coverage.md: {sorted(missing)}"
 
 
 def test_every_setting_and_startup_parameter_has_its_row():
     expected = set(SPEC_BY_NAME) | {name for name, _ in STARTUP_PARAMETERS}
     missing = expected - _index()
-    assert not missing, f"Settings missing from the index of docs/frontend-coverage.md: {sorted(missing)}"
+    assert not missing, f"Settings missing from the index of docs/coverage/frontend-coverage.md: {sorted(missing)}"
 
 
 def test_every_variable_the_backend_reads_has_its_row():
     missing = _variables_read_by_the_backend() - _index()
     assert not missing, (
-        "The backend reads variables that docs/frontend-coverage.md does not name: "
+        "The backend reads variables that docs/coverage/frontend-coverage.md does not name: "
         f"{sorted(missing)}. Give each a control, a read-only line on SYSTEM, or a row "
         "in 'Secrets and internal variables'."
     )

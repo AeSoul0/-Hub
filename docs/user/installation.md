@@ -18,7 +18,7 @@ Download the installer from the [latest release](https://github.com/AeSoul0/-Hub
 - **Windows (x64):** run `AEHub_<version>_x64-setup.exe`. It installs for your user only and brings its own Python and PostgreSQL. SmartScreen may warn you when a build has no Authenticode signature.
 - **Fedora 43 and later (x86-64):** run `sudo dnf install ./AEHub-*.rpm`. DNF also installs Python 3.12 and PostgreSQL 16 with pgvector. Then open **ÆHub** from the apps menu.
 
-![The first run: the language and the model providers' keys](images/first-run.jpg)
+![The first run: the language and the model providers' keys](../images/first-run.jpg)
 
 **First start.** The app opens already signed in, on the **first run**: language and a model key, folders, voice. Prices, budget and the models of each role start from their defaults; you can change them later in **Settings**.
 
@@ -135,7 +135,7 @@ REDIS_URL=memory://
 
 Put the keys in your shell environment, not in this file: `AEHUB_SECRET_KEY` (the login key, required) and a provider key such as `OPENAI_API_KEY`. The frontend reads the API address from `frontend/.env.local` (`NEXT_PUBLIC_API_URL=http://localhost:3002`).
 
-Tests, checks and releases are in [development.md](development.md). The installers are built by CI: you never build them by hand.
+Tests, checks and releases are in [development.md](../developers/development.md). The installers are built by CI: you never build them by hand.
 
 ## Configuration
 

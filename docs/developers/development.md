@@ -1,6 +1,6 @@
 # Development: contributing and testing
 
-How to change the schema, code quality, the tests and the agent evaluations. The rules for contributors are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+How to change the schema, code quality, the tests and the agent evaluations. The rules for contributors are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Contributing
 
@@ -95,7 +95,7 @@ The backend tests are in `tests/` (pytest). A few need PostgreSQL with pgvector 
 * **Agent engine:** tool loop, human approval and resume, guardrails, budget and limits, routing and failover, the Pydantic AI adapter, Context Manager and memory.
 * **Security:** SSRF, path traversal, secret redaction, the sandbox, the session and origin checks.
 * **API surface:** the exact list of HTTP and WebSocket routes (`tests/security/test_api_surface.py`).
-* **Frontend and backend agree:** every address the frontend calls is a real route with the right method (`tests/security/test_frontend_api_routes.py`), and every route, setting and variable has its row in `docs/frontend-coverage.md` (`tests/security/test_frontend_coverage.py`).
+* **Frontend and backend agree:** every address the frontend calls is a real route with the right method (`tests/security/test_frontend_api_routes.py`), and every route, setting and variable has its row in `docs/coverage/frontend-coverage.md` (`tests/security/test_frontend_coverage.py`).
 * **Database:** the Alembic revisions build the schema from scratch and upgrade an old database (`tests/database/`).
 * **Desktop:** the sidecar and, with `AEHUB_BROWSER_SMOKE=1`, a Playwright run of the static frontend in Chromium (`tests/desktop/`).
 
@@ -137,7 +137,7 @@ Without them the job only says what is missing.
 
 Two parts of the documentation are generated, and CI checks them (Z11, ADR-083):
 
-* **The API reference**, [`docs/api.md`](api.md), from the OpenAPI schema. After changing a route: `python scripts/export_openapi.py` and `python scripts/api_docs.py`, then commit both.
+* **The API reference**, [`docs/developers/api.md`](api.md), from the OpenAPI schema. After changing a route: `python scripts/export_openapi.py` and `python scripts/api_docs.py`, then commit both.
 * **The guide's screenshots**, `docs/images/`, taken from the real pages with the real backend (in this process, on an in-memory database, signed in as the owner). With the production build running (`cd frontend && npm run build && npx next start`): `python scripts/screenshots.py --url http://localhost:3000`. CI takes them again on every run and uploads them as `guide-screenshots`, to compare with the committed ones.
 
 CI runs the same gate on every push and pull request and uploads `eval-report.json`. It also runs `pip-audit`, `bandit`, Trivy and TruffleHog, checks the Compose file and builds both images. Third-party actions are pinned to commit SHAs.

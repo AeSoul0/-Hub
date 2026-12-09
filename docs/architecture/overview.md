@@ -1,6 +1,6 @@
 # ÆHub architecture
 
-How ÆHub is built: the components, the repository's layout, memory and RAG, subagents, observability and security. Moved from the README (N10); the engine in detail is in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md), the decisions in [../adr/](../adr/).
+How ÆHub is built: the components, the repository's layout, memory and RAG, subagents, observability and security. Moved from the README (N10); the engine in detail is in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md), the decisions in [../adr/](../adr).
 
 ## Architecture
 
@@ -71,9 +71,9 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
   - On the same page you add facts, preferences and rules, search with the engine's hybrid retrieval, and filter by kind and trust. A memory can be edited in place, forgotten, or vouched for ("Mi fido", audited) when it was written from untrusted content. All untrusted memories can be forgotten at once.
   - **DOCUMENTS** shows the working folder and its index. It syncs, uploads a file into the folder, sets the size limit and searches the index.
   - **Citations** `[doc: file#lines]` in answers (Nucleo and run view) open the cited passage.
-- **How much of the backend the interface controls** is tracked in `docs/frontend-coverage.md`: 100% since F10. Its index maps every route, setting, startup parameter and secret to the row that covers it, and `tests/security/test_frontend_coverage.py` fails when something new is missing.
+- **How much of the backend the interface controls** is tracked in `docs/coverage/frontend-coverage.md`: 100% since F10. Its index maps every route, setting, startup parameter and secret to the row that covers it, and `tests/security/test_frontend_coverage.py` fails when something new is missing.
 
-The look is a deep-blue space theme with squircle corners. The visual reference is `docs/design/hud-prototype.html`.
+The look is a deep-blue space theme with squircle corners. The visual reference is `docs/architecture/design/hud-prototype.html`.
 
 The frontend development server is configured to run on port `2003`.
 
@@ -114,15 +114,15 @@ Each role has its chain of `provider:model` (Settings, or `AEHUB_MODEL_ROLES`). 
 
 Skills live in `backend/app/skills/` and expose plain Python functions with metadata: risk (LOW, MEDIUM, HIGH), approval, permissions, network and file access, and whether the output is untrusted. The registry loads every module with a `get_skill()`.
 
-At the start of a run the skill index shows the model only the tools the task names (see [Which tools a run sees](../usage.md#which-tools-a-run-sees)). Skills in the open `SKILL.md` format can be imported from the SKILL page; their text reaches the agent as untrusted content. The MCP client (ADR-033) connects only to the allowed servers, over Streamable HTTP. Each MCP tool is high risk and waits for your approval on every call until you lower its risk on TOOLS; only a tool the server declares read-only, named as a plain read, can be lowered (ADR-091). Its output is always untrusted, and a server that needs a login gets its token from the keyring (`AEHUB_MCP_TOKENS`).
+At the start of a run the skill index shows the model only the tools the task names (see [Which tools a run sees](../developers/usage.md#which-tools-a-run-sees)). Skills in the open `SKILL.md` format can be imported from the SKILL page; their text reaches the agent as untrusted content. The MCP client (ADR-033) connects only to the allowed servers, over Streamable HTTP. Each MCP tool is high risk and waits for your approval on every call until you lower its risk on TOOLS; only a tool the server declares read-only, named as a plain read, can be lowered (ADR-091). Its output is always untrusted, and a server that needs a login gets its token from the keyring (`AEHUB_MCP_TOKENS`).
 
 #### Memory
 
-Long-term memory (`backend/app/memory/store.py`, ADR-027) is scoped to the workspace and the user, not to the login session. Each run recalls what matches its task, by hybrid retrieval (full text and pgvector, fused with Reciprocal Rank Fusion), and runs accepted by the Critic are indexed. See [Memory and RAG](#memory-and-rag).
+Long-term memory (`backend/app/memory/store.py`, ADR-027) is scoped to the workspace and the user, not to the login session. Each run recalls what matches its task, by hybrid retrieval (full text and pgvector, fused with Reciprocal Rank Fusion), and runs accepted by the Critic are indexed. See [Memory, context and subagents](#memory-context-and-subagents).
 
 #### PostgreSQL
 
-PostgreSQL (with pgvector) holds everything durable: identities and sessions, runs and approvals, the hash-chained audit, settings, long-term memory with its vectors and full-text index, the document index and imported skills. The schema comes from the Alembic revisions in `backend/alembic/versions/`, applied at every start (see [Changing the schema](../development.md#changing-the-schema)).
+PostgreSQL (with pgvector) holds everything durable: identities and sessions, runs and approvals, the hash-chained audit, settings, long-term memory with its vectors and full-text index, the document index and imported skills. The schema comes from the Alembic revisions in `backend/alembic/versions/`, applied at every start (see [Changing the schema](../developers/development.md#changing-the-schema)).
 
 #### Redis
 
@@ -174,60 +174,13 @@ Only what you turn on: the model providers you give a key to, DuckDuckGo for web
 ---
 
 
-## Memory and RAG
+## Memory, context and subagents
 
-### Context Manager and memory retrieval
+- **Context.** Every model request is assembled by the Context Manager inside one token budget, in six levels from the system prompt (L0) to memories of earlier sessions (L5).
+- **Memory.** Long-term memory is in PostgreSQL. It is searched by words and by meaning together, and anything learned while untrusted content was in the run stays untrusted.
+- **Subagents.** A run can hand part of its task to a subagent with `delegate_task`. The subagent has at most its parent's tools and budget, and is checked by the same Critic.
 
-Every model request of the native engine is assembled by the Context Manager
-(`backend/app/agent_engine/context.py`) inside one token budget
-(`AEHUB_CONTEXT_BUDGET`, ~88k by default):
-
-| Level | Content |
-| --- | --- |
-| L0 System | system prompt and tool schemas |
-| L1 Task | the goal of the run and the checker feedback |
-| L2 Project | the user's trusted preferences and rules |
-| L3 Working set | the State Snapshot (Goal / Completed / Failed / Pending) of older tool calls |
-| L4 Recent | the latest tool calls and results |
-| L5 Historical | memories from earlier sessions, recalled by hybrid retrieval |
-
-Every `AEHUB_SNAPSHOT_EVERY` tool calls the older calls leave L4 and are
-summarized in the snapshot. The snapshot is deterministic (no model call) and
-never quotes output of untrusted tools. The durable run state keeps every
-observation; only the model input is compacted.
-
-### RAG
-
-Long-term memory lives in the `memory_chunks` table
-(`backend/app/memory/store.py`), scoped to the workspace and the user, not
-to the login session, so a fact saved in one session is recalled in the next.
-
-- Indexing: memory tools (`save_semantic_memory`, `save_procedural_memory`,
-  `save_user_preference`) and every run accepted by the Critic, chunked and
-  embedded.
-- Retrieval: PostgreSQL full-text search (GIN index on `tsvector`) and
-  pgvector cosine distance, fused with Reciprocal Rank Fusion, packed into the
-  L5 budget at the start of each run.
-- Poisoning: anything written while untrusted content (web, files, MCP) is in
-  the run context is stored as untrusted. It never becomes a preference or
-  rule (L2) and is recalled only inside an untrusted-data fence.
-- Control: `GET /api/memory`, `POST /api/memory` (a fact, a preference or a
-  rule), `PUT /api/memory/{id}` and `DELETE /api/memory/{id}` let the user
-  review, add, edit, vouch for and forget memories.
-
-
-### Subagents
-
-A run delegates part of its task with the `delegate_task` tool (ADR-029). It goes through the Tool Gateway like any other tool and needs the `agent:invoke` permission, so an admin can delegate and a member cannot. The subagent:
-
-* works with the role asked for (Architect, Research, Fast Worker or Triage), otherwise the one the triage picks, and is checked by the same independent Critic;
-* gets at most the tools, permissions and budget of its parent: half of what the parent has left unless it asks for less; when the parent has no run cost cap (`AEHUB_RUN_MAX_COST=0`) it gets the budget it asks for, 1 USD by default;
-* starts tainted when its parent has read untrusted content, and its answer is untrusted for the parent;
-* cannot delegate again, and a run starts at most `AEHUB_RUN_MAX_SUBAGENTS` of them;
-* costs its parent what it spent, even when it fails.
-
-A subagent that needs an approval waits on its own: the parent is told and goes on.
-
+The details, with the share of each level and the rules of delegation, are in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md#context-manager-and-memory).
 
 ---
 

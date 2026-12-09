@@ -1,6 +1,6 @@
 # Using ÆHub from the API
 
-Requests to the agent for developers: text, documents, a Python client, voice, home, tools and commands. For everyday use from the Nucleo, read the [guide](guide.md).
+Requests to the agent for developers: text, documents, a Python client, voice, home, tools and commands. For everyday use from the Nucleo, read the [guide](../user/guide.md).
 
 | Route | What it does |
 |---|---|
@@ -12,9 +12,7 @@ Requests to the agent for developers: text, documents, a Python client, voice, h
 
 The whole list, generated from the OpenAPI schema, is in [api.md](api.md).
 
-## Usage
-
-### Text agent request
+## Text agent request
 
 The current orchestration API exposes:
 
@@ -49,7 +47,7 @@ Optional form fields:
 | `conversation` | an id | The conversation the command goes on in (its own session) |
 | `output` | `voice` (default), `text` | `text` answers in writing only (ADR-087): no spoken version, no audio; `transcription` is the whole answer in markdown and the reply carries `written: true` | The agent may use the web-search tool (DuckDuckGo); its results are untrusted content.
 
-### Asking about your documents
+## Asking about your documents
 
 Put text, Markdown or PDF files in the working folder (`./workspace`, or the folder chosen with `setup`) and ask about them:
 
@@ -64,7 +62,7 @@ The agent calls `search_documents`, which brings the index up to date (only new 
 * Document excerpts are never stored as preferences or rules, and they are not recalled automatically: only `search_documents` reads them.
 * `GET /api/documents` lists the indexed files (with errors such as an encrypted PDF); `POST /api/documents/sync` re-indexes now and waits for the end, which is useful from a script after copying many files at once; `POST /api/documents/index` does it in the background and `GET /api/documents/index` shows the progress, as the DOCUMENTS page does. Both need file access (the admin role).
 
-### Python client example
+## Python client example
 
 ```python
 import httpx
@@ -85,7 +83,7 @@ response.raise_for_status()
 print(response.json())
 ```
 
-### Voice
+## Voice
 
 Voice runs on this machine: faster-whisper turns speech into text and Piper speaks the reply, both on the CPU. No audio leaves the computer, and voice works offline once the models are downloaded (about 150 MB and 60 MB, on first use).
 
@@ -98,7 +96,7 @@ Voice runs on this machine: faster-whisper turns speech into text and Piper spea
 - **SpaceXAI (optional, off by default, ADR-038).** Choose it on the VOICE page, with the voice `eve` (energetic and cheerful, British accent) or `altair` (formal, elegant) and the language it reads in (`it`, `en`, `fr`, always explicit). Add `XAI_API_KEY` the same way as the ElevenLabs key. Pay per use: 15 $ per million characters, about 2.25 $ a month for 10 replies of 500 characters a day. Piper speaks whenever SpaceXAI cannot.
 - A run asked by voice answers by voice also when it resumes after an approval.
 
-### Home devices
+## Home devices
 
 The agent controls lights and locks through an MQTT broker on your network (Mosquitto, Zigbee2MQTT, Tasmota).
 
@@ -121,17 +119,17 @@ The agent names a device you declared, never a topic or a host. The device file 
 
 HOME shows the last command sent and says plainly that it is not proof the device obeyed. **Read the state** asks the device: Zigbee2MQTT topics ending in `/set` and Tasmota `cmnd/<name>/POWER` topics are supported.
 
-### Which tools a run sees
+## Which tools a run sees
 
 At the start of every run the skill index, a SQLite database of its own, picks from your task alone the tools it names (at most `AEHUB_TOOL_TOP_K`). The model is shown only those, and a call to any other tool is refused, so an instruction hidden in a web page or a document cannot reach a tool your task never asked for. When no word of the task matches a tool, every tool is shown, as before. On the evaluation suite this cut the mean cost per case by about a third.
 
-### Slash commands
+## Slash commands
 
 `/stop` is the only command (`/clear`, `/precise`, `/creative`, `/deep` and `/fast` never had an effect and were removed in M15). To stop a running agent, use **Stop** on the Runs page.
 
-### The client API (`/api/v1`)
+## The client API (`/api/v1`)
 
-A stable, versioned API for other clients (a phone app, a watch, a script on another computer), ADR-089. Its operations and schemas are pinned by `docs/client-api-v1.json`, which CI checks with `scripts/check_client_contract.py`, so they do not change without a new version.
+A stable, versioned API for other clients (a phone app, a watch, a script on another computer), ADR-089. Its operations and schemas are pinned by `docs/developers/client-api-v1.json`, which CI checks with `scripts/check_client_contract.py`, so they do not change without a new version.
 
 | Route | What it does |
 |---|---|

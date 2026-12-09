@@ -16,7 +16,7 @@ With V1 finished in code, the `v1.0.0` tag waits for a frontend that controls at
    - The send is a background task with a 0.5 s timeout: it does not slow the run and does not stop it when the bus cannot be reached.
    - Outside an event loop nothing is sent.
 2. **Subagents announce themselves.** `spawn_agent` emits `subagent.spawned` and `subagent.completed`, with the parent run and the role.
-3. **The `/` home becomes the Nucleo**, behind the session check (direction chosen by the user; prototype in `docs/design/hud-prototype.html`).
+3. **The `/` home becomes the Nucleo**, behind the session check (direction chosen by the user; prototype in `docs/architecture/design/hud-prototype.html`).
    - **Sphere:** in the middle, a dotted sphere on a 2D canvas, inspired by `Jakubantalik/thinking-orbs` (MIT), one of the repositories the user starred. Each state moves it differently:
      - listening: a wave runs through it at the microphone's level;
      - reasoning: three orbits appear;

@@ -13,7 +13,7 @@
 ## Checklist
 
 - [ ] Tests for the change, and the whole suite green locally
-- [ ] Docs in English updated (ADR for a decision, `docs/configuration.md` for a variable, `docs/frontend-coverage.md` for a route or setting)
-- [ ] OpenAPI schema, frontend types and `docs/api.md` regenerated if the API changed
+- [ ] Docs in English updated (ADR for a decision, `docs/user/configuration.md` for a variable, `docs/coverage/frontend-coverage.md` for a route or setting)
+- [ ] OpenAPI schema, frontend types and `docs/developers/api.md` regenerated if the API changed
 - [ ] No secret in the diff
 - [ ] `desktop/`, `backend/desktop.py` and `backend/app/desktop/` still work

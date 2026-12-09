@@ -21,7 +21,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
 - `app/contracts/`: the engine's models and errors, shared by the core and the engine (ADR-081).
 - `app/llm_config/`: providers, prices, roles and model chains, read by the settings and by the engine (ADR-081); `chatgpt_plan.py`, the owner's ChatGPT plan as a provider: sign-in, tokens, limits (ADR-092).
 - `app/runtime/`: the Tool Gateway, the audit hash chain, a tool call without a model (`direct_tool.py`) and the `aurora.py` facade.
-- `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/api.md`. Among them: `access_devices.py`, the owner's other devices (ADR-089); `notifications.py`, the inbox and the `/api/v1` client routes, pinned by `docs/client-api-v1.json`.
+- `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/developers/api.md`. Among them: `access_devices.py`, the owner's other devices (ADR-089); `notifications.py`, the inbox and the `/api/v1` client routes, pinned by `docs/developers/client-api-v1.json`.
 - `app/core/`:
   - the database, Alembic migrations and the one clock in UTC (`clock.py`, ADR-051);
   - the event bus and the cache (Redis, or in process);
@@ -71,13 +71,13 @@ The Tauri desktop app for Windows (NSIS installer) and Fedora (RPM), ADR-020: `s
   - `aehub.py`, the launcher, with the keys in the keyring;
   - `demo.py` (`make demo`);
   - `check_headers.py`: every source file opens with its `@file` / `@description` header;
-  - `check_client_contract.py`: the `/api/v1` client API still matches `docs/client-api-v1.json` (ADR-089);
+  - `check_client_contract.py`: the `/api/v1` client API still matches `docs/developers/client-api-v1.json` (ADR-089);
   - `release_decision.py`: whether main deserves a release, and which version (ADR-090);
   - `check_file_sizes.py`: every frontend file stays within 400 lines (Z2);
   - `check_embedding_pin.py`: the pinned embedding model (ADR-039);
   - `check_frontend_perf.py`: the frontend's weight and its Lighthouse score (ADR-077);
   - `export_openapi.py`: the backend's schema in `frontend/openapi.json` (ADR-050);
-  - `api_docs.py`: `docs/api.md`, generated from that schema (ADR-083);
+  - `api_docs.py`: `docs/developers/api.md`, generated from that schema (ADR-083);
   - `screenshots.py`: the pictures of the guide, taken from the real pages (ADR-083);
   - `translate.py` (and `translate_glossary.json`): an interface language generated from English (ADR-080);
   - `train_aurora.py` and `aurora_wake.py`: the "Aurora" wake word, trained on synthetic voices (ADR-067);
@@ -113,7 +113,7 @@ In CI, on every push and pull request (`.github/workflows/ci.yml`):
   - the source headers and the frontend file sizes;
   - pytest with at least 85% coverage, with PostgreSQL, Tesseract and a real MQTT broker; it includes the frontend coverage index, the API surface and the layering of the modules (ADR-081);
   - the prompt-injection gate;
-  - the API schema, the generated frontend types and `docs/api.md` match the backend;
+  - the API schema, the generated frontend types and `docs/developers/api.md` match the backend;
   - ESLint, Prettier, Vitest with at least 75% coverage, `npm audit`;
   - both frontend builds, the frontend's weight and Lighthouse;
   - the guide's screenshots;
@@ -127,9 +127,11 @@ In CI, on every push and pull request (`.github/workflows/ci.yml`):
 - **`tested`**: on a version tag, instead of the four test jobs, a check that they succeeded on that commit on main.
 - **`updater-manifest`** and **`desktop-release`**: on a version tag, the signed `latest.json` for the updater and the GitHub Release.
 
-Other workflows: `release.yml` cuts a release every day when something that ships changed and main is green (ADR-090); `live-check.yml` and `train-aurora.yml` run by hand.
-
-Two more workflows: `live-check.yml` runs a dozen eval cases on real models once a week through OpenRouter, and `train-aurora.yml` trains the wake word by hand from the Actions tab.
+Other workflows:
+- `release.yml` cuts a release every day when something that ships changed and main is green (ADR-090);
+- `desktop-build-label.yml` builds the installers on a pull request labelled `desktop-build`;
+- `live-check.yml` runs a dozen eval cases on real models once a week through OpenRouter;
+- `train-aurora.yml` trains the wake word, by hand from the Actions tab.
 
 ## History
 The M0 baseline described a prototype with:

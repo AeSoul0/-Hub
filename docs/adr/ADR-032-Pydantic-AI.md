@@ -58,4 +58,4 @@
   - the recorded requests stay what the provider really receives.
 - **Evals:** the evals' scripted model (`evaluation/scripted.py`) measures tokens on the same input as before, so the release gate compares like with like.
 - **Schema:** no database change, so no Alembic revision.
-- **Coverage:** the three new providers enter `docs/frontend-coverage.md`, in row 19 (models per role) and row 23 (keys).
+- **Coverage:** the three new providers enter `docs/coverage/frontend-coverage.md`, in row 19 (models per role) and row 23 (keys).

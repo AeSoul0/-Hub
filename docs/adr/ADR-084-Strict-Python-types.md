@@ -28,7 +28,7 @@
    |---|---|
    | The gateway and the missing principal | The contract (Pydantic) refuses an invocation without a principal, so to mypy the gateway's check was dead code. The check stays, for an invocation built without validation (`model_construct`), and a test (`test_execute_refuses_an_invocation_without_principal`) proves it is refused before the tool, with a DENY audit |
    | The Critic | The provider's answer and the payload are typed `object`: the `isinstance` checks that verify them are real, not unreachable |
-   | The command's image | Now `Optional[UploadFile]`. Before, to mypy the code after the image's refusal was unreachable. The OpenAPI schema now tells the truth: `image` can be `null`. `openapi.json`, the frontend's types and `docs/api.md` were regenerated; this is the schema's only change |
+   | The command's image | Now `Optional[UploadFile]`. Before, to mypy the code after the image's refusal was unreachable. The OpenAPI schema now tells the truth: `image` can be `null`. `openapi.json`, the frontend's types and `docs/developers/api.md` were regenerated; this is the schema's only change |
    | `desktop.py` | `emit` no longer breaks when the process has no stdout (`pythonw`); `load_launcher` skips a candidate it cannot load instead of failing with `AttributeError` |
    | Google | A JSON answer that is not an object counts as `{}` instead of breaking `.get` |
    | Imports from the right modules | `CallbackAPIVersion` from `paho.mqtt.enums`; `ESPEAK_DATA_DIR` from `piper.phonemize_espeak`; `RoleEnum` from `app.domain.models.identity`; `live_usage` from `runtime_limits` |

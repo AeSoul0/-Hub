@@ -64,11 +64,11 @@ flowchart LR
 - **Voice on or off.** A switch beside the microphone: off, the same engine answers in writing only, the whole answer formatted as markdown and streaming as it is written (ADR-087).
 - **MCP servers, with sign-in.** Tools from allowed MCP servers, with bounded answers and checked schemas; a server that wants OAuth is signed into from TOOLS, and its tokens stay in the keyring (ADR-033, ADR-085, ADR-086).
 - **Your other devices.** Add a phone or a laptop on SYSTEM (**Add device**): each gets its own key, shown once, and can be revoked alone, which closes its sessions. A device acts as you but cannot add devices, rotate the access key or touch backups; adding, revoking and every sign-in are audited (ADR-089).
-- **Open it from another computer.** The Docker install and the desktop app can be reached from your other computers through an encrypted Tailcat tunnel, with the normal login ([installation](docs/installation.md#open-your-docker-installation-from-another-computer-with-tailcat), ADR-089).
+- **Open it from another computer.** The Docker install and the desktop app can be reached from your other computers through an encrypted Tailcat tunnel, with the normal login ([installation](docs/user/installation.md#open-your-docker-installation-from-another-computer-with-tailcat), ADR-089).
 - **Reminders and approvals that wait for you.** Timers, reminders and pending approvals stay in an inbox in PostgreSQL until each device has received them, also after a restart; external clients read it through the versioned `/api/v1` API (ADR-089).
 - **Updates by themselves.** The Windows and Fedora apps check GitHub Releases at start and install a signed update after your yes. A new release is cut automatically when something that ships has changed: a patch for fixes, a minor for new things (ADR-090).
 - **Accessible.** Every control works with the keyboard and has a name for screen readers, the text colors meet WCAG AA contrast, and an automatic check (axe-core) runs in CI (ADR-045).
-- **An interface for everything.** The Nucleo (home) and the Control Plane cover every route and setting of the backend (`docs/frontend-coverage.md`). They are in English by default, or in Italian (Settings → Language, or ask Aurora); the voice keeps the language of the voice you choose, and a notice says when the two differ (ADR-034).
+- **An interface for everything.** The Nucleo (home) and the Control Plane cover every route and setting of the backend (`docs/coverage/frontend-coverage.md`). They are in English by default, or in Italian (Settings → Language, or ask Aurora); the voice keeps the language of the voice you choose, and a notice says when the two differ (ADR-034).
 
 It is not a multi-user service: there is one owner, and every port listens on `127.0.0.1`.
 
@@ -79,9 +79,9 @@ It is not a multi-user service: there is one owner, and every port listens on `1
 | ![SECURITY: the audit chain and what counts as external content](docs/images/security.jpg) | ![SYSTEM: the owner's other devices, each revocable](docs/images/system.jpg) |
 | **SECURITY**: the hash-chained audit, checked | **SYSTEM**: your other devices, the access key, backups |
 
-More of the pages, with what to do on each, in the [guide](docs/guide.md).
+More of the pages, with what to do on each, in the [guide](docs/user/guide.md).
 
-The engine is described in [`docs/architecture/AEHUB_ENGINE_V1.md`](docs/architecture/AEHUB_ENGINE_V1.md), the decisions in [`docs/adr/`](docs/adr/), and the repository in [`docs/architecture/inventory.md`](docs/architecture/inventory.md).
+The engine is described in [`docs/architecture/AEHUB_ENGINE_V1.md`](docs/architecture/AEHUB_ENGINE_V1.md), the decisions in [`docs/adr/`](docs/adr), and the repository in [`docs/architecture/inventory.md`](docs/architecture/inventory.md).
 
 ---
 
@@ -98,24 +98,26 @@ After the install, open ÆHub: the first start takes you through the **first run
 
 ![The first run: the language and the model providers' keys](docs/images/first-run.jpg)
 
-Docker, GitHub Codespaces and development from source: [docs/installation.md](docs/installation.md).
+Docker, GitHub Codespaces and development from source: [docs/user/installation.md](docs/user/installation.md).
 
 ---
 
 # Documentation
 
+The index of everything is [docs/README.md](docs/README.md).
+
 | Read | For |
 | --- | --- |
-| [docs/guide.md](docs/guide.md) | **Everyday use**: what to say to Aurora, approvals, folders, voice, the history |
-| [docs/installation.md](docs/installation.md) | Every way to install: the desktop app, Docker, Codespaces, from source; remote access and security notes |
-| [docs/usage.md](docs/usage.md) | The API for developers: requests, documents, Python client, voice, home, slash commands, the `/api/v1` client API |
+| [docs/user/guide.md](docs/user/guide.md) | **Everyday use**: what to say to Aurora, approvals, folders, voice, the history |
+| [docs/user/installation.md](docs/user/installation.md) | Every way to install: the desktop app, Docker, Codespaces, from source; remote access and security notes |
+| [docs/developers/usage.md](docs/developers/usage.md) | The API for developers: requests, documents, Python client, voice, home, slash commands, the `/api/v1` client API |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | How ÆHub is built: components, repository, memory and RAG, subagents, observability, security |
 | [docs/architecture/AEHUB_ENGINE_V1.md](docs/architecture/AEHUB_ENGINE_V1.md) | The A.U.R.O.R.A. engine in detail |
-| [docs/development.md](docs/development.md) | Contributing: schema changes, code quality, tests, agent evaluations and releases |
-| [docs/release-acceptance.md](docs/release-acceptance.md) | The checks an installed release passes: remote access, restart, device revocation |
-| [docs/configuration.md](docs/configuration.md) | Every setting and environment variable |
-| [docs/frontend-coverage.md](docs/frontend-coverage.md) | Where every backend feature is in the interface |
-| [docs/adr/](docs/adr/) | The decisions, one record each |
+| [docs/developers/development.md](docs/developers/development.md) | Contributing: schema changes, code quality, tests, agent evaluations and releases |
+| [docs/developers/release-acceptance.md](docs/developers/release-acceptance.md) | The checks an installed release passes: remote access, restart, device revocation |
+| [docs/user/configuration.md](docs/user/configuration.md) | Every setting and environment variable |
+| [docs/coverage/frontend-coverage.md](docs/coverage/frontend-coverage.md) | Where every backend feature is in the interface |
+| [docs/adr/](docs/adr) | The decisions, one record each |
 | [docs/security/threat-model.md](docs/security/threat-model.md) | The threat model, with every boundary and where it is tested |
 | [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) | How a change is made, and how to report a security problem |
 

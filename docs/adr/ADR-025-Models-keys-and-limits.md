@@ -58,4 +58,4 @@ The user asked to choose each role's LLM from the interface, the "supervisor" in
 - The new API is read-only and touches no tools: `tests/security/test_api_surface.py` lists it.
 - Catalogue calls to OpenRouter and OpenAI start only when the page is opened, and never with another provider's keys.
 - A change of breaker, context or local server applies from the next run: saving rebuilds the engine and resets the breakers. A run already going keeps what it started with.
-- Interface coverage (`docs/frontend-coverage.md`) goes from 51% to 62.5%.
+- Interface coverage (`docs/coverage/frontend-coverage.md`) goes from 51% to 62.5%.

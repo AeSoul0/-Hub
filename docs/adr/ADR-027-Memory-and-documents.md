@@ -59,4 +59,4 @@ Long-term memory (M6) and the document index (M13) work in the engine, but the i
 - `tests/security/test_api_surface.py` lists the new routes. None starts work or runs a tool.
 - Recomputing the vectors with a local model downloads it on first use (~90 MB for the default) and can take a few seconds for thousands of memories.
 - The working folder stays a start-up parameter (launcher or `AEHUB_ALLOWED_DIRS`), shown read-only.
-- Interface coverage (`docs/frontend-coverage.md`) goes from 74% to 80%.
+- Interface coverage (`docs/coverage/frontend-coverage.md`) goes from 74% to 80%.
