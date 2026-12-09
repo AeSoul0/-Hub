@@ -503,6 +503,32 @@ def test_missing_binaries_are_reported(tmp_path, monkeypatch):
         find_bin_dir(str(tmp_path))
 
 
+def test_a_windows_verbatim_path_is_made_plain():
+    r"""
+    On Windows the app passed `\\?\C:\...\postgres\bin`, and initdb could not
+    run `//?/C:/.../postgres.exe -V`: the first start failed (v1.0.0).
+    """
+    from app.desktop.postgres import plain_path
+
+    assert plain_path("\\\\?\\C:\\Users\\a\\AEHub\\postgres\\bin") == "C:\\Users\\a\\AEHub\\postgres\\bin"
+    assert plain_path("//?/C:/Users/a/AEHub/postgres/bin") == "C:/Users/a/AEHub/postgres/bin"
+    assert plain_path("\\\\?\\UNC\\host\\share\\bin") == "\\\\host\\share\\bin"
+    assert plain_path("C:\\AEHub") == "C:\\AEHub"
+    assert plain_path("/usr/bin") == "/usr/bin"
+
+
+def test_the_postgres_folder_is_found_from_a_verbatim_path(tmp_path, monkeypatch):
+    from app.desktop.postgres import find_bin_dir
+
+    for name in ("initdb", "pg_ctl"):
+        (tmp_path / name).write_text("")
+    monkeypatch.delenv("AEHUB_PG_BIN", raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+
+    found = find_bin_dir("//?/" + str(tmp_path))
+    assert found == tmp_path and not str(found).startswith("//?")
+
+
 def test_sidecar_reports_errors_as_one_json_line(tmp_path):
     launcher = tmp_path / "fake_launcher.py"
     launcher.write_text(

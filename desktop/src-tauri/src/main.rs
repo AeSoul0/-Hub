@@ -56,12 +56,27 @@ fn log_file(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("engine.log"))
 }
 
+/// The path without the Windows verbatim prefix (`\\?\C:\…` -> `C:\…`).
+/// resource_dir() can return one, and PostgreSQL's initdb, which finds
+/// `postgres.exe` by its own path, cannot run a verbatim path.
+fn plain(path: PathBuf) -> PathBuf {
+    let text = path.to_string_lossy().into_owned();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) => PathBuf::from(rest),
+        None => path,
+    }
+}
+
 fn start_engine(app: &AppHandle) -> Result<Child, String> {
-    let resources = app
-        .path()
-        .resource_dir()
-        .map_err(|e| e.to_string())?
-        .join("resources");
+    let resources = plain(
+        app.path()
+            .resource_dir()
+            .map_err(|e| e.to_string())?
+            .join("resources"),
+    );
     let log = std::fs::File::create(log_file(app)?).map_err(|e| e.to_string())?;
 
     #[cfg(target_os = "linux")]
@@ -395,4 +410,18 @@ fn main() {
             RunEvent::Exit => stop_engine(app),
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plain;
+    use std::path::PathBuf;
+
+    #[test]
+    fn plain_drops_the_verbatim_prefix() {
+        assert_eq!(plain(PathBuf::from(r"\\?\C:\Users\a\AEHub")), PathBuf::from(r"C:\Users\a\AEHub"));
+        assert_eq!(plain(PathBuf::from(r"\\?\UNC\host\share\AEHub")), PathBuf::from(r"\\host\share\AEHub"));
+        assert_eq!(plain(PathBuf::from(r"C:\AEHub")), PathBuf::from(r"C:\AEHub"));
+        assert_eq!(plain(PathBuf::from("/usr/share/aehub")), PathBuf::from("/usr/share/aehub"));
+    }
 }
