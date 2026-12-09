@@ -39,6 +39,7 @@ from app.api import (
     audit,
     auth,
     backup as backup_api,
+    chatgpt_plan as chatgpt_plan_api,
     conversations,
     desktop,
     google as google_api,
@@ -546,6 +547,11 @@ app.include_router(
 app.include_router(
     mcp_oauth_api.router
 )
+
+# The ChatGPT plan as a model provider (ADR-092); OpenAI's callback is
+# /auth/callback, outside /api/.
+app.include_router(chatgpt_plan_api.router)
+app.include_router(chatgpt_plan_api.callback_router)
 
 app.include_router(
     audit.router

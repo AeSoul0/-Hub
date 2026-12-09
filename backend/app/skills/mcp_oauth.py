@@ -27,11 +27,12 @@ import asyncio
 import hashlib
 import json
 import logging
-import threading
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlsplit
+
+from app.core import split_secret
 
 if TYPE_CHECKING:
     from mcp.client.auth import OAuthClientProvider
@@ -46,9 +47,6 @@ SECRET_PREFIX = "AEHUB_MCP_OAUTH_"
 FLOW_SECONDS = 600
 # Waiting for the server to start the sign-in, and to finish it.
 STEP_SECONDS = 30.0
-# Windows Credential Manager keeps at most 2560 bytes, UTF-16: 1280 characters.
-PART_CHARS = 1000
-MAX_PARTS = 32
 
 
 class LoginNeeded(Exception):
@@ -66,9 +64,6 @@ class OAuthFailed(Exception):
 # WHERE THE TOKENS LIVE
 # ==============================================================================
 
-_memory: Dict[str, str] = {}
-_lock = threading.Lock()
-
 
 def _normalized(server_url: str) -> str:
     return server_url.strip().rstrip("/").lower()
@@ -79,71 +74,18 @@ def secret_name(server_url: str) -> str:
     return f"{SECRET_PREFIX}{digest}"
 
 
-def _store() -> Any:
-    from app.core.vault import key_store
-
-    return key_store()
-
-
-def storage_place() -> str:
-    """Where tokens are kept: keyring, vault, or memory (lost at the next start)."""
-    store = _store()
-    if store is None:
-        return "memory"
-    return "vault" if getattr(store, "name", "") == "vault" else "keyring"
-
-
-def _remove(store: Any, name: str) -> None:
-    if hasattr(store, "delete"):
-        store.delete(name)
-    else:
-        store.set(name, "")
-
-
-def _read(name: str) -> Optional[str]:
-    store = _store()
-    if store is None:
-        with _lock:
-            return _memory.get(name)
-    head = store.get(name)
-    if not head:
-        return None
-    if not head.startswith("parts:"):
-        return str(head)
-    count = min(int(head.split(":", 1)[1] or 0), MAX_PARTS)
-    return "".join(store.get(f"{name}_{index}") or "" for index in range(1, count + 1))
+# The tokens are one secret of any length (app.core.split_secret); the
+# names below are kept for the tests that look inside.
+_memory = split_secret._memory
+storage_place = split_secret.storage_place
+_read = split_secret.read_secret
 
 
 def _write(name: str, value: Optional[str]) -> None:
-    store = _store()
-    if store is None:
-        with _lock:
-            if value is None:
-                _memory.pop(name, None)
-            else:
-                _memory[name] = value
-        return
-
-    head = store.get(name) or ""
-    before = min(int(head.split(":", 1)[1] or 0), MAX_PARTS) if head.startswith("parts:") else 0
-
-    if value is None:
-        _remove(store, name)
-        parts: List[str] = []
-    else:
-        parts = [value[start : start + PART_CHARS] for start in range(0, len(value), PART_CHARS)]
-        if len(parts) > MAX_PARTS:
-            raise OAuthFailed("The tokens of this server are too long to keep.")
-        if len(parts) <= 1:
-            store.set(name, value)
-            parts = []
-        else:
-            for index, part in enumerate(parts, start=1):
-                store.set(f"{name}_{index}", part)
-            store.set(name, f"parts:{len(parts)}")
-
-    for index in range(len(parts) + 1, before + 1):
-        _remove(store, f"{name}_{index}")
+    try:
+        split_secret.write_secret(name, value)
+    except split_secret.SecretTooLong as exc:
+        raise OAuthFailed("The tokens of this server are too long to keep.") from exc
 
 
 def _document(server_url: str) -> Dict[str, Any]:

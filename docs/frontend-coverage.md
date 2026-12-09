@@ -10,14 +10,14 @@ The `v1.0.0` tag (2026-12-09) came when this table was at **100%** (end of F10) 
 | ◐ | Partial, counts as half: for example it is shown but cannot be changed, or changes only by writing JSON |
 | ⏸ | **Waiting**: it can only be checked on the real desktop app (Tauri). It counts neither as covered nor as missing |
 
-**Last update:** Phase 1.5 (ADR-089, 2026-12-09): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
-**Coverage:** 69 rows of 69, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
+**Last update:** ADR-092 (2026-12-09): row 70, the owner's ChatGPT plan as a model provider. Before it, Phase 1.5 (ADR-089): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
+**Coverage:** 70 rows of 70, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
 ```mermaid
 pie title Rows by area
     "Conversation and voice" : 10
     "Engine and runs" : 10
-    "Models, keys and limits" : 10
+    "Models, keys and limits" : 11
     "Tools, skills and security" : 22
     "Memory and documents" : 4
     "Home" : 2
@@ -65,6 +65,7 @@ pie title Rows by area
 | 22 | Monthly budget, warning threshold, per-run limits, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
 | 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
 | 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
+| 70 | The owner's ChatGPT plan as a provider (`chatgpt`), instead of a key: Continue with ChatGPT, the account, plan use, the last limit the plan reported and the usage windows when OpenAI sends them, Manage usage, Disconnect (`GET`, `DELETE /api/models/chatgpt`, `POST /api/models/chatgpt/connect`, `GET /auth/callback`); the plan's models in the role editor | SETTINGS → ChatGPT plan; Models per role | ✓ | ADR-092 |
 | 25 | The providers' circuit breaker | SETTINGS → Engine | ✓ | F4 |
 | 26 | How long approvals last | SETTINGS → Budget and limits | ✓ | F4 |
 | 27 | Context budget and snapshots; conversation compaction at the model window's threshold, prompt cache, short writing, context windows (ADR-087) | SETTINGS → Engine | ✓ | F4, ADR-087 |
@@ -163,6 +164,7 @@ pie title Rows by area
 | Z6 (row 68: interrupting the voice by speaking, ADR-066) | 67 of 67 | 100% |
 | ADR-087 (row 69: written-only answers with the voice switch) | 68 of 68 | 100% |
 | Phase 1.5 (the desktop app ships: S1 counted; devices, notification inbox and `/api/v1` in rows 41, 47 and 59, ADR-089) | 69 of 69 | 100% |
+| ADR-092 (row 70: the ChatGPT plan as a model provider) | 70 of 70 | 100% |
 
 ## Index: every route and every setting
 
@@ -210,6 +212,10 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/memory/reembed` | 36 |
 | `DELETE /api/memory/{memory_id}` | 35 |
 | `PUT /api/memory/{memory_id}` | 35 |
+| `GET /api/models/chatgpt` | 70 |
+| `DELETE /api/models/chatgpt` | 70 |
+| `POST /api/models/chatgpt/connect` | 70 |
+| `GET /auth/callback` | 70 |
 | `POST /api/orchestrator/ask` | 1 |
 | `POST /api/orchestrator/listen` | 2 |
 | `GET /api/runs` | 14 |
@@ -360,6 +366,8 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `OPENROUTER_API_KEY` | The provider's key, in the keyring | 23 |
 | `ELEVENLABS_API_KEY` | The cloud voice's key, in the keyring | 5 |
 | `XAI_API_KEY` | The SpaceXAI voice's key, in the keyring | 5 |
+| `AEHUB_CHATGPT_PLAN` | The ChatGPT plan's tokens and issued client id, in the keyring or the vault; written by Continue with ChatGPT (ADR-092) | 70 |
+| `AEHUB_CHATGPT_HOST_ID` | This installation's opaque id for OpenAI, made on the first ChatGPT sign-in | 70 |
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Boundaries, "Docker" is true with the service too | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |

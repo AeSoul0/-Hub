@@ -86,6 +86,12 @@ MANAGEMENT = {
     ("POST", "/api/tools/mcp/oauth/connect"),
     ("GET", "/api/tools/mcp/oauth/callback"),
     ("DELETE", "/api/tools/mcp/oauth"),
+    # The ChatGPT plan as a model provider (ADR-092): OpenAI's callback is
+    # fixed at /auth/callback on 127.0.0.1.
+    ("GET", "/api/models/chatgpt"),
+    ("POST", "/api/models/chatgpt/connect"),
+    ("DELETE", "/api/models/chatgpt"),
+    ("GET", "/auth/callback"),
     # M14: the desktop app's launch token and provider keys into the keyring.
     ("GET", "/desktop/launch/{token}"),
     ("GET", "/api/desktop"),

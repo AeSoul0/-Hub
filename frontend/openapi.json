@@ -945,6 +945,197 @@
         "title": "BusStatus",
         "type": "object"
       },
+      "ChatGPTConnect": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "ChatGPTConnect",
+        "type": "object"
+      },
+      "ChatGPTConnectRequest": {
+        "properties": {
+          "origin": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "title": "ChatGPTConnectRequest",
+        "type": "object"
+      },
+      "ChatGPTDisconnected": {
+        "additionalProperties": false,
+        "properties": {
+          "disconnected": {
+            "title": "Disconnected",
+            "type": "boolean"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disconnected",
+          "revoked"
+        ],
+        "title": "ChatGPTDisconnected",
+        "type": "object"
+      },
+      "ChatGPTLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "at"
+        ],
+        "title": "ChatGPTLimit",
+        "type": "object"
+      },
+      "ChatGPTPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatGPTLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_usage": {
+            "title": "Plan Usage",
+            "type": "boolean"
+          },
+          "storage": {
+            "title": "Storage",
+            "type": "string"
+          },
+          "usage_page": {
+            "title": "Usage Page",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/ChatGPTUsageWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          },
+          "windows_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windows At"
+          }
+        },
+        "required": [
+          "connected",
+          "email",
+          "plan_usage",
+          "storage",
+          "limit",
+          "windows",
+          "windows_at",
+          "usage_page"
+        ],
+        "title": "ChatGPTPlan",
+        "type": "object"
+      },
+      "ChatGPTUsageWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "resets_in_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets In Seconds"
+          },
+          "used_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Percent"
+          },
+          "window_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Minutes"
+          }
+        },
+        "required": [
+          "name",
+          "used_percent",
+          "window_minutes",
+          "resets_in_seconds"
+        ],
+        "title": "ChatGPTUsageWindow",
+        "type": "object"
+      },
       "ClassTimings": {
         "additionalProperties": false,
         "properties": {
@@ -4648,6 +4839,9 @@
           "anthropic": {
             "$ref": "#/components/schemas/ProviderState"
           },
+          "chatgpt": {
+            "$ref": "#/components/schemas/ProviderState"
+          },
           "google": {
             "$ref": "#/components/schemas/ProviderState"
           },
@@ -4670,7 +4864,8 @@
           "groq",
           "anthropic",
           "google",
-          "local"
+          "local",
+          "chatgpt"
         ],
         "title": "ProviderStates",
         "type": "object"
@@ -8347,6 +8542,87 @@
         ]
       }
     },
+    "/api/models/chatgpt": {
+      "delete": {
+        "operationId": "chatgpt_disconnect_api_models_chatgpt_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatGPTDisconnected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Chatgpt Disconnect",
+        "tags": [
+          "settings"
+        ]
+      },
+      "get": {
+        "operationId": "chatgpt_plan_status_api_models_chatgpt_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatGPTPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Chatgpt Plan Status",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/chatgpt/connect": {
+      "post": {
+        "operationId": "chatgpt_connect_api_models_chatgpt_connect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatGPTConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatGPTConnect"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chatgpt Connect",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/orchestrator/ask": {
       "post": {
         "description": "Authenticate the request and execute a text command (an image is refused).\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
@@ -8898,7 +9174,8 @@
                 "local",
                 "groq",
                 "anthropic",
-                "google"
+                "google",
+                "chatgpt"
               ],
               "title": "Provider",
               "type": "string"

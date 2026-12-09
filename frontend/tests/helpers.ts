@@ -89,6 +89,7 @@ export function providers(
         anthropic: none,
         google: none,
         local: { key: false, needs_key: false, base_url: "http://localhost:11434/v1" },
+        chatgpt: { key: false, needs_key: false },
         ...overrides,
     };
 }

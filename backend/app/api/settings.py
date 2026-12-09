@@ -120,6 +120,7 @@ class ProviderStates(Shape):
     anthropic: ProviderState
     google: ProviderState
     local: LocalProviderState
+    chatgpt: ProviderState
 
 
 class Workspace(Shape):
@@ -308,7 +309,7 @@ def _apply_mcp_changes(changes: Dict[str, Any]) -> None:
 
 @router.get("/provider-models/{provider}", response_model=ProviderModels)
 async def list_provider_models(
-    provider: Literal["openai", "openrouter", "local", "groq", "anthropic", "google"],
+    provider: Literal["openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt"],
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
     import asyncio
@@ -316,6 +317,18 @@ async def list_provider_models(
     from app.agent_engine.catalog import CatalogUnavailable, provider_models
 
     del principal
+
+    if provider == "chatgpt":
+        # The models the signed-in plan lists (ADR-092).
+        from app.llm_config import chatgpt_plan
+
+        try:
+            return {"provider": provider, "models": await chatgpt_plan.models()}
+        except chatgpt_plan.NotSignedIn as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:  # noqa: BLE001 - OpenAI unreachable or refusing: told without the token
+            kind = type(exc).__name__
+            raise HTTPException(status_code=503, detail=f"The ChatGPT plan's models cannot be listed ({kind}).") from exc
 
     try:
         models = await asyncio.to_thread(provider_models, provider)

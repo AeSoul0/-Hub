@@ -525,6 +525,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/chatgpt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chatgpt Plan Status */
+        get: operations["chatgpt_plan_status_api_models_chatgpt_get"];
+        put?: never;
+        post?: never;
+        /** Chatgpt Disconnect */
+        delete: operations["chatgpt_disconnect_api_models_chatgpt_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/chatgpt/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chatgpt Connect */
+        post: operations["chatgpt_connect_api_models_chatgpt_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orchestrator/ask": {
         parameters: {
             query?: never;
@@ -1682,6 +1717,64 @@ export interface components {
             kind: "memory" | "redis";
             /** Ok */
             ok: boolean;
+        };
+        /** ChatGPTConnect */
+        ChatGPTConnect: {
+            /** Url */
+            url: string;
+        };
+        /** ChatGPTConnectRequest */
+        ChatGPTConnectRequest: {
+            /**
+             * Origin
+             * @default
+             */
+            origin: string;
+        };
+        /** ChatGPTDisconnected */
+        ChatGPTDisconnected: {
+            /** Disconnected */
+            disconnected: boolean;
+            /** Revoked */
+            revoked: boolean;
+        };
+        /** ChatGPTLimit */
+        ChatGPTLimit: {
+            /** At */
+            at: number;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ChatGPTPlan */
+        ChatGPTPlan: {
+            /** Connected */
+            connected: boolean;
+            /** Email */
+            email: string | null;
+            limit: components["schemas"]["ChatGPTLimit"] | null;
+            /** Plan Usage */
+            plan_usage: boolean;
+            /** Storage */
+            storage: string;
+            /** Usage Page */
+            usage_page: string;
+            /** Windows */
+            windows: components["schemas"]["ChatGPTUsageWindow"][];
+            /** Windows At */
+            windows_at: number | null;
+        };
+        /** ChatGPTUsageWindow */
+        ChatGPTUsageWindow: {
+            /** Name */
+            name: string;
+            /** Resets In Seconds */
+            resets_in_seconds: number | null;
+            /** Used Percent */
+            used_percent: number | null;
+            /** Window Minutes */
+            window_minutes: number | null;
         };
         /** ClassTimings */
         ClassTimings: {
@@ -2883,6 +2976,7 @@ export interface components {
         /** ProviderStates */
         ProviderStates: {
             anthropic: components["schemas"]["ProviderState"];
+            chatgpt: components["schemas"]["ProviderState"];
             google: components["schemas"]["ProviderState"];
             groq: components["schemas"]["ProviderState"];
             local: components["schemas"]["LocalProviderState"];
@@ -4668,6 +4762,79 @@ export interface operations {
             };
         };
     };
+    chatgpt_plan_status_api_models_chatgpt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGPTPlan"];
+                };
+            };
+        };
+    };
+    chatgpt_disconnect_api_models_chatgpt_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGPTDisconnected"];
+                };
+            };
+        };
+    };
+    chatgpt_connect_api_models_chatgpt_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatGPTConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGPTConnect"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     process_orchestration_text_api_orchestrator_ask_post: {
         parameters: {
             query?: never;
@@ -5036,7 +5203,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                provider: "openai" | "openrouter" | "local" | "groq" | "anthropic" | "google";
+                provider:
+                    "openai" | "openrouter" | "local" | "groq" | "anthropic" | "google" | "chatgpt";
             };
             cookie?: never;
         };

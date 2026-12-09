@@ -23,7 +23,9 @@ PROVIDER_KEYS: Dict[str, str] = {
 
 # The local server needs no key, but the OpenAI SDK requires one.
 LOCAL_KEY_VARIABLE = "AEHUB_LOCAL_API_KEY"
-PROVIDERS = ("openai", "openrouter", "local", "groq", "anthropic", "google")
+# chatgpt: the owner's ChatGPT plan, signed in from SETTINGS instead of a
+# key (ADR-092, app.llm_config.chatgpt_plan).
+PROVIDERS = ("openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt")
 
 
 __all__ = ["LOCAL_BASE_URL", "LOCAL_KEY_VARIABLE", "OPENROUTER_BASE_URL", "PROVIDERS", "PROVIDER_KEYS"]

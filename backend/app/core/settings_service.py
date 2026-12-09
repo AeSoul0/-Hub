@@ -377,9 +377,26 @@ def check_configuration() -> List[ConfigIssue]:
                 roles_by_provider.setdefault(target.provider, [])
                 if role.value not in roles_by_provider[target.provider]:
                     roles_by_provider[target.provider].append(role.value)
-                models.add(target.model)
+                # The ChatGPT plan has no price per token (ADR-092).
+                if target.provider != "chatgpt":
+                    models.add(target.model)
 
         for provider, roles in sorted(roles_by_provider.items()):
+            if provider == "chatgpt":
+                from app.llm_config import chatgpt_plan
+
+                if not chatgpt_plan.signed_in():
+                    issues.append(
+                        ConfigIssue(
+                            "chatgpt_signed_out",
+                            "error",
+                            f"The ChatGPT plan is used by {', '.join(roles)}, but it is not connected: "
+                            "SETTINGS → Models → Continue with ChatGPT.",
+                            params={"roles": ", ".join(roles)},
+                        )
+                    )
+                continue
+
             key = PROVIDER_KEYS.get(provider)
 
             if key and not _env_set(key):
@@ -619,7 +636,7 @@ def routed_models() -> List[Dict[str, object]]:
                     "model": target.model,
                     "providers": providers[target.model],
                     "roles": roles[target.model],
-                    "priced": target.model in priced,
+                    "priced": target.model in priced or target.provider == "chatgpt",
                 }
             if target.provider not in providers[target.model]:
                 providers[target.model].append(target.provider)
@@ -659,6 +676,12 @@ def role_view() -> Dict[str, Dict[str, object]]:
     }
 
 
+def _chatgpt_connected() -> bool:
+    from app.llm_config import chatgpt_plan
+
+    return chatgpt_plan.signed_in()
+
+
 def provider_view() -> Dict[str, Dict[str, object]]:
     """
     Whether each provider can be called: its key (never the value) and, for
@@ -671,6 +694,8 @@ def provider_view() -> Dict[str, Dict[str, object]]:
             "needs_key": False,
             "base_url": config_value("AEHUB_LOCAL_BASE_URL") or "http://localhost:11434/v1",
         },
+        # The ChatGPT plan: signed in from SETTINGS, no key (ADR-092).
+        "chatgpt": {"key": _chatgpt_connected(), "needs_key": False},
     }
 
 
