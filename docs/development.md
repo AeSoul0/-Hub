@@ -144,3 +144,17 @@ CI runs the same gate on every push and pull request and uploads `eval-report.js
 
 
 ---
+
+## Releases
+
+Releases are automatic (ADR-090). Every day at 03:17 UTC the «Automatic release» workflow checks main and releases its latest commit when:
+
+| Condition | Detail |
+|---|---|
+| Something that ships changed since the last `v*` tag | Backend code, requirements and migrations; frontend sources and runtime dependencies; the desktop app; the launcher; the Compose file. Docs, tests, evals, CI and `build(deps-dev)` bumps do not count |
+| Main's CI is green on that commit | `build-and-test`, `docker-images`, `windows-launcher`, `backend-windows` |
+| The last release is at least two days old | Not for a commit whose subject names a security fix (`security`, a CVE or GHSA id), nor for a run started by hand with `force` |
+
+The version is the next patch, or the next minor when a new ADR was added since the last tag; a higher version written in `desktop/src-tauri/tauri.conf.json` wins. The workflow tags the commit and starts `ci.yml` on the tag, which builds, signs and publishes the installers and `latest.json`. The run summary says why it released or not. `python scripts/release_decision.py --help` runs the same decision locally.
+
+To release by hand: run «Automatic release» from Actions with `force`, or push a `v*` tag.

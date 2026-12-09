@@ -1,0 +1,28 @@
+# ADR-090: Automatic releases
+
+## Status
+**Accepted** (2026-12-09; the owner asked to automate releases «when it makes sense»).
+
+## Context
+- A release already does everything by itself once a `v*` tag exists: `ci.yml` builds, signs and smoke-tests the Windows and Fedora installers, writes `latest.json` for the updater and publishes the GitHub Release (ADR-089, `desktop-release`).
+- What was manual is the tag: someone had to decide that main deserved a release, pick the version and push the tag. v1.0.1 was the first.
+- Releasing on every merge would ship a new installer for a documentation fix or a test, and push one update after another to the installed apps. Releasing rarely by hand leaves fixes waiting.
+
+## Decision
+1. **A daily workflow decides** (`.github/workflows/release.yml`, 03:17 UTC, or by hand from Actions). It releases main's latest commit when all three hold:
+
+   | Condition | Why |
+   |---|---|
+   | Something that ships changed since the last tag: backend code, requirements and migrations, frontend sources and runtime dependencies, the desktop app, the launcher, the Compose file | Docs, tests, evals, CI and `build(deps-dev)` bumps change nothing for the user |
+   | The required CI jobs (`build-and-test`, `docker-images`, `windows-launcher`, `backend-windows`) succeeded on that commit, the newest attempt of each | A red main is never released |
+   | The last release is at least two days old | A busy week makes one or two releases, not ten updates; a commit whose subject names a security fix (`security`, a CVE or GHSA id) does not wait, nor a run started by hand with `force` |
+
+2. **The version** (`scripts/release_decision.py`): the next patch of the last tag; the next minor when a new ADR was added since (a new decision, so a feature). A major is never automatic. When `desktop/src-tauri/tauri.conf.json` already names a higher version, that one wins, so the owner can always choose.
+3. **How it releases:** the workflow creates the tag on the commit it checked and starts `ci.yml` on that tag with `workflow_dispatch`. A tag pushed with the workflow token starts no workflow by itself; a dispatch does. The release jobs are unchanged.
+4. **Every run leaves its reason** in the run summary: released (version and why), or not (CI not green, nothing shipped, or waiting for the cadence).
+
+## Consequences
+- `tests/unit/test_release_decision.py` pins the rules: docs, tests, CI and dev-only bumps never release; a shipped change waits for the cadence unless it is a security fix or forced; a new ADR makes a minor; the configured version wins only when higher; renames count by their new path; the command line writes `$GITHUB_OUTPUT` lines.
+- The installed apps see at most one update every two days in normal times.
+- A release can still be made by hand: push a `v*` tag, or run «Automatic release» with `force`.
+- Release notes are GitHub's generated notes from the merged pull requests.
