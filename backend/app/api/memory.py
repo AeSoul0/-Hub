@@ -228,21 +228,25 @@ async def update_memory(
         from app.core.db import SessionLocal
         from app.runtime.audit_chain import append_audit_record
 
-        with SessionLocal() as db:
-            append_audit_record(
-                db,
-                session_id="control-plane",
-                principal_id=principal.id,
-                workspace_id=principal.workspace_id,
-                tool_name="memory.trust",
-                risk="high",
-                decision="ALLOW",
-                success=True,
-                execution_result=json.dumps(
-                    {"id": memory_id, "kind": (body.kind or MemoryKind(current.kind)).value},
-                    sort_keys=True,
-                ),
-            )
+        def audit_trust() -> None:
+            with SessionLocal() as db:
+                append_audit_record(
+                    db,
+                    session_id="control-plane",
+                    principal_id=principal.id,
+                    workspace_id=principal.workspace_id,
+                    tool_name="memory.trust",
+                    risk="high",
+                    decision="ALLOW",
+                    success=True,
+                    execution_result=json.dumps(
+                        {"id": memory_id, "kind": (body.kind or MemoryKind(current.kind)).value},
+                        sort_keys=True,
+                    ),
+                )
+
+        # A synchronous database write: off the event loop.
+        await asyncio.to_thread(audit_trust)
 
     try:
         updated = await asyncio.to_thread(

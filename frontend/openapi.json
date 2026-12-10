@@ -5597,10 +5597,21 @@
           "network": {
             "title": "Network",
             "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "service",
+              "ready",
+              "not_running",
+              "not_installed"
+            ],
+            "title": "State",
+            "type": "string"
           }
         },
         "required": [
           "docker",
+          "state",
           "image",
           "memory_limit",
           "network"

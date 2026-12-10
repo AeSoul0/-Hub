@@ -15,8 +15,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -198,23 +199,27 @@ async def rotate_access_key(
     from app.core.db import SessionLocal
     from app.runtime.audit_chain import append_audit_record
 
-    with SessionLocal() as db:
-        try:
+    def rotate_and_audit() -> Tuple[str, int]:
+        # One synchronous transaction with its audit record: off the event loop.
+        with SessionLocal() as db:
             key, closed = access_key.rotate(db, request.cookies.get(SESSION_COOKIE))
-        except access_key.KeyStoreUnavailable as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
+            append_audit_record(
+                db,
+                session_id="control-plane",
+                principal_id=principal.id,
+                workspace_id=principal.workspace_id,
+                tool_name="access_key.rotate",
+                risk="high",
+                decision="ALLOW",
+                success=True,
+                execution_result=json.dumps({"sessions_closed": closed}),
+            )
+            return key, closed
 
-        append_audit_record(
-            db,
-            session_id="control-plane",
-            principal_id=principal.id,
-            workspace_id=principal.workspace_id,
-            tool_name="access_key.rotate",
-            risk="high",
-            decision="ALLOW",
-            success=True,
-            execution_result=json.dumps({"sessions_closed": closed}),
-        )
+    try:
+        key, closed = await asyncio.to_thread(rotate_and_audit)
+    except access_key.KeyStoreUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return {"key": key, "sessions_closed": closed}
 

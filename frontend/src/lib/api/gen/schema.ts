@@ -3258,6 +3258,11 @@ export interface components {
             memory_limit: string;
             /** Network */
             network: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "service" | "ready" | "not_running" | "not_installed";
         };
         /** SavedSecrets */
         SavedSecrets: {

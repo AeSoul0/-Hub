@@ -116,7 +116,7 @@ class ToolGateway:
         ).hexdigest()
 
     @staticmethod
-    def _audit_and_fail(
+    async def _audit_and_fail(
         invocation: ToolInvocation,
         error_message: str,
         decision: str = "DENY",
@@ -124,7 +124,7 @@ class ToolGateway:
         """
         Record a rejected invocation and return a normalized failure.
         """
-        audit_id = ToolGateway._log_audit(
+        audit_id = await ToolGateway._log_audit_async(
             invocation=invocation,
             success=False,
             error=error_message,
@@ -194,6 +194,33 @@ class ToolGateway:
             return None
 
     @staticmethod
+    async def _log_audit_async(
+        invocation: ToolInvocation,
+        success: bool,
+        error: Optional[str],
+        decision: str = "ALLOW",
+        execution_result: Optional[str] = None,
+        duration: Optional[str] = None,
+    ) -> Optional[str]:
+        """
+        `_log_audit` in a worker thread: the write is a synchronous database
+        transaction under the chain's lock, and on the event loop it would
+        stall every other run, the voice and the API while it waits for the
+        database. The coroutine still waits for it, so the order of the
+        records and fail-closed audit are unchanged. A cancellation while it
+        waits does not stop the write: the thread finishes it.
+        """
+        return await asyncio.to_thread(
+            ToolGateway._log_audit,
+            invocation=invocation,
+            success=success,
+            error=error,
+            decision=decision,
+            execution_result=execution_result,
+            duration=duration,
+        )
+
+    @staticmethod
     async def execute(
         invocation: ToolInvocation,
         executor_callback: Callable[..., Any],
@@ -210,13 +237,13 @@ class ToolGateway:
         # without validation (model_construct) is refused here too.
         principal: object = invocation.principal
         if principal is None:
-            return ToolGateway._audit_and_fail(
+            return await ToolGateway._audit_and_fail(
                 invocation,
                 "Unauthorized: missing principal.",
             )
 
         if not invocation.principal.workspace_id:
-            return ToolGateway._audit_and_fail(
+            return await ToolGateway._audit_and_fail(
                 invocation,
                 "Unauthorized: missing workspace binding.",
             )
@@ -250,7 +277,7 @@ class ToolGateway:
         )
 
         if decision_value == "DENY":
-            return ToolGateway._audit_and_fail(
+            return await ToolGateway._audit_and_fail(
                 invocation,
                 f"Unauthorized: {decision.reason}",
                 decision="DENY",
@@ -265,7 +292,7 @@ class ToolGateway:
                 dict(invocation.arguments),
             )
         except Exception as exc:  # noqa: BLE001 - any guardrail error denies the call, audited
-            return ToolGateway._audit_and_fail(
+            return await ToolGateway._audit_and_fail(
                 invocation,
                 f"Tool guardrail rejected invocation: {exc}",
                 decision="DENY",
@@ -279,7 +306,7 @@ class ToolGateway:
                 invocation.arguments,
             )
         except Exception as exc:  # noqa: BLE001 - any guardrail error denies the call, audited
-            return ToolGateway._audit_and_fail(
+            return await ToolGateway._audit_and_fail(
                 invocation,
                 f"Tool guardrail rejected invocation: {exc}",
                 decision="DENY",
@@ -297,7 +324,7 @@ class ToolGateway:
                     schema=invocation.spec.input_schema,
                 )
             except Exception as exc:  # noqa: BLE001 - any schema error denies the call, audited
-                return ToolGateway._audit_and_fail(
+                return await ToolGateway._audit_and_fail(
                     invocation,
                     f"Schema validation failed: {exc}",
                     decision="DENY",
@@ -313,7 +340,7 @@ class ToolGateway:
             cached = IdempotencyManager.get_result(idem_key)
 
             if cached is not None:
-                audit_id = ToolGateway._log_audit(
+                audit_id = await ToolGateway._log_audit_async(
                     invocation=invocation,
                     success=True,
                     error=None,
@@ -337,7 +364,7 @@ class ToolGateway:
             )
 
             if not can_afford:
-                return ToolGateway._audit_and_fail(
+                return await ToolGateway._audit_and_fail(
                     invocation,
                     "Budget exceeded for this principal.",
                     decision="DENY",
@@ -387,14 +414,14 @@ class ToolGateway:
                 )
 
             if status == "DENIED":
-                return ToolGateway._audit_and_fail(
+                return await ToolGateway._audit_and_fail(
                     invocation,
                     "Tool approval was denied.",
                     decision="DENY",
                 )
 
             if status != "APPROVED":
-                return ToolGateway._audit_and_fail(
+                return await ToolGateway._audit_and_fail(
                     invocation,
                     "Approval state is invalid or unresolved.",
                     decision="DENY",
@@ -416,7 +443,7 @@ class ToolGateway:
                 return ToolResult(
                     success=True,
                     output=cached,
-                    audit_id=ToolGateway._log_audit(
+                    audit_id=await ToolGateway._log_audit_async(
                         invocation=invocation,
                         success=True,
                         error=None,
@@ -425,7 +452,7 @@ class ToolGateway:
                     ),
                 )
             if state == BUSY:
-                return ToolGateway._audit_and_fail(
+                return await ToolGateway._audit_and_fail(
                     invocation,
                     "The same call is still running elsewhere.",
                     decision="DENY",
@@ -434,7 +461,7 @@ class ToolGateway:
         # ----------------------------------------------------------------------
         # 7. Fail-closed audit: no audit record, no side effect
         # ----------------------------------------------------------------------
-        intent_audit_id = ToolGateway._log_audit(
+        intent_audit_id = await ToolGateway._log_audit_async(
             invocation=invocation,
             success=False,
             error=None,
@@ -463,7 +490,7 @@ class ToolGateway:
             if not consumed:
                 if idem_key is not None:
                     IdempotencyManager.release(idem_key)
-                return ToolGateway._audit_and_fail(
+                return await ToolGateway._audit_and_fail(
                     invocation,
                     "Budget became unavailable before execution.",
                     decision="DENY",
@@ -523,7 +550,7 @@ class ToolGateway:
             # The command's clock (Z1).
             tool_time(duration_ms / 1000)
 
-            audit_id = ToolGateway._log_audit(
+            audit_id = await ToolGateway._log_audit_async(
                 invocation=invocation,
                 success=True,
                 error=None,
@@ -548,7 +575,7 @@ class ToolGateway:
             # The command's clock (Z1).
             tool_time(duration_ms / 1000)
 
-            ToolGateway._log_audit(
+            await ToolGateway._log_audit_async(
                 invocation=invocation,
                 success=False,
                 error="Cancelled by the kill switch.",
@@ -569,7 +596,7 @@ class ToolGateway:
 
             error_message = redact_secrets(str(exc))[0]
 
-            audit_id = ToolGateway._log_audit(
+            audit_id = await ToolGateway._log_audit_async(
                 invocation=invocation,
                 success=False,
                 error=error_message,

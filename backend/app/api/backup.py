@@ -99,7 +99,7 @@ async def make_backup(payload: BackupRequest, principal: Principal = Depends(res
 
     data = await asyncio.to_thread(_make, payload.passphrase)
     header = backup.read_header(data)
-    _audit(principal, "system.backup", {"bytes": len(data), "tables": header["tables"]})
+    await asyncio.to_thread(_audit, principal, "system.backup", {"bytes": len(data), "tables": header["tables"]})
     day = header["created_at"][:10]
     return Response(
         content=data,
@@ -129,7 +129,7 @@ async def restore(
 
     rows = sum(restored.values())
     # The audit of the restored database says it was restored, and by whom.
-    _audit(principal, "system.restore", {"rows": rows})
+    await asyncio.to_thread(_audit, principal, "system.restore", {"rows": rows})
     answer = JSONResponse({"tables": restored, "rows": rows})
     answer.delete_cookie(SESSION_COOKIE)
     return answer

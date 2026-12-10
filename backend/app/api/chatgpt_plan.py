@@ -21,6 +21,7 @@ tokens never are.
 
 from __future__ import annotations
 
+import asyncio
 import html
 import json
 import logging
@@ -145,7 +146,7 @@ async def chatgpt_disconnect(principal: Principal = Depends(resolve_principal)) 
     if not chatgpt_plan.signed_in():
         raise HTTPException(status_code=404, detail="The ChatGPT plan is not connected.")
     revoked = await chatgpt_plan.sign_out()
-    _audit(principal.id, principal.workspace_id, "disconnect", {"revoked": revoked})
+    await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "disconnect", {"revoked": revoked})
     return {"disconnected": True, "revoked": revoked}
 
 
@@ -182,7 +183,7 @@ async def chatgpt_callback(
     except chatgpt_plan.SignInFailed as exc:
         return _page(f"The ChatGPT sign-in did not complete: {exc}")
     plan_usage = bool(chatgpt_plan.status()["plan_usage"])
-    _audit(used.owner_id, used.workspace_id, "connect", {"plan_usage": plan_usage})
+    await asyncio.to_thread(_audit, used.owner_id, used.workspace_id, "connect", {"plan_usage": plan_usage})
     return desktop_done("ChatGPT", True) or _back(used.return_to, "connected" if plan_usage else "no_plan_usage")
 
 

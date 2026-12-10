@@ -91,3 +91,23 @@ def _no_real_installed_apps(monkeypatch, tmp_path_factory):
     folder = tmp_path_factory.getbasetemp() / "installed-apps"
     monkeypatch.setattr(installed_apps, "index_path", lambda: folder / installed_apps.INDEX_FILE)
     monkeypatch.setattr(installed_apps, "_last_rescan", 0.0)
+
+
+# ==============================================================================
+# DOCKER: NEVER THIS MACHINE'S (ADR-094)
+# ==============================================================================
+
+
+@pytest.fixture(autouse=True)
+def _docker_as_on_ci(monkeypatch):
+    """
+    Whether the sandbox tools are offered follows Docker (ADR-094). A test
+    sees Docker installed and answering, as on CI, so no test depends on
+    whether this machine has it; the tests of a PC without Docker
+    (tests/desktop/test_desktop_without_docker.py) set their own.
+    """
+    from app.workers import sandbox
+
+    monkeypatch.setattr(sandbox, "docker_cli", lambda: "docker")
+    monkeypatch.setattr(sandbox, "_probe_daemon", lambda: True)
+    sandbox.forget_docker_probe()

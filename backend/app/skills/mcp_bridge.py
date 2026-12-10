@@ -38,6 +38,14 @@ output untrusted.
   to that checked address with the name kept for TLS. A second DNS answer
   cannot move it to a private address, the server's own host included.
   Redirects are not followed.
+- **Hidden text and regexes** (ADR-094): the server's text reaches the model
+  (descriptions, schemas, results) but the owner reads it on screen, so the
+  characters a person cannot see (zero-width, bidi controls, Unicode tag
+  characters) are removed from it, and a property name holding one refuses
+  the tool. A `pattern` of a schema is run by the Tool Gateway's validator
+  on the event loop, so a regex that can backtrack for ever (a repetition
+  inside a repetition, a backreference, longer than MAX_PATTERN_CHARS or
+  not valid) refuses the tool too.
 """
 from __future__ import annotations
 
@@ -47,6 +55,7 @@ import json
 import logging
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from collections.abc import Awaitable
@@ -59,6 +68,16 @@ if TYPE_CHECKING:
 from app.core.runtime_config import config_value
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .mcp_schema import (  # noqa: F401 - re-exported: the bridge's names since ADR-085
+    MAX_PATTERN_CHARS,
+    MAX_SCHEMA_BYTES,
+    MAX_SCHEMA_DEPTH,
+    _structure_problem,
+    regex_problem,
+    schema_problem,
+    visible_schema,
+    visible_text,
+)
 
 _Result = TypeVar("_Result")
 
@@ -76,16 +95,14 @@ CALL_TIMEOUT_SECONDS = 60
 MAX_OUTPUT_CHARS = 8000
 # One HTTP answer of a server: a page of tools or a call's result.
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-# The input schema of one tool, as JSON.
-MAX_SCHEMA_BYTES = 32 * 1024
-# How deep a schema may nest, objects and lists counted.
-MAX_SCHEMA_DEPTH = 24
 # The whole listing of one server: every page together, and its tools.
 MAX_DISCOVERY_BYTES = 8 * 1024 * 1024
 MAX_TOOLS_PER_SERVER = 128
 MAX_DISCOVERY_PAGES = 20
 # OpenAI, Anthropic and Gemini accept tool names up to 64 characters.
 MAX_TOOL_NAME = 64
+# What the server says about one tool, shown to the model and the owner.
+MAX_DESCRIPTION_CHARS = 1000
 
 _NAME_UNSAFE = re.compile(r"[^a-z0-9_]+")
 _GENERIC_LABELS = {"mcp", "api", "www", "server", "servers", "app"}
@@ -479,7 +496,8 @@ def _result_text(result: Any) -> str:
     if not parts and structured is not None:
         parts.append(json.dumps(structured, ensure_ascii=False, sort_keys=True)[: MAX_OUTPUT_CHARS + 1])
 
-    return "\n".join(parts)
+    # What the owner reads in the run is what the model reads (ADR-094).
+    return visible_text("\n".join(parts))
 
 
 class MCPSkillWrapper(BaseSkill):
@@ -547,7 +565,10 @@ class MCPSkillWrapper(BaseSkill):
         remote_name = remote.remote_name
         # A server assertion alone is insufficient. Only a narrowly named
         # read operation with an explicit read-only hint may be downgraded.
-        words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", remote_name).lower()
+        # The name as a person reads it: full-width and other look-alike
+        # letters folded (NFKC), hidden characters out (ADR-094).
+        readable = visible_text(unicodedata.normalize("NFKC", remote_name))
+        words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", readable).lower()
         parts = re.findall(r"[a-z0-9]+", words)
         read_prefix = bool(parts and parts[0] in {"get", "list", "read", "search", "find", "lookup", "describe"})
         sensitive = {"delete", "write", "send", "unlock", "execute", "upload", "export", "create", "update", "password", "token", "secret"}
@@ -724,56 +745,6 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _structure_problem(schema: Any) -> Optional[str]:
-    """
-    What a small schema may still hide: nesting deeper than MAX_SCHEMA_DEPTH
-    (costly to check, and a RecursionError in the validator), or a `$ref`
-    that leaves the schema (a remote one would be fetched by a validator).
-    """
-    stack: List[Tuple[Any, int]] = [(schema, 1)]
-    while stack:
-        node, depth = stack.pop()
-        if depth > MAX_SCHEMA_DEPTH:
-            return f"the input schema nests deeper than {MAX_SCHEMA_DEPTH} levels"
-        if isinstance(node, dict):
-            for key, value in node.items():
-                if key in ("$ref", "$dynamicRef") and not (isinstance(value, str) and value.startswith("#")):
-                    return "the input schema refers outside itself"
-                stack.append((value, depth + 1))
-        elif isinstance(node, list):
-            stack.extend((item, depth + 1) for item in node)
-    return None
-
-
-def schema_problem(schema: Any) -> Optional[str]:
-    """
-    Why a tool's input schema is refused, or None (MCP-003). It is the
-    server's text, and it goes into every request to the model: it must be
-    a valid JSON Schema of an object, within MAX_SCHEMA_BYTES.
-    """
-    import jsonschema
-
-    if not isinstance(schema, dict):
-        return "the input schema is not an object"
-    # Before anything walks it recursively (json.dumps, the validator).
-    structure = _structure_problem(schema)
-    if structure:
-        return structure
-    try:
-        size = len(json.dumps(schema, ensure_ascii=False).encode("utf-8"))
-    except (TypeError, ValueError):
-        return "the input schema is not JSON"
-    if size > MAX_SCHEMA_BYTES:
-        return f"the input schema is {size // 1024} KB, more than {MAX_SCHEMA_BYTES // 1024} KB"
-    if schema.get("type", "object") != "object":
-        return "the input is not an object"
-    try:
-        jsonschema.validators.validator_for(schema).check_schema(schema)
-    except jsonschema.exceptions.SchemaError as exc:
-        return f"the input schema is not valid: {exc.message[:200]}"
-    return None
-
-
 def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[RemoteTool]:
     remote_tools: List[RemoteTool] = []
 
@@ -793,8 +764,8 @@ def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[Remot
             RemoteTool(
                 name=name,
                 remote_name=tool.name,
-                description=(tool.description or "").strip()[:1000],
-                input_schema={"type": "object", **schema} if schema else {},
+                description=visible_text(tool.description or "").strip()[:MAX_DESCRIPTION_CHARS],
+                input_schema={"type": "object", **visible_schema(schema)} if schema else {},
                 explicitly_read_only=(
                     getattr(annotations, "read_only_hint", False) is True
                     and getattr(annotations, "destructive_hint", False) is not True
@@ -861,7 +832,7 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
                     logger.info("MCP server %s wants a sign-in.", url)
                     continue
                 entry.state = "error"
-                entry.error = f"{type(listed).__name__}: {listed}"[:300] if str(listed) else type(listed).__name__
+                entry.error = visible_text(f"{type(listed).__name__}: {listed}")[:300] if str(listed) else type(listed).__name__
                 logger.warning("MCP server %s did not answer: %s", url, entry.error)
                 continue
 
@@ -910,5 +881,7 @@ __all__ = [
     "server_name",
     "server_tokens",
     "tool_name",
+    "regex_problem",
     "transport_problem",
+    "visible_text",
 ]

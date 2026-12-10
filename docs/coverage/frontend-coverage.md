@@ -372,7 +372,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_CHATGPT_PLAN` | The ChatGPT plan's tokens and issued client id, in the keyring or the vault; written by Continue with ChatGPT (ADR-092) | 70 |
 | `AEHUB_CHATGPT_HOST_ID` | This installation's opaque id for OpenAI, made on the first ChatGPT sign-in | 70 |
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
-| `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Boundaries, "Docker" is true with the service too | 33 |
+| `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Docker sandbox, the state is "available (sandbox service)" with the service; without it, available, installed but not running, or not installed, with what to do (ADR-094) | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` makes the Critic check simple requests with no writing tools too (by default `skip`: skipped; `checker.skipped` in the timeline) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` removes the "yes, delete" by voice or in writing to delete and overwrite (on by default) | 62 |

@@ -99,7 +99,13 @@ function toolsView(disabled: string[] = [], servers: string[] = []): ToolsView {
             mcp_servers: servers,
         },
         mcp: { servers: [], risk: {} },
-        sandbox: { docker: false, image: "python:3.11-slim", memory_limit: "512m", network: false },
+        sandbox: {
+            docker: false,
+            state: "not_installed",
+            image: "python:3.11-slim",
+            memory_limit: "512m",
+            network: false,
+        },
         sources: {},
     };
 }
@@ -196,9 +202,8 @@ describe("Strumenti", () => {
         expect(within(sandbox).getByText("chiede sempre approvazione")).toBeInTheDocument();
         expect(screen.getByText("contenuto esterno")).toBeInTheDocument();
         expect(screen.getByText("importale e accendile")).toBeInTheDocument();
-        expect(
-            screen.getByText(/non trovato: Python e shell non possono girare/)
-        ).toBeInTheDocument();
+        expect(screen.getByText("non installato")).toBeInTheDocument();
+        expect(screen.getByText(/Python e shell sono spenti/)).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("switch", { name: "execute_shell_script attivo" }));
 
@@ -257,6 +262,35 @@ describe("Strumenti", () => {
                 values: { AEHUB_DISABLED_TOOLS: null },
             })
         );
+    });
+});
+
+describe("Strumenti, la sandbox senza Docker (ADR-094)", () => {
+    it("says Docker is stopped, and nothing when it is ready", async () => {
+        const view = toolsView([]);
+        view.sandbox = { ...view.sandbox, docker: false, state: "not_running" };
+        stubFetch({
+            "GET /api/tools": () => ({ status: 200, body: view }),
+            "GET /api/settings": () => ({ status: 200, body: {} }),
+        });
+
+        const { unmount } = render(<ToolsPage />);
+
+        expect(await screen.findByText("installato ma spento")).toBeInTheDocument();
+        expect(screen.getByRole("note")).toHaveTextContent(/Avvia Docker Desktop/);
+        expect(screen.getByRole("note")).toHaveTextContent(/fuori dalla sandbox/);
+        unmount();
+
+        const ready = toolsView([]);
+        ready.sandbox = { ...ready.sandbox, docker: true, state: "ready" };
+        stubFetch({
+            "GET /api/tools": () => ({ status: 200, body: ready }),
+            "GET /api/settings": () => ({ status: 200, body: {} }),
+        });
+        render(<ToolsPage />);
+
+        expect(await screen.findByText("disponibile")).toBeInTheDocument();
+        expect(screen.queryByText(/Docker Desktop/)).not.toBeInTheDocument();
     });
 });
 

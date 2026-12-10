@@ -228,26 +228,30 @@ async def upload_document(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    with SessionLocal() as db:
-        append_audit_record(
-            db,
-            session_id="control-plane",
-            principal_id=principal.id,
-            workspace_id=principal.workspace_id,
-            tool_name="document.upload",
-            risk="medium",
-            decision="ALLOW",
-            success=True,
-            execution_result=json.dumps(
-                {
-                    "name": file.filename,
-                    "size": len(data),
-                    "sha256": hashlib.sha256(data).hexdigest(),
-                    "replace": replace,
-                },
-                sort_keys=True,
-            ),
-        )
+    def audit_upload() -> None:
+        with SessionLocal() as db:
+            append_audit_record(
+                db,
+                session_id="control-plane",
+                principal_id=principal.id,
+                workspace_id=principal.workspace_id,
+                tool_name="document.upload",
+                risk="medium",
+                decision="ALLOW",
+                success=True,
+                execution_result=json.dumps(
+                    {
+                        "name": file.filename,
+                        "size": len(data),
+                        "sha256": hashlib.sha256(data).hexdigest(),
+                        "replace": replace,
+                    },
+                    sort_keys=True,
+                ),
+            )
+
+    # A synchronous database write: off the event loop.
+    await asyncio.to_thread(audit_upload)
 
     try:
         path = await asyncio.to_thread(index.save_upload, file.filename or "", data, replace)

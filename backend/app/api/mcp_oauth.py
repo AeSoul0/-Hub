@@ -13,6 +13,7 @@ written to the audit chain; the tokens never are.
 """
 from __future__ import annotations
 
+import asyncio
 import html
 import json
 import logging
@@ -159,7 +160,7 @@ async def mcp_sign_in_callback(
         used = await mcp_oauth.finish(state, code, iss or None)
     except mcp_oauth.OAuthFailed as exc:
         return _page(f"The MCP sign-in did not complete: {exc}")
-    _audit(used.owner_id, used.workspace_id, "sign_in", used.server_url)
+    await asyncio.to_thread(_audit, used.owner_id, used.workspace_id, "sign_in", used.server_url)
     await _refresh()
     return desktop_done("MCP", True) or _back(used.return_to, "signed_in")
 
@@ -177,7 +178,7 @@ async def mcp_sign_out(
     if not mcp_oauth.signed_in(server) and not is_mcp_server_allowed(server):
         raise HTTPException(status_code=404, detail="Not signed in to that server.")
     mcp_oauth.forget(server)
-    _audit(principal.id, principal.workspace_id, "sign_out", server)
+    await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "sign_out", server)
     await _refresh()
     return {"signed_out": True}
 

@@ -18,6 +18,7 @@ Gateway.
 
 from __future__ import annotations
 
+import asyncio
 import html
 import json
 import logging
@@ -179,7 +180,7 @@ async def google_callback(
         account = await api.profile()
     except Exception as exc:  # noqa: BLE001 - connected all the same; the page shows the problem
         logger.warning("Google profile not read: %s", exc)
-    _audit(used.owner_id, used.workspace_id, "connect", {"account": account, "scopes": list(oauth.SCOPES)})
+    await asyncio.to_thread(_audit, used.owner_id, used.workspace_id, "connect", {"account": account, "scopes": list(oauth.SCOPES)})
     return desktop_done("Google", True) or RedirectResponse(target, status_code=303)
 
 
@@ -189,7 +190,7 @@ async def google_disconnect(principal: Principal = Depends(resolve_principal)) -
     account = oauth.account()
     from_environment = oauth.token_source() == "environment"
     await oauth.disconnect()
-    _audit(principal.id, principal.workspace_id, "disconnect", {"account": account})
+    await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "disconnect", {"account": account})
     return {
         "disconnected": True,
         # A codespace or launcher secret comes back at the next start: remove it there too.

@@ -3,7 +3,8 @@
  * @description The skills and their tools on the STRUMENTI page, switched on
  * and off (AEHUB_DISABLED_TOOLS), with the risk of the MCP tools
  * (AEHUB_MCP_TOOL_RISK); and the switched-off names no tool has any more,
- * to remove from the list. Then the sandbox the code runs in.
+ * to remove from the list. Then the sandbox the code runs in, and what
+ * happens without Docker (ADR-094).
  */
 "use client";
 
@@ -25,7 +26,7 @@ import {
 import { useLanguage, useText } from "@/lib/i18n";
 
 import SkillCard from "./SkillCard";
-import { TEXT } from "./toolsText";
+import { SANDBOX_TONES, TEXT } from "./toolsText";
 
 interface Props {
     view: ToolsView;
@@ -120,8 +121,8 @@ export function SandboxCard({ view }: { view: ToolsView }) {
             <dl className={styles.facts}>
                 <dt>Docker</dt>
                 <dd>
-                    <Badge tone={view.sandbox.docker ? "ok" : "warn"}>
-                        {view.sandbox.docker ? t.dockerOk : t.dockerMissing}
+                    <Badge tone={SANDBOX_TONES[view.sandbox.state]}>
+                        {t.dockerState[view.sandbox.state]}
                     </Badge>
                 </dd>
                 <dt>{t.image}</dt>
@@ -131,6 +132,11 @@ export function SandboxCard({ view }: { view: ToolsView }) {
                 <dt>{t.net}</dt>
                 <dd>{view.sandbox.network ? t.netOn : t.netOff}</dd>
             </dl>
+            {t.dockerHelp[view.sandbox.state] && (
+                <p className={styles.help} role="note">
+                    {t.dockerHelp[view.sandbox.state]}
+                </p>
+            )}
         </Card>
     );
 }
