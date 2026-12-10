@@ -456,6 +456,7 @@ ITALIAN: Dict[str, str] = {
 VALUES: Dict[str, str] = {
     # "Only the owner can {action}." (the trash, in STRUMENTI).
     "see the trash": "vedere il cestino",
+    "see the installed apps": "vedere le app installate",
     "restore from the trash": "ripristinare dal cestino",
     "empty the trash": "svuotare il cestino",
 }

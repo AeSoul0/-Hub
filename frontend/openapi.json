@@ -3344,6 +3344,47 @@
         "title": "IndexProgress",
         "type": "object"
       },
+      "InstalledAppView": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "target"
+        ],
+        "title": "InstalledAppView",
+        "type": "object"
+      },
+      "InstalledApps": {
+        "additionalProperties": false,
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/InstalledAppView"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "apps"
+        ],
+        "title": "InstalledApps",
+        "type": "object"
+      },
       "InstantReply": {
         "additionalProperties": false,
         "description": "The command ran at once, without the engine (ADR-035).",
@@ -10100,6 +10141,49 @@
           }
         },
         "summary": "List Tools",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/installed-apps": {
+      "get": {
+        "operationId": "list_installed_apps_api_tools_installed_apps_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Fresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstalledApps"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Installed Apps",
         "tags": [
           "tools"
         ]

@@ -68,7 +68,7 @@ Simple commands: they start in a moment, and the answer says "instant".
 
 | Say or type | What happens |
 |---|---|
-| "Open Spotify", "open the Downloads folder" | Opens the app or the folder (those you list in SETTINGS → Apps) |
+| "Open Spotify", "open the Downloads folder" | Opens any app installed on your computer, or the folder, at once. Aurora opens on her own only the apps you list in SETTINGS → Apps: **Find my apps** adds them in a click |
 | "Volume up", "pause", "next song" | The computer's media keys |
 | "Lock the screen", "take a screenshot" | Locks the PC, saves a screenshot in the working folder |
 | "5-minute timer", "remind me at 6 pm to call Marco" | When it is due, the Nucleo rings and, if you are in another window, a notification arrives |

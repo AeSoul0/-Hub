@@ -10,6 +10,11 @@ None and the command goes to the engine unchanged.
 
 A command whose tool needs an approval, or a tool not available here (no
 apps listed, ÆHub in a container, no home devices), is left to the engine.
+
+"apri <app>" also opens an app installed on the computer that is not in the
+owner's list (ADR-093). That is not a registered tool, so the model is never
+offered it: it runs through the Gateway as `open_installed_app`, with
+open_app's risk, policy and audit.
 Volume, media keys, screen lock and screenshots act on this computer, so in
 a container they go to the engine too, which says it cannot (N4); timers
 and reminders work everywhere.
@@ -23,7 +28,8 @@ import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.runtime_config import config_value
-from app.instant.apps import configured_apps
+from app.instant.apps import configured_apps, in_container
+from app.instant import installed_apps
 from app.instant.matcher import InstantCommand, match
 
 logger = logging.getLogger(__name__)
@@ -90,12 +96,52 @@ def _home_devices() -> Tuple[List[Tuple[str, str]], List[Tuple[str, str]]]:
     return lights, locks
 
 
+def _installed_name(words: str) -> Optional[str]:
+    app = installed_apps.find(words)
+    return app.name if app else None
+
+
 def recognize(text: str) -> Optional[InstantCommand]:
     """The instant command the text is, against what the user declared, or None."""
     if not enabled():
         return None
     lights, locks = _home_devices()
-    return match(text, apps=configured_apps(), lights=lights, locks=locks)
+    installed = None if in_container() else _installed_name
+    return match(text, apps=configured_apps(), lights=lights, locks=locks, installed=installed)
+
+
+def installed_app_spec() -> Any:
+    """
+    The Gateway's view of opening an installed app: open_app's contract
+    (MEDIUM risk, no approval), under its own name in the audit.
+    """
+    from app.runtime.direct_tool import tool_spec
+
+    base = tool_spec("open_folder")  # the apps skill is offered here: not in a container
+    return base.model_copy(
+        update={
+            "name": "open_installed_app",
+            "description": "Open an app installed on this computer, named by the owner (instant command).",
+            "risk_level": "MEDIUM",
+            "input_schema": {
+                "type": "object",
+                "properties": {"app": {"type": "string", "description": "The app's name in the system's menu."}},
+                "required": ["app"],
+            },
+        }
+    )
+
+
+async def _open_installed(app: str) -> str:
+    import asyncio
+
+    from app.instant.apps import LaunchError
+
+    found = installed_apps.find(app)
+    if found is None:
+        raise LaunchError(f"'{app}' is not installed on this computer.")
+    await asyncio.to_thread(installed_apps.open_installed, found)
+    return f"Opened {found.name}."
 
 
 async def try_instant(
@@ -109,30 +155,32 @@ async def try_instant(
     or None when the engine must handle it.
     """
     from app.contracts.errors import ApprovalRequiredError
-    from app.runtime.direct_tool import needs_approval, run_tool, tool_spec
+    from app.runtime.direct_tool import needs_approval, run_action, run_tool, tool_spec
 
     started = time.perf_counter()
     command = recognize(text)
     if command is None:
         return None
 
+    installed = command.tool == "open_installed_app"
     try:
-        spec = tool_spec(command.tool)
+        spec = installed_app_spec() if installed else tool_spec(command.tool)
     except ValueError:
         return None  # the tool is not offered here: the engine explains
     if needs_approval(spec):
         return None
 
     try:
-        result = await run_tool(
-            principal,
-            command.tool,
-            command.arguments,
-            session_id=session_id,
-            run_id=f"instant-{uuid.uuid4().hex}",
-            call_id=f"instant-{command.tool}",
-            input_channel=input_channel,
-        )
+        ids = {
+            "session_id": session_id,
+            "run_id": f"instant-{uuid.uuid4().hex}",
+            "call_id": f"instant-{command.tool}",
+            "input_channel": input_channel,
+        }
+        if installed:
+            result = await run_action(principal, spec, _open_installed, command.arguments, **ids)
+        else:
+            result = await run_tool(principal, command.tool, command.arguments, **ids)
     except ApprovalRequiredError:
         # The policy wants a human for this one: the engine's run asks.
         return None
@@ -155,4 +203,4 @@ async def try_instant(
     }
 
 
-__all__ = ["REPLIES", "SETTING", "enabled", "recognize", "try_instant"]
+__all__ = ["REPLIES", "SETTING", "enabled", "installed_app_spec", "recognize", "try_instant"]

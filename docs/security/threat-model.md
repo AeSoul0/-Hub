@@ -60,7 +60,7 @@ flowchart LR
 | **T03** | Cross-tenant data leak (workspace contamination) | Exfiltration of sensitive data (High) | Sessions bind the user to a `workspace_id`; every query filters by the workspace of the token |
 | **T04** | LLM confused deputy through prompt injection | Arbitrary execution (Critical) | The LLM never runs tools directly. It produces a declarative call; the executor checks it with the Policy Engine before any side effect |
 
-### Files, the trash and computer commands (ADR-044)
+### Files, the trash and computer commands (ADR-044, ADR-093)
 
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
@@ -69,6 +69,7 @@ flowchart LR
 | **T07** | The Critic skipped for simple answers lets an action through | Unchecked action (Medium) | The skip applies only to the triage and fast worker roles, with no tools or only `search_documents`, on trusted context; everything else goes through the Critic. `AEHUB_CRITIC_SIMPLE=check` puts it back everywhere |
 | **T08** | Computer commands (volume, lock, screenshot) used to run something else | Arbitrary execution (Critical) | Fixed commands per system, argument lists, never a shell; the action is an enum; no computer tool in a container (ADR-043) |
 | **T09** | The Codespace's addresses and keys: another site calling the API | Unauthorised access (High) | GitHub's private port (owner only); `AEHUB_ALLOWED_HOSTS` and `AEHUB_ALLOWED_ORIGINS` with only the Codespace's host, plus `https://localhost:<port>` for GitHub's rewrite; keys as Codespaces secrets (environment variables), never in files |
+| **T28** | A web page or a document tells the agent to open a program on the computer | Arbitrary program started (High) | The agent's `open_app` opens only the apps the owner listed. Any installed app opens only from the owner's own command ("apri <app>", typed or spoken), never from a model: `open_installed_app` is not a registered tool, it runs through the Tool Gateway (policy, audit). Only menu entries are found (Start menu shortcuts, `.desktop` entries of type Application), started by the system's shell or `gio launch`, with no arguments from the sentence (ADR-093) |
 
 ### Conversations (ADR-045)
 
