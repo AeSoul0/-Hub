@@ -1,0 +1,138 @@
+# ==============================================================================
+# THE FEDORA INSTALLER of ci.yml (called from there, never alone).
+#
+# Builds the RPM, upgrades to it through DNF from the newest older release
+# on Fedora 43 and 45, launches it, and uploads it as an artifact. ci.yml
+# decides when (by hand, the `desktop-build` label, a version tag) and
+# passes the signing secret; a pull request never gets it.
+# ==============================================================================
+
+name: Desktop · Fedora installer
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: |
+            frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev patchelf rpm
+
+      - name: Static frontend for the desktop app
+        uses: ./.github/actions/static-frontend
+
+      - name: Assemble the Linux desktop resources
+        run: python desktop/scripts/bundle.py
+
+      - name: Build the Fedora RPM
+        working-directory: desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          version=$(python -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')
+          signed=false
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            version="${GITHUB_REF_NAME#v}"
+            : "${TAURI_SIGNING_PRIVATE_KEY:?The updater signing key is required for releases}"
+            signed=true
+          fi
+          config="$RUNNER_TEMP/tauri.fedora.json"
+          printf '{"version":"%s","bundle":{"createUpdaterArtifacts":%s}}\n' "$version" "$signed" > "$config"
+          npm ci
+          npx tauri build --bundles rpm --config "$config"
+          cd src-tauri/target/release/bundle/rpm
+          shopt -s nullglob
+          packages=(*.rpm)
+          test "${#packages[@]}" -eq 1
+          test "$(rpm --query --queryformat '%{VERSION}' --package "${packages[0]}")" = "$version"
+          if [[ "$signed" == true ]]; then test -s "${packages[0]}.sig"; fi
+          sha256sum "${packages[0]}" > SHA256SUMS-linux.txt
+
+      # The upgrade starts from the newest published release older than this
+      # package, checked against that release's own SHA256SUMS-linux.txt. With
+      # none (the first release, or every older one withdrawn) the package is
+      # installed fresh: the launch test is the same.
+      - name: Upgrade through DNF and launch the RPM on Fedora
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bundle="$PWD/desktop/src-tauri/target/release/bundle/rpm"
+          version=$(rpm -qp --queryformat '%{VERSION}' "$bundle"/*.rpm)
+          previous="$RUNNER_TEMP/previous"
+          mkdir -p "$previous"
+          previous_version=""
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [ -n "$latest" ] && [ "${latest#v}" != "$version" ] \
+            && [ "$(printf '%s\n%s\n' "${latest#v}" "$version" | sort -V | head -n 1)" = "${latest#v}" ]; then
+            gh release download "$latest" --repo "$GITHUB_REPOSITORY" --dir "$previous" \
+              --pattern '*.rpm' --pattern 'SHA256SUMS-linux.txt'
+            (cd "$previous" && sha256sum --check SHA256SUMS-linux.txt)
+            previous_version="${latest#v}"
+            echo "Upgrading from $latest to $version."
+          else
+            echo "No published release older than $version: installing it fresh."
+          fi
+          for fedora in 43 45; do
+            echo "::group::Fedora $fedora RPM install"
+            docker run --rm -e PREVIOUS_VERSION="$previous_version" -v "$bundle:/packages:ro" -v "$previous:/previous:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" "fedora:$fedora" bash -euc '
+              dnf -y install dbus-daemon shadow-utils util-linux xorg-x11-server-Xvfb xdpyinfo xdotool openbox wmctrl
+              package_name=$(rpm -qp --queryformat "%{NAME}" /packages/*.rpm)
+              package_version=$(rpm -qp --queryformat "%{VERSION}" /packages/*.rpm)
+              if [ -n "$PREVIOUS_VERSION" ]; then
+                dnf -y install /previous/*.rpm
+                test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = "$PREVIOUS_VERSION"
+              fi
+              # Raw RPM must refuse the unsigned package for its signature
+              # (--nodeps: on a fresh install the missing dependencies would
+              # fail it first and hide what this checks).
+              if [[ $(rpm --eval "%{_pkgverify_level}") == all ]]; then
+                if rpm --upgrade --test --nodeps /packages/*.rpm >/tmp/raw-rpm.log 2>&1; then
+                  echo "Expected raw RPM to reject the package without an RPM signature" >&2
+                  exit 1
+                fi
+                grep -i signature /tmp/raw-rpm.log || { cat /tmp/raw-rpm.log >&2; exit 1; }
+              fi
+              /usr/bin/dnf --assumeyes install /packages/*.rpm
+              test "$(rpm -q --queryformat "%{VERSION}" "$package_name")" = "$package_version"
+              grep -Fx "Name=ÆHub" /usr/share/applications/AEHub.desktop
+              grep -Fx "Comment=A.u.r.o.r.a. - Personal Agent OS" /usr/share/applications/AEHub.desktop
+              useradd --create-home aehub-smoke
+              runuser --user aehub-smoke -- dbus-run-session -- bash /smoke.sh
+            '
+            echo "::endgroup::"
+          done
+
+      - name: Upload Linux installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aehub-linux-installer
+          path: |
+            desktop/src-tauri/target/release/bundle/rpm/*.rpm
+            desktop/src-tauri/target/release/bundle/rpm/*.sig
+            desktop/src-tauri/target/release/bundle/rpm/SHA256SUMS-linux.txt
+          if-no-files-found: error

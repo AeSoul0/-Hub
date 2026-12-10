@@ -61,24 +61,11 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.app.slug == "github-actions") | {id, name, status, conclusion}]')
-          echo "$runs" | python3 -c '
-          import json, sys
-          runs = json.load(sys.stdin)
-          required = {"build-and-test", "docker-images", "windows-launcher", "backend-windows"}
-          # A re-run leaves the old attempt in the list: the newest counts. A
-          # tag run skips the tests of a commit main tested: skipped ones do not.
-          by_name = {}
-          for run in sorted(runs, key=lambda run: run["id"]):
-              if run["conclusion"] != "skipped":
-                  by_name[run["name"]] = run
-          missing = sorted(required - by_name.keys())
-          not_green = sorted(n for n in required & by_name.keys() if by_name[n]["conclusion"] != "success")
-          if missing or not_green:
-              print(f"Not green: missing {missing}, not successful {not_green}")
-              sys.exit(1)
-          print("All required jobs are green.")
-          ' && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
+            --jq '[.check_runs[] | select(.app.slug == "github-actions") | {id, name, conclusion}]')
+          # The same rule as the `tested` job of ci.yml (scripts/ci_tested.py):
+          # each test job's newest attempt that ran must have succeeded.
+          echo "$runs" | python3 scripts/ci_tested.py \
+            && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
 
       - name: Decide
         id: decide

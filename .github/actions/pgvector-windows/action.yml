@@ -1,0 +1,41 @@
+# PostgreSQL with pgvector on a Windows runner, as the installer bundles it:
+# the runner's own PostgreSQL ($PGROOT) and pgvector built from its tag with
+# MSVC and installed into it. Used by backend-windows (the desktop tests)
+# and desktop-windows (the installer), so both test the same build.
+
+name: pgvector for the Windows runner's PostgreSQL
+description: Builds pgvector from its tag into the runner's PostgreSQL ($PGROOT).
+
+inputs:
+  pgvector-tag:
+    description: The pgvector tag to build (the version the installer ships).
+    default: v0.8.1
+  export-test-bin:
+    description: "'true' sets AEHUB_TEST_PG_BIN for the desktop tests (tests/desktop/)."
+    default: "false"
+
+outputs:
+  pg-bin:
+    description: The PostgreSQL bin folder, with pgvector installed.
+    value: ${{ steps.build.outputs.pg-bin }}
+
+runs:
+  using: composite
+  steps:
+    - name: Build pgvector ${{ inputs.pgvector-tag }} into the bundled PostgreSQL
+      id: build
+      shell: pwsh
+      env:
+        PGVECTOR_TAG: ${{ inputs.pgvector-tag }}
+        EXPORT_TEST_BIN: ${{ inputs.export-test-bin }}
+      run: |
+        if (-not $env:PGROOT) { throw "PGROOT is not set on this runner" }
+        & "$env:PGROOT\bin\postgres.exe" --version
+        git clone --depth 1 --branch $env:PGVECTOR_TAG https://github.com/pgvector/pgvector.git "$env:RUNNER_TEMP\pgvector"
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cd /d `"$env:RUNNER_TEMP\pgvector`" && nmake /F Makefile.win && nmake /F Makefile.win install"
+        if ($LASTEXITCODE -ne 0) { throw "pgvector build failed" }
+        "pg-bin=$env:PGROOT\bin" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        if ($env:EXPORT_TEST_BIN -eq "true") {
+          "AEHUB_TEST_PG_BIN=$env:PGROOT\bin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        }

@@ -1,0 +1,19 @@
+# The frontend as the desktop app serves it: a static export (M14, ADR-020)
+# in frontend/out. Node must already be set up. Used by every job that
+# bundles or tests the desktop app outside build-and-test.
+
+name: Static frontend for the desktop app
+description: npm ci and the static export of the frontend (AEHUB_STATIC_EXPORT=1) into frontend/out.
+
+runs:
+  using: composite
+  steps:
+    - name: Build the static frontend (desktop app)
+      shell: bash
+      working-directory: frontend
+      env:
+        AEHUB_STATIC_EXPORT: "1"
+      run: |
+        npm ci
+        npm run build
+        test -f out/index.html
