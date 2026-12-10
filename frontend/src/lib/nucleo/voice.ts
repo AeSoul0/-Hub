@@ -168,8 +168,8 @@ export function piperLanguage(voice: string): string | null {
 }
 
 const PREVIEW_TEXTS: Record<string, string> = {
-    it: "Ciao, sono ÆHub. Questa è la mia voce.",
-    en: "Hi, I am ÆHub. This is my voice.",
+    it: "Ciao, sono Aurora. Questa è la mia voce.",
+    en: "Hi, I am Aurora. This is my voice.",
     es: "Hola, soy ÆHub. Esta es mi voz.",
     fr: "Bonjour, je suis ÆHub. Voici ma voix.",
     de: "Hallo, ich bin ÆHub. Das ist meine Stimme.",

@@ -295,9 +295,9 @@ describe("the voice keeps its own language", () => {
         expect(piperLanguage("it_IT-paola-medium")).toBe("it");
         expect(piperLanguage("en_GB-alba-medium")).toBe("en");
         expect(piperLanguage("???")).toBeNull();
-        expect(previewText("en", "it")).toBe("Hi, I am ÆHub. This is my voice.");
-        expect(previewText("it", "en")).toBe("Ciao, sono ÆHub. Questa è la mia voce.");
-        expect(previewText(null, "en")).toBe("Hi, I am ÆHub. This is my voice.");
+        expect(previewText("en", "it")).toBe("Hi, I am Aurora. This is my voice.");
+        expect(previewText("it", "en")).toBe("Ciao, sono Aurora. Questa è la mia voce.");
+        expect(previewText(null, "en")).toBe("Hi, I am Aurora. This is my voice.");
     });
 
     it("shows on the Voice page whatever the interface language", async () => {
@@ -342,7 +342,7 @@ describe("the voice keeps its own language", () => {
             await screen.findByText("This voice speaks Italian: replies are read in Italian.")
         ).toBeInTheDocument();
         expect(screen.getByRole("textbox", { name: "Sentence" })).toHaveValue(
-            "Ciao, sono ÆHub. Questa è la mia voce."
+            "Ciao, sono Aurora. Questa è la mia voce."
         );
     });
 });

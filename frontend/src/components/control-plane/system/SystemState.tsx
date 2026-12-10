@@ -17,7 +17,11 @@ import {
     bytesText,
     MEMORY_LABELS,
     MEMORY_ORDER,
+    GROUP_LABELS,
+    groupParameters,
+    PARAMETER_HELP,
     PARAMETER_LABELS,
+    plainValue,
     schemaText,
     SOURCE_LABELS,
     uptimeText,
@@ -149,25 +153,44 @@ export function Startup({ view }: { view: SystemView }) {
                         <tr>
                             <th>{t.parameter}</th>
                             <th>{t.value}</th>
-                            <th>{t.origin}</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {view.startup.map((item) => (
-                            <tr key={item.name}>
-                                <td>
-                                    {PARAMETER_LABELS[lang][item.name] ?? item.name}
-                                    <span className={`${styles.sub} ${styles.mono}`}>
-                                        {item.name}
-                                    </span>
-                                </td>
-                                <td className={styles.mono}>
-                                    {item.value ?? <span className={styles.faint}>-</span>}
-                                </td>
-                                <td>{SOURCE_LABELS[lang][item.source]}</td>
+                    {groupParameters(view.startup).map(({ group, items }) => (
+                        <tbody key={group}>
+                            <tr>
+                                <th colSpan={2} scope="colgroup" className={styles.groupRow}>
+                                    {GROUP_LABELS[lang][group]}
+                                </th>
                             </tr>
-                        ))}
-                    </tbody>
+                            {items.map((item) => {
+                                const plain = plainValue(item, lang);
+                                return (
+                                    <tr key={item.name}>
+                                        <td>
+                                            {PARAMETER_LABELS[lang][item.name] ?? item.name}
+                                            {PARAMETER_HELP[lang][item.name] && (
+                                                <span className={styles.note}>
+                                                    {PARAMETER_HELP[lang][item.name]}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <span className={styles.paths}>{plain}</span>
+                                            <span className={styles.sub}>
+                                                {item.name} · {SOURCE_LABELS[lang][item.source]}
+                                                {item.value && item.value !== plain && (
+                                                    <span className={styles.paths}>
+                                                        {" "}
+                                                        · {item.value}
+                                                    </span>
+                                                )}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    ))}
                 </table>
             </div>
         </Card>
