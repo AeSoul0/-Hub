@@ -137,6 +137,17 @@ class EmbeddedPostgres:
         suffix = ".exe" if sys.platform == "win32" else ""
         return str(self.bin_dir / f"{name}{suffix}")
 
+    def _cwd(self) -> Optional[str]:
+        """
+        The folder the Postgres programs run in: the cluster's parent, never
+        the app's own working folder. Run as an administrator, initdb and
+        pg_ctl restart themselves with a restricted token, which may not be
+        allowed into the folder the app was started from ("The current
+        directory is invalid").
+        """
+        parent = self.data_dir.parent
+        return str(parent) if parent.is_dir() else None
+
     def _run(self, args: List[str], timeout: int = START_TIMEOUT_SECONDS) -> subprocess.CompletedProcess[str]:
         # The server must not inherit the console of the app: on Windows a
         # console window would open for every child.
@@ -148,6 +159,7 @@ class EmbeddedPostgres:
             text=True,
             timeout=timeout,
             creationflags=flags,
+            cwd=self._cwd(),
             check=False,
         )
 
@@ -183,6 +195,10 @@ class EmbeddedPostgres:
         """
         self.data_dir.parent.mkdir(parents=True, exist_ok=True)
         self._grant_current_user(self.data_dir.parent)
+        # initdb gets the folder ready, empty and with the grant above: given
+        # one to create, it walks up the folders above it, and the restricted
+        # token it runs with may not be allowed to look at them.
+        self.data_dir.mkdir(exist_ok=True)
         descriptor, name = tempfile.mkstemp(prefix=".pgpass-init-", dir=self.data_dir.parent)
         password_file = Path(name)
 
@@ -258,6 +274,7 @@ class EmbeddedPostgres:
                 stderr=subprocess.STDOUT,
                 timeout=START_TIMEOUT_SECONDS + 10,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                cwd=self._cwd(),
                 check=False,
             ).returncode
 

@@ -32,9 +32,11 @@ class FakeBinaries:
         self.password_seen = ""
         # Stop modes the server ignores, as a server that hangs on a fast stop.
         self.ignored_stops: List[str] = []
+        self.cwds: List[Any] = []
 
     def __call__(self, args: List[str], **kwargs: Any) -> types.SimpleNamespace:
         self.calls.append(list(args))
+        self.cwds.append(kwargs.get("cwd"))
         program = Path(args[0]).stem
 
         if program == "initdb":
@@ -43,7 +45,9 @@ class FakeBinaries:
             if self.initdb_fails:
                 return types.SimpleNamespace(returncode=1, stdout="", stderr="initdb: cannot be run as root")
             data = Path(args[args.index("-D") + 1])
-            data.mkdir(parents=True)
+            # Like initdb: an existing folder must be empty.
+            assert not data.exists() or not any(data.iterdir())
+            data.mkdir(parents=True, exist_ok=True)
             (data / "PG_VERSION").write_text("16\n", encoding="utf-8")
             (data / "postgresql.conf").write_text("# defaults\n", encoding="utf-8")
             return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
@@ -384,3 +388,26 @@ def test_a_stop_that_times_out_moves_on_to_an_immediate_one(cluster, binaries, m
 
     assert cluster.stop_leftover() is True
     assert [call[call.index("-m") + 1] for call in binaries.ran("pg_ctl", "stop")] == ["fast", "immediate"]
+
+
+
+def test_the_programs_run_next_to_the_cluster_not_where_the_app_started(cluster, binaries, tmp_path, monkeypatch):
+    """
+    Run as an administrator on Windows, initdb restarts itself with a
+    restricted token that may not enter the app's working folder ("The
+    current directory is invalid") nor look at the folders above the cluster
+    ("could not create directory ...: File exists"). Found by the desktop
+    experience suite on the Windows runner.
+    """
+    elsewhere = tmp_path / "started here"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+
+    cluster.start()
+
+    assert binaries.ran("initdb") and binaries.ran("pg_ctl", "start")
+    assert set(binaries.cwds) == {str(cluster.data_dir.parent)}
+    # initdb was given the cluster's folder ready, not left to create it.
+    initdb = binaries.calls.index(binaries.ran("initdb")[0])
+    assert binaries.cwds[initdb] == str(cluster.data_dir.parent)
+    assert list(elsewhere.iterdir()) == []
