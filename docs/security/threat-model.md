@@ -56,7 +56,7 @@ flowchart LR
 | ID | Threat | Impact | Mitigation |
 |---|---|---|---|
 | **T01** | Identity spoofing with a forged or missing session id | Unauthorised access (High) | No in-memory session list: sessions in the database through SQLAlchemy, with rotating cryptographic tokens (`secrets.token_urlsafe(32)`) and a strict `expires_at` check |
-| **T02** | Privilege escalation to run tools | Local system compromise (Critical) | Strong validation by `PolicyEngine.authorize`. The user's `Role` cannot be changed by the LLM. If authorisation fails, fail closed |
+| **T02** | Privilege escalation to run tools | Local system compromise (Critical) | Strong validation by `PolicyEngine.authorize_tool` (`app/core/policy_engine.py`). The user's `Role` cannot be changed by the LLM. If authorisation fails, fail closed |
 | **T03** | Cross-tenant data leak (workspace contamination) | Exfiltration of sensitive data (High) | Sessions bind the user to a `workspace_id`; every query filters by the workspace of the token |
 | **T04** | LLM confused deputy through prompt injection | Arbitrary execution (Critical) | The LLM never runs tools directly. It produces a declarative call; the executor checks it with the Policy Engine before any side effect |
 

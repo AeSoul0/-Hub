@@ -1,6 +1,6 @@
 # Repository inventory
 
-The state of the repository on 2026-12-09, at `v1.0.0`. The M0 version of this file described the first prototype; it is summarized at the end, under **History**.
+The state of the repository on 2026-12-09, at `v1.0.0`, with the module splits and the CI layout of 2026-12-10 (ADR-081 addendum, ADR-094). The M0 version of this file described the first prototype; it is summarized at the end, under **History**.
 
 ## 1. Folders
 
@@ -11,7 +11,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   - the loop, the Critic, routing by role and the circuit breakers;
   - the Context Manager, budget and limits, delegation;
   - the Pydantic AI adapter (`adapters/`), the durable state (`state/`) and approvals (`approval/`);
-  - the loop is in `runtime.py`; its parts are in `runtime_start.py`, `runtime_loop.py`, `runtime_tools.py`, `runtime_limits.py`, `runtime_resume.py`, `runtime_state.py`, `runtime_subagents.py` and `runtime_critic.py` (ADR-081);
+  - the loop is in `runtime.py`; its parts are in `runtime_start.py`, `runtime_loop.py`, `runtime_turns.py` (the worker's turns of an attempt), `runtime_proposals.py` (the tool calls of a turn), `runtime_tools.py`, `runtime_limits.py`, `runtime_resume.py`, `runtime_state.py`, `runtime_subagents.py`, `runtime_critic.py` and `runtime_host.py` (ADR-081);
   - `classes.py`, `render.py` and `timings.py`: leaves shared by the loop and the Context Manager;
   - `reply/`: the answer as the user gets it: `streaming.py`, the draft while the model writes (ADR-040); `spoken.py` and `voice_version.py`, the spoken version (ADR-049, ADR-079); `style.py`, the writing rules (ADR-087);
   - `planning/`: `plan_view.py`, the plan as the model reads it; `plan_estimate.py`, the estimate of a long task (ADR-054);
@@ -20,14 +20,14 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   See `AEHUB_ENGINE_V1.md`.
 - `app/contracts/`: the engine's models and errors, shared by the core and the engine (ADR-081).
 - `app/llm_config/`: providers, prices, roles and model chains, read by the settings and by the engine (ADR-081); `chatgpt_plan.py`, the owner's ChatGPT plan as a provider: sign-in, tokens, limits (ADR-092).
-- `app/runtime/`: the Tool Gateway, the audit hash chain, a tool call without a model (`direct_tool.py`) and the `aurora.py` facade.
-- `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/developers/api.md`. Among them: `access_devices.py`, the owner's other devices (ADR-089); `notifications.py`, the inbox and the `/api/v1` client routes, pinned by `docs/developers/client-api-v1.json`.
+- `app/runtime/`: the Tool Gateway (its audit records written off the event loop, ADR-094), the audit hash chain, a tool call without a model (`direct_tool.py`) and the `aurora.py` facade.
+- `app/api/`: the HTTP and SSE routes. The exact list is in `tests/security/test_api_surface.py`, the reference in `docs/developers/api.md`. Among them: `access_devices.py`, the owner's other devices (ADR-089); `notifications.py`, the inbox and the `/api/v1` client routes, pinned by `docs/developers/client-api-v1.json`; `runs.py`, the Runs endpoints, with what they read in `run_views.py` (live, history, detail, timeline) and `run_stats.py` (the spend dashboard) (ADR-081).
 - `app/core/`:
   - the database, Alembic migrations and the one clock in UTC (`clock.py`, ADR-051);
   - the event bus and the cache (Redis, or in process);
-  - security: sessions, policy, middleware, guardrails, the SSRF protection and its pinned proxy, the login block (ADR-055), the encrypted vault (ADR-059);
+  - security: `security.py` is the entry point and re-exports `principal.py` (the Principal, roles, workspace policy, budget, task context), `identity_service.py` (sessions and the session cookie), `policy_engine.py` (the authorization of tool calls) and `request_origin.py` (origins, hosts, cross-origin writes) (ADR-081); middleware, guardrails, the SSRF protection and its pinned proxy, the login block (ADR-055), the encrypted vault (ADR-059);
   - runtime configuration, interface messages (`messages.py`, `messages_it.py`), telemetry.
-- `app/memory/`: long-term memory (`store.py`: pgvector and full-text search; `embeddings.py`: the pinned embedding model, ADR-042).
+- `app/memory/`: long-term memory (`store.py`: `MemoryStore`, pgvector and full-text search; `retrieval.py`: chunking, BM25, Reciprocal Rank Fusion, stemming, re-exported by `store.py`; `embeddings.py`: the pinned embedding model, ADR-042).
 - `app/documents/`: the index of the working folder with citations (`index.py`), background indexing (`background.py`, ADR-069), Word, Excel and PowerPoint (`office.py`, ADR-070), OCR of scanned PDFs (`ocr.py`, ADR-071).
 - `app/instant/`: instant commands (ADR-035): recognition without a model (`matcher.py`), the app list (`apps.py`), the apps installed on the computer (`installed_apps.py`, ADR-093), reminders kept in PostgreSQL (`reminders.py`, ADR-089), the run through the Tool Gateway (`runner.py`); `approvals.py`, the short question of a waiting run and the "yes" or "no" that decides it (ADR-037).
 - `app/skills/`: the skills and their tools:
@@ -48,9 +48,10 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
 - `app/home/`: home devices over MQTT.
 - `app/system/`: the SYSTEM page: status, the flight recorder, the evals, the access key rotation (`access_key.py`) and the encrypted backup (`backup.py`, ADR-060).
 - `app/desktop/`: keys in the keyring, the launch of the desktop app and its embedded PostgreSQL.
-- `app/evaluation/`: the eval suite and release gate, the retrieval and tool choice benchmarks, the performance measure.
+- `app/evaluation/`: the eval suite and release gate (`engine.py` runs the cases, `environment.py` the isolated environment, `report.py` the metrics and the gate), the retrieval and tool choice benchmarks, the performance measure.
 - `app/domain/models/`: the SQLAlchemy models, the source of the Alembic revisions.
-- `app/agents/`, `app/workers/`: the request orchestrator (text, voice, `/` commands) and the Docker sandbox. The budget is in `app/agent_engine/budget.py`.
+- `app/agents/`: the request orchestrator (`orchestrator.py`, its two endpoints: text, voice, `/` commands); the rest of a command is in `command/`: `channels.py`, `prompt.py`, `speech.py`, `shortcuts.py` (approvals in a word, instant commands, parked and stopped runs), `live.py`, `respond.py` (`generate_ai_response`) (ADR-081).
+- `app/workers/`: the Docker sandbox (`sandbox.py`) and its Compose service (`sandbox_service.py`). In the desktop app, without Docker the two code tools are not offered, and with Docker installed but stopped they answer at once with what to do; code never runs on the host (ADR-094). The budget is in `app/agent_engine/budget.py`.
 - `alembic/`: the schema revisions (ADR-031).
 
 ### Frontend (`frontend/`)
@@ -73,7 +74,8 @@ The Tauri desktop app for Windows (NSIS installer) and Fedora (RPM), ADR-020: `s
   - `check_headers.py`: every source file opens with its `@file` / `@description` header;
   - `check_client_contract.py`: the `/api/v1` client API still matches `docs/developers/client-api-v1.json` (ADR-089);
   - `release_decision.py`: whether main deserves a release, and which version (ADR-090);
-  - `check_file_sizes.py`: every frontend file stays within 400 lines and every backend module within 800 (Z2, ADR-081);
+  - `check_file_sizes.py`: every frontend file stays within 400 lines and every backend module within 800; only `app/skills/mcp_bridge.py` may be longer, up to its 887 lines (Z2, ADR-081, ADR-094);
+  - `ci_tested.py`: the release gate, whether the four test checks were green on a commit (ADR-090);
   - `check_embedding_pin.py`: the pinned embedding model (ADR-039);
   - `check_frontend_perf.py`: the frontend's weight and its Lighthouse score (ADR-077);
   - `export_openapi.py`: the backend's schema in `frontend/openapi.json` (ADR-050);
@@ -105,8 +107,8 @@ The Tauri desktop app for Windows (NSIS installer) and Fedora (RPM), ADR-020: `s
 - **Tests and lint**: Vitest with coverage, Testing Library, jsdom, axe-core, ESLint, Prettier; `openapi-typescript` for the API types.
 
 ## 3. Code health
-In CI, on every push and pull request (`.github/workflows/ci.yml`, which calls `ci-linux.yml`, `ci-docker.yml` and `ci-windows.yml`; the checks are named `linux / test`, `docker / images`, `windows / launcher` and `windows / backend`):
-- **`build-and-test`** (Linux):
+In CI, on every push and pull request (`.github/workflows/ci.yml`, which calls `ci-linux.yml`, `ci-docker.yml` and `ci-windows.yml`, and the installer workflows `desktop-windows.yml`, `desktop-linux.yml` and `desktop-publish.yml`; the test checks are named `linux / test`, `docker / images`, `windows / launcher` and `windows / backend`):
+- **`linux / test`** (`build-and-test`, Linux):
   - pip-audit, bandit, the pinned embedding model;
   - `ruff check` with BLE001: an `except Exception` needs a reason and a log line;
   - `mypy` in strict mode, with no error (ADR-084);
@@ -120,12 +122,12 @@ In CI, on every push and pull request (`.github/workflows/ci.yml`, which calls `
   - the browser smoke test (Playwright);
   - Trivy and TruffleHog;
   - the four offline gates: evals, retrieval, tool choice, performance.
-- **`docker-images`**: the Compose file, both images, a migration from inside the backend image, the skills loaded in the image, no torch in it, the browser skill, code through the sandbox service, the frontend image started.
-- **`backend-windows`**: the backend tests on Windows.
-- **`windows-launcher`**: `start.ps1` in Windows PowerShell and PowerShell 7.
-- **`desktop-windows`** and **`linux-installer`**: the Windows and Fedora installers, built and smoke-tested on version tags, by hand, or on a pull request with the `desktop-build` label (`desktop-build-label.yml`).
-- **`tested`**: on a version tag, instead of the four test jobs, a check that they succeeded on that commit on main.
-- **`updater-manifest`** and **`desktop-release`**: on a version tag, the signed `latest.json` for the updater and the GitHub Release.
+- **`docker / images`** (`docker-images`): the Compose file, both images, a migration from inside the backend image, the skills loaded in the image, no torch in it, the browser skill, code through the sandbox service, the frontend image started.
+- **`windows / backend`** (`backend-windows`): the backend tests and every test of `tests/desktop/` on Windows.
+- **`windows / launcher`** (`windows-launcher`): `start.ps1` in Windows PowerShell and PowerShell 7.
+- **`installer / windows`** and **`installer / fedora`** (`desktop-windows.yml`, `desktop-linux.yml`): the Windows and Fedora installers, built and smoke-tested on version tags, by hand, or on a pull request with the `desktop-build` label (`desktop-build-label.yml`).
+- **`tested`**: on a version tag, instead of the four test jobs, a check that they succeeded on that commit on main (`scripts/ci_tested.py`).
+- **`publish / manifest`** and **`publish / release`** (`desktop-publish.yml`): on a version tag, the signed `latest.json` for the updater and the GitHub Release.
 
 Other workflows:
 - `release.yml` cuts a release every day when something that ships changed and main is green (ADR-090);

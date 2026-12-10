@@ -10,7 +10,7 @@ How to change the schema, code quality, the tests and the agent evaluations. The
 flowchart LR
     C[Change] --> T[Local checks:<br/>pytest, ruff, mypy, bandit,<br/>vitest, lint, build]
     T --> P[Pull request]
-    P --> CI{CI: build-and-test,<br/>docker-images, backend-windows,<br/>windows-launcher}
+    P --> CI{CI: linux / test,<br/>docker / images, windows / backend,<br/>windows / launcher}
     CI -- red --> C
     CI -- green --> O[Owner's OK] --> M[Squash merge]
 ```
@@ -100,8 +100,8 @@ The backend tests are in `tests/` (pytest). A few need PostgreSQL with pgvector 
 * **Desktop:** the sidecar and, with `AEHUB_BROWSER_SMOKE=1`, a Playwright run of the static frontend in Chromium (`tests/desktop/`).
 
 CI runs them twice:
-* **On Linux** (`build-and-test`), with PostgreSQL, Redis and an MQTT broker. Here a missing database is an error.
-* **On Windows** (`backend-windows`, N9), the system of the user's PC, for its paths, line ends and clock. That runner has no Linux service containers, so the tests that need a database skip there. `AEHUB_TEST_NO_POSTGRES=1` tells the migration tests that the database is missing on purpose.
+* **On Linux** (check `linux / test`, job `build-and-test`), with PostgreSQL, Redis and an MQTT broker. Here a missing database is an error.
+* **On Windows** (check `windows / backend`, job `backend-windows`, N9), the system of the user's PC, for its paths, line ends and clock. That runner has no Linux service containers, so the tests that need a database skip there. `AEHUB_TEST_NO_POSTGRES=1` tells the migration tests that the database is missing on purpose.
 
 The frontend has component and hook tests (Vitest, Testing Library, jsdom) in `frontend/tests/`:
 
@@ -152,7 +152,7 @@ Releases are automatic (ADR-090). Every day at 03:17 UTC the «Automatic release
 | Condition | Detail |
 |---|---|
 | Something that ships changed since the last `v*` tag | Backend code, requirements and migrations; frontend sources and runtime dependencies; the desktop app; the launcher; the Compose file. Docs, tests, evals, CI and `build(deps-dev)` bumps do not count |
-| Main's CI is green on that commit | `build-and-test`, `docker-images`, `windows-launcher`, `backend-windows` |
+| Main's CI is green on that commit | `linux / test`, `docker / images`, `windows / launcher`, `windows / backend`, the newest attempt of each (`scripts/ci_tested.py`) |
 | The last release is at least two days old | Not for a commit whose subject names a security fix (`security`, a CVE or GHSA id), nor for a run started by hand with `force` |
 
 The version follows the scope of what ships since the last tag:
@@ -176,14 +176,14 @@ Dependabot opens one grouped pull request per ecosystem and week (`.github/depen
 
 `ci.yml` («ÆHub CI and release gate») is the only workflow that starts on a push, a pull request or by hand. It holds the triggers, the cancellation of superseded runs, the release order and every condition; the jobs' steps live in workflows it calls (`workflow_call`), which never start on their own:
 
-| File | Jobs | What |
+| File | Job (check) | What |
 |---|---|---|
-| `ci-linux.yml` | `build-and-test` | backend and frontend: audits, lint, types, tests with coverage, builds, browser smoke, Trivy, TruffleHog, the four offline gates |
-| `ci-docker.yml` | `docker-images` | Compose, the backend, sandbox and frontend images |
-| `ci-windows.yml` | `windows-launcher`, `backend-windows` | `start.ps1`, and the backend and desktop tests on Windows |
-| `desktop-windows.yml` | `desktop-windows` | the Windows installer |
-| `desktop-linux.yml` | `linux-installer` | the Fedora RPM |
-| `desktop-publish.yml` | `updater-manifest`, `desktop-release` | `latest.json` and the GitHub Release, on a tag |
+| `ci-linux.yml` | `build-and-test` (`linux / test`) | backend and frontend: audits, lint, types, tests with coverage, builds, browser smoke, Trivy, TruffleHog, the four offline gates |
+| `ci-docker.yml` | `docker-images` (`docker / images`) | Compose, the backend, sandbox and frontend images |
+| `ci-windows.yml` | `windows-launcher` (`windows / launcher`), `backend-windows` (`windows / backend`) | `start.ps1`, and the backend and desktop tests on Windows |
+| `desktop-windows.yml` | `desktop-windows` (`installer / windows`) | the Windows installer |
+| `desktop-linux.yml` | `linux-installer` (`installer / fedora`) | the Fedora RPM |
+| `desktop-publish.yml` | `updater-manifest` (`publish / manifest`), `desktop-release` (`publish / release`) | `latest.json` and the GitHub Release, on a tag |
 
 Steps shared by several jobs are composite actions in `.github/actions/`: `pgvector-windows` (pgvector built into the Windows runner's PostgreSQL, as the installer ships it) and `static-frontend` (the static export the desktop app serves). Each job has a short name on each side, and GitHub names its check «name in ci.yml / name there»: `linux / test` (`build-and-test`), `docker / images` (`docker-images`), `windows / launcher` (`windows-launcher`), `windows / backend` (`backend-windows`), `installer / windows`, `installer / fedora`, `publish / manifest`, `publish / release`. The release gate (`scripts/ci_tested.py`, used by `tested` and by `release.yml`) accepts these names and the older ones, so a commit tested before a rename can still be released. `tests/unit/test_ci_workflow.py` and `tests/desktop/test_desktop_ci.py` read the workflows: a gate that disappears, a job below the skipped tests without `!cancelled()`, or a desktop test that no longer runs on Windows fails there.
 
@@ -193,4 +193,4 @@ A new push to a pull request cancels the CI run of the commit it replaced (`conc
 
 ### Installers on a pull request
 
-A pull request does not build the installers by default: it takes long. Add the `desktop-build` label to build and smoke-test the Windows and Fedora installers on it (`desktop-windows`, `linux-installer`): adding the label starts `ci.yml` on the branch at once (`desktop-build-label.yml`), and every later push builds them again while the label is on. Nothing is signed or published from a pull request. Running «ÆHub CI and release gate» by hand on any branch does the same.
+A pull request does not build the installers by default: it takes long. Add the `desktop-build` label to build and smoke-test the Windows and Fedora installers on it (checks `installer / windows` and `installer / fedora`): adding the label starts `ci.yml` on the branch at once (`desktop-build-label.yml`), and every later push builds them again while the label is on. Nothing is signed or published from a pull request. Running «ÆHub CI and release gate» by hand on any branch does the same.

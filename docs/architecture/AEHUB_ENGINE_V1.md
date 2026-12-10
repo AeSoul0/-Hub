@@ -22,7 +22,9 @@ The other parts of the runtime live in their own modules (Q1, ADR-081):
 
 | Module | What it does |
 | --- | --- |
-| `runtime_start.py` | the start of a run: the checks of its arguments, its first state, the context of a retry |
+| `runtime_start.py` | the start of a run (`_start_run`, `_resume_run`): the checks of its arguments, its first state, the context of a retry |
+| `runtime_turns.py` | one attempt (`_run_attempt`): the worker's turns, each through the spend check, the Context Manager, the model and the limits on tool calls |
+| `runtime_proposals.py` | the tool calls of one turn (`_run_proposals`): checked against the run's limits, run through the Tool Gateway, saved; an approval parks the run |
 | `runtime_loop.py` | what the loop and its mixins share: the loop state, the end of a run, the turn limit, the quick path of simple answers, the draft |
 | `runtime_tools.py` | the tools a run sees, and each proposal through the Tool Gateway |
 | `runtime_limits.py` | capabilities, run limits, spend, the stop of a run, live usage |
@@ -98,7 +100,12 @@ identity → policy (tools disabled in the Control Plane included) → guardrail
 (arguments, SSRF, paths) → schema → idempotency → budget → approval → audit
 (fail-closed) → executor → post-guardrail (secret redaction) → audit.
 The audit is a hash chain in PostgreSQL (`runtime/audit_chain.py`), shown on
-the SECURITY page.
+the SECURITY page. Its records are written in a thread
+(`_log_audit_async`), so the event loop keeps turning; the call still waits
+for each record, and no record means no side effect (ADR-094).
+The identity and policy steps live in `core/identity_service.py` and
+`core/policy_engine.py`, with the Principal in `core/principal.py`;
+`core/security.py` re-exports them (ADR-081).
 
 ### Durable runs and approvals
 `AgentStateManager` (`agent_engine/state/manager.py`) keeps every run in
@@ -148,7 +155,9 @@ reads it back cheaply (`cache=True` for the roles that loop, ADR-087). Every
 model call records how full the model's window got; a run whose fullest
 request passed `AEHUB_CONTEXT_COMPACT_AT` (0.60) compacts its conversation
 as soon as it ends.
-Long-term memory (`memory/store.py`, table `memory_chunks`, ADR-027) is
+Long-term memory (`memory/store.py`, table `memory_chunks`, ADR-027; the
+pieces that need no database, such as chunking, BM25 and RRF, in
+`memory/retrieval.py`) is
 scoped to workspace and user, not to the login session, so a fact saved in
 one session is recalled in the next.
 - **Indexing.** The memory tools (`save_semantic_memory`,
@@ -190,7 +199,8 @@ interface language and that notice (`set_interface_language`,
 from Settings, and every open page switches at once.
 
 ### Instant commands
-Before the engine starts, `orchestrator.generate_ai_response` asks
+Before the engine starts, `generate_ai_response` (`agents/command/respond.py`,
+through `agents/command/shortcuts.py`) asks
 `instant.runner.try_instant` (ADR-035). A whole sentence of a fixed form
 whose object the user declared (an app of `AEHUB_APPS`, a known folder, a
 light, a door to lock) runs its tool at once through the Tool Gateway
@@ -207,7 +217,9 @@ container.
 `mcp_<server>_<tool>` in the `mcp` skill. Each one is HIGH risk and asks for
 approval on every call until the owner lowers it (`AEHUB_MCP_TOOL_RISK`, only above its floor: ADR-091); its
 output is always untrusted. Each call opens its own connection, with the
-host's token from the keyring when there is one.
+host's token from the keyring when there is one. What a server says about
+its tools (schemas, regexes, hidden characters) is checked first in
+`skills/mcp_schema.py`, which `mcp_bridge.py` re-exports (ADR-094).
 
 ### Models, routing and circuit breakers
 Every model call goes through one `ModelProvider`, `PydanticAIAdapter`

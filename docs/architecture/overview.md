@@ -118,7 +118,7 @@ At the start of a run the skill index shows the model only the tools the task na
 
 #### Memory
 
-Long-term memory (`backend/app/memory/store.py`, ADR-027) is scoped to the workspace and the user, not to the login session. Each run recalls what matches its task, by hybrid retrieval (full text and pgvector, fused with Reciprocal Rank Fusion), and runs accepted by the Critic are indexed. See [Memory, context and subagents](#memory-context-and-subagents).
+Long-term memory (`backend/app/memory/store.py`, with the retrieval pieces in `retrieval.py`; ADR-027) is scoped to the workspace and the user, not to the login session. Each run recalls what matches its task, by hybrid retrieval (full text and pgvector, fused with Reciprocal Rank Fusion), and runs accepted by the Critic are indexed. See [Memory, context and subagents](#memory-context-and-subagents).
 
 #### PostgreSQL
 
@@ -148,7 +148,7 @@ Only what you turn on: the model providers you give a key to, DuckDuckGo for web
 │       ├── llm_config/      # providers, prices, roles and model chains (ADR-081)
 │       ├── runtime/         # Tool Gateway and audit hash chain
 │       ├── api/             # HTTP, SSE and WebSocket routes, and the /api/v1 client API
-│       ├── core/            # database, event bus, cache, security, settings, telemetry
+│       ├── core/            # database, event bus, cache, security (principal, identity, policy), settings, telemetry
 │       ├── skills/          # tools: web, browser, sandbox, files, documents, memory, home, MCP, delegation
 │       ├── instant/         # instant commands, reminders, notifications
 │       ├── memory/          # long-term memory
@@ -156,9 +156,9 @@ Only what you turn on: the model providers you give a key to, DuckDuckGo for web
 │       ├── files/ google/   # ÆHub's trash (ADR-044); Calendar and Gmail
 │       ├── voice/ home/     # local voice; MQTT devices
 │       ├── system/          # the SYSTEM page: status, logs, evals, recorder, backup, updates
-│       ├── agents/          # the request orchestrator: text, voice, / commands
+│       ├── agents/          # the request orchestrator and command/: text, voice, / commands
 │       ├── desktop/         # keyring, launch and embedded PostgreSQL of the desktop app
-│       ├── workers/         # the Docker sandbox and its service
+│       ├── workers/         # the Docker sandbox and its service (never on the host, ADR-094)
 │       ├── evaluation/      # eval suite and release gate
 │       └── domain/models/   # SQLAlchemy models
 ├── frontend/                # Next.js: src/app (pages), src/components, src/lib, tests
