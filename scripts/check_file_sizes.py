@@ -37,11 +37,10 @@ BACKEND_SUFFIXES = {".py"}
 BACKEND_LIMIT = 800
 
 # Still to split: the most lines each may have until then. mcp_bridge.py is
-# being consolidated on its own; security.py keeps its identity and policy
-# engine together for now.
+# being consolidated on its own. security.py left the list once split into
+# principal.py, identity_service.py and policy_engine.py.
 BACKEND_LARGER: dict[str, int] = {
-    "backend/app/core/security.py": 815,
-    "backend/app/skills/mcp_bridge.py": 914,
+    "backend/app/skills/mcp_bridge.py": 887,
 }
 
 
