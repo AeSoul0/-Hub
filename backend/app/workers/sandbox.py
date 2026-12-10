@@ -87,10 +87,17 @@ def docker_cli() -> Optional[str]:
 
 
 def _probe_daemon() -> bool:
-    """Whether Docker's engine answers: `docker version` names the server."""
+    """
+    Whether Docker's engine answers: `docker version` names the server. The
+    program is the one `docker_cli` found on the PATH: on Windows a bare
+    "docker" would be looked up by the system elsewhere first (System32).
+    """
+    program = docker_cli()
+    if program is None:
+        return False
     try:
-        answer = subprocess.run(  # nosec B603 B607 - fixed command, no shell
-            ["docker", "version", "--format", "{{.Server.Version}}"],
+        answer = subprocess.run(  # nosec B603 - the docker found on the PATH, fixed arguments, no shell
+            [program, "version", "--format", "{{.Server.Version}}"],
             capture_output=True, text=True, timeout=DOCKER_PROBE_TIMEOUT_SECONDS, check=False,
         )
     except Exception as exc:  # noqa: BLE001 - no answer is "not running"
