@@ -77,10 +77,23 @@ def test_the_backend_of_the_repository_passes(check):
 
 
 def test_the_split_engine_modules_stay_split(check):
-    """orchestrator.py and runtime.py were about 1000 lines: they may not grow back."""
-    for relative in ("backend/app/agents/orchestrator.py", "backend/app/agent_engine/runtime.py"):
+    """orchestrator.py, runtime.py and security.py were split: they may not grow back."""
+    for relative in (
+        "backend/app/agents/orchestrator.py",
+        "backend/app/agent_engine/runtime.py",
+        "backend/app/core/security.py",
+        "backend/app/core/principal.py",
+        "backend/app/core/identity_service.py",
+        "backend/app/core/policy_engine.py",
+    ):
         assert relative not in check.BACKEND_LARGER
         assert check.line_count(check.ROOT / relative) <= check.BACKEND_LIMIT
+
+
+def test_mcp_bridge_may_only_shrink_from_its_current_length(check):
+    """The cap follows the file down (887 after the MCP consolidation), never up."""
+    assert set(check.BACKEND_LARGER) <= {"backend/app/skills/mcp_bridge.py"}
+    assert all(allowed <= 887 for allowed in check.BACKEND_LARGER.values())
 
 
 def test_a_backend_module_over_the_limit_fails(check, tmp_path, monkeypatch):
