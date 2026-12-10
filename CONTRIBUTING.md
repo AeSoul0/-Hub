@@ -23,7 +23,7 @@ flowchart LR
     O --> M[Squash merge]
 ```
 
-- One pull request per piece of work, against `main`, squash-merged by hand when every CI job is green: `build-and-test`, `docker-images`, `backend-windows`, `windows-launcher`.
+- One pull request per piece of work, against `main`, squash-merged by hand when every CI check is green: `linux / test`, `docker / images`, `windows / backend`, `windows / launcher` (the jobs `build-and-test`, `docker-images`, `backend-windows`, `windows-launcher`; see [How CI is laid out](docs/developers/development.md#how-ci-is-laid-out)).
 - A decision that changes how ÆHub works gets an ADR in `docs/adr/` (`ADR-NNN-Short-title.md`, sections Status, Context, Decision, Consequences).
 - Everything written in the repository is in English: code, comments, commits, pull requests and docs. The interface speaks English and Italian.
 - No secret ever goes in a file, a commit or a chat: keys live in the system keyring or in GitHub/Codespaces secrets.
