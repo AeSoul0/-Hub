@@ -38,9 +38,11 @@ concurrency:
 #   desktop-linux.yml     linux-installer       the Fedora RPM
 #   desktop-publish.yml   updater-manifest, desktop-release
 #
-# A job of a called workflow is checked as "<job here> / <job there>", for
-# example "windows / backend-windows": scripts/ci_tested.py, the release
-# gate, accepts that name and the bare one. tests/unit/test_ci_workflow.py
+# A job of a called workflow is checked as "<name here> / <name there>":
+# linux / test, docker / images, windows / launcher, windows / backend,
+# installer / windows, installer / fedora, publish / manifest, publish /
+# release. scripts/ci_tested.py, the release gate, accepts these names and
+# the older ones, so a commit tested before a rename can still be released. tests/unit/test_ci_workflow.py
 # and tests/desktop/test_desktop_ci.py read these files: a job that loses
 # its condition, a check or a desktop test fails there.
 
@@ -48,14 +50,17 @@ jobs:
   # The four test jobs. On a version tag the commit was already tested on
   # main: they are skipped and `tested` checks them instead.
   build-and-test:
+    name: linux
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     uses: ./.github/workflows/ci-linux.yml
 
   docker-images:
+    name: docker
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     uses: ./.github/workflows/ci-docker.yml
 
   windows:
+    name: windows
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     uses: ./.github/workflows/ci-windows.yml
 
@@ -89,6 +94,7 @@ jobs:
   # fork; only a tag gets the signing secrets (the called workflows leave
   # them out on a pull request).
   desktop-windows:
+    name: installer
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
       (github.event_name == 'workflow_dispatch' ||
@@ -101,6 +107,7 @@ jobs:
     secrets: inherit
 
   linux-installer:
+    name: installer
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
       (github.event_name == 'workflow_dispatch' ||
@@ -118,6 +125,7 @@ jobs:
   # The only job with write access; desktop-publish.yml gives it to the
   # publishing step alone, which runs no code from the repository.
   publish:
+    name: publish
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
       needs.desktop-windows.result == 'success' && needs.linux-installer.result == 'success' &&

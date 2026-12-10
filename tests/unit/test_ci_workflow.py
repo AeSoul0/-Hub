@@ -111,6 +111,25 @@ def test_the_gate_and_the_test_jobs_agree():
     assert "scripts/ci_tested.py" in green["run"]
 
 
+def test_check_names_are_short_and_the_gate_knows_them():
+    """
+    GitHub names a called job's check "<name in ci.yml> / <name there>".
+    Each side has its own short name ("linux / test"), never the same word
+    twice, and the release gate accepts exactly the names the test jobs get.
+    """
+    checks = {}
+    for caller, called in CALLED.items():
+        for job_id, job in called.items():
+            outer, inner = JOBS[caller]["name"], job["name"]
+            assert outer != inner and outer not in inner and inner not in outer, (caller, job_id)
+            checks[job_id] = f"{outer} / {inner}"
+    gate = _gate()
+    for job_id in gate.REQUIRED:
+        assert checks[job_id] == gate.CHECK_NAMES[job_id]
+        assert gate.job_of(checks[job_id]) == job_id
+    assert len(set(checks.values())) == len(checks), "two checks with the same name"
+
+
 def test_every_gate_is_still_a_step_of_its_own():
     """
     Splitting the file must not drop a check, nor fold one into another
