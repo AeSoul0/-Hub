@@ -1079,7 +1079,12 @@ jobs:
           test -s updater/latest.json
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "ÆHub $TAG" --generate-notes --verify-tag --draft
+          # The files keep ASCII names (GitHub renames ones with Æ, and
+          # latest.json points at them); the release page shows them as ÆHub.
+          setup=$(ls "$windows"/*-setup.exe)
+          rpm=$(ls linux-release/*.rpm)
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            "$windows"/*-setup.exe "$windows"/*-setup.exe.sig \
-            linux-release/*.rpm linux-release/*.rpm.sig linux-release/SHA256SUMS-linux.txt updater/latest.json
+            "$setup#ÆHub $TAG for Windows (installer, x64)" "$windows"/*-setup.exe.sig \
+            "$rpm#ÆHub $TAG for Fedora (RPM, x86-64)" linux-release/*.rpm.sig \
+            linux-release/SHA256SUMS-linux.txt updater/latest.json
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
