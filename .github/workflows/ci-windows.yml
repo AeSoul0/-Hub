@@ -1,0 +1,132 @@
+# ==============================================================================
+# THE WINDOWS JOBS of ci.yml (called from there, never alone).
+#
+# windows-launcher: start.ps1 and AEHub.cmd, the double-click start.
+# backend-windows: the backend tests and the desktop app's tests
+# (tests/desktop/) on Windows, the system of the owner's PC.
+# ==============================================================================
+
+name: CI · Windows
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # N11: the double-click start on Windows (AEHub.cmd -> start.ps1). Both
+  # Windows PowerShell 5.1 (what a double click runs) and PowerShell 7 must
+  # parse the script, and it must keep its UTF-8 BOM, without which 5.1
+  # reads the accents as ANSI.
+  windows-launcher:
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Parse start.ps1 in Windows PowerShell and PowerShell 7
+        shell: pwsh
+        run: |
+          $check = '$e = $null; $t = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path start.ps1), [ref]$t, [ref]$e) | Out-Null; if ($e.Count) { $e | ForEach-Object { Write-Host $_.Message }; exit 1 }; "parsed by " + $PSVersionTable.PSVersion'
+          foreach ($shell in @("powershell", "pwsh")) {
+            & $shell -NoProfile -Command $check
+            if ($LASTEXITCODE -ne 0) { throw "$shell cannot parse start.ps1" }
+          }
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path start.ps1))
+          if ($bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF) { throw "start.ps1 lost its UTF-8 BOM" }
+
+      - name: The help of start.ps1 and the double-click wrapper
+        shell: cmd
+        run: |
+          powershell -NoProfile -Command "Get-Help .\start.ps1 | Out-String" | findstr /C:"double click"
+          findstr /C:"start.ps1" AEHub.cmd
+
+  # N9: the backend tests on Windows, the system of the user's PC. They cover
+  # the Windows paths, the folders, the apps and the launcher's keyring code
+  # without that PC. No PostgreSQL, Redis or MQTT service here (a Windows
+  # runner has no Linux service containers): the tests that need one skip
+  # with their reason, as they do on a computer without them.
+  backend-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-browser.txt
+            backend/requirements-dev.txt
+
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip "setuptools>=83"
+          # Playwright as in the desktop app; no Chromium (its tests skip).
+          pip install pytest httpx -r requirements.txt -r requirements-browser.txt -r requirements-dev.txt
+
+      - name: Run the Backend Tests on Windows
+        working-directory: backend
+        # No database here: on Windows a refused connection takes seconds
+        # (it is retried), for each address of "localhost". One address and
+        # a short timeout keep the tests that look for it quick; the backend's
+        # own default is 5 seconds (app/core/db.py).
+        env:
+          POSTGRES_URL: postgresql://aehub_user:password@127.0.0.1:5432/aehub_db?connect_timeout=2
+          REDIS_URL: redis://127.0.0.1:6379/0
+          # The migration tests need PostgreSQL with pgvector: they run in build-and-test.
+          AEHUB_TEST_NO_POSTGRES: "1"
+          AEHUB_SECRET_KEY: ci-test-secret-key
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          PYTHONPATH: .
+        run: |
+          pytest ../tests/ -rs --durations=25 --import-mode=importlib
+
+      # The desktop app as a person uses it, on Windows (tests/desktop/):
+      # the real engine on the runner's PostgreSQL with pgvector, as the
+      # installer bundles it, and the static frontend in a real Chromium.
+      # Opening and closing for days, a close cut short, a second window,
+      # odd folder names, every page and a command, with time budgets.
+      - name: Set up Node.js 26 (desktop experience)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Static frontend for the desktop app
+        uses: ./.github/actions/static-frontend
+
+      - name: PostgreSQL with pgvector, as the installer bundles it
+        uses: ./.github/actions/pgvector-windows
+        with:
+          export-test-bin: "true"
+
+      - name: Desktop Experience on Windows
+        working-directory: backend
+        env:
+          AEHUB_REQUIRE_DESKTOP_TEST: "1"
+          AEHUB_BROWSER_SMOKE: "1"
+          AEHUB_EXPERIENCE_REPORT: ${{ github.workspace }}/experience-windows.json
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          PYTHONPATH: .
+        run: |
+          python -m playwright install chromium
+          pytest ../tests/desktop/ -v -rs -s --import-mode=importlib
+
+      - name: Upload the Desktop Experience Timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-experience-windows
+          path: experience-windows.json
+          if-no-files-found: ignore

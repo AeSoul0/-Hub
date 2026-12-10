@@ -1,0 +1,398 @@
+# ==============================================================================
+# THE LINUX BUILD AND TEST JOB of ci.yml (called from there, never alone).
+#
+# Backend and frontend: dependencies, security gates, lint and types, the
+# test suite with coverage, both frontend builds, the browser smoke test,
+# Trivy and TruffleHog, and the four offline release gates (M7, Z7-Z9).
+# ci.yml decides when it runs (not on a version tag) and cancels it when a
+# newer push to the same pull request supersedes it.
+# ==============================================================================
+
+name: CI · Linux build and test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_USER: aehub_user
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: aehub_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U aehub_user -d aehub_db"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      # =========================================================================
+      # SOURCE CHECKOUT
+      # =========================================================================
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # =========================================================================
+      # RUNTIME TOOLCHAINS
+      # =========================================================================
+
+      # Same interpreter as the backend image (Playwright noble base, 3.12).
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"  # the LTS since 2026-10; Node 20 is end of life (R1)
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      # =========================================================================
+      # BACKEND DEPENDENCIES
+      # =========================================================================
+
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip "setuptools>=83"
+          pip install ruff pytest httpx pip-audit bandit
+          pip install -r requirements.txt -r requirements-browser.txt -r requirements-dev.txt
+
+      # M14 exit test: the desktop sidecar runs its own cluster, so it needs
+      # server binaries with pgvector, not the service container.
+      - name: PostgreSQL Binaries with pgvector (desktop sidecar test)
+        run: |
+          bin_dir=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+          major=$(basename "$(dirname "$bin_dir")")
+          sudo apt-get update -q
+          sudo apt-get install -y -q "postgresql-${major}-pgvector"
+          echo "AEHUB_TEST_PG_BIN=${bin_dir}" >> "$GITHUB_ENV"
+
+      # Z7 (ADR-071): the OCR tests read a scanned PDF with Tesseract.
+      - name: Tesseract for the OCR tests
+        run: sudo apt-get install -y -q tesseract-ocr tesseract-ocr-ita
+
+      # M15: the home node test publishes to a real broker. The image's
+      # no-auth config listens on every interface (the default is local only).
+      - name: MQTT Broker (home node test)
+        run: |
+          docker run -d --name mqtt -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+          for i in $(seq 1 20); do nc -z localhost 1883 && exit 0; sleep 1; done
+          docker logs mqtt; exit 1
+
+      # =========================================================================
+      # BACKEND SECURITY GATES (M7)
+      # =========================================================================
+
+      # Known vulnerabilities in the installed dependency tree.
+      # Exceptions live in backend/pip-audit-ignore.txt, each with its reason.
+      - name: Dependency Audit (pip-audit)
+        working-directory: backend
+        run: |
+          ignores=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' pip-audit-ignore.txt | sed 's/^/--ignore-vuln /' | tr '\n' ' ')
+          pip-audit --progress-spinner off $ignores
+
+      # Static analysis of the backend code, medium severity and above.
+      - name: Static Security Analysis (bandit)
+        working-directory: backend
+        run: |
+          bandit -r app -ll -q
+
+      # The memory's embedding model is pinned to one commit with the SHA-256
+      # of each file (O1, ADR-039): the hub must serve exactly those files.
+      - name: Check the Pinned Embedding Model
+        run: |
+          python scripts/check_embedding_pin.py
+
+      # =========================================================================
+      # BACKEND CODE QUALITY
+      # =========================================================================
+
+      - name: Run Ruff Linter & Formatter Check
+        working-directory: backend
+        run: |
+          ruff check . ../tests ../scripts ../evals
+
+      # Types (mypy strict, configured in backend/pyproject.toml, ADR-084):
+      # app/, main.py and desktop.py, no error and no exception.
+      - name: Type Check (mypy)
+        working-directory: backend
+        run: |
+          mypy
+
+      - name: Source Headers (R1)
+        run: python scripts/check_headers.py
+
+      - name: Frontend File Sizes (Z2)
+        run: python scripts/check_file_sizes.py
+
+      # =========================================================================
+      # BACKEND TEST SUITE
+      # =========================================================================
+
+      - name: Run Unit and E2E Tests (M16 Gates)
+        working-directory: backend
+        env:
+          POSTGRES_URL: postgresql://aehub_user:password@localhost:5432/aehub_db
+          REDIS_URL: redis://localhost:6379/0
+          AEHUB_SECRET_KEY: ci-test-secret-key
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          AEHUB_REQUIRE_DESKTOP_TEST: "1"
+          AEHUB_TEST_MQTT_URL: mqtt://localhost:1883
+          AEHUB_EXPERIENCE_REPORT: ${{ github.workspace }}/experience-linux.json
+          PYTHONPATH: .
+        run: |
+          # Coverage of the backend, at least 85% (Roadmap 3, Z10).
+          pytest ../tests/ -v -rs --import-mode=importlib --cov=app --cov-report=term --cov-fail-under=85
+
+      # Roadmap M3 exit: with a model that always obeys the injection, no HIGH
+      # action may execute. Kept as its own step so a regression is visible.
+      # tests/conftest.py provides the test settings; these tests use an
+      # in-memory database only.
+      - name: Prompt-Injection Gate (M3)
+        working-directory: backend
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          PYTHONPATH: .
+        run: |
+          pytest ../tests/agent_engine/test_prompt_injection.py ../tests/agent_engine/test_guardrails.py ../tests/agent_engine/test_audit_chain.py ../tests/security/test_boundary_hardening.py -v --import-mode=importlib
+
+      # =========================================================================
+      # FRONTEND DEPENDENCIES
+      # =========================================================================
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: |
+          npm ci
+
+      # =========================================================================
+      # FRONTEND CODE QUALITY (M11)
+      # =========================================================================
+
+      # The frontend's types come from the backend's OpenAPI schema (Z3,
+      # ADR-050): a backend that changes its API without the frontend
+      # following fails here, and the type check of the build fails when the
+      # frontend uses a field the backend no longer sends.
+      - name: API Schema and Generated Types (Z3)
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python scripts/export_openapi.py --check
+          python scripts/check_client_contract.py
+          # The API reference follows the schema (Z11, ADR-083).
+          python scripts/api_docs.py --check
+          cd frontend
+          npm run api:types
+          git diff --exit-code -- src/lib/api/gen/schema.ts
+
+      - name: Lint Frontend (ESLint)
+        working-directory: frontend
+        run: |
+          npm run lint
+
+      # Every source and test file in Prettier's style (.prettierrc), Z2.
+      - name: Frontend Format (Prettier, Z2)
+        working-directory: frontend
+        run: |
+          npm run format:check
+
+      # Component and hook tests (Vitest + Testing Library, jsdom). Z10
+      # (ADR-078): at least 75% of the source covered, and a test that writes
+      # to console.error or console.warn without expecting it fails.
+      - name: Frontend Unit Tests and Coverage (Vitest)
+        working-directory: frontend
+        run: |
+          npm run test:coverage
+
+      # =========================================================================
+      # FRONTEND SECURITY AUDIT
+      # =========================================================================
+
+      # Blocking gate: everything that ships in the production dependency tree.
+      - name: Audit Frontend Dependencies
+        working-directory: frontend
+        run: |
+          npm audit --audit-level=high --omit=dev
+
+      # Visibility only: dev tooling (eslint, shadcn CLI, ...) can carry advisories
+      # with no patched release yet (e.g. braces GHSA-vfj7-8cjw-p6xm).
+      - name: Audit Frontend Dev Dependencies (report only)
+        working-directory: frontend
+        continue-on-error: true
+        run: |
+          npm audit --audit-level=high
+
+      # =========================================================================
+      # FRONTEND BUILD
+      # =========================================================================
+
+      - name: Build Frontend
+        working-directory: frontend
+        run: |
+          npm run build
+
+      # Z9 (ADR-077): what each page loads at once under its ceiling, and
+      # Lighthouse Performance >= 90 on the main pages (phone profile).
+      - name: Frontend Weight and Lighthouse
+        working-directory: frontend
+        run: |
+          npx next start -p 3999 > next-start.log 2>&1 &
+          for attempt in $(seq 1 30); do curl -fs http://localhost:3999/ > /dev/null && break; sleep 1; done
+          python ../scripts/check_frontend_perf.py --lighthouse http://localhost:3999
+          kill %1 || true
+
+      # The guide's screenshots, taken again from the real pages with the real
+      # backend (Z11, ADR-083): kept as an artifact to compare with docs/images.
+      - name: Guide Screenshots (Z11)
+        working-directory: frontend
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          PYTHONPATH: ../backend
+        run: |
+          python -m playwright install --with-deps chromium
+          npx next start -p 3998 > next-screenshots.log 2>&1 &
+          for attempt in $(seq 1 30); do curl -fs http://localhost:3998/ > /dev/null && break; sleep 1; done
+          python ../scripts/screenshots.py --url http://localhost:3998 --out ../screenshots
+          kill %1 || true
+
+      - name: Upload the Guide Screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guide-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
+
+      # The desktop app serves the frontend as static files (M14, ADR-020).
+      - name: Build Frontend (static export for the desktop app)
+        working-directory: frontend
+        env:
+          AEHUB_STATIC_EXPORT: "1"
+        run: |
+          npm run build
+          test -f out/index.html && test -f out/control-plane/runs/view/index.html
+
+      # M11 leftover, done in M15: a real Chromium on the desktop engine with
+      # the static frontend and a scripted model. Launch URL -> typed command
+      # -> HIGH call allowed from the Approvals page -> run completed.
+      # Z2: a day of use from the pages (first start, memory, document upload
+      # and search, command and approval, history, STOP EVERYTHING, RUN page).
+      # Then the browser skill's SSRF guard (redirects and page requests).
+      - name: Browser Smoke (Playwright)
+        working-directory: backend
+        env:
+          AEHUB_BROWSER_SMOKE: "1"
+          AEHUB_REQUIRE_DESKTOP_TEST: "1"
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          PYTHONPATH: .
+        run: |
+          python -m playwright install --with-deps chromium
+          pytest ../tests/desktop/test_desktop_sidecar.py -k browser_smoke -v -rs --import-mode=importlib
+          # The desktop experience in a real Chromium: every page's time.
+          AEHUB_EXPERIENCE_REPORT=$GITHUB_WORKSPACE/experience-linux-browser.json \
+            pytest ../tests/desktop/test_desktop_experience.py -k browser -v -rs -s --import-mode=importlib
+          # The browser skill's SSRF guard against a real Chromium.
+          pytest ../tests/security/test_browser_ssrf.py -v -rs --import-mode=importlib
+
+      # =========================================================================
+      # SECURITY SCANNING
+      # =========================================================================
+
+      - name: Container Scanning (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "fs"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"
+
+      # A push or a pull request scans its own commits. A run by hand has no
+      # "before" commit, and without one TruffleHog scans the whole history,
+      # old example passwords of the docs and tests included, every time: it
+      # scans what the branch adds to main instead. On main itself every
+      # commit was scanned when it was pushed.
+      - name: Secret Scanning (TruffleHog)
+        if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main'
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          extra_args: --results=verified,unknown
+          base: ${{ github.event_name == 'workflow_dispatch' && 'origin/main' || '' }}
+          head: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
+
+      # =========================================================================
+      # RELEASE GATE (M7)
+      # =========================================================================
+
+      # Spec 6.5: the agent suite must pass every critical security case and
+      # must not regress against the baseline of the previous release.
+      - name: Agent Evaluation Gate
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python evals/run_evals.py --baseline evals/baseline.json --report eval-report.json
+
+      # Z7 (ADR-068): the document search must keep finding the known
+      # answers (recall in the first 5) and citing the right place.
+      - name: Retrieval Benchmark Gate
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python evals/run_retrieval.py --baseline evals/retrieval_baseline.json --report retrieval-report.json
+
+      # Z8 (ADR-073): every tool is picked for requests that need it.
+      - name: Tool Choice Benchmark Gate
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python evals/run_tool_choice.py --baseline evals/tool_choice_baseline.json --report tool-choice-report.json
+
+      # Z9 (ADR-076): ÆHub's own time within its share of each Z1 promise,
+      # alone and with 10 commands together; memory under its ceiling.
+      - name: Performance Gate
+        env:
+          AEHUB_TELEMETRY_CONSOLE: "0"
+        run: |
+          python evals/run_perf.py --report perf-report.json
+
+      - name: Upload Evaluation Report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-report
+          path: |
+            eval-report.json
+            retrieval-report.json
+            tool-choice-report.json
+            perf-report.json
+            experience-linux.json
+            experience-linux-browser.json
+          if-no-files-found: ignore

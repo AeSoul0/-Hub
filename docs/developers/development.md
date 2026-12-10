@@ -172,6 +172,21 @@ To release by hand: run «Automatic release» from Actions with `force`, or with
 
 Dependabot opens one grouped pull request per ecosystem and week (`.github/dependabot.yml`). It proposes a version only once it is 14 days old (`cooldown`); security updates do not wait. A bump that changes the API schema (FastAPI, Pydantic) also needs `python scripts/export_openapi.py`, `npm run api:types` in `frontend/` and `python scripts/api_docs.py`, which Dependabot cannot do: such a bump is redone by hand on a branch.
 
+### How CI is laid out
+
+`ci.yml` («ÆHub CI and release gate») is the only workflow that starts on a push, a pull request or by hand. It holds the triggers, the cancellation of superseded runs, the release order and every condition; the jobs' steps live in workflows it calls (`workflow_call`), which never start on their own:
+
+| File | Jobs | What |
+|---|---|---|
+| `ci-linux.yml` | `build-and-test` | backend and frontend: audits, lint, types, tests with coverage, builds, browser smoke, Trivy, TruffleHog, the four offline gates |
+| `ci-docker.yml` | `docker-images` | Compose, the backend, sandbox and frontend images |
+| `ci-windows.yml` | `windows-launcher`, `backend-windows` | `start.ps1`, and the backend and desktop tests on Windows |
+| `desktop-windows.yml` | `desktop-windows` | the Windows installer |
+| `desktop-linux.yml` | `linux-installer` | the Fedora RPM |
+| `desktop-publish.yml` | `updater-manifest`, `desktop-release` | `latest.json` and the GitHub Release, on a tag |
+
+Steps shared by several jobs are composite actions in `.github/actions/`: `pgvector-windows` (pgvector built into the Windows runner's PostgreSQL, as the installer ships it) and `static-frontend` (the static export the desktop app serves). GitHub names the check of a called job «caller / job», for example `windows / backend-windows`; the release gate (`scripts/ci_tested.py`, used by `tested` and by `release.yml`) accepts that name and the bare one. `tests/unit/test_ci_workflow.py` and `tests/desktop/test_desktop_ci.py` read the workflows: a gate that disappears, a job below the skipped tests without `!cancelled()`, or a desktop test that no longer runs on Windows fails there.
+
 ### Superseded runs
 
 A new push to a pull request cancels the CI run of the commit it replaced (`concurrency` in `ci.yml`): only the newest commit's checks count. Runs on main, on a version tag and by hand are never cancelled.

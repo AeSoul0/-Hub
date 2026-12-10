@@ -1,0 +1,90 @@
+# ==============================================================================
+# THE DESKTOP RELEASE of ci.yml (called from there, never alone).
+#
+# On a version tag, once both installers are built: write latest.json
+# (updater-manifest), then publish the installers, their signatures and
+# latest.json to the GitHub Release (desktop-release). ci.yml runs it only
+# on a tag and only when both installer jobs succeeded.
+#
+# No workflow-level permissions here: each job states its own, and the
+# caller in ci.yml grants at most `contents: write`.
+# ==============================================================================
+
+name: Desktop · Release
+
+on:
+  workflow_call:
+
+jobs:
+  # latest.json for the updater, from both signed installers.
+  updater-manifest:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aehub-windows-installer
+          path: windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aehub-linux-installer
+          path: linux
+      - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends minisign
+      - run: python desktop/scripts/release_manifest.py --tag "$GITHUB_REF_NAME" --bundle windows/target/release/bundle/nsis --linux-bundle linux --tauri-config desktop/src-tauri/tauri.conf.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aehub-updater-manifest
+          path: latest.json
+          if-no-files-found: error
+
+  # Publishes the desktop app on a version tag: installer, its updater
+  # signature and latest.json, which installed apps poll. The only job with
+  # write access, and it runs no code from the repository.
+  desktop-release:
+    needs: [updater-manifest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aehub-windows-installer
+          path: release
+
+      - name: Download Linux Installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aehub-linux-installer
+          path: linux-release
+
+      - name: Download Updater Manifest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aehub-updater-manifest
+          path: updater
+
+      - name: Publish to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Artifact paths start at desktop/src-tauri, their common folder.
+          windows=release/target/release/bundle/nsis
+          test -s updater/latest.json
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "ÆHub $TAG" --generate-notes --verify-tag --draft
+          # The files keep ASCII names (GitHub renames ones with Æ, and
+          # latest.json points at them); the release page shows them as ÆHub.
+          setup=$(ls "$windows"/*-setup.exe)
+          rpm=$(ls linux-release/*.rpm)
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "$setup#ÆHub $TAG for Windows (installer, x64)" "$windows"/*-setup.exe.sig \
+            "$rpm#ÆHub $TAG for Fedora (RPM, x86-64)" linux-release/*.rpm.sig \
+            linux-release/SHA256SUMS-linux.txt updater/latest.json
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
