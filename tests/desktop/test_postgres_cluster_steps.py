@@ -432,6 +432,37 @@ def test_a_pid_file_naming_another_program_is_stale(tmp_path):
     assert cluster._pid_is_postgres() is False
 
 
+def test_a_pid_file_with_a_folder_outside_utf8_still_names_the_server(tmp_path, monkeypatch):
+    """
+    On Windows postmaster.pid holds the data folder in the system's code
+    page: a folder named "Utente d'Æ" is the byte 0xC6, not UTF-8. The
+    server must still be recognised, or the window would close and leave it
+    running, and the next start would delete its pid file.
+    """
+    cluster = EmbeddedPostgres(bin_dir=tmp_path / "bin", data_dir=tmp_path / "pgdata", password="pw")
+    cluster.data_dir.mkdir()
+    folder = "C:\\Users\\Utente d'\xc6\\AppData\\Local\\\xc6Hub\\data"
+    (cluster.data_dir / "postmaster.pid").write_bytes(
+        b"4242\n" + folder.encode("cp1252") + b"\n1765360000\n5432\n"
+    )
+
+    class Server:
+        def __init__(self, pid: int) -> None:
+            assert pid == 4242
+
+        def name(self) -> str:
+            return "postgres.exe"
+
+    monkeypatch.setitem(sys.modules, "psutil", types.SimpleNamespace(
+        Process=Server,
+        NoSuchProcess=ProcessLookupError,
+        ZombieProcess=ChildProcessError,
+        AccessDenied=PermissionError,
+    ))
+
+    assert cluster._pid_is_postgres() is True
+
+
 def test_a_stale_pid_of_another_program_is_removed_and_nothing_is_stopped(cluster, binaries, monkeypatch):
     cluster.init()
     pid_file = cluster.data_dir / "postmaster.pid"

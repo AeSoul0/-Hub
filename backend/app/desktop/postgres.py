@@ -240,7 +240,10 @@ class EmbeddedPostgres:
         import psutil
 
         try:
-            pid = int((self.data_dir / "postmaster.pid").read_text(encoding="utf-8").split()[0])
+            # Bytes, not text: the next line is the data folder in the
+            # system's code page (Windows: "Æ" is 0xC6, not UTF-8), and a
+            # decoding error would call a live server stale.
+            pid = int((self.data_dir / "postmaster.pid").read_bytes().split()[0])
             name = psutil.Process(pid).name().lower()
         except (OSError, ValueError, IndexError, psutil.NoSuchProcess, psutil.ZombieProcess):
             return False
