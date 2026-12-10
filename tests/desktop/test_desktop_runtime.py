@@ -392,6 +392,26 @@ def test_sidecar_environment(tmp_path):
     assert env["POSTGRES_URL"].endswith("@127.0.0.1:5555/aehub")
 
 
+def test_the_engine_writes_only_into_its_data_folder(tmp_path):
+    """
+    The app starts the engine from any folder (the home folder, the install
+    folder, one the owner cannot write to): nothing it writes may depend on
+    that. The flight recorder was relative to it, and every run failed where
+    the folder was read-only.
+    """
+    data_dir = tmp_path / "data"
+    env = sidecar.desktop_environment(MemoryStore({}), [], "postgresql://x", 6000, None, base={}, data_dir=data_dir)
+
+    for key in ("AEHUB_FLIGHT_RECORDER_PATH", "AEHUB_SKILL_INDEX_PATH", "AEHUB_VOICE_MODELS_DIR", "AEHUB_DATA_DIR"):
+        assert Path(env[key]).is_absolute() and Path(env[key]).is_relative_to(data_dir), key
+
+    # The owner's own choice still wins.
+    mine = sidecar.desktop_environment(
+        MemoryStore({}), [], "postgresql://x", 6000, None, base={"AEHUB_FLIGHT_RECORDER_PATH": "/logs/events.jsonl"}, data_dir=data_dir
+    )
+    assert mine["AEHUB_FLIGHT_RECORDER_PATH"] == "/logs/events.jsonl"
+
+
 def _requirements(name: str) -> Dict[str, str]:
     lines = (BACKEND / name).read_text(encoding="utf-8").splitlines()
     entries = [line.split("#")[0].strip() for line in lines]
@@ -491,6 +511,43 @@ def test_second_instance_on_the_same_data_is_refused(tmp_path):
             second.start()
     finally:
         cluster.stop()
+
+
+
+@needs_postgres
+def test_a_server_left_by_a_killed_engine_is_stopped_and_the_data_kept(tmp_path):
+    """
+    The shell kills an engine that does not close in 30 seconds; its server
+    goes on running. The next engine stops it and starts its own, and what
+    was written before is still there.
+    """
+    import psycopg2
+
+    from app.desktop.postgres import EmbeddedPostgres, PostgresError
+
+    first = EmbeddedPostgres(bin_dir=_pg_bin(), data_dir=tmp_path / "pgdata", password="pw")
+    second = EmbeddedPostgres(bin_dir=first.bin_dir, data_dir=first.data_dir, password="pw")
+
+    try:
+        first.start()
+        with psycopg2.connect(first.url()) as connection, connection.cursor() as cursor:
+            cursor.execute("CREATE TABLE kept (note text)")
+            cursor.execute("INSERT INTO kept VALUES ('written before the kill')")
+
+        # The killed engine never called stop(): the new one finds its server.
+        assert second.running()
+        with pytest.raises(PostgresError, match="already"):
+            second.start()
+
+        assert second.stop_leftover() is True
+        assert not second.running()
+        second.start()
+
+        with psycopg2.connect(second.url()) as connection, connection.cursor() as cursor:
+            cursor.execute("SELECT note FROM kept")
+            assert cursor.fetchall() == [("written before the kill",)]
+    finally:
+        second.stop()
 
 
 def test_missing_binaries_are_reported(tmp_path, monkeypatch):
