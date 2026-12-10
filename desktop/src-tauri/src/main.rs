@@ -7,6 +7,9 @@
 //! that one-time launch URL. The page gets no Tauri IPC (no capabilities),
 //! and the window may only navigate inside the engine's own origin.
 //!
+//! The window is not a browser: right-click opens no menu and the browser's
+//! keys (reload, back, print, save, find) do nothing (no_browser_menu.js).
+//!
 //! The window shows only ÆHub. A link to anything else, a page opened in a
 //! new window, and a sign-in page (ChatGPT, Google, an MCP server) open in
 //! the system browser: http and https only, never a file or a program.
@@ -37,6 +40,10 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 
 const STOP_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// No browser right-click menu and no browser keys in the window, on every
+/// page and frame: the start page and the engine's (no_browser_menu.js).
+const NO_BROWSER_MENU: &str = include_str!("no_browser_menu.js");
 
 /// Origin of the engine once it is ready: the only place the window may go.
 static ENGINE_ORIGIN: OnceLock<String> = OnceLock::new();
@@ -387,6 +394,9 @@ fn main() {
                 .title("ÆHub")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(800.0, 600.0)
+                .initialization_script_for_all_frames(NO_BROWSER_MENU)
+                // WebView2's F5, Ctrl+R, Ctrl+P, Alt+Left...; copy and paste stay.
+                .browser_accelerator_keys(false)
                 .on_navigation({
                     let app = app.handle().clone();
                     move |url| {
