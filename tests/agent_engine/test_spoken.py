@@ -37,6 +37,7 @@ from app.agent_engine.reply.spoken import (
 )
 from app.agent_engine.reply.streaming import DraftStream
 from app.agents import orchestrator
+from app.agents.command import respond, speech
 from app.core.security import Principal, RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 
@@ -201,9 +202,9 @@ async def test_a_subagent_never_fills_the_command_spoken_answer(monkeypatch):
 
 @pytest.fixture
 def quiet(monkeypatch):
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "speak", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
     monkeypatch.setattr("app.core.event_bus.event_bus.publish", AsyncMock())
 
 
@@ -215,11 +216,11 @@ async def test_the_conversation_gets_the_spoken_answer_and_the_run(monkeypatch, 
             slot.run_id, slot.spoken, slot.more = "run-7", "The area is eight thirds.", True
             return {"messages": [{"content": "Integrate step by step: ..."}], "run_id": "run-7"}
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
     reply = await orchestrator.generate_ai_response("area?", "", "", "s", principal=OWNER)
     assert reply["transcription"] == "The area is eight thirds."
     assert reply["run_id"] == "run-7" and reply["full_in_run"] is True
-    orchestrator.speak.assert_awaited_once_with("The area is eight thirds.")
+    speech.speak.assert_awaited_once_with("The area is eight thirds.")
 
 
 async def test_without_the_runtime_spoken_answer_the_rule_decides(monkeypatch, quiet):
@@ -231,7 +232,7 @@ async def test_without_the_runtime_spoken_answer_the_rule_decides(monkeypatch, q
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
             return {"messages": [{"content": "Ecco il codice.\n```\nprint(1)\n```"}], "run_id": "run-8"}
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
     reply = await orchestrator.generate_ai_response("codice?", "", "", "s", principal=OWNER)
     assert reply["transcription"] == "Ecco il codice. Il resto è nello storico della run."
     assert reply["full_in_run"] is True

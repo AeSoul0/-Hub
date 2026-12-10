@@ -26,6 +26,7 @@ from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.checker import AgentChecker
 from app.agent_engine.reply.streaming import DraftStream, current_draft, streaming_answer
 from app.agents import orchestrator
+from app.agents.command import respond, speech
 from app.core.security import Principal, RoleEnum
 from app.voice import pipeline
 
@@ -139,16 +140,16 @@ async def test_the_critic_and_subagents_do_not_write_the_draft():
 
 async def test_live_delivery_leaves_the_voice_to_the_nucleo(monkeypatch, published):
     spoken = AsyncMock(return_value=("QUJD", "audio/wav"))
-    monkeypatch.setattr(orchestrator, "speak", spoken)
+    monkeypatch.setattr(speech, "speak", spoken)
 
     class Engine:
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
             assert current_draft() is not None
             return {"messages": [{"content": "La luce è accesa."}]}
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Engine()))
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
     live = await orchestrator.generate_ai_response("accendi la luce", "", "", "s", principal=OWNER, delivery="live")
     assert live == {"transcription": "La luce è accesa.", "audio_base64": "", "audio_mime": "", "speak": "sentences"}
@@ -166,7 +167,7 @@ async def test_live_delivery_leaves_the_voice_to_the_nucleo(monkeypatch, publish
             assert current_draft() is None
             return {"messages": [{"content": "La luce è accesa."}]}
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Plain()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Plain()))
     full = await orchestrator.generate_ai_response("accendi la luce", "", "", "s", principal=OWNER)
     assert full["audio_base64"] == "QUJD" and "speak" not in full
     assert [event for event in published if event[0].startswith("answer.")] == []
@@ -176,7 +177,7 @@ async def test_live_delivery_leaves_the_voice_to_the_nucleo(monkeypatch, publish
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
             raise RuntimeError("no provider")
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Broken()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Broken()))
     with pytest.raises(RuntimeError):
         await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
     assert [event for event in published if event[0].startswith("answer.")] == [
@@ -209,8 +210,8 @@ async def test_a_stopped_run_is_one_line_not_its_state(monkeypatch, published):
     from app.core import interface
 
     monkeypatch.setattr(interface, "interface_language", lambda: "it")
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
     states = {
         "Comando fermato dallo stop generale.": {
             "status": "CANCELLED",
@@ -231,7 +232,7 @@ async def test_a_stopped_run_is_one_line_not_its_state(monkeypatch, published):
             async def ainvoke(self, _state: Dict[str, Any], config: Any = None, state=state) -> Dict[str, Any]:
                 return {"messages": [{"content": state}]}
 
-        monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Stopped()))
+        monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Stopped()))
         reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
         assert reply["stopped"] == line
         assert reply["transcription"] == ""
@@ -239,8 +240,8 @@ async def test_a_stopped_run_is_one_line_not_its_state(monkeypatch, published):
 
 async def test_commands_running_together_are_told_apart(monkeypatch, published):
     """The page's command id goes with the drafts and the end of its command."""
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
     class Engine:
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
@@ -249,7 +250,7 @@ async def test_commands_running_together_are_told_apart(monkeypatch, published):
             await draft.flush()
             return {"messages": [{"content": "Ciao!"}]}
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
     await orchestrator.generate_ai_response(
         "ciao", "", "", "s", principal=OWNER, delivery="live", command_id="c-1", input_channel="voice"
     )
@@ -289,9 +290,9 @@ async def test_a_long_live_command_goes_on_after_its_request(monkeypatch, publis
             finished.set()
             return {"messages": [{"content": "Il report è pronto."}]}
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Slow()))
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Slow()))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
     reply = await orchestrator.generate_ai_response(
         "scrivi il report", "", "", "s", principal=OWNER, delivery="live", command_id="cmd-1"
@@ -326,9 +327,9 @@ async def test_a_long_command_that_fails_later_says_so(monkeypatch, published):
             await asyncio.sleep(0.2)
             raise RuntimeError("no provider")
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Late()))
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Late()))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
     reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
     assert reply["working"] is True
@@ -346,16 +347,16 @@ async def test_a_command_that_is_not_live_waits_for_its_run(monkeypatch, publish
     import asyncio
 
     monkeypatch.setenv("AEHUB_ANSWER_TIMEOUT_SECONDS", "0.05")
-    monkeypatch.setattr(orchestrator, "speak", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     class Slower:
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
             await asyncio.sleep(0.2)
             return {"messages": [{"content": "Fatto."}]}
 
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Slower()))
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Slower()))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
     reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER)
     assert reply["transcription"] == "Fatto." and "working" not in reply

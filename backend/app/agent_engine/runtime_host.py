@@ -39,6 +39,10 @@ class RuntimeHost:
         _record_usage: Callable[..., Any]
         _index_episode: Callable[..., Any]
         _retry_context: Callable[..., Any]
+        _emit_state: Callable[..., Any]
+        _park: Callable[..., Any]
+        _run_proposals: Callable[..., Any]
+        _resume_pending_tool_call: Callable[..., Any]
 
 
 __all__ = ["RuntimeHost"]

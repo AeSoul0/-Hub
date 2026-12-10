@@ -73,7 +73,7 @@ The Tauri desktop app for Windows (NSIS installer) and Fedora (RPM), ADR-020: `s
   - `check_headers.py`: every source file opens with its `@file` / `@description` header;
   - `check_client_contract.py`: the `/api/v1` client API still matches `docs/developers/client-api-v1.json` (ADR-089);
   - `release_decision.py`: whether main deserves a release, and which version (ADR-090);
-  - `check_file_sizes.py`: every frontend file stays within 400 lines (Z2);
+  - `check_file_sizes.py`: every frontend file stays within 400 lines and every backend module within 800 (Z2, ADR-081);
   - `check_embedding_pin.py`: the pinned embedding model (ADR-039);
   - `check_frontend_perf.py`: the frontend's weight and its Lighthouse score (ADR-077);
   - `export_openapi.py`: the backend's schema in `frontend/openapi.json` (ADR-050);

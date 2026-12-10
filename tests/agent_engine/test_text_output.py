@@ -22,6 +22,7 @@ from app.agent_engine.application import NativeAgentWorker
 from app.agent_engine.reply.spoken import SPOKEN_INSTRUCTION, replying, reply_by_voice
 from app.agent_engine.reply.streaming import FINAL, DraftStream
 from app.agents import orchestrator
+from app.agents.command import respond, speech
 from app.core.security import Principal, RoleEnum
 
 OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-text")
@@ -42,8 +43,8 @@ def published(monkeypatch) -> List[tuple]:
 
 @pytest.fixture
 def quiet(monkeypatch):
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
 
 def engine(answer: str, live_text: str = "", slot_fill: Dict[str, Any] | None = None) -> Any:
@@ -95,11 +96,11 @@ async def test_a_written_draft_is_never_said(published):
 
 async def test_the_reply_is_the_whole_answer_written(monkeypatch, published, quiet):
     app = engine(REPORT + "\n<spoken>Un file sistemato.</spoken>", live_text="Sistemo il file.")
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=app))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=app))
     voice_version = AsyncMock(return_value="mai usata")
     monkeypatch.setattr("app.agent_engine.reply.voice_version.voice_version", voice_version)
     speak = AsyncMock(return_value=("audio", "audio/mpeg"))
-    monkeypatch.setattr(orchestrator, "speak", speak)
+    monkeypatch.setattr(speech, "speak", speak)
 
     reply = await orchestrator.generate_ai_response(
         "sistema il file", "", "", "s", principal=OWNER, delivery="live", command_id="c-7", output="text"
@@ -121,7 +122,7 @@ async def test_the_reply_is_the_whole_answer_written(monkeypatch, published, qui
 
 async def test_the_full_answer_of_the_slot_wins(monkeypatch, published, quiet):
     app = engine("Risultato.", slot_fill={"full": REPORT, "by_rule": True, "run_id": "run-9"})
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=app))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=app))
     reply = await orchestrator.generate_ai_response("sistema", "", "", "s", principal=OWNER, output="text")
     assert reply == {"transcription": REPORT, "audio_base64": "", "audio_mime": "", "written": True, "run_id": "run-9"}
 

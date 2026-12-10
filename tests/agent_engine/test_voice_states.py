@@ -28,6 +28,7 @@ from app.agent_engine.routing import Role
 from app.agent_engine.reply.spoken import SpokenSlot
 from app.agent_engine.reply.streaming import FINAL, PROCESSING, REFINING, DraftStream, streaming_answer
 from app.agents import orchestrator
+from app.agents.command import respond, shortcuts
 from app.core.security import Principal, RoleEnum
 
 OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-voice")
@@ -297,12 +298,12 @@ def engine(answer: str, slot_fill: Dict[str, Any] | None = None, live_text: str 
 
 @pytest.fixture
 def quiet(monkeypatch):
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=None))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
 
 async def test_a_reply_said_live_is_not_said_again(monkeypatch, published, quiet):
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=engine("Sono ÆHub.", live_text="Sono ÆHub.")))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine("Sono ÆHub.", live_text="Sono ÆHub.")))
     reply = await orchestrator.generate_ai_response(
         "chi sei?", "", "", "s", principal=OWNER, delivery="live", command_id="c-1"
     )
@@ -314,7 +315,7 @@ async def test_a_report_without_a_spoken_version_is_rewritten(monkeypatch, publi
     report = "## Risultato\n\n- file A sistemato\n- file B sistemato\n- test verdi"
     fast(FastWorker("Ho sistemato due file e i test sono verdi."))
     slot = {"spoken": "Risultato. Il resto è nello storico della run.", "more": True, "full": report, "by_rule": True}
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=engine(report, slot)))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine(report, slot)))
     reply = await orchestrator.generate_ai_response(
         "sistema i file", "", "", "s", principal=OWNER, delivery="live", command_id="c-2"
     )
@@ -324,7 +325,7 @@ async def test_a_report_without_a_spoken_version_is_rewritten(monkeypatch, publi
     # With its own spoken version (checked by the Critic) nothing is rewritten.
     model = fast(FastWorker("mai usato"))
     slot = {"spoken": "Due file sistemati.", "more": True, "full": report, "by_rule": False}
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=engine(report, slot)))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine(report, slot)))
     reply = await orchestrator.generate_ai_response(
         "sistema i file", "", "", "s", principal=OWNER, delivery="live", command_id="c-3"
     )
@@ -337,14 +338,14 @@ async def test_an_instant_voice_command_says_done(monkeypatch, fast):
 
     monkeypatch.setattr("app.instant.runner.try_instant", instant)
     monkeypatch.setattr("app.core.interface.interface_language", lambda: "it")
-    monkeypatch.setattr(orchestrator, "_voice", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(shortcuts, "_voice", AsyncMock(return_value=("", "")))
     monkeypatch.setattr("app.core.event_bus.event_bus.publish", AsyncMock())
     fast(FastWorker("Fatto: luce accesa."))
 
-    by_voice = await orchestrator._instant_reply("accendi la luce", OWNER, "s", "voice")
+    by_voice = await shortcuts._instant_reply("accendi la luce", OWNER, "s", "voice")
     assert by_voice["transcription"] == "Fatto: luce accesa."
     # Typed: the command's own line, at once.
-    typed = await orchestrator._instant_reply("accendi la luce", OWNER, "s", "text")
+    typed = await shortcuts._instant_reply("accendi la luce", OWNER, "s", "text")
     assert typed["transcription"] == "Luce accesa."
 
 

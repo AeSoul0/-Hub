@@ -1,8 +1,9 @@
 """
 @file tests/unit/test_file_sizes.py
 @description Z2: the check that keeps every frontend file within 400 lines
-(scripts/check_file_sizes.py) passes on the repository, finds a file that
-is too long, and keeps the list of files still to split only shrinking.
+and every backend module within 800 (scripts/check_file_sizes.py) passes on
+the repository, finds a file that is too long, and keeps the lists of
+files still to split only shrinking.
 """
 
 from __future__ import annotations
@@ -63,3 +64,40 @@ def test_a_split_or_removed_file_leaves_the_list(check, tmp_path, monkeypatch):
     problems = check.problems()
     assert any("page.tsx: 390 lines, now within 400: remove it" in line for line in problems)
     assert any("gone.css: listed in LARGER but missing" in line for line in problems)
+
+
+def _backend_sandbox(check, tmp_path, monkeypatch, larger):
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+    monkeypatch.setattr(check, "BACKEND_SOURCES", tmp_path / "backend")
+    monkeypatch.setattr(check, "BACKEND_LARGER", larger)
+
+
+def test_the_backend_of_the_repository_passes(check):
+    assert check.backend_problems() == []
+
+
+def test_the_split_engine_modules_stay_split(check):
+    """orchestrator.py and runtime.py were about 1000 lines: they may not grow back."""
+    for relative in ("backend/app/agents/orchestrator.py", "backend/app/agent_engine/runtime.py"):
+        assert relative not in check.BACKEND_LARGER
+        assert check.line_count(check.ROOT / relative) <= check.BACKEND_LIMIT
+
+
+def test_a_backend_module_over_the_limit_fails(check, tmp_path, monkeypatch):
+    _backend_sandbox(check, tmp_path, monkeypatch, {})
+    _write(tmp_path, "backend/app/agents/big.py", 801)
+    _write(tmp_path, "backend/app/agents/small.py", 800)
+    _write(tmp_path, "backend/app/agents/__pycache__/big.cpython-312.py", 900)
+    _write(tmp_path, "backend/app/evaluation/dataset.json", 2000)
+    [problem] = check.backend_problems()
+    assert problem.startswith("backend/app/agents/big.py: 801 lines, more than 800")
+
+
+def test_a_listed_backend_module_may_shrink_but_not_grow(check, tmp_path, monkeypatch):
+    _backend_sandbox(check, tmp_path, monkeypatch, {"backend/app/skills/mcp_bridge.py": 914, "backend/gone.py": 900})
+    _write(tmp_path, "backend/app/skills/mcp_bridge.py", 915)
+    problems = check.backend_problems()
+    assert any("may not grow past 914" in line for line in problems)
+    assert any("gone.py: listed in BACKEND_LARGER but missing" in line for line in problems)
+    _write(tmp_path, "backend/app/skills/mcp_bridge.py", 700)
+    assert any("now within 800: remove it from BACKEND_LARGER" in line for line in check.backend_problems())

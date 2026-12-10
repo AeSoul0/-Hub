@@ -12,7 +12,7 @@ Three cases, one call:
 
 Docker, `make demo` and the desktop sidecar all start through
 `main.startup_db`, so they all pass here. The offline evals keep
-`create_all` on their in-memory SQLite (`app/evaluation/engine.py`).
+`create_all` on their in-memory SQLite (`app/evaluation/environment.py`).
 """
 
 from __future__ import annotations
