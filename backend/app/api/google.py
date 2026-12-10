@@ -148,7 +148,7 @@ def _page(message: str) -> HTMLResponse:
     return HTMLResponse(
         "<!doctype html><meta charset='utf-8'><title>ÆHub · Google</title>"
         "<body style='background:#030714;color:#dce6ff;font-family:system-ui;padding:40px'>"
-        f"<p>{text}</p><p>Torna su ÆHub → STRUMENTI → Google.</p></body>",
+        f"<p>{text}</p><p>Go back to ÆHub → Tools → Google. · Torna su ÆHub → STRUMENTI → Google.</p></body>",
         status_code=400,
     )
 
@@ -161,7 +161,7 @@ async def google_callback(
 ) -> HTMLResponse | RedirectResponse:
     flow = oauth.flow_of(state)
     if flow is None:
-        return _page("Questo collegamento con Google è scaduto o è già stato usato.")
+        return _page("This Google link has expired or was already used.")
     if error or not code:
         # Refused at Google: the flow expires by itself; Connect starts another.
         separator = "&" if "?" in flow.return_to else "?"
