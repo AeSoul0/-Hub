@@ -11,9 +11,7 @@ import { describe as describeEvent } from "@/lib/nucleo/engineLog";
 import {
     bytesText,
     eventTime,
-    groupParameters,
     metricText,
-    plainValue,
     recorderQuery,
     schemaText,
     uptimeText,
@@ -21,6 +19,7 @@ import {
     type EvalState,
     type SystemView,
 } from "@/lib/api/system";
+import { groupParameters, plainValue } from "@/lib/api/startupParameters";
 import { VOICE_SETTINGS } from "@/lib/nucleo/voice";
 
 import type { ClassTimings, TimingsView } from "@/components/control-plane/CommandTimings";

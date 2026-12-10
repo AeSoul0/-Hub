@@ -17,17 +17,19 @@ import {
     bytesText,
     MEMORY_LABELS,
     MEMORY_ORDER,
+    schemaText,
+    uptimeText,
+    voiceText,
+    type SystemView,
+} from "@/lib/api/system";
+import {
     GROUP_LABELS,
     groupParameters,
     PARAMETER_HELP,
     PARAMETER_LABELS,
     plainValue,
-    schemaText,
     SOURCE_LABELS,
-    uptimeText,
-    voiceText,
-    type SystemView,
-} from "@/lib/api/system";
+} from "@/lib/api/startupParameters";
 import { useLanguage } from "@/lib/i18n";
 
 import { Health } from "./parts";
