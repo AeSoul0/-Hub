@@ -4,7 +4,7 @@ rem "AEHub.cmd -Stop" stops it.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1" %*
 if errorlevel 1 (
     echo.
-    echo AEHub non e partito: leggi il messaggio sopra.
+    echo AEHub did not start: read the message above.
     pause
     exit /b 1
 )

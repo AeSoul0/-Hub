@@ -18,7 +18,7 @@
 
     .\start.ps1 -Stop stops ÆHub; -NoBrowser starts it without opening the
     browser; -NoShortcut does not create the desktop icon.
-    The desktop app (Tauri) is a separate, suspended path: this script does
+    The desktop app (Tauri) is a separate way to run ÆHub: this script does
     not touch it.
 #>
 
@@ -43,7 +43,7 @@ function Say([string]$Text, [string]$Color = "White") {
 }
 
 function Fail([string]$Text) {
-    Say "[ERRORE] $Text" "Red"
+    Say "[ERROR] $Text" "Red"
     exit 1
 }
 
@@ -60,7 +60,7 @@ function Test-Url([string]$Url) {
 # 1. Docker
 # ---------------------------------------------------------------------------
 if (!(Get-Command docker -ErrorAction SilentlyContinue)) {
-    Fail "Docker non è installato. Installa Docker Desktop da https://www.docker.com/products/docker-desktop/ e riapri ÆHub."
+    Fail "Docker is not installed. Install Docker Desktop from https://www.docker.com/products/docker-desktop/ and open ÆHub again."
 }
 
 function Test-Docker {
@@ -71,18 +71,18 @@ function Test-Docker {
 if (!(Test-Docker)) {
     $desktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
     if (!(Test-Path $desktop)) {
-        Fail "Docker non risponde. Avvia Docker Desktop e riapri ÆHub."
+        Fail "Docker does not answer. Start Docker Desktop and open ÆHub again."
     }
-    Say "Avvio Docker Desktop…" "Cyan"
+    Say "Starting Docker Desktop…" "Cyan"
     Start-Process -FilePath $desktop
     $deadline = (Get-Date).AddSeconds($DockerWaitSeconds)
     while (!(Test-Docker)) {
         if ((Get-Date) -gt $deadline) {
-            Fail "Docker Desktop non ha risposto entro $DockerWaitSeconds secondi. Aprilo a mano, aspetta che sia pronto e riapri ÆHub."
+            Fail "Docker Desktop did not answer within $DockerWaitSeconds seconds. Open it by hand, wait until it is ready and open ÆHub again."
         }
         Start-Sleep -Seconds 3
     }
-    Say "Docker è pronto." "Green"
+    Say "Docker is ready." "Green"
 }
 
 # ---------------------------------------------------------------------------
@@ -96,13 +96,13 @@ foreach ($candidate in @("py", "python")) {
     }
 }
 if (!$python) {
-    Fail "Serve Python 3 (da https://www.python.org/downloads/, con 'Add python.exe to PATH'). Poi riapri ÆHub."
+    Fail "Python 3 is needed (from https://www.python.org/downloads/, with 'Add python.exe to PATH'). Then open ÆHub again."
 }
 
 if ($Stop) {
     & $python scripts/aehub.py down
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Say "[OK] ÆHub è fermo." "Green"
+    Say "[OK] ÆHub is stopped." "Green"
     exit 0
 }
 
@@ -112,7 +112,7 @@ if ($Stop) {
 & $python scripts/aehub.py login-key *> $null
 $firstRun = $LASTEXITCODE -ne 0
 if ($firstRun) {
-    Say "Primo avvio: ora ÆHub ti chiede le chiavi (restano nel Gestione credenziali di Windows, mai in un file) e la cartella di lavoro." "Cyan"
+    Say "First start: ÆHub now asks for the keys (they stay in Windows Credential Manager, never in a file) and the working folder." "Cyan"
     & $python scripts/aehub.py setup
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
@@ -120,7 +120,7 @@ if ($firstRun) {
 # ---------------------------------------------------------------------------
 # 4. The stack
 # ---------------------------------------------------------------------------
-Say "Avvio ÆHub (la prima volta qualche minuto: si costruiscono le immagini)…" "Cyan"
+Say "Starting ÆHub (a few minutes the first time: the images are built)…" "Cyan"
 & $python scripts/aehub.py up
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -136,10 +136,10 @@ while (!((Test-Url $HealthUrl) -and (Test-Url $NucleoUrl))) {
 }
 
 Say ""
-Say "[OK] ÆHub è pronto." "Green"
+Say "[OK] ÆHub is ready." "Green"
 Say "Nucleo:          $NucleoUrl"
-Say "Chiave d'accesso: $python scripts/aehub.py login-key"
-Say "Per fermarlo:     .\start.ps1 -Stop" "DarkGray"
+Say "Access key:      $python scripts/aehub.py login-key"
+Say "To stop it:      .\start.ps1 -Stop" "DarkGray"
 
 if (!$NoBrowser) {
     Start-Process ($(if ($firstRun) { $SetupUrl } else { $NucleoUrl }))
