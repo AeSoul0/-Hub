@@ -27,7 +27,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
-from app.api.callback_url import callback_url
+from app.api.callback_url import callback_url, desktop_done
 from app.api.shapes import Shape
 from app.core.security import Principal, is_origin_allowed, resolve_principal
 from app.domain.models.identity import RoleEnum
@@ -165,7 +165,9 @@ async def google_callback(
     if error or not code:
         # Refused at Google: the flow expires by itself; Connect starts another.
         separator = "&" if "?" in flow.return_to else "?"
-        return RedirectResponse(f"{flow.return_to}{separator}google=refused", status_code=303)
+        return desktop_done("Google", False) or RedirectResponse(
+            f"{flow.return_to}{separator}google=refused", status_code=303
+        )
     try:
         target, used = await oauth.finish(state, code)
     except (oauth.GoogleNotConnected, oauth.GoogleError) as exc:
@@ -178,7 +180,7 @@ async def google_callback(
     except Exception as exc:  # noqa: BLE001 - connected all the same; the page shows the problem
         logger.warning("Google profile not read: %s", exc)
     _audit(used.owner_id, used.workspace_id, "connect", {"account": account, "scopes": list(oauth.SCOPES)})
-    return RedirectResponse(target, status_code=303)
+    return desktop_done("Google", True) or RedirectResponse(target, status_code=303)
 
 
 @router.delete("", response_model=GoogleDisconnected)
