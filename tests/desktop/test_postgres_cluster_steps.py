@@ -18,7 +18,7 @@ from typing import Any, Dict, List
 import pytest
 
 from app.desktop import postgres
-from app.desktop.postgres import EmbeddedPostgres, PostgresError, find_bin_dir, free_port
+from app.desktop.postgres import EmbeddedPostgres, PostgresError, find_bin_dir, free_port, hold_engine_lock
 
 
 class FakeBinaries:
@@ -30,9 +30,13 @@ class FakeBinaries:
         self.initdb_fails = False
         self.start_fails = False
         self.password_seen = ""
+        # Stop modes the server ignores, as a server that hangs on a fast stop.
+        self.ignored_stops: List[str] = []
+        self.cwds: List[Any] = []
 
     def __call__(self, args: List[str], **kwargs: Any) -> types.SimpleNamespace:
         self.calls.append(list(args))
+        self.cwds.append(kwargs.get("cwd"))
         program = Path(args[0]).stem
 
         if program == "initdb":
@@ -41,7 +45,9 @@ class FakeBinaries:
             if self.initdb_fails:
                 return types.SimpleNamespace(returncode=1, stdout="", stderr="initdb: cannot be run as root")
             data = Path(args[args.index("-D") + 1])
-            data.mkdir(parents=True)
+            # Like initdb: an existing folder must be empty.
+            assert not data.exists() or not any(data.iterdir())
+            data.mkdir(parents=True, exist_ok=True)
             (data / "PG_VERSION").write_text("16\n", encoding="utf-8")
             (data / "postgresql.conf").write_text("# defaults\n", encoding="utf-8")
             return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
@@ -57,7 +63,8 @@ class FakeBinaries:
                 self.running = True
                 return types.SimpleNamespace(returncode=0)
             if action == "stop":
-                self.running = False
+                if args[args.index("-m") + 1] not in self.ignored_stops:
+                    self.running = False
                 return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
         return types.SimpleNamespace(returncode=0, stdout="", stderr="")
@@ -70,6 +77,8 @@ class FakeBinaries:
 def binaries(monkeypatch) -> FakeBinaries:
     fake = FakeBinaries()
     monkeypatch.setattr(postgres.subprocess, "run", fake)
+    # The fake server owns any pid file while it runs.
+    monkeypatch.setattr(EmbeddedPostgres, "_pid_is_postgres", lambda self: fake.running)
     return fake
 
 
@@ -267,3 +276,172 @@ def test_the_binaries_are_found_explicitly_by_setting_or_on_path(tmp_path, monke
 def test_a_free_port_is_a_real_port():
     port = free_port()
     assert 1024 <= port <= 65535
+
+
+# ==============================================================================
+# THE ENGINE LOCK AND A SERVER LEFT BEHIND
+# ==============================================================================
+
+
+def test_one_engine_at_a_time_holds_the_data_folder(tmp_path):
+    first = hold_engine_lock(tmp_path / "data")
+
+    try:
+        with pytest.raises(PostgresError, match="already open"):
+            hold_engine_lock(tmp_path / "data")
+    finally:
+        first.close()
+
+    # Closed (or its process ended): the next engine gets it.
+    hold_engine_lock(tmp_path / "data").close()
+
+
+def test_a_killed_engine_lets_the_lock_go(tmp_path):
+    """The system frees the lock of a process that is killed, not only of one that closes it."""
+    import subprocess
+
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; sys.path.insert(0, sys.argv[1]);"
+                "from app.desktop.postgres import hold_engine_lock;"
+                "from pathlib import Path; lock = hold_engine_lock(Path(sys.argv[2]));"
+                "print('held', flush=True); sys.stdin.read()"
+            ),
+            str(Path(postgres.__file__).resolve().parents[2]),
+            str(tmp_path / "data"),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+
+    try:
+        assert holder.stdout is not None and holder.stdout.readline().strip() == "held"
+        with pytest.raises(PostgresError, match="already open"):
+            hold_engine_lock(tmp_path / "data")
+    finally:
+        holder.kill()
+        holder.wait(timeout=30)
+        if holder.stdin:
+            holder.stdin.close()
+        if holder.stdout:
+            holder.stdout.close()
+
+    hold_engine_lock(tmp_path / "data").close()
+
+
+def test_nothing_is_stopped_when_no_server_was_left(cluster, binaries):
+    assert cluster.stop_leftover() is False
+    assert binaries.calls == []
+
+    cluster.init()
+    assert cluster.stop_leftover() is False
+    assert not binaries.ran("pg_ctl", "stop")
+
+
+def test_a_server_left_behind_is_stopped_fast_and_the_engine_starts(cluster, binaries):
+    cluster.init()
+    binaries.running = True
+
+    assert cluster.stop_leftover() is True
+    stops = binaries.ran("pg_ctl", "stop")
+    assert len(stops) == 1 and stops[0][stops[0].index("-m") + 1] == "fast"
+
+    cluster.start()
+    assert binaries.running and binaries.ran("pg_ctl", "start")
+
+
+def test_a_server_that_ignores_a_fast_stop_gets_an_immediate_one(cluster, binaries):
+    cluster.init()
+    binaries.running = True
+    binaries.ignored_stops = ["fast"]
+
+    assert cluster.stop_leftover() is True
+    assert [call[call.index("-m") + 1] for call in binaries.ran("pg_ctl", "stop")] == ["fast", "immediate"]
+
+
+def test_a_server_that_will_not_stop_is_reported(cluster, binaries):
+    cluster.init()
+    binaries.running = True
+    binaries.ignored_stops = ["fast", "immediate"]
+
+    with pytest.raises(PostgresError, match="does not stop: restart the computer"):
+        cluster.stop_leftover()
+    assert not binaries.ran("pg_ctl", "start")
+
+
+def test_a_stop_that_times_out_moves_on_to_an_immediate_one(cluster, binaries, monkeypatch):
+    import subprocess
+
+    cluster.init()
+    binaries.running = True
+    real = binaries.__call__
+
+    def slow_fast_stop(args: List[str], **kwargs: Any) -> types.SimpleNamespace:
+        if Path(args[0]).stem == "pg_ctl" and args[1] == "stop" and "fast" in args:
+            binaries.calls.append(list(args))
+            raise subprocess.TimeoutExpired(args, kwargs.get("timeout", 0))
+        return real(args, **kwargs)
+
+    monkeypatch.setattr(postgres.subprocess, "run", slow_fast_stop)
+
+    assert cluster.stop_leftover() is True
+    assert [call[call.index("-m") + 1] for call in binaries.ran("pg_ctl", "stop")] == ["fast", "immediate"]
+
+
+
+def test_the_programs_run_next_to_the_cluster_not_where_the_app_started(cluster, binaries, tmp_path, monkeypatch):
+    """
+    Run as an administrator on Windows, initdb restarts itself with a
+    restricted token that may not enter the app's working folder ("The
+    current directory is invalid") nor look at the folders above the cluster
+    ("could not create directory ...: File exists"). Found by the desktop
+    experience suite on the Windows runner.
+    """
+    elsewhere = tmp_path / "started here"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+
+    cluster.start()
+
+    assert binaries.ran("initdb") and binaries.ran("pg_ctl", "start")
+    assert set(binaries.cwds) == {str(cluster.data_dir.parent)}
+    # initdb was given the cluster's folder ready, not left to create it.
+    initdb = binaries.calls.index(binaries.ran("initdb")[0])
+    assert binaries.cwds[initdb] == str(cluster.data_dir.parent)
+    assert list(elsewhere.iterdir()) == []
+
+
+
+def test_a_pid_file_naming_another_program_is_stale(tmp_path):
+    """
+    After a crash and a restart of the computer, postmaster.pid can name a
+    process number some other program now has: never a server, never stopped.
+    """
+    cluster = EmbeddedPostgres(bin_dir=tmp_path / "bin", data_dir=tmp_path / "pgdata", password="pw")
+    cluster.data_dir.mkdir()
+    pid_file = cluster.data_dir / "postmaster.pid"
+
+    assert cluster._pid_is_postgres() is False  # no file
+    pid_file.write_text(f"{os.getpid()}\n{cluster.data_dir}\n", encoding="utf-8")
+    assert cluster._pid_is_postgres() is False  # this test's own Python
+    pid_file.write_text("not a number\n", encoding="utf-8")
+    assert cluster._pid_is_postgres() is False
+
+
+def test_a_stale_pid_of_another_program_is_removed_and_nothing_is_stopped(cluster, binaries, monkeypatch):
+    cluster.init()
+    pid_file = cluster.data_dir / "postmaster.pid"
+    pid_file.write_text(f"{os.getpid()}\n", encoding="utf-8")
+    # pg_ctl, which only asks whether the number is alive, would say running.
+    binaries.running = True
+    monkeypatch.setattr(EmbeddedPostgres, "_pid_is_postgres", lambda self: False)
+
+    assert cluster.stop_leftover() is False
+    assert not binaries.ran("pg_ctl", "stop")
+    binaries.running = False
+    cluster.start()
+    assert binaries.ran("pg_ctl", "start")

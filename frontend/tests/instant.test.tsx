@@ -2,11 +2,12 @@
  * @file frontend/tests/instant.test.tsx
  * @description Instant commands (V1, ADR-035): the Nucleo marks a reply that came without the model, and Settings edits the app list row by row.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AppListEditor, { appRows, splitArgs } from "@/components/control-plane/AppListEditor";
+import { spokenName } from "@/components/control-plane/InstalledAppPicker";
 import Nucleo from "@/components/nucleo/Nucleo";
 import { chooseLanguage } from "@/lib/i18n";
 
@@ -124,5 +125,65 @@ describe("the app list in Settings", () => {
         fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[1]);
         fireEvent.click(screen.getByRole("button", { name: "Save apps" }));
         expect(onSave).toHaveBeenCalledWith('{"spotify":"spotify"}');
+    });
+});
+
+describe("finding the installed apps (ADR-093)", () => {
+    beforeEach(() => chooseLanguage("en"));
+
+    it("turns a menu name into a name the owner says", () => {
+        expect(spokenName("Visual Studio Code")).toBe("visual studio code");
+        expect(spokenName("Microsoft Edge (Beta)")).toBe("microsoft edge beta");
+        expect(spokenName("Café Écrit™")).toBe("cafe ecrit");
+        expect(spokenName("  -- Notes++ ")).toBe("notes++");
+    });
+
+    it("adds an installed app to the list with its shortcut, and looks again on request", async () => {
+        const fetchMock = stubFetch({
+            "GET /api/tools/installed-apps": () => ({
+                status: 200,
+                body: {
+                    available: true,
+                    apps: [
+                        { name: "Spotify", target: "C:/Start Menu/Spotify.lnk" },
+                        { name: "Visual Studio Code", target: "C:/Start Menu/Code.lnk" },
+                    ],
+                },
+            }),
+        });
+        const onSave = vi.fn();
+        render(<AppListEditor value='{"spotify": "spotify"}' busy={false} onSave={onSave} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Find my apps" }));
+        const list = await screen.findByRole("list", { name: "Installed apps" });
+        // Already in the list: shown as added.
+        expect(within(list).getByRole("button", { name: "Added" })).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText("Search the installed apps"), {
+            target: { value: "studio" },
+        });
+        expect(within(list).queryByText("Spotify")).not.toBeInTheDocument();
+        fireEvent.click(within(list).getByRole("button", { name: "Add" }));
+        fireEvent.click(screen.getByRole("button", { name: "Save apps" }));
+        expect(onSave).toHaveBeenCalledWith(
+            '{"spotify":"spotify","visual studio code":"C:/Start Menu/Code.lnk"}'
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Look again" }));
+        await screen.findByRole("list", { name: "Installed apps" });
+        expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("fresh=true");
+    });
+
+    it("says when ÆHub cannot see the computer's apps", async () => {
+        stubFetch({
+            "GET /api/tools/installed-apps": () => ({
+                status: 200,
+                body: { available: false, apps: [] },
+            }),
+        });
+        render(<AppListEditor value="" busy={false} onSave={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Find my apps" }));
+        expect(await screen.findByText(/runs in a container here/)).toBeInTheDocument();
     });
 });

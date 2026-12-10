@@ -10,7 +10,7 @@ the hash chain. Only the model is skipped.
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Awaitable, Callable, Dict
 
 from app.core.security import Principal, TaskExecutionContext
 
@@ -43,11 +43,9 @@ async def run_tool(
     ApprovalRequiredError when the policy wants a human first.
     """
     from app.agent_engine.runtime import AgentRuntime
-    from app.runtime.tool_gateway import ToolGateway, ToolInvocation
 
     tool, _ = AgentRuntime._resolve_tool(tool_name)
     spec = AgentRuntime._build_tool_spec(tool_name)
-    context = TaskExecutionContext(workspace_id=principal.workspace_id, input_channel=input_channel)
 
     async def executor(**call: Any) -> Any:
         return await AgentRuntime._execute_registered_tool(
@@ -58,8 +56,34 @@ async def run_tool(
             principal_id=principal.id,
         )
 
+    return await run_action(
+        principal, spec, executor, arguments,
+        session_id=session_id, run_id=run_id, call_id=call_id, input_channel=input_channel,
+    )
+
+
+async def run_action(
+    principal: Principal,
+    spec: Any,
+    executor: Callable[..., Awaitable[Any]],
+    arguments: Dict[str, Any],
+    *,
+    session_id: str,
+    run_id: str,
+    call_id: str,
+    input_channel: str = "text",
+) -> Any:
+    """
+    Execute an action that is not a registered tool through the Tool Gateway:
+    the same policy and audit, for something only the owner's own command
+    may do (an app installed on the computer, ADR-093), so the model is
+    never offered it.
+    """
+    from app.runtime.tool_gateway import ToolGateway, ToolInvocation
+
+    context = TaskExecutionContext(workspace_id=principal.workspace_id, input_channel=input_channel)
     invocation = ToolInvocation(
-        tool_name=tool_name,
+        tool_name=spec.name,
         arguments=dict(arguments),
         principal=principal,
         session_id=session_id,
@@ -70,4 +94,4 @@ async def run_tool(
     return await ToolGateway.execute(invocation, executor, task_context=context)
 
 
-__all__ = ["needs_approval", "run_tool", "tool_spec"]
+__all__ = ["needs_approval", "run_action", "run_tool", "tool_spec"]

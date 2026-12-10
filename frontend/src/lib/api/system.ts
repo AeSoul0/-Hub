@@ -10,7 +10,7 @@ import { catalog, type Lang } from "@/lib/i18n";
 import type { EngineEvent } from "@/lib/nucleo/engine";
 import { parseTime } from "@/lib/time";
 
-export type StartupParameter = Schemas["StartupParameter"];
+export type { StartupParameter } from "@/lib/api/startupParameters";
 
 export type MemoryGroup = Schemas["MemoryGroup"];
 
@@ -37,51 +37,6 @@ export type EvalCase = Schemas["EvalCase"];
 export type EvalState = Schemas["EvalState"];
 
 export type LogEntry = Schemas["LogEntry"];
-
-export const PARAMETER_LABELS = catalog<Record<string, string>>("system.PARAMETER_LABELS", {
-    en: {
-        POSTGRES_URL: "Database",
-        REDIS_URL: "Redis",
-        AEHUB_EVENT_BUS: "Event bus",
-        AEHUB_HOST: "API host",
-        AEHUB_ALLOWED_HOSTS: "Other API names",
-        FRONTEND_URL: "Frontend origin",
-        AEHUB_ALLOWED_ORIGINS: "Other allowed origins",
-        AEHUB_DATA_DIR: "Data folder",
-        AEHUB_ALLOWED_DIRS: "Agent's working folder",
-        AEHUB_VOICE_MODELS_DIR: "Voice models",
-        AEHUB_SKILL_INDEX_PATH: "Skill index",
-        AEHUB_FLIGHT_RECORDER_PATH: "Flight recorder",
-        AEHUB_HOME_DEVICES: "Devices file",
-        AEHUB_PG_BIN: "PostgreSQL programs",
-        AEHUB_FRONTEND_DIR: "Frontend served by the API",
-        AEHUB_TELEMETRY_CONSOLE: "Traces in the console",
-        ENVIRONMENT: "Environment (production: HTTPS-only cookies)",
-        OPENAI_BASE_URL: "OpenAI address",
-        OPENROUTER_BASE_URL: "OpenRouter address",
-    },
-    it: {
-        POSTGRES_URL: "Database",
-        REDIS_URL: "Redis",
-        AEHUB_EVENT_BUS: "Bus degli eventi",
-        AEHUB_HOST: "Host dell'API",
-        AEHUB_ALLOWED_HOSTS: "Altri nomi dell'API",
-        FRONTEND_URL: "Origine del frontend",
-        AEHUB_ALLOWED_ORIGINS: "Altre origini permesse",
-        AEHUB_DATA_DIR: "Cartella dei dati",
-        AEHUB_ALLOWED_DIRS: "Cartella di lavoro dell'agente",
-        AEHUB_VOICE_MODELS_DIR: "Modelli vocali",
-        AEHUB_SKILL_INDEX_PATH: "Indice delle skill",
-        AEHUB_FLIGHT_RECORDER_PATH: "Flight recorder",
-        AEHUB_HOME_DEVICES: "File dei dispositivi",
-        AEHUB_PG_BIN: "Programmi di PostgreSQL",
-        AEHUB_FRONTEND_DIR: "Frontend servito dall'API",
-        AEHUB_TELEMETRY_CONSOLE: "Tracce nella console",
-        ENVIRONMENT: "Ambiente (production: cookie solo HTTPS)",
-        OPENAI_BASE_URL: "Indirizzo di OpenAI",
-        OPENROUTER_BASE_URL: "Indirizzo di OpenRouter",
-    },
-});
 
 const API_PATHS = ["/docs", "/redoc", "/openapi.json", "/metrics", "/health"] as const;
 
@@ -117,14 +72,6 @@ const API_TEXT = catalog<Record<ApiPath, { label: string; help: string }>>("syst
 export function apiPages(lang: Lang): { path: string; label: string; help: string }[] {
     return API_PATHS.map((path) => ({ path, ...API_TEXT[lang][path] }));
 }
-
-export const SOURCE_LABELS = catalog<Record<StartupParameter["source"], string>>(
-    "system.SOURCE_LABELS",
-    {
-        en: { environment: "from the environment", default: "default", unset: "not set" },
-        it: { environment: "dall'ambiente", default: "predefinito", unset: "non impostato" },
-    }
-);
 
 export const MEMORY_LABELS = catalog<Record<MemoryKind, string>>("system.MEMORY_LABELS", {
     en: {

@@ -19,6 +19,7 @@ import {
     type EvalState,
     type SystemView,
 } from "@/lib/api/system";
+import { groupParameters, plainValue } from "@/lib/api/startupParameters";
 import { VOICE_SETTINGS } from "@/lib/nucleo/voice";
 
 import type { ClassTimings, TimingsView } from "@/components/control-plane/CommandTimings";
@@ -264,13 +265,24 @@ describe("the SISTEMA page", () => {
         expect(within(memory).getByText("460 MB")).toBeInTheDocument();
         expect(screen.getByText(/In memoria: Whisper base, ferma da 3 min/)).toBeInTheDocument();
 
+        // In plain words, by theme; the technical name and value stay underneath.
         const startup = screen.getByRole("table", { name: "Parametri di avvio" });
+        expect(
+            within(startup).getByRole("columnheader", { name: "I tuoi dati" })
+        ).toBeInTheDocument();
+        expect(within(startup).getByRole("columnheader", { name: "Accesso" })).toBeInTheDocument();
         expect(within(startup).getByText("Database")).toBeInTheDocument();
         expect(
-            within(startup).getByText("postgresql://aehub:***@127.0.0.1:5432/aehub")
+            within(startup).getByText("Dove si salvano conversazioni, memorie e impostazioni.")
         ).toBeInTheDocument();
-        expect(within(startup).getByText("predefinito")).toBeInTheDocument();
-        expect(within(startup).getByText("non impostato")).toBeInTheDocument();
+        expect(within(startup).getByText("Su questo computer, porta 5432")).toBeInTheDocument();
+        expect(
+            within(startup).getByText(/postgresql:\/\/aehub:\*\*\*@127\.0\.0\.1:5432\/aehub/)
+        ).toBeInTheDocument();
+        expect(within(startup).getByText("Solo questo computer")).toBeInTheDocument();
+        expect(within(startup).getByText(/AEHUB_HOST · predefinito di ÆHub/)).toBeInTheDocument();
+        expect(within(startup).getByText("Trovati da soli")).toBeInTheDocument();
+        expect(within(startup).getByText(/AEHUB_PG_BIN · non impostato/)).toBeInTheDocument();
     });
 
     it("links the API's own pages: documentation, metrics and health", async () => {
@@ -599,6 +611,60 @@ describe("the SISTEMA page", () => {
         ).toEqual([
             expect.stringContaining("Piper failed"),
             expect.stringContaining("Broker slow"),
+        ]);
+    });
+});
+
+describe("startup parameters in plain words", () => {
+    const item = (name: string, value: string | null) => ({
+        name,
+        value,
+        source: "environment" as const,
+    });
+
+    it("says where things are and who can connect", () => {
+        expect(plainValue(item("POSTGRES_URL", "postgresql://127.0.0.1:62415/aehub"), "en")).toBe(
+            "On this computer, port 62415"
+        );
+        expect(plainValue(item("POSTGRES_URL", "postgresql://db.lan:5432/x"), "en")).toBe(
+            "On db.lan"
+        );
+        expect(plainValue(item("REDIS_URL", "memory://"), "en")).toBe(
+            "Inside the app, nothing else needed"
+        );
+        expect(plainValue(item("AEHUB_EVENT_BUS", "redis"), "it")).toBe("Tramite Redis");
+        expect(plainValue(item("AEHUB_HOST", "0.0.0.0"), "en")).toBe(
+            "Every device on your network"
+        );
+        expect(plainValue(item("FRONTEND_URL", "http://127.0.0.1:62421"), "it")).toBe(
+            "Su questo computer, porta 62421"
+        );
+        expect(plainValue(item("ENVIRONMENT", "desktop"), "it")).toBe("App desktop");
+        expect(plainValue(item("AEHUB_TELEMETRY_CONSOLE", "0"), "en")).toBe("Off");
+        expect(plainValue(item("OPENAI_BASE_URL", "https://api.openai.com/v1"), "en")).toBe(
+            "OpenAI's own service"
+        );
+        expect(plainValue(item("OPENROUTER_BASE_URL", "http://127.0.0.1:4000/v1"), "en")).toBe(
+            "Your own address: 127.0.0.1"
+        );
+        expect(plainValue(item("AEHUB_ALLOWED_ORIGINS", null), "en")).toBe("None");
+        // Folders are shown as they are.
+        expect(
+            plainValue(item("AEHUB_DATA_DIR", "C:\\Users\\me\\AppData\\Local\\AEHub"), "en")
+        ).toBe("C:\\Users\\me\\AppData\\Local\\AEHub");
+    });
+
+    it("groups them by theme and keeps one it does not know", () => {
+        const groups = groupParameters([
+            item("OPENAI_BASE_URL", null),
+            item("AEHUB_SOMETHING_NEW", "1"),
+            item("POSTGRES_URL", null),
+            item("AEHUB_DATA_DIR", null),
+        ]);
+        expect(groups.map((entry) => [entry.group, entry.items.map((i) => i.name)])).toEqual([
+            ["data", ["AEHUB_DATA_DIR", "POSTGRES_URL"]],
+            ["engine", ["AEHUB_SOMETHING_NEW"]],
+            ["models", ["OPENAI_BASE_URL"]],
         ]);
     });
 });

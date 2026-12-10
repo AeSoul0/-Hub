@@ -11,7 +11,7 @@ The `v1.0.0` tag (2026-12-09) came when this table was at **100%** (end of F10) 
 | ⏸ | **Waiting**: it can only be checked on the real desktop app (Tauri). It counts neither as covered nor as missing |
 
 **Last update:** ADR-092 (2026-12-09): row 70, the owner's ChatGPT plan as a model provider. Before it, Phase 1.5 (ADR-089): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
-**Coverage:** 70 rows of 70, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
+**Coverage:** 71 rows of 71, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
 ```mermaid
 pie title Rows by area
@@ -86,6 +86,7 @@ pie title Rows by area
 | 55 | A notice when the chosen voice speaks another language than the interface, with "don't show again" (`AEHUB_VOICE_LANGUAGE_WARNING`); SETTINGS or Aurora turn it back on | A notice on every page; SETTINGS → Language | ✓ | ADR-034 |
 | 56 | Instant commands: simple commands (open an app or a folder, a light, lock) start without the model (`AEHUB_INSTANT_COMMANDS`) | Nucleo, the answer marked "instant · N ms"; SETTINGS → Engine | ✓ | V1, ADR-035 |
 | 57 | Apps ÆHub can open (`AEHUB_APPS`, `apps` skill: `open_app`, `open_folder`) | SETTINGS → Apps, one row per app (name, program, arguments) | ✓ | V1, ADR-035 |
+| 71 | The apps installed on this computer (Start menu on Windows, the apps menu on Linux, ADR-093): the owner's own "apri <app>" opens any of them, the agent only the listed ones; Find my apps adds one to the list (`GET /api/tools/installed-apps`) | Nucleo, the command or the voice; SETTINGS → Apps → Find my apps, search, Add | ✓ | ADR-093 |
 | 58 | The user's files for the agents (`files` skill: list, search, read, write, make folders, move; replace and delete with approval) | TOOLS: the tools, each with its switch and risk; the folders in Boundaries (row 33) | ✓ | F11, ADR-036 |
 | 59 | One-word approvals and notifications: a waiting run's short question, "yes"/"no" by voice or in writing, the system notification and the count in the title; reminders that survive a restart, and the inbox where an offline device finds them | Nucleo (the question; the answer marked "instant · N ms"); a notification on every page; APPROVALS: the notifications' state and the button to turn them on; the Nucleo reads the inbox when it opens | ✓ | ADR-037, ADR-089 |
 | 60 | Streamed answers: the draft while the model writes (`delivery=live`, `answer.delta`/`answer.reset`) and the voice sentence by sentence (`reply_chars` on `/api/voice/speak`) | Nucleo: "draft · being checked", then the accepted answer, read piece by piece | ✓ | N1, ADR-040 |
@@ -165,6 +166,7 @@ pie title Rows by area
 | ADR-087 (row 69: written-only answers with the voice switch) | 68 of 68 | 100% |
 | Phase 1.5 (the desktop app ships: S1 counted; devices, notification inbox and `/api/v1` in rows 41, 47 and 59, ADR-089) | 69 of 69 | 100% |
 | ADR-092 (row 70: the ChatGPT plan as a model provider) | 70 of 70 | 100% |
+| ADR-093 (row 71: the apps installed on the computer) | 71 of 71 | 100% |
 
 ## Index: every route and every setting
 
@@ -259,6 +261,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `DELETE /api/tools/trash` | 62 |
 | `DELETE /api/tools/trash/{item_id}` | 62 |
 | `POST /api/tools/trash/{item_id}/restore` | 62 |
+| `GET /api/tools/installed-apps` | 71 |
 | `GET /api/voice` | 4, 5, 8, 9 |
 | `GET /api/voice/elevenlabs/voices` | 5 |
 | `POST /api/voice/speak` | 6 |
@@ -389,6 +392,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_DESKTOP_DB_PASSWORD` | The desktop PostgreSQL password in the OS keyring | S1 |
 | `AEHUB_DESKTOP_PORT` | Optional fixed loopback port for forwarding the desktop engine through Tailcat | S1 |
 | `XDG_DATA_HOME` | Linux desktop data directory root | S1 |
+| `XDG_DATA_DIRS` | Linux: the folders of the system's app menu entries, for the installed apps (ADR-093) | 71 |
 | `GROQ_API_KEY` | The groq provider's key, in the keyring (P1) | 23 |
 | `ANTHROPIC_API_KEY` | The anthropic provider's key, in the keyring (P1) | 23 |
 | `GEMINI_API_KEY` | The google (Gemini) provider's key, in the keyring (P1) | 23 |

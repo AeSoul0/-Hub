@@ -15,6 +15,9 @@ GET    /api/tools/trash              what delete_path moved to ÆHub's trash (N5
 POST   /api/tools/trash/{id}/restore put an item back where it was
 DELETE /api/tools/trash/{id}         remove one item for good
 DELETE /api/tools/trash              empty the trash. Trash changes: owner only.
+GET    /api/tools/installed-apps     the apps installed on this computer, for
+                 SETTINGS → Apps ("Find my apps", ADR-093). Owner only;
+                 ?fresh=true scans the system's menus again.
 
 Changes go through PUT /api/settings (AEHUB_DISABLED_TOOLS,
 AEHUB_TOOL_SELECTION, AEHUB_TOOL_TOP_K, AEHUB_MCP_ALLOWED_SERVERS,
@@ -29,9 +32,17 @@ import os
 import shutil
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.api.tool_shapes import McpRefreshed, Restored, ToolsView, Trash, TrashEmptied, TrashRemoved
+from app.api.tool_shapes import (
+    InstalledApps,
+    McpRefreshed,
+    Restored,
+    ToolsView,
+    Trash,
+    TrashEmptied,
+    TrashRemoved,
+)
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 
@@ -197,6 +208,24 @@ async def list_trash(
     _owner(principal, "see the trash")
     items = await asyncio.to_thread(trash.list_items)
     return {"days": trash.keep_days(), "items": [item.to_dict() for item in items]}
+
+
+@router.get("/installed-apps", response_model=InstalledApps)
+async def list_installed_apps(
+    fresh: bool = Query(default=False),
+    principal: Principal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    import asyncio
+    from dataclasses import asdict
+
+    from app.instant import installed_apps
+    from app.instant.apps import in_container
+
+    _owner(principal, "see the installed apps")
+    if in_container():
+        return {"available": False, "apps": []}
+    apps = await asyncio.to_thread(installed_apps.installed, None, fresh)
+    return {"available": True, "apps": [asdict(app) for app in apps]}
 
 
 @router.post("/trash/{item_id}/restore", response_model=Restored)

@@ -422,3 +422,35 @@ def test_the_configuration_check_asks_for_the_sign_in_not_a_price(monkeypatch):
     codes = {issue.code for issue in check_configuration()}
     assert "chatgpt_signed_out" not in codes
     assert provider_view()["chatgpt"]["key"] is True
+
+
+def test_in_the_desktop_app_the_sign_in_ends_on_a_page_that_says_to_go_back(api, monkeypatch):
+    """
+    The desktop app opens OpenAI's page in the system browser, which has no
+    ÆHub session: sent back to SETTINGS it would land on the login. It gets
+    a page that says to go back to the window instead (ADR-020).
+    """
+    monkeypatch.setenv("ENVIRONMENT", "desktop")
+    owner = _owner(api)
+    url = owner.post("/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"}).json()["url"]
+    state = parse_qs(urlsplit(url).query)["state"][0]
+
+    back = owner.get("/auth/callback", params={"state": state, "error": "access_denied"}, follow_redirects=False)
+    assert back.status_code == 200 and "location" not in back.headers
+    assert "Nothing was connected" in back.text and "go back to the ÆHub window" in back.text
+    assert chatgpt_plan.signed_in() is False
+
+
+def test_the_page_that_ends_a_sign_in_is_only_for_the_desktop_app(monkeypatch):
+    from app.api.callback_url import desktop_done
+
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert desktop_done("Google", True) is None
+
+    monkeypatch.setenv("ENVIRONMENT", "desktop")
+    page = desktop_done("<Google>", True)
+    assert page is not None and page.status_code == 200
+    body = bytes(page.body).decode()
+    assert "Done: ÆHub is connected." in body and "Fatto: ÆHub è collegato." in body
+    # The service's name is escaped, never markup.
+    assert "<Google>" not in body and "&lt;Google&gt;" in body

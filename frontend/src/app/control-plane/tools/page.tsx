@@ -32,6 +32,7 @@ import type { Schemas } from "@/lib/api/types";
 import { useSettings, type SettingChanges } from "@/lib/api/settings";
 import { agentFolders, foldersValue, serversValue, type ToolsView } from "@/lib/api/tools";
 import { useText } from "@/lib/i18n";
+import { useSignInReturn } from "@/lib/signInReturn";
 
 export default function ToolsPage() {
     const t = useText(TEXT);
@@ -60,6 +61,13 @@ export default function ToolsPage() {
             setError(message(err));
         }
     }, []);
+
+    const signInLeft = useSignInReturn(
+        useCallback(() => {
+            setBusy(false);
+            void refresh();
+        }, [refresh])
+    );
 
     useEffect(() => {
         const first = setTimeout(() => {
@@ -121,6 +129,7 @@ export default function ToolsPage() {
             });
             if (started.url) {
                 // The server's sign-in page; it sends the browser back with ?mcp=…
+                signInLeft();
                 window.location.assign(started.url);
                 return;
             }

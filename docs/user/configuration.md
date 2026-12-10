@@ -62,7 +62,7 @@ Environment only (`backend/.env`, the root `.env` for Compose).
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose with the `sandbox` profile (`http://sandbox:8090`, ADR-062); without it the sandbox calls Docker directly (desktop app) | none |
 | `ENVIRONMENT` | `production` marks the session cookie `Secure` (HTTPS only) | `development` |
 | `AEHUB_TELEMETRY_CONSOLE` | `0` stops printing OpenTelemetry spans to the backend log | `1` |
-| `AEHUB_FLIGHT_RECORDER_PATH` | The flight recorder's JSONL file, the engine events of every run | `flight_recorder.jsonl` |
+| `AEHUB_FLIGHT_RECORDER_PATH` | The flight recorder's JSONL file, the engine events of every run | `flight_recorder.jsonl` in the working folder; in the desktop app, next to the database |
 | `AEHUB_IN_CONTAINER` | Set to `1` by the backend's Docker image: the PC's apps and folders do not open from there (ADR-035); not to set by hand | none |
 | `AEHUB_APP_VERSION` | Passed by the desktop app: its version, shown in STATE and used for the update check; not to set by hand | none |
 | `AEHUB_LAUNCHER` | The desktop app's own path to the launcher script, tried before the bundled ones; not to set by hand | none |

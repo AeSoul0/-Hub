@@ -28,6 +28,8 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+
+from app.api.callback_url import desktop_done
 from pydantic import BaseModel, Field
 
 from app.api.shapes import Shape
@@ -174,14 +176,14 @@ async def chatgpt_callback(
         return _page("This ChatGPT sign-in has expired or was already used.")
     if error or not code:
         chatgpt_plan.refuse(state)
-        return _back(attempt.return_to, "refused")
+        return desktop_done("ChatGPT", False) or _back(attempt.return_to, "refused")
     try:
         used = await chatgpt_plan.finish(state, code, client_id or None)
     except chatgpt_plan.SignInFailed as exc:
         return _page(f"The ChatGPT sign-in did not complete: {exc}")
     plan_usage = bool(chatgpt_plan.status()["plan_usage"])
     _audit(used.owner_id, used.workspace_id, "connect", {"plan_usage": plan_usage})
-    return _back(used.return_to, "connected" if plan_usage else "no_plan_usage")
+    return desktop_done("ChatGPT", True) or _back(used.return_to, "connected" if plan_usage else "no_plan_usage")
 
 
 __all__ = ["callback_router", "router"]

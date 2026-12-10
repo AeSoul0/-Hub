@@ -16,7 +16,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import Badge from "@/components/ui/Badge";
@@ -26,6 +26,7 @@ import Dialog from "@/components/ui/Dialog";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
+import { useSignInReturn } from "@/lib/signInReturn";
 
 export type ChatGPTPlan = Schemas["ChatGPTPlan"];
 type Window = ChatGPTPlan["windows"][number];
@@ -182,13 +183,30 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
     const [confirm, setConfirm] = useState(false);
     const [welcome, setWelcome] = useState(false);
 
+    // Connected while this page stayed open (the desktop app signs in from
+    // the system browser): the welcome is shown here, as after a redirect.
+    const wasConnected = useRef<boolean | null>(null);
+
     const load = useCallback(async () => {
         try {
-            setStatus(await getJson<ChatGPTPlan>("/api/models/chatgpt"));
+            const next = await getJson<ChatGPTPlan>("/api/models/chatgpt");
+            if (wasConnected.current === false && next.connected) {
+                setWelcome(next.plan_usage);
+                onChange?.();
+            }
+            wasConnected.current = next.connected;
+            setStatus(next);
         } catch (error) {
             setNote(`${TEXT[lang].failed} ${errorText(error)}`);
         }
-    }, [lang]);
+    }, [lang, onChange]);
+
+    const signInLeft = useSignInReturn(
+        useCallback(() => {
+            setBusy(false);
+            void load();
+        }, [load])
+    );
 
     useEffect(() => {
         const first = setTimeout(() => {
@@ -220,6 +238,7 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
                     origin: window.location.origin,
                 }
             );
+            signInLeft();
             window.location.assign(url);
         } catch (error) {
             setNote(`${t.failed} ${errorText(error)}`);

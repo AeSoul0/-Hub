@@ -29,6 +29,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse, Response
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -318,70 +319,84 @@ async def verify_api_key(
             "aehub_session_token"
         )
 
-        with SessionLocal() as db:
-            session = (
-                IdentityService.validate_session(
-                    db,
-                    session_token,
+        # A database that stopped under the app (a crash, an antivirus) is
+        # said in a sentence: unhandled here, the connection was just cut.
+        try:
+            with SessionLocal() as db:
+                session = (
+                    IdentityService.validate_session(
+                        db,
+                        session_token,
+                    )
+                    if session_token
+                    else None
                 )
-                if session_token
-                else None
+                user_id = session.user_id if session else None
+        except SQLAlchemyError as exc:
+            logger.warning("The database is not reachable: %s", exc.__class__.__name__)
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": translate(
+                        "The database is not reachable. Close ÆHub and open it again."
+                    )
+                },
             )
 
-            if not session:
-                return JSONResponse(
-                    status_code=401,
-                    content={
-                        "detail": translate(
-                            "Unauthorized access. "
-                            "Invalid or missing session."
-                        )
-                    },
-                )
+        if not session:
+            return JSONResponse(
+                status_code=401,
+                content={
+                    "detail": translate(
+                        "Unauthorized access. "
+                        "Invalid or missing session."
+                    )
+                },
+            )
 
-            path = request.url.path
+        path = request.url.path
 
-            limit = API_REQUESTS_PER_MINUTE
+        limit = API_REQUESTS_PER_MINUTE
+        window = 60
+        limit_key = "api"
+
+        if (
+            path.startswith(
+                "/api/orchestrator/listen"
+            )
+            or "upload" in path
+        ):
+            limit = UPLOADS_PER_MINUTE
             window = 60
-            limit_key = "api"
+            limit_key = "upload"
 
-            if (
-                path.startswith(
-                    "/api/orchestrator/listen"
-                )
-                or "upload" in path
-            ):
-                limit = UPLOADS_PER_MINUTE
-                window = 60
-                limit_key = "upload"
+        elif path.startswith(
+            "/api/orchestrator/ask"
+        ):
+            limit = COMMANDS_PER_MINUTE
+            window = 60
+            limit_key = "llm"
 
-            elif path.startswith(
-                "/api/orchestrator/ask"
-            ):
-                limit = COMMANDS_PER_MINUTE
-                window = 60
-                limit_key = "llm"
-
-            is_allowed = (
-                await CacheService.check_rate_limit(
-                    identifier=(
-                        f"{limit_key}:{session.user_id}"
-                    ),
-                    limit=limit,
-                    window_seconds=window,
-                )
+        is_allowed = (
+            await CacheService.check_rate_limit(
+                identifier=(
+                    f"{limit_key}:{user_id}"
+                ),
+                limit=limit,
+                window_seconds=window,
             )
+        )
 
-            if not is_allowed:
-                return JSONResponse(
-                    status_code=429,
-                    content={
-                        "detail": translate(
-                            "Too Many Requests. "
-                            "Rate limit exceeded."
-                        )
-                    },
-                )
+        if not is_allowed:
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "detail": translate(
+                        "Too Many Requests. "
+                        "Rate limit exceeded."
+                    )
+                },
+            )
 
     return await call_next(
         request

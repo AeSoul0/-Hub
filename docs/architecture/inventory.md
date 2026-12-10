@@ -29,7 +29,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   - runtime configuration, interface messages (`messages.py`, `messages_it.py`), telemetry.
 - `app/memory/`: long-term memory (`store.py`: pgvector and full-text search; `embeddings.py`: the pinned embedding model, ADR-042).
 - `app/documents/`: the index of the working folder with citations (`index.py`), background indexing (`background.py`, ADR-069), Word, Excel and PowerPoint (`office.py`, ADR-070), OCR of scanned PDFs (`ocr.py`, ADR-071).
-- `app/instant/`: instant commands (ADR-035): recognition without a model (`matcher.py`), the app list (`apps.py`), reminders kept in PostgreSQL (`reminders.py`, ADR-089), the run through the Tool Gateway (`runner.py`); `approvals.py`, the short question of a waiting run and the "yes" or "no" that decides it (ADR-037).
+- `app/instant/`: instant commands (ADR-035): recognition without a model (`matcher.py`), the app list (`apps.py`), the apps installed on the computer (`installed_apps.py`, ADR-093), reminders kept in PostgreSQL (`reminders.py`, ADR-089), the run through the Tool Gateway (`runner.py`); `approvals.py`, the short question of a waiting run and the "yes" or "no" that decides it (ADR-037).
 - `app/skills/`: the skills and their tools:
   - web, browser, sandbox, memory, documents and home;
   - files (ADR-036): list, find, search inside, read and write files in the folders the owner chooses; replacing and deleting wait for an approval;

@@ -67,3 +67,27 @@ def pytest_configure(config):
     if sys.platform == "win32":
         for line in _PROACTOR_CLOSING:
             config.addinivalue_line("filterwarnings", line)
+
+
+# ==============================================================================
+# INSTALLED APPS: NEVER THIS MACHINE'S MENUS (ADR-093)
+# ==============================================================================
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _no_real_installed_apps(monkeypatch, tmp_path_factory):
+    """
+    "apri <app>" looks among the apps installed on the computer. In a test
+    the menus are empty and the index lives in a throwaway folder, so no
+    test depends on what this machine has installed nor writes to its home.
+    Tests of the index give their own menus.
+    """
+    from app.instant import installed_apps
+
+    monkeypatch.setattr(installed_apps, "_windows_menus", lambda: [])
+    monkeypatch.setattr(installed_apps, "_linux_menus", lambda: [])
+    folder = tmp_path_factory.getbasetemp() / "installed-apps"
+    monkeypatch.setattr(installed_apps, "index_path", lambda: folder / installed_apps.INDEX_FILE)
+    monkeypatch.setattr(installed_apps, "_last_rescan", 0.0)

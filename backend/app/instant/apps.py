@@ -146,12 +146,33 @@ def _is_document_or_uri(target: str) -> bool:
     return Path(target).suffix.lower() in {".lnk", ".url", ".desktop", ".app"}
 
 
+def launch_desktop_entry(entry: Path) -> None:
+    """
+    Start the app a Linux .desktop entry describes. xdg-open would open the
+    entry itself, as a text file; gio (or gtk-launch) runs its Exec line.
+    """
+    gio = shutil.which("gio")
+    if gio:
+        _detached([gio, "launch", str(entry)])
+        return
+    gtk = shutil.which("gtk-launch")
+    if gtk:
+        _detached([gtk, entry.stem])
+        return
+    raise LaunchError("Neither gio nor gtk-launch is installed: apps from the menu cannot be opened here.")
+
+
 def launch(command: List[str]) -> None:
     """Open one configured app. Raises LaunchError when it cannot start."""
     if in_container():
         raise LaunchError("ÆHub runs in a container here: it can open apps only when it runs on your computer.")
     program = command[0]
     try:
+        if len(command) == 1 and sys.platform != "win32" and Path(program).suffix.lower() == ".desktop":
+            if not Path(program).is_file():
+                raise LaunchError(f"'{program}' was not found on this computer.")
+            launch_desktop_entry(Path(program))
+            return
         if len(command) == 1 and _is_document_or_uri(program):
             if sys.platform == "win32":
                 os.startfile(program)  # type: ignore[attr-defined]  # noqa: S606 - owner's own app list
@@ -198,6 +219,7 @@ def open_folder(name: str) -> Path:
 
 __all__ = [
     "APPS_SETTING",
+    "launch_desktop_entry",
     "AppConfigError",
     "FOLDERS",
     "LaunchError",

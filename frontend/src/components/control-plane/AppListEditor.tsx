@@ -15,6 +15,7 @@ import { Field } from "@/components/ui/Field";
 import { catalog, useText } from "@/lib/i18n";
 
 import styles from "./control.module.css";
+import InstalledAppPicker from "./InstalledAppPicker";
 
 const TEXT = catalog("AppListEditor.TEXT", {
     en: {
@@ -190,6 +191,10 @@ export default function AppListEditor({
                     {t.save}
                 </Button>
             </div>
+            <InstalledAppPicker
+                taken={rows.map((row) => row.name)}
+                onPick={(row) => setRows((current) => [...current, row])}
+            />
         </form>
     );
 }

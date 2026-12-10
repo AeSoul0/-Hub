@@ -54,13 +54,14 @@ sequenceDiagram
     API-->>Page: back to SETTINGS ?chatgpt=connected
 ```
 
-1. **Where it works.** The browser must reach the API at `127.0.0.1`. That holds for the desktop app, for Docker (port 3002) and through a Tailcat forward, but not from a codespace's public address: there the API refuses with an explanation.
-2. **The callback is `/auth/callback`, outside `/api/`.** OpenAI fixes the path. The session cookie belongs to `localhost`, and the browser comes back to `127.0.0.1`. The one-time `state` of the attempt is what ties the callback to the owner; it expires after ten minutes.
-3. **Plan use is a separate permission.** A sign-in that did not grant `chatgpt.tokens.use.direct` is kept, so its registration is reused. SETTINGS asks again with `prompt=consent`.
-4. **Disconnect.**
+1. **In the desktop app** OpenAI's page opens in the system browser (ADR-020). The sign-in ends there on a page that says to go back to the ÆHub window, and SETTINGS shows the plan as soon as the window has the focus again.
+2. **Where it works.** The browser must reach the API at `127.0.0.1`. That holds for the desktop app, for Docker (port 3002) and through a Tailcat forward, but not from a codespace's public address: there the API refuses with an explanation.
+3. **The callback is `/auth/callback`, outside `/api/`.** OpenAI fixes the path. The session cookie belongs to `localhost`, and the browser comes back to `127.0.0.1`. The one-time `state` of the attempt is what ties the callback to the owner; it expires after ten minutes.
+4. **Plan use is a separate permission.** A sign-in that did not grant `chatgpt.tokens.use.direct` is kept, so its registration is reused. SETTINGS asks again with `prompt=consent`.
+5. **Disconnect.**
    - The refresh token is revoked at the revocation endpoint OpenAI's discovery document names. If OpenAI does not confirm, the page says ÆHub can also be disconnected in ChatGPT's settings.
    - The tokens go; the client id and the host id stay.
-5. **Audit.** Connecting and disconnecting are written to the audit chain (`chatgpt_plan.connect`, `chatgpt_plan.disconnect`); the tokens never are.
+6. **Audit.** Connecting and disconnecting are written to the audit chain (`chatgpt_plan.connect`, `chatgpt_plan.disconnect`); the tokens never are.
 
 ### The limits, as far as they can be known
 - **A refused request.** When the plan refuses a request, the run moves to the chain's next model. SETTINGS shows the refusal and when it happened, with **Manage usage** (ChatGPT's usage page). The codes are:

@@ -174,3 +174,16 @@ class ImportedSkills(Shape):
 
 class SkillRemoved(Shape):
     deleted: str
+
+
+class InstalledAppView(Shape):
+    # As the system's menu shows it, and the shortcut or .desktop file that opens it.
+    name: str
+    target: str
+
+
+class InstalledApps(Shape):
+    # False where ÆHub cannot open the computer's apps (in a container).
+    available: bool
+    apps: List[InstalledAppView]
+

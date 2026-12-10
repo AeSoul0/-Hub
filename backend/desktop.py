@@ -13,7 +13,8 @@ The Tauri shell starts this process with a pipe on stdin and stdout:
    The window opens that URL; the token is good once.
 
 When stdin closes (the window was closed, or the shell died) the API stops
-and so does Postgres. Errors before "ready" are one JSON line too:
+and so does Postgres. A second engine on the same data folder is refused,
+and a Postgres server an earlier engine left running is stopped first. Errors before "ready" are one JSON line too:
 {"event": "error", "message": ...}, and the exit code is 1.
 
     python desktop.py [--data-dir DIR] [--pg-bin DIR] [--frontend-dir DIR]
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import importlib.util
+import io
 import json
 import os
 import secrets as token_source
@@ -95,6 +97,18 @@ def load_launcher() -> ModuleType:
     raise RuntimeError("The ÆHub launcher (aehub.py) is missing from this installation.")
 
 
+def port_is_free(port: int) -> bool:
+    """Whether nothing listens on this loopback port now."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
 def secret(store: SecretStore, key: str) -> str:
     """
     The value of a generated secret, created on first start.
@@ -138,6 +152,11 @@ def desktop_environment(
         # Speech models are downloaded once, next to the database.
         env.setdefault("AEHUB_VOICE_MODELS_DIR", str(data_dir / "voice"))
         env.setdefault("AEHUB_SKILL_INDEX_PATH", str(data_dir / "skill_index.sqlite3"))
+        # The engine's events next to the database too: by default the file
+        # is relative to the working folder, which for the app is wherever it
+        # was started from (the home folder, the install folder, or one the
+        # owner cannot write to, and then every run failed).
+        env.setdefault("AEHUB_FLIGHT_RECORDER_PATH", str(data_dir / "flight_recorder.jsonl"))
 
         # Home devices: home.json next to the database, outside the
         # agent's working folder.
@@ -217,6 +236,11 @@ def serve(api_port: int, token_url: str, frontend_ready: bool) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    # The log (stderr, a file the shell opened) is UTF-8 everywhere: on
+    # Windows Python would write it in the ANSI code page, and "ÆHub" would
+    # not read back (found by the desktop experience suite).
+    if isinstance(sys.stderr, io.TextIOWrapper):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     # stdout is the shell's channel: prints of the app go to stderr.
     sys.stdout = sys.stderr
 
@@ -228,16 +252,27 @@ def run(args: argparse.Namespace) -> int:
     launcher.ensure_login_key(store)
 
     sys.path.insert(0, str(BACKEND_DIR))
-    from app.desktop.postgres import EmbeddedPostgres, find_bin_dir, free_port
+    from app.desktop.postgres import EmbeddedPostgres, find_bin_dir, free_port, hold_engine_lock
 
     fixed_port = int(os.getenv("AEHUB_DESKTOP_PORT") or "0")
     if not 0 <= fixed_port <= 65535:
         raise ValueError("AEHUB_DESKTOP_PORT must be between 0 and 65535.")
+    if fixed_port and not port_is_free(fixed_port):
+        # Otherwise uvicorn would stop with no word to the window.
+        raise RuntimeError(
+            f"Port {fixed_port} (AEHUB_DESKTOP_PORT) is already in use on this computer: "
+            "close what uses it, or choose another port."
+        )
+    # Held until this process ends: the system lets it go even if the shell
+    # kills us, so the next engine knows any server left here is an orphan.
+    engine_lock = hold_engine_lock(data_dir)
     postgres = EmbeddedPostgres(
         bin_dir=find_bin_dir(args.pg_bin),
         data_dir=data_dir / "pgdata",
         password=secret(store, DB_PASSWORD_KEY),
     )
+    if postgres.stop_leftover():
+        print(f"Stopped a Postgres server an earlier ÆHub left on {postgres.data_dir}.", file=sys.stderr)
     postgres.start()
 
     try:
@@ -264,6 +299,7 @@ def run(args: argparse.Namespace) -> int:
         serve(api_port, f"http://127.0.0.1:{api_port}/desktop/launch/{token}", frontend_ready)
     finally:
         postgres.stop()
+        engine_lock.close()
 
     return 0
 
