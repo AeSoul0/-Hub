@@ -18,6 +18,7 @@ on:
 jobs:
   # latest.json for the updater, from both signed installers.
   updater-manifest:
+    name: manifest
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -44,6 +45,7 @@ jobs:
   # signature and latest.json, which installed apps poll. The only job with
   # write access, and it runs no code from the repository.
   desktop-release:
+    name: release
     needs: [updater-manifest]
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   docker-images:
+    name: images
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

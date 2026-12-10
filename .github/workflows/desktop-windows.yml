@@ -20,6 +20,7 @@ jobs:
   # PostgreSQL with pgvector built from its tag, this job's CPython with the
   # desktop requirements, the backend and the static frontend.
   desktop-windows:
+    name: windows
     runs-on: windows-latest
     timeout-minutes: 60
 

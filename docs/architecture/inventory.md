@@ -105,7 +105,7 @@ The Tauri desktop app for Windows (NSIS installer) and Fedora (RPM), ADR-020: `s
 - **Tests and lint**: Vitest with coverage, Testing Library, jsdom, axe-core, ESLint, Prettier; `openapi-typescript` for the API types.
 
 ## 3. Code health
-In CI, on every push and pull request (`.github/workflows/ci.yml`, which calls `ci-linux.yml`, `ci-docker.yml` and `ci-windows.yml`; the checks are named «caller / job», e.g. `windows / backend-windows`):
+In CI, on every push and pull request (`.github/workflows/ci.yml`, which calls `ci-linux.yml`, `ci-docker.yml` and `ci-windows.yml`; the checks are named `linux / test`, `docker / images`, `windows / launcher` and `windows / backend`):
 - **`build-and-test`** (Linux):
   - pip-audit, bandit, the pinned embedding model;
   - `ruff check` with BLE001: an `except Exception` needs a reason and a log line;

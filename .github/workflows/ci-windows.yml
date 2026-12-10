@@ -20,6 +20,7 @@ jobs:
   # parse the script, and it must keep its UTF-8 BOM, without which 5.1
   # reads the accents as ANSI.
   windows-launcher:
+    name: launcher
     runs-on: windows-latest
     timeout-minutes: 10
 
@@ -50,6 +51,7 @@ jobs:
   # runner has no Linux service containers): the tests that need one skip
   # with their reason, as they do on a computer without them.
   backend-windows:
+    name: backend
     runs-on: windows-latest
     timeout-minutes: 45
 
