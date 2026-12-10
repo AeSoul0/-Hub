@@ -340,12 +340,13 @@ class Engine:
         assert self.announced["event"] == "ready", (self.announced, self.log_tail())
         return self.announced
 
-    def client(self) -> httpx.Client:
+    @contextmanager
+    def client(self) -> Iterator[httpx.Client]:
         """A browser's session: the one-time launch URL signs it in."""
-        client = httpx.Client(base_url=self.origin, timeout=120)
-        opened = client.get(self.launch_url, follow_redirects=False)
-        assert opened.status_code == 303, opened.text
-        return client
+        with httpx.Client(base_url=self.origin, timeout=120) as client:
+            opened = client.get(self.launch_url, follow_redirects=False)
+            assert opened.status_code == 303, opened.text
+            yield client
 
     def close(self, timeout: float = 60) -> float:
         """Close stdin, as the window does; the seconds until the engine exited."""
