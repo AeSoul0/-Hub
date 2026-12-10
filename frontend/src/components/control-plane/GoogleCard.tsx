@@ -19,6 +19,7 @@ import Card from "@/components/ui/Card";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import { catalog, useLanguage } from "@/lib/i18n";
 import type { Schemas } from "@/lib/api/types";
+import { useSignInReturn } from "@/lib/signInReturn";
 
 export type GoogleStatus = Schemas["GoogleStatus"];
 
@@ -129,6 +130,13 @@ export default function GoogleCard() {
         }
     }, [lang]);
 
+    const signInLeft = useSignInReturn(
+        useCallback(() => {
+            setBusy(false);
+            void load();
+        }, [load])
+    );
+
     useEffect(() => {
         const first = setTimeout(() => {
             // Back from Google: ?google=connected | refused | missing-…
@@ -155,6 +163,7 @@ export default function GoogleCard() {
             const { url } = await postJson<Schemas["GoogleSignIn"]>("/api/google/connect", {
                 origin: window.location.origin,
             });
+            signInLeft();
             window.location.assign(url);
         } catch (error) {
             setNote(`${t.failed} ${errorText(error)}`);

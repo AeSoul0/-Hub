@@ -6,6 +6,7 @@ A command is instant only when the whole sentence is one of a few fixed forms
 and its object is something the user declared:
 
     apri / avvia / lancia / open / launch / start  <app from AEHUB_APPS>
+    apri / avvia / ... <an app installed on this computer> (ADR-093)
     apri la cartella <folder> / open the <folder> folder
     accendi / spegni la luce <light> / turn on / off the <light>
     chiudi a chiave <door> / lock the <door>
@@ -30,7 +31,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from app.instant.apps import FOLDERS
 
@@ -228,17 +229,31 @@ def _find(words: Sequence[str], kind: str, names: Dict[str, str]) -> Optional[st
     return None
 
 
+def _trim(words: Sequence[str], kind: str) -> str:
+    """The words without the filler at either end: "l' app spotify" -> "spotify"."""
+    filler = _FILLER[kind]
+    start, end = 0, len(words)
+    while start < end and words[start] in filler:
+        start += 1
+    while end > start and words[end - 1] in filler:
+        end -= 1
+    return " ".join(words[start:end])
+
+
 def match(
     text: str,
     apps: Iterable[str] = (),
     lights: Iterable[Tuple[str, str]] = (),
     locks: Iterable[Tuple[str, str]] = (),
+    installed: Optional[Callable[[str], Optional[str]]] = None,
 ) -> Optional[InstantCommand]:
     """
     The instant command this sentence is, or None for the engine.
 
     apps: the names in AEHUB_APPS; lights and locks: (id, name) of the
-    declared home devices.
+    declared home devices; installed: the name of the app installed on this
+    computer that some words name, or None (ADR-093). Tried last, after the
+    owner's own list and the folders.
     """
     sentence = _strip(normalize(text))
     words = sentence.split()
@@ -282,6 +297,11 @@ def match(
             folder = _find(rest, "folder", names["folder"])
             if folder:
                 return InstantCommand("open_folder", {"folder": folder}, "open_folder", folder, language)
+        if kind in ("app", "app_or_folder") and installed is not None:
+            phrase = _trim(rest, "app")
+            found = installed(phrase) if phrase else None
+            if found:
+                return InstantCommand("open_installed_app", {"app": found}, "open_app", found, language)
         if kind == "light":
             light = _find(rest, "light", names["light"])
             if light:

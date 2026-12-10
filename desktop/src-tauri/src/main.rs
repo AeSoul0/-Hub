@@ -7,6 +7,10 @@
 //! that one-time launch URL. The page gets no Tauri IPC (no capabilities),
 //! and the window may only navigate inside the engine's own origin.
 //!
+//! The window shows only ÆHub. A link to anything else, a page opened in a
+//! new window, and a sign-in page (ChatGPT, Google, an MCP server) open in
+//! the system browser: http and https only, never a file or a program.
+//!
 //! Closing the app closes the engine's stdin: the engine stops the API and
 //! Postgres by itself. If it does not within 30 seconds it is killed.
 //!
@@ -24,10 +28,12 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
+use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 #[cfg(target_os = "linux")]
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 
 const STOP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -170,6 +176,18 @@ fn navigation_allowed(url: &Url) -> bool {
     }
 
     engine_origin(url)
+}
+
+/// What the system browser may be asked to open: web pages only, so a link
+/// can never start a program or open a local file.
+fn browser_may_open(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+}
+
+fn open_in_browser(app: &AppHandle, url: &Url) {
+    if browser_may_open(url) {
+        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+    }
 }
 
 fn engine_origin(url: &Url) -> bool {
@@ -362,13 +380,33 @@ fn show_the_ae_name(app: &AppHandle) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ÆHub")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(800.0, 600.0)
-                .on_navigation(navigation_allowed);
+                .on_navigation({
+                    let app = app.handle().clone();
+                    move |url| {
+                        if navigation_allowed(url) {
+                            return true;
+                        }
+                        // A sign-in page or a link without a new window.
+                        open_in_browser(&app, url);
+                        false
+                    }
+                })
+                .on_new_window({
+                    let app = app.handle().clone();
+                    move |url, _features| {
+                        // Links that open a new window: the answers' links,
+                        // ChatGPT's usage page, the API's own pages.
+                        open_in_browser(&app, &url);
+                        NewWindowResponse::Deny
+                    }
+                });
 
             #[cfg(target_os = "linux")]
             let window = window.on_permission_request(|webview, permission| {
@@ -435,8 +473,19 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::plain;
+    use super::{browser_may_open, plain};
     use std::path::PathBuf;
+    use tauri::Url;
+
+    #[test]
+    fn the_browser_opens_web_pages_only() {
+        for page in ["https://chatgpt.com/settings/usage", "http://127.0.0.1:5000/docs"] {
+            assert!(browser_may_open(&Url::parse(page).unwrap()), "{page}");
+        }
+        for other in ["file:///C:/Windows/System32/calc.exe", "ms-settings:privacy", "javascript:alert(1)", "smb://host/share"] {
+            assert!(!browser_may_open(&Url::parse(other).unwrap()), "{other}");
+        }
+    }
 
     #[test]
     fn plain_drops_the_verbatim_prefix() {

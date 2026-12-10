@@ -166,6 +166,7 @@ ITALIAN: Dict[str, str] = {
     # --- Access and keys ----------------------------------------------------
     "Unauthorized": "Non autorizzato",
     "Unauthorized access. Invalid or missing session.": "Accesso non autorizzato: sessione mancante o non valida.",
+    "The database is not reachable. Close ÆHub and open it again.": "Il database non risponde. Chiudi ÆHub e riaprilo.",
     "The session has no workspace.": "La sessione non ha uno spazio di lavoro.",
     "Too Many Requests. Rate limit exceeded.": "Troppe richieste: limite superato.",
     "Too many wrong access keys: try again in {minutes} min.": (
@@ -456,6 +457,7 @@ ITALIAN: Dict[str, str] = {
 VALUES: Dict[str, str] = {
     # "Only the owner can {action}." (the trash, in STRUMENTI).
     "see the trash": "vedere il cestino",
+    "see the installed apps": "vedere le app installate",
     "restore from the trash": "ripristinare dal cestino",
     "empty the trash": "svuotare il cestino",
 }

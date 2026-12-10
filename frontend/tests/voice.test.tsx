@@ -292,7 +292,7 @@ describe("VoicePage", () => {
 
         const speak = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/voice/speak"));
         expect(JSON.parse(String(speak?.[1]?.body))).toEqual({
-            text: "Ciao, sono ÆHub. Questa è la mia voce.",
+            text: "Ciao, sono Aurora. Questa è la mia voce.",
             preview: true,
         });
     });

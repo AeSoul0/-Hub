@@ -2,13 +2,18 @@
 @file backend/app/api/callback_url.py
 @description The address a sign-in page sends the browser back to (ADR-064,
 ADR-046, ADR-086): the configured one, else this API's own, built from a
-forwarded host only when it names a host the API serves.
+forwarded host only when it names a host the API serves. And where the
+browser goes once the sign-in is over: back to the page that started it, or
+in the desktop app a page that says to go back to the app's window.
 """
 from __future__ import annotations
 
+import html
 import os
+from typing import Optional
 
 from fastapi import HTTPException, Request
+from fastapi.responses import HTMLResponse
 
 from app.core.security import is_host_allowed
 
@@ -30,4 +35,32 @@ def callback_url(request: Request, path: str, setting: str, service: str) -> str
     return f"{scheme}://{host}{path}"
 
 
-__all__ = ["callback_url"]
+_DONE = {
+    True: ("Done: ÆHub is connected.", "Fatto: ÆHub è collegato."),
+    False: ("Nothing was connected.", "Non è stato collegato nulla."),
+}
+
+
+def desktop_done(service: str, connected: bool) -> Optional[HTMLResponse]:
+    """
+    The page that ends a sign-in in the desktop app, None elsewhere.
+
+    The app's window shows only ÆHub (ADR-020), so the desktop opens sign-in
+    pages in the system browser. That browser has no ÆHub session: sent back
+    to the page that started the sign-in it would land on the login. It is
+    told to go back to the window instead, which reads the state again when
+    it gets the focus.
+    """
+    if os.getenv("ENVIRONMENT") != "desktop":
+        return None
+    english, italian = _DONE[connected]
+    name = html.escape(service)
+    return HTMLResponse(
+        f"<!doctype html><meta charset='utf-8'><title>ÆHub · {name}</title>"
+        "<body style='background:#030714;color:#dce6ff;font-family:system-ui;padding:40px'>"
+        f"<p>{name}: {english} You can close this page and go back to the ÆHub window.</p>"
+        f"<p>{name}: {italian} Puoi chiudere questa pagina e tornare alla finestra di ÆHub.</p></body>"
+    )
+
+
+__all__ = ["callback_url", "desktop_done"]

@@ -177,6 +177,7 @@ jobs:
           AEHUB_TELEMETRY_CONSOLE: "0"
           AEHUB_REQUIRE_DESKTOP_TEST: "1"
           AEHUB_TEST_MQTT_URL: mqtt://localhost:1883
+          AEHUB_EXPERIENCE_REPORT: ${{ github.workspace }}/experience-linux.json
           PYTHONPATH: .
         run: |
           # Coverage of the backend, at least 85% (Roadmap 3, Z10).
@@ -326,6 +327,9 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           pytest ../tests/desktop/test_desktop_sidecar.py -k browser_smoke -v -rs --import-mode=importlib
+          # The desktop experience in a real Chromium: every page's time.
+          AEHUB_EXPERIENCE_REPORT=$GITHUB_WORKSPACE/experience-linux-browser.json \
+            pytest ../tests/desktop/test_desktop_experience.py -k browser -v -rs -s --import-mode=importlib
           # The browser skill's SSRF guard against a real Chromium.
           pytest ../tests/security/test_browser_ssrf.py -v -rs --import-mode=importlib
 
@@ -401,6 +405,8 @@ jobs:
             retrieval-report.json
             tool-choice-report.json
             perf-report.json
+            experience-linux.json
+            experience-linux-browser.json
           if-no-files-found: ignore
 
   docker-images:
@@ -590,7 +596,7 @@ jobs:
     # On a version tag the commit was already tested on main: see `tested`.
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -629,6 +635,59 @@ jobs:
           PYTHONPATH: .
         run: |
           pytest ../tests/ -rs --durations=25 --import-mode=importlib
+
+      # The desktop app as a person uses it, on Windows (tests/desktop/):
+      # the real engine on the runner's PostgreSQL with pgvector, as the
+      # installer bundles it, and the static frontend in a real Chromium.
+      # Opening and closing for days, a close cut short, a second window,
+      # odd folder names, every page and a command, with time budgets.
+      - name: Set up Node.js 26 (desktop experience)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build Frontend (static export for the desktop app)
+        working-directory: frontend
+        shell: bash
+        env:
+          AEHUB_STATIC_EXPORT: "1"
+        run: |
+          npm ci
+          npm run build
+
+      - name: PostgreSQL with pgvector, as the installer bundles it
+        shell: pwsh
+        env:
+          PGVECTOR_TAG: v0.8.1
+        run: |
+          if (-not $env:PGROOT) { throw "PGROOT is not set on this runner" }
+          git clone --depth 1 --branch $env:PGVECTOR_TAG https://github.com/pgvector/pgvector.git "$env:RUNNER_TEMP\pgvector"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cd /d `"$env:RUNNER_TEMP\pgvector`" && nmake /F Makefile.win && nmake /F Makefile.win install"
+          if ($LASTEXITCODE -ne 0) { throw "pgvector build failed" }
+          "AEHUB_TEST_PG_BIN=$env:PGROOT\bin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Desktop Experience on Windows
+        working-directory: backend
+        env:
+          AEHUB_REQUIRE_DESKTOP_TEST: "1"
+          AEHUB_BROWSER_SMOKE: "1"
+          AEHUB_EXPERIENCE_REPORT: ${{ github.workspace }}/experience-windows.json
+          AEHUB_TELEMETRY_CONSOLE: "0"
+          PYTHONPATH: .
+        run: |
+          python -m playwright install chromium
+          pytest ../tests/desktop/ -v -rs -s --import-mode=importlib
+
+      - name: Upload the Desktop Experience Timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-experience-windows
+          path: experience-windows.json
+          if-no-files-found: ignore
 
   # A version tag points at a commit main already tested: running the four
   # test jobs again would test the same code twice. This job checks instead
@@ -1020,7 +1079,12 @@ jobs:
           test -s updater/latest.json
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "ÆHub $TAG" --generate-notes --verify-tag --draft
+          # The files keep ASCII names (GitHub renames ones with Æ, and
+          # latest.json points at them); the release page shows them as ÆHub.
+          setup=$(ls "$windows"/*-setup.exe)
+          rpm=$(ls linux-release/*.rpm)
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            "$windows"/*-setup.exe "$windows"/*-setup.exe.sig \
-            linux-release/*.rpm linux-release/*.rpm.sig linux-release/SHA256SUMS-linux.txt updater/latest.json
+            "$setup#ÆHub $TAG for Windows (installer, x64)" "$windows"/*-setup.exe.sig \
+            "$rpm#ÆHub $TAG for Fedora (RPM, x86-64)" linux-release/*.rpm.sig \
+            linux-release/SHA256SUMS-linux.txt updater/latest.json
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

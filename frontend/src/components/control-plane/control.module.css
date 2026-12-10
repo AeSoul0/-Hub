@@ -190,6 +190,21 @@
 .table tbody tr:hover td {
     background: rgba(143, 184, 255, 0.03);
 }
+/* A section inside a table (SYSTEM's startup parameters). */
+.table .groupRow {
+    color: var(--ice);
+    padding-top: 18px;
+}
+/* A line under a name that says what it is for. */
+.note {
+    display: block;
+    margin-top: 3px;
+    color: var(--dim);
+    font-size: 12px;
+}
+.paths {
+    overflow-wrap: anywhere;
+}
 .num {
     font-family: var(--font-code);
     font-variant-numeric: tabular-nums;

@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from app.api.callback_url import callback_url
+from app.api.callback_url import callback_url, desktop_done
 from app.api.shapes import Shape
 from app.core.security import Principal, is_origin_allowed, resolve_principal
 from app.domain.models.identity import RoleEnum
@@ -154,14 +154,14 @@ async def mcp_sign_in_callback(
         return _page("This MCP sign-in has expired or was already used.")
     if error or not code:
         mcp_oauth.refuse(state)
-        return _back(flow.return_to, "refused")
+        return desktop_done("MCP", False) or _back(flow.return_to, "refused")
     try:
         used = await mcp_oauth.finish(state, code, iss or None)
     except mcp_oauth.OAuthFailed as exc:
         return _page(f"The MCP sign-in did not complete: {exc}")
     _audit(used.owner_id, used.workspace_id, "sign_in", used.server_url)
     await _refresh()
-    return _back(used.return_to, "signed_in")
+    return desktop_done("MCP", True) or _back(used.return_to, "signed_in")
 
 
 @router.delete("", response_model=McpSignedOut)

@@ -41,8 +41,12 @@ The exit of M14 asks for an install on a clean machine without Docker for the en
    - It starts the sidecar with its stdin pipe open, reads one JSON "ready" line (`{"url": …}`) and opens the window.
    - When the window closes it closes stdin: the sidecar stops uvicorn and Postgres.
    - If Tauri dies, the pipe closes all the same.
+   - The window shows only ÆHub. Anything else opens in the system browser, http and https only: a link, a page asked for in a new window, a sign-in page (ChatGPT, Google, an MCP server). That browser has no ÆHub session, so in the desktop app a sign-in ends on a page that says to go back to the window, and the window reads the state again when it gets the focus.
+   - One engine at a time owns the data folder (`engine.lock`, freed by the system even when the engine is killed). A Postgres server still running there when the lock is free was left by an engine that did not finish closing: the next one stops it and starts its own.
+   - A `postmaster.pid` whose number belongs to another program (a crash, then a restart of the computer) is stale: it is removed, and nothing is stopped. A database that stops under the running app gets a 503 with a sentence ("The database is not reachable"), not a cut connection; the next start recovers it.
 8. **Distribution.**
    - A per-user NSIS installer, without administrator rights.
+   - The files and folders keep the ASCII name `AEHub` (GitHub renames release assets with Æ, and an update finds the install folder and registry keys by that name). What the owner reads says ÆHub: the installer's title and pages (`windows/installer.nsi`, Tauri's template with `Name` changed), the shortcuts and Settings → Apps (`windows/hooks.nsh`), and the files' labels on the release page.
    - Updates with Tauri's updater plugin, signed with the updater key and published as a GitHub Release. The user generates the key pair (`npx tauri signer generate`): the private key goes only in CI's secrets, the public one in `tauri.conf.json`. Until the key exists the updater is off and updating means reinstalling.
    - **No Authenticode signature for now:** it costs money, and without it SmartScreen shows a warning. It is added when the user has a certificate.
 9. **The desktop's embedder: to be confirmed with the user.** Proposal: local ONNX (`fastembed`, all-MiniLM-L6-v2, the same 384 values as today) instead of torch, which alone weighs more than a gigabyte. Until the decision the desktop uses `AEHUB_EMBEDDER=hash`. Playwright's browsers are downloaded on the first use of the browser skill.

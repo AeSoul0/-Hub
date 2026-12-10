@@ -85,3 +85,33 @@ def test_windows_shows_the_ae_name_and_the_installer_is_tried():
     steps = {step.get("name"): step for step in JOBS["desktop-windows"]["steps"]}
     tried = steps["Install and Uninstall the Installer"]["run"]
     assert "0x00C6" in tried and "uninstall.exe" in tried
+
+
+def test_the_installer_and_the_release_page_say_aehub_with_the_ae():
+    """
+    The installer's title and pages say ÆHub: Tauri's NSIS template, copied
+    for the bundler the pinned CLI uses, with Name changed. A CLI update must
+    bring the new template, so the pin is checked here. On the release page
+    the files are labelled ÆHub; their names stay ASCII.
+    """
+    import json
+
+    desktop = ROOT / "desktop"
+    config = json.loads((desktop / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    nsis = config["bundle"]["windows"]["nsis"]
+    template = (desktop / "src-tauri" / nsis["template"]).read_text(encoding="utf-8")
+    assert template.startswith("Unicode true\n")
+    assert 'Name "${AEHUB_SHOWN_NAME}"' in template
+    assert 'Name "${PRODUCTNAME}"' not in template
+    # The hooks, which define the name, are included before it is used.
+    assert template.index('!include "{{installer_hooks}}"') < template.index('Name "${AEHUB_SHOWN_NAME}"')
+    assert "tauri-bundler 2.10.2" in template
+
+    package = json.loads((desktop / "package.json").read_text(encoding="utf-8"))
+    assert package["devDependencies"]["@tauri-apps/cli"] == "2.12.2", (
+        "A new Tauri CLI may use a new NSIS template: copy it into windows/installer.nsi, "
+        "mark the ÆHub lines again, then update this pin."
+    )
+
+    publish = {step.get("name"): step for step in JOBS["desktop-release"]["steps"]}["Publish to the GitHub Release"]
+    assert '"$setup#ÆHub $TAG for Windows' in publish["run"] and '"$rpm#ÆHub $TAG for Fedora' in publish["run"]

@@ -24,7 +24,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [settings](#settings) (7)
 - [skills](#skills) (5)
 - [system](#system) (12)
-- [tools](#tools) (9)
+- [tools](#tools) (10)
 - [voice](#voice) (4)
 
 ## approvals
@@ -739,6 +739,16 @@ Check Updates
 List Tools
 
 **Answers** 200: [ToolsView](#toolsview)
+
+### `GET /api/tools/installed-apps`
+
+List Installed Apps
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `fresh` | query | `boolean` | no |
+
+**Answers** 200: [InstalledApps](#installedapps)
 
 ### `DELETE /api/tools/mcp/oauth`
 
@@ -1615,6 +1625,20 @@ The background indexing of the caller's workspace (ADR-069).
 | `started_at` | `string` or `null` | yes |
 | `state` | `idle` | `running` | `done` | `failed` | `cancelled` | yes |
 | `total` | `integer` | yes |
+
+### InstalledAppView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `name` | `string` | yes |
+| `target` | `string` | yes |
+
+### InstalledApps
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `apps` | list of [InstalledAppView](#installedappview) | yes |
+| `available` | `boolean` | yes |
 
 ### InstantReply
 

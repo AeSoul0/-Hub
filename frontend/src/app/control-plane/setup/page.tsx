@@ -260,8 +260,8 @@ export default function SetupPage() {
                 <section className={styles.stack}>
                     <Card>
                         <h2 className={styles.h2}>{t.workspace}</h2>
-                        <p className={styles.muted}>
-                            <span className={styles.mono}>{view.workspace.path}</span>{" "}
+                        <p className={`${styles.muted} ${styles.row}`}>
+                            <span className={styles.mono}>{view.workspace.path}</span>
                             <Badge tone={view.workspace.exists ? "ok" : "bad"}>
                                 {view.workspace.exists ? t.exists : t.missing}
                             </Badge>

@@ -116,6 +116,8 @@ MANAGEMENT = {
     ("POST", "/api/tools/trash/{item_id}/restore"),
     ("DELETE", "/api/tools/trash/{item_id}"),
     ("DELETE", "/api/tools/trash"),
+    # The apps installed on the computer, read only, for "Find my apps" (ADR-093): owner only.
+    ("GET", "/api/tools/installed-apps"),
     ("GET", "/api/skills"),
     ("GET", "/api/skills/{skill_id}"),
     ("POST", "/api/skills/import"),
