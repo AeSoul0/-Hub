@@ -87,6 +87,9 @@ class McpRefreshed(Shape):
 
 class SandboxStatus(Shape):
     docker: bool
+    # ADR-094: service (the Compose sandbox service), ready, not_running
+    # (Docker installed, its engine stopped), not_installed (tools not offered).
+    state: Literal["service", "ready", "not_running", "not_installed"]
     image: str
     memory_limit: str
     network: bool

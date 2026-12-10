@@ -5,13 +5,21 @@
 Provides controlled Python and shell execution through the existing sandbox
 manager. The skill exposes regular Python callables and does not depend on
 an external tool-decorator framework.
+
+Without Docker (ADR-094) the two tools are not offered: the model is never
+handed a tool that cannot run, and the code never runs on the host instead.
+With Docker installed but stopped they stay, and a call answers at once that
+Docker must be started. `sync_sandbox_tools` re-reads this when the Tools
+page asks, so installing Docker needs no restart.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any, Callable, Dict, List
 
+from app.workers import sandbox as sandbox_worker
 from app.workers.sandbox import sandbox_manager
 
 from .base import (
@@ -20,6 +28,9 @@ from .base import (
     SkillMetadata,
     ToolMetadata,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 # ==============================================================================
@@ -103,8 +114,9 @@ class SandboxSkill(BaseSkill):
         """
         Return the executable sandbox tools.
         """
-        if os.getenv("AEHUB_IN_CONTAINER") == "1" and not os.getenv("AEHUB_SANDBOX_URL"):
-            return []
+        if not os.getenv("AEHUB_SANDBOX_URL", "").strip():
+            if os.getenv("AEHUB_IN_CONTAINER") == "1" or sandbox_worker.docker_cli() is None:
+                return []
         return [
             execute_python_code,
             execute_shell_script,
@@ -180,6 +192,25 @@ class SandboxSkill(BaseSkill):
                 audit_policy="standard",
             ),
         }
+
+def sync_sandbox_tools(state: str, registry: Any = None) -> None:
+    """
+    Offer or withdraw the sandbox tools after the sandbox's state changed
+    (Docker installed or removed while ÆHub runs). Nothing changes when the
+    registered tools already match.
+    """
+    from .registry import skill_registry
+
+    registry = registry or skill_registry
+    skill = registry.get_skill("sandbox")
+    if skill is None:
+        return
+    offered = set(registry.get_skill_tool_names("sandbox"))
+    wanted = {tool.__name__ for tool in skill.tools}
+    if offered != wanted:
+        registry.refresh_skill("sandbox")
+        logger.info("Sandbox tools %s (Docker: %s).", "offered" if wanted else "withdrawn", state)
+
 
 def get_skill() -> BaseSkill:
     """

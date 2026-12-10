@@ -39,7 +39,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   - Google Calendar and Gmail (`google_skill.py`, ADR-046);
   - delegation to subagents;
   - imported `SKILL.md` skills;
-  - the MCP client (ADR-033, ADR-088): the tools of the allowed servers, high risk until the owner lowers it above its floor (ADR-091);
+  - the MCP client (ADR-033, ADR-088): the tools of the allowed servers, high risk until the owner lowers it above its floor (ADR-091); what a server says about its tools (schemas, regexes, hidden characters) is checked in `mcp_schema.py` (ADR-094);
   - the interface (ADR-034): Aurora changes the language of the pages and the notice about the voice language;
   - the skill index.
 - `app/voice/`: local voice (faster-whisper, Piper), optional ElevenLabs and SpaceXAI (`engines.py`); the one voice path (`pipeline.py`); the wake word models (`wake.py`, ADR-041); the language of each ElevenLabs voice (`languages.py`).

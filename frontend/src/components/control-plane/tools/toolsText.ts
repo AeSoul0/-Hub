@@ -4,7 +4,7 @@
  * what its parts share: the tones of an MCP server's state and the risks a
  * tool may have.
  */
-import type { McpServerStatus, Risk } from "@/lib/api/tools";
+import type { McpServerStatus, Risk, SandboxState } from "@/lib/api/tools";
 import { catalog } from "@/lib/i18n";
 
 export function message(err: unknown): string {
@@ -18,6 +18,13 @@ export const MCP_TONES: Record<McpServerStatus["state"], Tone> = {
     error: "bad",
     login: "warn",
     waiting: "warn",
+};
+
+export const SANDBOX_TONES: Record<SandboxState, Tone> = {
+    ready: "ok",
+    service: "ok",
+    not_running: "warn",
+    not_installed: "warn",
 };
 
 export const TEXT = catalog("toolsText.TEXT", {
@@ -122,8 +129,18 @@ export const TEXT = catalog("toolsText.TEXT", {
         noServers: "No server allowed.",
         reconnect: "Reconnect",
         sandbox: "Docker sandbox",
-        dockerOk: "available",
-        dockerMissing: "not found: Python and shell cannot run",
+        dockerState: {
+            ready: "available",
+            service: "available (sandbox service)",
+            not_running: "installed but not running",
+            not_installed: "not installed",
+        } as Record<SandboxState, string>,
+        dockerHelp: {
+            not_running:
+                "Start Docker Desktop: until then Python and shell answer that Docker is off. ÆHub never runs code on this computer outside the sandbox.",
+            not_installed:
+                "Python and shell are off, and the assistant is not offered them. ÆHub never runs code on this computer outside the sandbox: install Docker Desktop to turn them on, then open this page again.",
+        } as Partial<Record<SandboxState, string>>,
         image: "Image",
         memory: "Memory",
         net: "Network",
@@ -231,8 +248,18 @@ export const TEXT = catalog("toolsText.TEXT", {
         noServers: "Nessun server consentito.",
         reconnect: "Ricollega",
         sandbox: "Sandbox Docker",
-        dockerOk: "disponibile",
-        dockerMissing: "non trovato: Python e shell non possono girare",
+        dockerState: {
+            ready: "disponibile",
+            service: "disponibile (servizio sandbox)",
+            not_running: "installato ma spento",
+            not_installed: "non installato",
+        } as Record<SandboxState, string>,
+        dockerHelp: {
+            not_running:
+                "Avvia Docker Desktop: fino ad allora Python e shell rispondono che Docker è spento. ÆHub non esegue mai codice su questo computer fuori dalla sandbox.",
+            not_installed:
+                "Python e shell sono spenti, e l'assistente non li vede nemmeno. ÆHub non esegue mai codice su questo computer fuori dalla sandbox: installa Docker Desktop per accenderli, poi riapri questa pagina.",
+        } as Partial<Record<SandboxState, string>>,
         image: "Immagine",
         memory: "Memoria",
         net: "Rete",

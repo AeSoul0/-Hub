@@ -19,13 +19,21 @@ Z5 (ADR-061), after the external audit:
   Compose setup) the backend has no Docker and asks the sandbox service
   (`sandbox_service.py`), which alone holds the Docker socket and runs this
   same manager. Without it (desktop) Docker is called directly.
+- **Desktop without Docker** (ADR-094): most PCs have no Docker. The code
+  never runs outside a container instead: `sandbox_state()` says whether
+  Docker is there (`not_installed`), installed but stopped (`not_running`)
+  or `ready`; without the program the sandbox tools are not offered at all,
+  and with Docker stopped a call answers at once with what to do, without
+  starting anything. The Tools page shows the same state.
 """
 import logging
 
 import asyncio
 import os
 import re
+import time
 import secrets
+import shutil
 import subprocess  # nosec B404 - fixed docker commands only
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -47,6 +55,71 @@ REAP_TIMEOUT_SECONDS = 5.0
 # The container's only writable place: a tmpfs mounted inside the container,
 # never a path of the host (CI-006: one line, so the nosec covers only it).
 CONTAINER_TMPFS = "/tmp:size=50M,exec,mode=1777"  # nosec B108 - tmpfs inside the container, not the host's /tmp
+
+
+# Whether Docker answers (ADR-094): how long the probe may take, and how long
+# its answer is kept, so a run of calls does not ask Docker every time.
+DOCKER_PROBE_TIMEOUT_SECONDS = 5.0
+DOCKER_PROBE_TTL_SECONDS = 30.0
+
+# service: the sandbox service runs the containers (Compose, ADR-062);
+# ready: this computer's Docker answers; not_running: the program is there
+# but its engine does not answer; not_installed: no Docker at all.
+SERVICE, READY, NOT_RUNNING, NOT_INSTALLED = "service", "ready", "not_running", "not_installed"
+
+UNAVAILABLE = {
+    NOT_INSTALLED: (
+        "Sandbox Error: Docker is not installed on this computer, so Python and shell are off. "
+        "ÆHub never runs code outside the sandbox. Install Docker Desktop to turn them on."
+    ),
+    NOT_RUNNING: (
+        "Sandbox Error: Docker is installed but not running. Start Docker Desktop and try again. "
+        "ÆHub never runs code outside the sandbox."
+    ),
+}
+
+_probe: Dict[str, Any] = {"at": None, "running": False}
+
+
+def docker_cli() -> Optional[str]:
+    """The docker program on the PATH, or None."""
+    return shutil.which("docker")
+
+
+def _probe_daemon() -> bool:
+    """Whether Docker's engine answers: `docker version` names the server."""
+    try:
+        answer = subprocess.run(  # nosec B603 B607 - fixed command, no shell
+            ["docker", "version", "--format", "{{.Server.Version}}"],
+            capture_output=True, text=True, timeout=DOCKER_PROBE_TIMEOUT_SECONDS, check=False,
+        )
+    except Exception as exc:  # noqa: BLE001 - no answer is "not running"
+        logger.debug("Docker did not answer: %s", type(exc).__name__)
+        return False
+    return answer.returncode == 0 and bool(answer.stdout.strip())
+
+
+def sandbox_state(fresh: bool = False) -> str:
+    """
+    Where sandboxed code can run now (ADR-094). Blocking (it may start
+    `docker version`): from async code, call it in a thread. The engine's
+    answer is kept DOCKER_PROBE_TTL_SECONDS; `fresh` asks again.
+    """
+    if os.getenv("AEHUB_SANDBOX_URL", "").strip():
+        return SERVICE
+    if docker_cli() is None:
+        return NOT_INSTALLED
+    now = time.monotonic()
+    checked = _probe["at"]
+    if fresh or checked is None or now - checked > DOCKER_PROBE_TTL_SECONDS:
+        _probe["running"] = _probe_daemon()
+        _probe["at"] = now
+    return READY if _probe["running"] else NOT_RUNNING
+
+
+def forget_docker_probe() -> None:
+    """Ask Docker again at the next call (after a sandbox call failed)."""
+    _probe["at"] = None
 
 
 class SandboxResult(BaseModel):
@@ -312,12 +385,18 @@ class EphemeralSandboxManager:
             return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service did not answer ({type(exc).__name__}).", exit_code=1)
 
     async def _execute(self, entry: List[str], timeout: int, env: Sequence[str] = ()) -> SandboxResult:
+        # Without Docker nothing is started, and nothing runs on the host
+        # instead: the answer says what to do (ADR-094).
+        state = await asyncio.to_thread(sandbox_state)
+        if state in UNAVAILABLE:
+            return SandboxResult(stdout="", stderr=UNAVAILABLE[state], exit_code=127)
         name = f"aehub-sandbox-{secrets.token_hex(6)}"
         try:
             outcome = await self._run_process(self._docker_command(name, entry, env), timeout, container=name)
             return self._result(outcome)
         except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
             logger.warning("Sandbox command failed: %s", exc)
+            forget_docker_probe()
             return SandboxResult(stdout="", stderr=f"Sandbox Error: {exc}", exit_code=1)
 
     async def execute_python(

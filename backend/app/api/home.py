@@ -253,7 +253,7 @@ async def update_devices(
 
     try:
         with SessionLocal() as db:
-            save_devices(db, entries, principal.id, principal.workspace_id)
+            await asyncio.to_thread(save_devices, db, entries, principal.id, principal.workspace_id)
     except DeviceConfigError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

@@ -29,6 +29,8 @@ export type McpState = Schemas["McpServerStatus"]["state"];
 export type McpServerStatus = Schemas["McpServerStatus"];
 
 export type ToolsView = Schemas["ToolsView"];
+/** Where sandboxed code can run now (ADR-094). */
+export type SandboxState = Schemas["SandboxStatus"]["state"];
 
 export type SkillWarning = Schemas["ImportedSkill"]["warnings"][number];
 

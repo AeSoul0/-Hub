@@ -28,8 +28,7 @@ startup parameters: the launcher or the environment sets them.
 
 from __future__ import annotations
 
-import os
-import shutil
+import asyncio
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -121,12 +120,18 @@ def tool_catalog(registry: Any, disabled: Any) -> List[Dict[str, Any]]:
     return skills
 
 
-def sandbox_status() -> Dict[str, Any]:
-    from app.workers.sandbox import sandbox_manager
+def sandbox_status(fresh: bool = False) -> Dict[str, Any]:
+    """
+    The sandbox as it is now (ADR-094). Blocking: it may ask Docker, so the
+    route calls it in a thread.
+    """
+    from app.workers.sandbox import READY, SERVICE, sandbox_manager, sandbox_state
 
+    # In Docker the sandbox service runs the containers (ADR-062).
+    state = sandbox_state(fresh=fresh)
     return {
-        # In Docker the sandbox service runs the containers (ADR-062).
-        "docker": shutil.which("docker") is not None or bool(os.getenv("AEHUB_SANDBOX_URL", "").strip()),
+        "docker": state in (READY, SERVICE),
+        "state": state,
         "image": sandbox_manager.image,
         "memory_limit": sandbox_manager.memory_limit,
         "network": not sandbox_manager.network_disabled,
@@ -145,6 +150,13 @@ async def list_tools(
     from app.skills.registry import skill_registry
 
     del principal
+
+    from app.skills.sandbox_skill import sync_sandbox_tools
+
+    # Docker asked again on every visit, off the event loop; installed or
+    # removed since the last one, the sandbox tools follow (ADR-094).
+    sandbox = await asyncio.to_thread(sandbox_status, True)
+    sync_sandbox_tools(sandbox["state"], skill_registry)
 
     disabled = disabled_tools()
 
@@ -170,7 +182,7 @@ async def list_tools(
             "servers": mcp_skill().status(),
             "risk": {name: level.value for name, level in sorted(risk_overrides().items())},
         },
-        "sandbox": sandbox_status(),
+        "sandbox": sandbox,
         "sources": {name: source_of(name) for name in TOOL_SETTINGS},
     }
 

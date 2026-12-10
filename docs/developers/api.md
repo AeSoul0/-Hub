@@ -2217,6 +2217,7 @@ The run totals the per-run limits apply to (F2).
 | `image` | `string` | yes |
 | `memory_limit` | `string` | yes |
 | `network` | `boolean` | yes |
+| `state` | `service` | `ready` | `not_running` | `not_installed` | yes |
 
 ### SavedSecrets
 

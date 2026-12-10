@@ -218,7 +218,9 @@ async def update_settings(
                         raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": f"{name} must keep its minimum risk level."})
                     if not update.confirm_mcp_downgrade:
                         raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": "Confirm the MCP risk downgrade explicitly."})
-            save_settings(
+            # A synchronous transaction with its audit record: off the event loop.
+            await asyncio.to_thread(
+                save_settings,
                 db,
                 update.values,
                 principal_id=principal.id,

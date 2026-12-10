@@ -29,7 +29,11 @@ Download the installer from the [latest release](https://github.com/AeSoul0/-Hub
 
 **Updates.** At start the app checks GitHub Releases. If there is a new version, it asks you first, checks the signature, then installs it and restarts. On Fedora you confirm the DNF upgrade in the system dialog. You can also install the new RPM by hand, the same way as the first one.
 
-**Running code.** The Python and shell tools run each piece of code in a throwaway Docker container, cut off from the internet. The app does not bring Docker: without it, **Tools → Docker sandbox** says "not found" and only those two tools are off. To turn them on, install Docker (Docker Desktop on Windows, `dnf install docker` or Podman's Docker service on Fedora), start it, then reopen ÆHub.
+**Running code.** The Python and shell tools run each piece of code in a throwaway Docker container, cut off from the internet. The app does not bring Docker, and it never runs code on your PC outside a container. **Tools → Docker sandbox** says which case you are in (ADR-094):
+
+- **not installed**: the two tools are off, and the assistant is not offered them. Install Docker (Docker Desktop on Windows, `dnf install docker` or Podman's Docker service on Fedora), start it, then open the Tools page again: no restart needed.
+- **installed but not running**: the tools stay, and a call answers that Docker must be started. Start Docker Desktop and ask again.
+- **available**: code runs in a throwaway container, without network.
 
 The desktop app's memory uses the simpler `hash` embedder (ADR-020). The Docker install uses the better one.
 
