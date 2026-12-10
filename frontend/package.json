@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 2003 -H 0.0.0.0",
-    "build": "next build",
+    "build": "next build && node scripts/flattenExportSegments.mjs",
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\"",

@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import importlib.util
+import io
 import json
 import os
 import secrets as token_source
@@ -223,6 +224,11 @@ def serve(api_port: int, token_url: str, frontend_ready: bool) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    # The log (stderr, a file the shell opened) is UTF-8 everywhere: on
+    # Windows Python would write it in the ANSI code page, and "ÆHub" would
+    # not read back (found by the desktop experience suite).
+    if isinstance(sys.stderr, io.TextIOWrapper):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     # stdout is the shell's channel: prints of the app go to stderr.
     sys.stdout = sys.stderr
 
