@@ -1,7 +1,7 @@
 """
 @file backend/app/agent_engine/runtime_start.py
-@description The start of a run: the checks of its arguments, its first state and the
-context of a retry (ADR-081).
+@description The start of a run: the checks of its arguments, its first state, the
+restart of a persisted run (`_resume_run`) and the context of a retry (ADR-081).
 """
 
 from __future__ import annotations
@@ -12,9 +12,11 @@ from typing import Any, Dict, Optional, Tuple
 
 from app.agent_engine.events import EventDispatcher
 from app.core.guardrails import InputGuardrail
+from app.contracts.errors import MaxTurnsReachedError
 from app.contracts.models import (
     AgentRun,
     AgentRunStatus,
+    Observation,
 )
 from app.agent_engine.state.manager import AgentStateManager
 from app.agent_engine.tool_selection import select_tools
@@ -30,6 +32,7 @@ from app.agent_engine.runtime_limits import (
     live_active_seconds,  # noqa: F401 - re-exported, imported from here before Q1
     live_usage,  # noqa: F401 - re-exported (api/runs.py)
 )
+from app.agent_engine.runtime_loop import _Ended, _RunLoop
 from app.core.clock import utc_now
 
 
@@ -230,6 +233,129 @@ class StartMixin(RuntimeHost):
             turn,
             last_feedback,
         )
+
+    # ==========================================================================
+    # RESUMING A PERSISTED RUN
+    # ==========================================================================
+
+    async def _resume_run(
+        self,
+        loop: _RunLoop,
+        *,
+        principal: Principal,
+        run_id: str,
+        session_id: str,
+        workspace_id: str,
+    ) -> Optional[_Ended]:
+        """
+        An existing run: the persisted identity checked against the caller, the
+        loop state restored, a terminal run refused, and a run waiting on an
+        approval resumed with the decided call.
+        Returns _Ended when the run ends here.
+        """
+        if loop.agent_run.session_id != session_id:
+            raise PermissionError(
+                "Persisted run session does not match the authenticated session."
+            )
+
+        if loop.agent_run.workspace_id != workspace_id:
+            raise PermissionError(
+                "Persisted run workspace does not match the execution workspace."
+            )
+
+        if loop.agent_run.principal_id != principal.id:
+            raise PermissionError(
+                "Persisted run principal does not match the authenticated Principal."
+            )
+
+        loop.current_attempt = max(
+            1,
+            loop.agent_run.task_attempts,
+        )
+
+        current_state = loop.agent_run.current_state or {}
+
+        loop.turn = int(
+            current_state.get(
+                "turn",
+                0,
+            )
+        )
+
+        loop.worker_context = current_state.get(
+            "worker_context"
+        ) or {
+            "run_id": run_id,
+            "session_id": session_id,
+            "workspace_id": workspace_id,
+            "principal_id": principal.id,
+            "principal_role": principal.role.value,
+            "task": loop.task,
+            "feedback": None,
+            "observations": [],
+            "resuming": True,
+        }
+
+        loop.worker_context["observations"] = [
+            observation
+            if isinstance(observation, Observation)
+            else Observation(**observation)
+            for observation in loop.worker_context.get(
+                "observations",
+                [],
+            )
+        ]
+
+        loop.worker_context["run_id"] = run_id
+        loop.worker_context["session_id"] = session_id
+        loop.worker_context["workspace_id"] = workspace_id
+        loop.worker_context["principal_id"] = principal.id
+        loop.worker_context["principal_role"] = principal.role.value
+
+        loop.last_feedback = current_state.get(
+            "last_feedback"
+        )
+
+        if loop.agent_run.status == AgentRunStatus.COMPLETED:
+            return _Ended(loop.agent_run.result)
+
+        if loop.agent_run.status in {
+            AgentRunStatus.FAILED,
+            AgentRunStatus.CANCELLED,
+            AgentRunStatus.EXPIRED,
+        }:
+            raise MaxTurnsReachedError(
+                f"Task {run_id} cannot resume from terminal state "
+                f"{loop.agent_run.status.value}."
+            )
+
+        # The persisted task is authoritative on resume: callers that
+        # resume after an approval do not resend the original task.
+        loop.task = loop.worker_context.get("task") or loop.task
+
+        _ACTIVE_SEGMENTS[run_id] = (
+            float(loop.agent_run.usage.get("active_seconds", 0.0)),
+            time.monotonic(),
+        )
+        _LIVE_USAGE[run_id] = loop.agent_run.usage
+
+        if loop.agent_run.status == AgentRunStatus.WAITING_APPROVAL:
+            outcome = await self._resume_pending_tool_call(
+                agent_run=loop.agent_run,
+                worker_context=loop.worker_context,
+                principal=principal,
+                session_id=session_id,
+                workspace_id=workspace_id,
+                run_id=run_id,
+                current_attempt=loop.current_attempt,
+                turn=loop.turn,
+                last_feedback=loop.last_feedback,
+            )
+
+            if outcome is not None:
+                return _Ended(outcome)
+
+        return None
 
     # ==========================================================================
     # RETRY AFTER THE CRITIC

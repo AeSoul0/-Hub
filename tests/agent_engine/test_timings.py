@@ -26,6 +26,7 @@ from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.reply.streaming import DraftStream, streaming_answer
 from app.agent_engine.timings import CommandTiming, timing_command, timing_phase
 from app.agents import orchestrator
+from app.agents.command import respond, speech
 from app.core.security import Principal, RoleEnum
 
 OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-z1")
@@ -197,9 +198,9 @@ def test_the_runtime_and_the_gateway_feed_the_clock():
 
 
 def _quiet(monkeypatch, decided=None, instant=None) -> None:
-    monkeypatch.setattr(orchestrator, "_decision_reply", AsyncMock(return_value=decided))
-    monkeypatch.setattr(orchestrator, "_instant_reply", AsyncMock(return_value=instant))
-    monkeypatch.setattr(orchestrator, "speak", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=decided))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=instant))
+    monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
 
 async def test_every_command_is_timed_with_its_class(monkeypatch, published):
@@ -212,7 +213,7 @@ async def test_every_command_is_timed_with_its_class(monkeypatch, published):
             return {"messages": [{"content": "Report pronto."}]}
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Agentic()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Agentic()))
     await orchestrator.generate_ai_response("scrivi il report", "", "", "s", principal=OWNER, delivery="live")
 
     [record] = timings.recent()
@@ -244,7 +245,7 @@ async def test_a_command_that_ends_after_its_request_is_timed_to_its_end(monkeyp
             return {"messages": [{"content": "Trovato."}]}
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Long()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Long()))
     reply = await orchestrator.generate_ai_response("cerca", "", "", "s", principal=OWNER, delivery="live")
     assert reply["working"] is True
     assert timings.recent() == []
@@ -265,7 +266,7 @@ async def test_a_failed_or_stopped_command_stays_out_of_the_medians(monkeypatch,
             raise RuntimeError("no provider")
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Broken()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Broken()))
     with pytest.raises(RuntimeError):
         await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
     await asyncio.sleep(0)
@@ -299,7 +300,7 @@ async def test_a_live_command_announces_its_class_and_the_usual_time(monkeypatch
             return {"messages": [{"content": "Sono le 10."}]}
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=Quick()))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Quick()))
     await orchestrator.generate_ai_response(
         "che ore sono?", "", "", "s", principal=OWNER, delivery="live", command_id="cmd-1"
     )

@@ -24,6 +24,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.agents import orchestrator
+from app.agents.command import respond, speech
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, RoleEnum
 from app.core.settings_service import SettingsValidationError, validate_changes
@@ -200,8 +201,8 @@ def instant(agent_infrastructure, tmp_path, monkeypatch):
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
 
     engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
-    monkeypatch.setattr(orchestrator, "speak", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     yield SimpleNamespace(engine=engine, messages=messages, marker=marker, registry=registry)
     mqtt.set_publisher(None)

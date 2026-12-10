@@ -21,6 +21,7 @@ from app.agent_engine.application import AgentEngine
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.runtime import AgentRuntime
 from app.agents import orchestrator
+from app.agents.command import respond, speech
 from app.api import approvals as approvals_api
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, RoleEnum
@@ -91,13 +92,13 @@ def engine(agent_infrastructure, fake_model):
 
 
 async def ask(text: str, channel: str = "voice") -> Dict[str, Any]:
-    with patch.object(orchestrator, "speak", AsyncMock(return_value=("", ""))):
+    with patch.object(speech, "speak", AsyncMock(return_value=("", ""))):
         return await orchestrator.generate_ai_response(text, "", "", SESSION_ID, principal=OWNER, input_channel=channel)
 
 
 async def park(engine: AgentEngine, channel: str = "voice") -> Dict[str, Any]:
     """Ask through the orchestrator until the run waits on the owner."""
-    with patch.object(orchestrator, "get_aurora_app", AsyncMock(return_value=engine)):
+    with patch.object(respond, "get_aurora_app", AsyncMock(return_value=engine)):
         return await ask("Elimina vecchio.txt dai documenti", channel)
 
 

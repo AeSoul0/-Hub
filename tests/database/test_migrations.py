@@ -125,7 +125,7 @@ def test_the_revisions_form_one_line():
 
 
 def test_only_the_offline_evals_use_create_all():
-    allowed = {BACKEND / "app" / "evaluation" / "engine.py", BACKEND / "app" / "evaluation" / "retrieval.py"}
+    allowed = {BACKEND / "app" / "evaluation" / "environment.py", BACKEND / "app" / "evaluation" / "retrieval.py"}
     found = set()
 
     for path in [*(BACKEND / "app").rglob("*.py"), *BACKEND.glob("*.py")]:

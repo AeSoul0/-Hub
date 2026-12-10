@@ -24,6 +24,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.agents import orchestrator
+from app.agents.command import respond, speech
 from app.core.security import Principal, RoleEnum
 from app.instant import reminders
 from app.instant.matcher import match
@@ -184,8 +185,8 @@ def test_a_timer_answers_at_once_through_the_gateway(agent_infrastructure, monke
     registry = agent_infrastructure.use_skills(SystemSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
     engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
-    monkeypatch.setattr(orchestrator, "speak", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
     monkeypatch.setattr("app.core.event_bus.event_bus.publish", AsyncMock())
 
     async def ask():

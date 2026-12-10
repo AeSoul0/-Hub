@@ -204,6 +204,7 @@ def test_the_owners_command_opens_an_installed_app_and_the_model_cannot(
     from unittest.mock import AsyncMock
 
     from app.agents import orchestrator
+    from app.agents.command import respond, speech
     from app.core.security import Principal, RoleEnum
     from app.domain.models.audit import AuditLog
     from app.instant import apps as apps_module
@@ -225,8 +226,8 @@ def test_the_owners_command_opens_an_installed_app_and_the_model_cannot(
     registry = agent_infrastructure.use_skills(AppsSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
     engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(orchestrator, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
-    monkeypatch.setattr(orchestrator, "speak", AsyncMock(return_value=("", "")))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     reply = asyncio.run(orchestrator.generate_ai_response("apri la calcolatrice", "", "", owner.id, owner))
 

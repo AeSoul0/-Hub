@@ -60,3 +60,21 @@
 - **An import going up from the core to the engine,** or a new cycle, fails `test_layering.py`.
 - **Where tests patch:** tests and the evaluation engine patch `skill_registry` in `runtime_start` and `runtime_tools`, and `EventDispatcher` and `AgentStateManager` in their own modules.
 - **Next, for complexity:** split `run_case`, `authorize_tool` and `ToolGateway.execute` into named steps, as was done for `runtime.py`.
+
+## Addendum (2026-12-10): the modules of about 1,000 lines, split
+
+Requested by the owner after the 1.0 review: split the modules of about 1,000 lines before adding features. No behaviour changes, and every old import still works, because each module re-exports what it moved.
+
+| Module | Before | After | Where the rest went |
+|---|---|---|---|
+| `app/agents/orchestrator.py` | 1,030 | 266 (the two endpoints) | `app/agents/command/`: `channels.py` (channels, deliveries, ids, slash commands), `prompt.py`, `speech.py`, `shortcuts.py` (approvals in a word, instant commands, parked and stopped runs), `live.py` (a live command that outlives its request), `respond.py` (`generate_ai_response`) |
+| `app/agent_engine/runtime.py` | 993 | 404 (`execute_task`, `_execute_task`) | `runtime_turns.py` (`_run_attempt`), `runtime_proposals.py` (`_run_proposals`), `runtime_start.py` (`_resume_run`). Moved whole, not rewritten |
+| `app/memory/store.py` | 914 | 663 (`MemoryStore`) | `retrieval.py`: kinds, hits, chunking, BM25, RRF, stemming |
+| `app/evaluation/engine.py` | 892 | 500 (running the cases) | `environment.py` (`eval_environment`), `report.py` (metrics and release gate) |
+| `app/api/runs.py` | 846 | 273 (the endpoints) | `run_views.py` (live, history, detail, timeline), `run_stats.py` (spend dashboard) |
+| `app/core/security.py` | 860 | 815 | `request_origin.py` (origins, hosts, cross-origin writes) |
+
+- **A limit for the backend.** `scripts/check_file_sizes.py` now also fails CI when a backend module passes 800 lines. `BACKEND_LARGER` lists the two still longer, which may shrink but not grow: `app/skills/mcp_bridge.py` (914, being consolidated with MCP on its own) and `app/core/security.py` (815: its identity service and policy engine share the models of `Principal`, and splitting them needs those models in a module of their own first).
+- **Where tests patch, since the split:** `get_aurora_app`, `_decision_reply` and `_instant_reply` in `app.agents.command.respond`; `speak` in `app.agents.command.speech`; `_voice` in `app.agents.command.shortcuts`. A patch on the old module no longer reaches the code that moved.
+- **The installed app:** `tests/desktop/test_desktop_backend_layout.py` checks that the bundle carries the new modules, that `python -I` from the bundle imports every old name, that no two modules clash on a disk that ignores case, and that every path fits Windows' 260 characters under the per-user install folder.
+

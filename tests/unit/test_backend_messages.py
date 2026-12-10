@@ -76,7 +76,7 @@ PLAIN_ERROR_MODULES = (
 NOT_SHOWN = ("skills/registry.py",)
 # Where a run's stop reason, a tool's error or the failure of a command is
 # written: `reason=`, `error=`, or {"error": ...} / {"detail": ...} in an event.
-REASON_MODULES = ("agent_engine/", "contracts/", "core/guardrails.py", "llm_config/", "runtime/", "api/runs.py", "api/approvals.py", "api/home.py", "agents/orchestrator.py")
+REASON_MODULES = ("agent_engine/", "contracts/", "core/guardrails.py", "llm_config/", "runtime/", "api/runs.py", "api/approvals.py", "api/home.py", "agents/orchestrator.py", "agents/command/")
 REASON_NAMES = {"reason", "error"}
 # A value in a message: an f-string field becomes its expression between these.
 VALUE = "\x00"
@@ -316,15 +316,15 @@ def test_a_stopped_command_says_why_in_the_chosen_language(italian):
 
 
 async def test_a_failed_command_reaches_the_nucleo_in_the_chosen_language(italian, monkeypatch):
-    from app.agents import orchestrator
+    from app.agents.command import live
 
     published: List[tuple] = []
 
     async def publish(session_id: str, event_type: str, data: Any, workspace_id: str = "") -> None:
         published.append((event_type, data))
 
-    monkeypatch.setattr(orchestrator.event_bus, "publish", publish)
-    await orchestrator._publish_outcome((), {"session_id": "s"}, "answer.failed", {"detail": "The command was cancelled."})
+    monkeypatch.setattr(live.event_bus, "publish", publish)
+    await live._publish_outcome((), {"session_id": "s"}, "answer.failed", {"detail": "The command was cancelled."})
     assert published == [("answer.failed", {"detail": "Il comando è stato annullato."})]
 
 

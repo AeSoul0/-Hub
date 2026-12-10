@@ -60,7 +60,7 @@ npm run format:check   # what CI runs: fails on a file not in Prettier's style
 
 Every frontend source and test file is in Prettier's style (`.prettierrc`), and CI checks it (Z2).
 
-No frontend source file (`.ts`, `.tsx`, `.css` under `frontend/src/`) is longer than 400 lines, checked in CI (Z2):
+No frontend source file (`.ts`, `.tsx`, `.css` under `frontend/src/`) is longer than 400 lines, and no backend Python module (under `backend/`) longer than 800, checked in CI (Z2, ADR-081):
 
 ```bash
 python scripts/check_file_sizes.py
@@ -68,7 +68,7 @@ python scripts/check_file_sizes.py
 
 The pages build on the shared components of `frontend/src/components/ui/` (Z2): `Card`, `Button` (variants go, danger, ok, link), `Badge` (tones ok, warn, bad, live), `Field`, `Check`, `Toggle` and `Dialog`. Their styles are in the `ui` cascade layer, so a page's own class on the same element always wins over them, whatever the order the CSS loads in. A section that reads from the backend shows the same three states everywhere, from `LoadState.tsx`: `Loading` (announced to screen readers), `Empty`, and `LoadError` with «Riprova» that reads again.
 
-Every file is now within the limit; the script's list of files allowed to be longer (`LARGER`) is empty and must stay so. A file that grows past 400 lines is split into components, hooks or style modules next to it, as the Nucleo is (`components/nucleo/`).
+Every file is now within the limit; the script's list of files allowed to be longer (`LARGER`) is empty and must stay so. A file that grows past 400 lines is split into components, hooks or style modules next to it, as the Nucleo is (`components/nucleo/`). In the backend, `BACKEND_LARGER` lists the two modules still longer than 800 lines (`mcp_bridge.py`, `security.py`), which may shrink but not grow; a module that grows past the limit is split into modules next to it, re-exporting what moved, as `orchestrator.py` is (`app/agents/command/`).
 
 The styles are CSS modules split by area. The Control Plane has `control.module.css` for what every page shares (page, heading, sections, rows, notes, tables), and `shell`, `runs`, `forms` and `lists` modules for the frame, the runs, the editors and the specific lists. The Nucleo has `nucleo.module.css` for its layout and `top`, `dock`, `stream` and `runs` modules. A class name is hashed per file, so a selector that ties two classes together (`.run .btn`) keeps both classes in the same module.
 
