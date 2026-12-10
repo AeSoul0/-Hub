@@ -623,10 +623,10 @@ describe("startup parameters in plain words", () => {
     });
 
     it("says where things are and who can connect", () => {
-        expect(
-            plainValue(item("POSTGRES_URL", "postgresql://aehub:***@127.0.0.1:62415/aehub"), "en")
-        ).toBe("On this computer, port 62415");
-        expect(plainValue(item("POSTGRES_URL", "postgresql://u:***@db.lan:5432/x"), "en")).toBe(
+        expect(plainValue(item("POSTGRES_URL", "postgresql://127.0.0.1:62415/aehub"), "en")).toBe(
+            "On this computer, port 62415"
+        );
+        expect(plainValue(item("POSTGRES_URL", "postgresql://db.lan:5432/x"), "en")).toBe(
             "On db.lan"
         );
         expect(plainValue(item("REDIS_URL", "memory://"), "en")).toBe(
