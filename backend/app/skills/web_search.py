@@ -8,9 +8,9 @@ enforce it before execution.
 """
 
 from __future__ import annotations
-import logging
 
 import json
+import logging
 from typing import Any, Callable, Dict, List
 
 from duckduckgo_search import DDGS
@@ -22,7 +22,6 @@ from app.skills.base import (
     SkillMetadata,
     ToolMetadata,
 )
-
 
 # ==============================================================================
 # WEB SEARCH TOOL

@@ -13,7 +13,12 @@ import pytest
 from app.core.vault import new_vault_key
 from app.domain.models.audit import AuditChainLink, AuditLog
 from app.runtime import audit_chain
-from app.runtime.audit_chain import CHECKPOINT_EVERY, append_audit_record, compute_record_hash, verify_audit_chain
+from app.runtime.audit_chain import (
+    CHECKPOINT_EVERY,
+    append_audit_record,
+    compute_record_hash,
+    verify_audit_chain,
+)
 
 
 @pytest.fixture

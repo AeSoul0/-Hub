@@ -14,7 +14,6 @@ from typing import Any, Callable, Dict, List
 from app.agent_engine.adapters.base import ModelProvider
 from app.core.security import SubagentCapabilitySet
 
-
 # ==============================================================================
 # NATIVE WORKER
 # ==============================================================================

@@ -90,7 +90,7 @@ async def _sent(provider: str, model: str, bodies: List[Dict[str, Any]], effort:
     adapter = PydanticAIAdapter(model, provider, api_key="test-only", client=_client(provider, bodies))
     context = dict(CONTEXT, effort=effort) if effort else CONTEXT
     before = len(bodies)
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017 - any failure counts: the body must differ from the previous call
         await adapter.generate(context)
     # A new body, not the one of the call before: a call that fails before
     # sending (a warning turned into an error) must not pass for this one.

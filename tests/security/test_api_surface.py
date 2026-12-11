@@ -16,7 +16,6 @@ from starlette.routing import Mount, WebSocketRoute
 
 import main
 
-
 # Routes that hand the request to the agent engine (and so to the Gateway).
 AGENT_ENTRYPOINTS = {
     ("POST", "/api/orchestrator/ask"),

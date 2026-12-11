@@ -33,10 +33,9 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 
 from app.api.shapes import Shape
 from app.core.security import ROLE_PERMISSIONS, Permission, Principal, resolve_principal
-from app.domain.models.identity import RoleEnum
 from app.documents import background, ocr
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, max_file_bytes
-
+from app.domain.models.identity import RoleEnum
 
 router = APIRouter(
     prefix="/api/documents",

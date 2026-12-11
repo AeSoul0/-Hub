@@ -19,13 +19,18 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from sqlalchemy import inspect, text
-
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
+from sqlalchemy import inspect, text
 
-from app.core.migrations import alembic_config, current_revision, head_revision, include_object, upgrade_database
+from app.core.migrations import (
+    alembic_config,
+    current_revision,
+    head_revision,
+    include_object,
+    upgrade_database,
+)
 from app.domain.models import Base
 
 BACKEND = Path(__file__).resolve().parents[2] / "backend"

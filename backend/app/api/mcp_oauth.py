@@ -29,7 +29,6 @@ from app.core.security import Principal, is_origin_allowed, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.skills import mcp_oauth
 
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
@@ -62,7 +61,12 @@ def _owner(principal: Principal) -> None:
 
 
 def _allowed_server(url: str) -> str:
-    from app.skills.mcp_bridge import configured_mcp_servers, is_mcp_server_allowed, token_for, transport_problem
+    from app.skills.mcp_bridge import (
+        configured_mcp_servers,
+        is_mcp_server_allowed,
+        token_for,
+        transport_problem,
+    )
 
     if not is_mcp_server_allowed(url):
         raise HTTPException(status_code=404, detail="That server is not in the MCP allowlist.")

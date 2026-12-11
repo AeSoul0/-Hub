@@ -39,7 +39,6 @@ from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from app.voice import engines
 from app.voice.pipeline import MAX_AUDIO_BYTES, AudioTooLarge, speak, transcribe_audio
 
-
 SESSION_ID = "session-voice"
 WORKSPACE_ID = "workspace-voice"
 

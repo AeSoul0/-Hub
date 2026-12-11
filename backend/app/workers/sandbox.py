@@ -26,19 +26,17 @@ Z5 (ADR-061), after the external audit:
   and with Docker stopped a call answers at once with what to do, without
   starting anything. The Tools page shows the same state.
 """
-import logging
-
 import asyncio
+import logging
 import os
 import re
-import time
 import secrets
 import shutil
 import subprocess  # nosec B404 - fixed docker commands only
+import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel
-
 
 logger = logging.getLogger(__name__)
 

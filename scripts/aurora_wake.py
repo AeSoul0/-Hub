@@ -131,7 +131,7 @@ class WordModel:
         if not self.layers:
             rng = np.random.default_rng(self.seed)
             sizes = [FEATURES * EMBEDDING, self.hidden, self.hidden, 1]
-            for size_in, size_out in zip(sizes, sizes[1:]):
+            for size_in, size_out in zip(sizes, sizes[1:], strict=False):
                 self.layers.append(rng.normal(0, np.sqrt(2 / size_in), (size_in, size_out)).astype(np.float32))
                 self.layers.append(np.zeros(size_out, dtype=np.float32))
 

@@ -45,7 +45,6 @@ from app.api.tool_shapes import (
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 
-
 router = APIRouter(
     prefix="/api/tools",
     tags=["tools"],
@@ -142,11 +141,12 @@ def sandbox_status(fresh: bool = False) -> Dict[str, Any]:
 async def list_tools(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
-    from app.core.guardrails import agent_folders, working_directories
     from app.agent_engine.tool_selection import selection_status
+    from app.core.guardrails import agent_folders, working_directories
     from app.core.runtime_config import source_of
     from app.core.security import allowed_hosts, disabled_tools
-    from app.skills.mcp_bridge import configured_mcp_servers, get_skill as mcp_skill, risk_overrides
+    from app.skills.mcp_bridge import configured_mcp_servers, risk_overrides
+    from app.skills.mcp_bridge import get_skill as mcp_skill
     from app.skills.registry import skill_registry
 
     del principal

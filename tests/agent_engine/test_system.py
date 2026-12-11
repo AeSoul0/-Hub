@@ -26,16 +26,17 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.core.clock import utc_now
 from app.agent_engine import events as events_module
 from app.api import system as system_api
 from app.api.system_shapes import RecorderResult
+from app.core.clock import utc_now
 from app.core.config import settings
 from app.core.log_buffer import RecentLogHandler
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, RoleEnum, hash_session_token, resolve_principal
 from app.desktop import launch
-from app.domain.models.identity import Base, Session as SessionModel, User, Workspace, WorkspaceMembership
+from app.domain.models.identity import Base, User, Workspace, WorkspaceMembership
+from app.domain.models.identity import Session as SessionModel
 from app.system import access_key, evals, recorder, status
 from app.voice import engines
 

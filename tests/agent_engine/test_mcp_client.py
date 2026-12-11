@@ -39,7 +39,6 @@ from app.skills import mcp_bridge
 from app.skills.base import RiskLevel
 from app.skills.registry import SkillRegistry
 
-
 # ==============================================================================
 # A REAL MCP SERVER
 # ==============================================================================

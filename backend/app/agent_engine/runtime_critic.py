@@ -13,34 +13,33 @@ from app.agent_engine.control import (
     RunLimits,
     run_interruptible,
 )
-from app.contracts.errors import (
-    RunInterrupted,
-    MaxTurnsReachedError,
-)
 from app.agent_engine.events import EventDispatcher
-from app.core.guardrails import OutputGuardrail
+from app.agent_engine.routing import Role
+from app.agent_engine.timings import timing_phase
+from app.contracts.errors import (
+    MaxTurnsReachedError,
+    RunInterrupted,
+)
 from app.contracts.models import (
     AgentRunStatus,
     CheckerDecision,
     CheckerDecisionEnum,
 )
-from app.agent_engine.routing import Role
-from app.agent_engine.timings import timing_phase
+from app.core.guardrails import OutputGuardrail
 from app.core.security import (
     Principal,
 )
 
-
 logger = logging.getLogger(__name__)
 
-from app.agent_engine.runtime_loop import (
+from app.agent_engine.runtime_host import RuntimeHost  # noqa: E402 - mixin split: the mixins compose after this module's setup
+from app.agent_engine.runtime_loop import (  # noqa: E402 - mixin split: the mixins compose after this module's setup
     VERDICT_CHARS,
     _Ended,
     _mark_draft,
     _RunLoop,
     _simple_answer,
 )
-from app.agent_engine.runtime_host import RuntimeHost
 
 
 class CriticMixin(RuntimeHost):

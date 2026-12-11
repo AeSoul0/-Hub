@@ -15,12 +15,12 @@ a browser that is not there.
 """
 
 from __future__ import annotations
+
 import asyncio
 import logging
 import os
-from urllib.parse import urljoin
-
 from typing import TYPE_CHECKING, Any, Callable, Dict, List
+from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
@@ -34,7 +34,6 @@ from app.skills.base import (
     SkillMetadata,
     ToolMetadata,
 )
-
 
 # ==============================================================================
 # BROWSER TOOL

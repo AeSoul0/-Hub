@@ -11,14 +11,14 @@ ADR-031).
 
 from __future__ import annotations
 
-
-from typing import Optional
 from datetime import datetime
+from typing import Optional
+
 from sqlalchemy import Boolean, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
+from app.domain.models.identity import Base
 
 
 class ImportedSkill(Base):

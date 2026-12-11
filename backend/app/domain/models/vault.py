@@ -10,6 +10,7 @@ and never in the database: a copy of the database alone reads nothing.
 from __future__ import annotations
 
 from datetime import datetime
+
 from sqlalchemy import LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column
 

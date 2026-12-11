@@ -15,9 +15,9 @@ replaced by a generic system identity.
 from __future__ import annotations
 
 import uuid
-
-from typing import Optional
 from datetime import datetime
+from typing import Optional
+
 from sqlalchemy import (
     Float,
     String,
@@ -25,9 +25,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
-
+from app.domain.models.identity import Base
 
 # ==============================================================================
 # NATIVE AGENT RUN

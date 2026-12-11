@@ -23,13 +23,12 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 from uuid import uuid4
 
-from app.core.settings_service import on_engine_rebuild
 from app.agent_engine.application import (
     AgentEngine,
     NativeAgentWorker,
 )
 from app.core.security import Principal
-
+from app.core.settings_service import on_engine_rebuild
 
 # ==============================================================================
 # COMPATIBILITY WORKER

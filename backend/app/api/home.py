@@ -44,9 +44,14 @@ from app.home.devices import (
     parse_state,
     state_request,
 )
-from app.home.store import load_devices
-from app.home.store import activity, record_command, record_reading, save_devices, stored_devices
-
+from app.home.store import (
+    activity,
+    load_devices,
+    record_command,
+    record_reading,
+    save_devices,
+    stored_devices,
+)
 
 router = APIRouter(
     prefix="/api/home",

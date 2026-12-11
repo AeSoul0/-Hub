@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -24,8 +25,6 @@ from app.documents import background
 from app.documents import index as index_module
 from app.documents.index import DocumentIndex
 from app.skills import documents_skill
-from contextlib import contextmanager
-
 from app.skills.memory_skill import clear_memory_context, set_memory_context
 
 WORKSPACE = "workspace-z7"

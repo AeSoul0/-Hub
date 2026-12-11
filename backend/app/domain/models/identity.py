@@ -14,16 +14,16 @@ from __future__ import annotations
 
 import enum
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from datetime import datetime
 from sqlalchemy import (
     Boolean,
-    Enum as SQLEnum,
     ForeignKey,
     String,
 )
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
 from app.core.clock import UTCDateTime, utc_now
 
 

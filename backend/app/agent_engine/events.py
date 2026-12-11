@@ -2,11 +2,12 @@
 @file backend/app/agent_engine/events.py
 @description Run events: the flight recorder (JSONL) and the live events of the Nucleo.
 """
-import logging
 import asyncio
 import json
+import logging
 import os
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
 
 from app.agent_engine.timings import note_event

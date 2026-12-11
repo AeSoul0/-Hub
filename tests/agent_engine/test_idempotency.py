@@ -3,10 +3,12 @@
 @description Unit tests for IdempotencyManager.
 """
 from datetime import timedelta
-from unittest.mock import patch, MagicMock
-from app.core.clock import utc_now
+from unittest.mock import MagicMock, patch
+
 from app.agent_engine.state.idempotency import IdempotencyManager
+from app.core.clock import utc_now
 from app.domain.models.runtime_state import IdempotencyKey
+
 
 @patch('app.agent_engine.state.idempotency.SessionLocal')
 def test_save_result_new_key(mock_session_local):

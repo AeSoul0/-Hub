@@ -24,21 +24,20 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from app.core.clock import utc_now
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.approval.manager import (
     TIMEOUT_DECIDER,
     ApprovalManager,
 )
-from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.control import run_registry
+from app.agent_engine.runtime import AgentRuntime
 from app.api import approvals as approvals_api
 from app.api import runs as runs_api
+from app.core.clock import utc_now
 from app.core.security import Principal, RoleEnum, resolve_principal
 from app.domain.models.audit import ApprovalRecord
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
-
 
 SESSION_ID = "session-hitl"
 WORKSPACE_ID = "workspace-hitl"

@@ -8,16 +8,16 @@ import os
 os.environ["GROQ_API_KEY"] = "mock_key"
 os.environ["POSTGRES_URL"] = "sqlite:///./aehub.db"
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch  # noqa: E402 - the environment above must be set first
 
 patch("main.startup_db").start()
 
-import pytest
-from fastapi.testclient import TestClient
+import pytest  # noqa: E402 - the environment above must be set first
+from fastapi.testclient import TestClient  # noqa: E402 - the environment above must be set first
 
-from main import AEHUB_SECRET_KEY, app
-from app.core.db import get_db
-from app.core.security import RoleEnum
+from app.core.db import get_db  # noqa: E402 - the environment above must be set first
+from app.core.security import RoleEnum  # noqa: E402 - the environment above must be set first
+from main import AEHUB_SECRET_KEY, app  # noqa: E402 - the environment above must be set first
 
 
 def mock_get_db():

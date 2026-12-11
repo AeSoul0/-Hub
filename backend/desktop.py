@@ -31,9 +31,9 @@ import os
 import secrets as token_source
 import sys
 import threading
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from types import ModuleType
-from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 if TYPE_CHECKING:

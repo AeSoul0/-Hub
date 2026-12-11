@@ -30,7 +30,6 @@ from pathlib import Path
 from typing import IO, List, Optional
 from urllib.parse import quote
 
-
 USER = "aehub"
 DATABASE = "aehub"
 START_TIMEOUT_SECONDS = 60

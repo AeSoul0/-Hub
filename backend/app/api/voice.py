@@ -22,20 +22,19 @@ from __future__ import annotations
 
 import asyncio
 import os
+from time import perf_counter
 from typing import Any, Dict, List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from time import perf_counter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from app.core.public_errors import failure_detail
 from app.api.interface import WakeWord
 from app.api.shapes import Shape
+from app.core.public_errors import failure_detail
 from app.core.security import Principal, resolve_principal
 from app.voice import engines, wake
 from app.voice.pipeline import SPEAK_TIMEOUT_SECONDS, preview_voice, speak
-
 
 router = APIRouter(
     prefix="/api/voice",

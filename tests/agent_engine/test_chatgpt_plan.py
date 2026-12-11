@@ -26,8 +26,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
-from app.api import auth, chatgpt_plan as chatgpt_api
-from app.core import db as database, login_guard, split_secret
+from app.api import auth
+from app.api import chatgpt_plan as chatgpt_api
+from app.core import db as database
+from app.core import login_guard, split_secret
 from app.domain.models.audit import AuditChainLink, AuditLog
 from app.domain.models.identity import Base, Session, User, Workspace, WorkspaceMembership
 from app.llm_config import chatgpt_plan, pricing
@@ -355,7 +357,7 @@ async def test_a_reached_limit_is_remembered_and_the_error_moves_the_chain_on(mo
     adapter._model = chatgpt_api_model(adapter, answer)
     adapter._model_client = adapter._client
 
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017 - any failure counts: the model is broken on purpose
         await adapter.generate(CONTEXT)
 
     limit = chatgpt_plan.status()["limit"]

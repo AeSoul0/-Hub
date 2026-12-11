@@ -6,18 +6,18 @@ import hmac
 import os
 from typing import Dict, Literal
 
-from fastapi import APIRouter, Request, Response, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import SecretStr
 from sqlalchemy.orm import Session
 
-from app.api.shapes import Shape
 from app.api.access_devices import DEVICE_KEY_PREFIX, exchange_device_key
-from app.core.messages import translate
-from app.core.db import get_db
-from app.core.security import IdentityService, Principal, resolve_principal
-from app.domain.models.identity import User, Workspace, WorkspaceMembership, RoleEnum
+from app.api.shapes import Shape
 from app.core.config import settings
+from app.core.db import get_db
+from app.core.messages import translate
+from app.core.security import IdentityService, Principal, resolve_principal
+from app.domain.models.identity import RoleEnum, User, Workspace, WorkspaceMembership
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 client_router = APIRouter(prefix="/api/v1", tags=["auth"])
@@ -43,7 +43,7 @@ class AuthCheck(Shape):
 class ClientLogin(Shape):
     key: SecretStr
 
-from app.core import login_guard
+from app.core import login_guard  # noqa: E402 - after the shapes that document the request it serves
 
 
 def open_admin_session(db: Session) -> str:

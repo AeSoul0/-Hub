@@ -19,7 +19,6 @@ from app.memory.store import MemoryKind, MemoryStore
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
-
 # ==============================================================================
 # TRUSTED EXECUTION CONTEXT
 # ==============================================================================

@@ -19,11 +19,10 @@ from app.core.db import get_db
 from app.core.principal import Principal
 from app.domain.models.identity import (
     RoleEnum,
-    Session as SessionModel,
     User,
     WorkspaceMembership,
 )
-
+from app.domain.models.identity import Session as SessionModel
 
 SESSION_COOKIE = "aehub_session_token"
 

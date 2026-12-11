@@ -28,7 +28,6 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.core.runtime_config import config_value
 
-
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
 LOCAL_BASE_URL = "http://localhost:11434/v1"

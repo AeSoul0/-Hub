@@ -20,7 +20,6 @@ from app.core.guardrails import (
 )
 from app.core.ssrf_protector import SSRFError, SSRFProtector
 
-
 # ==============================================================================
 # INPUT
 # ==============================================================================

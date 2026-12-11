@@ -20,8 +20,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.desktop.launch import desktop_mode
 from app.core.clock import utc_now
+from app.desktop.launch import desktop_mode
 
 STARTED_AT = utc_now()
 _STARTED = time.monotonic()
@@ -104,7 +104,6 @@ def database_status() -> Dict[str, Any]:
     from sqlalchemy import text
 
     from app.core.db import engine
-
     from app.core.migrations import current_revision, head_revision
 
     started = time.perf_counter()

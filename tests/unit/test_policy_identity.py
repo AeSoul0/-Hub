@@ -9,8 +9,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.core.clock import utc_now
 from app.contracts.models import ToolProposal, ToolSpec
+from app.core.clock import utc_now
 from app.core.security import (
     BudgetState,
     IdentityService,

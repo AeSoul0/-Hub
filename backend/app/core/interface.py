@@ -16,9 +16,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from app.voice.languages import elevenlabs_language
 from app.core.runtime_config import INTERFACE_LANGUAGES, config_value
-
+from app.voice.languages import elevenlabs_language
 
 LANGUAGE_SETTING = "AEHUB_UI_LANGUAGE"
 WARNING_SETTING = "AEHUB_VOICE_LANGUAGE_WARNING"

@@ -20,7 +20,6 @@ from app.api.shapes import Shape
 from app.core.interface import interface_state
 from app.core.security import Principal, resolve_principal
 
-
 router = APIRouter(
     prefix="/api/interface",
     tags=["interface"],

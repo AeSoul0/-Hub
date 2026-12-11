@@ -24,7 +24,6 @@ from app.contracts.models import (
 from app.core.db import SessionLocal
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 
-
 # ==============================================================================
 # SERIALIZATION HELPERS
 # ==============================================================================

@@ -56,9 +56,9 @@ import logging
 import os
 import re
 import unicodedata
+from collections.abc import Awaitable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from collections.abc import Awaitable
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, TypeVar
 from urllib.parse import urlsplit
 
@@ -820,7 +820,7 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
             return_exceptions=True,
         )
 
-        for (url, name, entry), listed in zip(to_list, answers):
+        for (url, name, entry), listed in zip(to_list, answers, strict=True):
             if isinstance(listed, BaseException):
                 if not isinstance(listed, Exception):
                     raise listed

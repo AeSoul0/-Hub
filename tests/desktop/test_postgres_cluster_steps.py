@@ -18,7 +18,13 @@ from typing import Any, Dict, List
 import pytest
 
 from app.desktop import postgres
-from app.desktop.postgres import EmbeddedPostgres, PostgresError, find_bin_dir, free_port, hold_engine_lock
+from app.desktop.postgres import (
+    EmbeddedPostgres,
+    PostgresError,
+    find_bin_dir,
+    free_port,
+    hold_engine_lock,
+)
 
 
 class FakeBinaries:

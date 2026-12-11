@@ -6,11 +6,25 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
-from sqlalchemy import Boolean, ColumnElement, ColumnExpressionArgument, Connection, String, Table, Text, event, func, literal_column, text
-from sqlalchemy.orm import Mapped, mapped_column
+
 from pgvector.sqlalchemy import Vector
-from app.domain.models.identity import Base
+from sqlalchemy import (
+    Boolean,
+    ColumnElement,
+    ColumnExpressionArgument,
+    Connection,
+    String,
+    Table,
+    Text,
+    event,
+    func,
+    literal_column,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.core.clock import UTCDateTime, utc_now
+from app.domain.models.identity import Base
 
 _last_stamp = datetime.min.replace(tzinfo=timezone.utc)
 _stamp_lock = threading.Lock()

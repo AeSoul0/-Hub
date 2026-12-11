@@ -23,14 +23,13 @@ facade and must not reimplement engine behavior.
 """
 
 from __future__ import annotations
-import logging
 
+import logging
 from datetime import datetime
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
-from app.core.settings_service import on_engine_rebuild
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.checker import AgentChecker
@@ -45,7 +44,7 @@ from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
 from app.core.runtime_config import config_value
 from app.core.security import Permission, Principal
-
+from app.core.settings_service import on_engine_rebuild
 
 # ==============================================================================
 # NATIVE WORKER

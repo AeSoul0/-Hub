@@ -18,7 +18,6 @@ from __future__ import annotations
 from app.core.db import SessionLocal
 from app.domain.models.runtime_state import Budget
 
-
 DEFAULT_MAX_BUDGET = 10.0
 DEFAULT_CURRENCY = "USD"
 

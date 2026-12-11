@@ -29,10 +29,9 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-
-from app.api.callback_url import desktop_done
 from pydantic import BaseModel, Field
 
+from app.api.callback_url import desktop_done
 from app.api.shapes import Shape
 from app.core.security import Principal, is_origin_allowed, resolve_principal
 from app.domain.models.identity import RoleEnum

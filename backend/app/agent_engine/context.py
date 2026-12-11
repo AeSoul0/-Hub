@@ -36,13 +36,12 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from app.agent_engine.planning.plan_view import render as render_plan
 from app.agent_engine.model_input import observation_to_input
-from app.core.output_compactor import compact_output
+from app.agent_engine.planning.plan_view import render as render_plan
 from app.agent_engine.render import UNTRUSTED_MEMORY_NOTICE, render_block
 from app.contracts.models import Observation
+from app.core.output_compactor import compact_output
 from app.core.runtime_config import config_value
-
 
 LEVELS = ("L0", "L1", "L2", "L3", "L4", "L5")
 

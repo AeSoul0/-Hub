@@ -34,11 +34,11 @@ from app.api.system_shapes import (
     VoiceKept,
     VoiceSample,
 )
+from app.core.clock import utc_now
 from app.core.log_buffer import recent_logs
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.system import access_key, evals, recorder, status
-from app.core.clock import utc_now
 
 router = APIRouter(
     prefix="/api/system",

@@ -74,8 +74,8 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setenv("AEHUB_ALLOWED_DIRS", str(tmp_path))
     monkeypatch.setenv("AEHUB_FLIGHT_RECORDER_PATH", str(tmp_path / "flight.jsonl"))
 
-    import main
     import app.core.db as db_module
+    import main
     from app.api import auth as auth_api
     from app.core import runtime_config
     from app.core.cache import CacheService

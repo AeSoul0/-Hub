@@ -21,11 +21,16 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.api.tool_shapes import ImportedSkill, ImportedSkillDetail, ImportedSkills, SkillImported, SkillRemoved
+from app.api.tool_shapes import (
+    ImportedSkill,
+    ImportedSkillDetail,
+    ImportedSkills,
+    SkillImported,
+    SkillRemoved,
+)
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.skills.skill_md import MAX_SKILL_CHARS
-
 
 router = APIRouter(
     prefix="/api/skills",

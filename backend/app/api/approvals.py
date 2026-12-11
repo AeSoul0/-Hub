@@ -16,20 +16,20 @@ request), so the ToolGateway re-checks the approval for the exact call.
 """
 
 from __future__ import annotations
-import logging
 
 import asyncio
 import json
+import logging
 from typing import Any, Dict, List, Literal, Set
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.agent_engine.application import get_agent_engine
 from app.agent_engine.approval.manager import (
     ApprovalClosedError,
     ApprovalManager,
 )
-from app.agent_engine.application import get_agent_engine
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
 from app.api.run_shapes import ApprovalRequest, PendingApproval
@@ -37,7 +37,6 @@ from app.core.event_bus import event_bus
 from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
-
 
 router = APIRouter(
     prefix="/api/approvals",

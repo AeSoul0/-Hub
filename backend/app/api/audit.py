@@ -22,7 +22,6 @@ from app.api.shapes import Shape
 from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 
-
 router = APIRouter(
     prefix="/api/audit",
     tags=["audit"],
@@ -107,9 +106,9 @@ async def recent_audit(
     """
     Latest audit entries of the workspace and the state of the hash chain.
     """
+    from app.api.tools import untrusted_output
     from app.core.db import SessionLocal
     from app.domain.models.audit import AuditLog
-    from app.api.tools import untrusted_output
     from app.runtime.audit_chain import verify_audit_chain
     from app.skills.registry import skill_registry
 

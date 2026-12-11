@@ -24,6 +24,7 @@ from typing import Any, Callable, Dict, List, Literal, Mapping, Optional
 
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.clock import utc_now
 from app.core.runtime_config import (
     SPEC_BY_NAME,
     SPECS,
@@ -32,10 +33,8 @@ from app.core.runtime_config import (
     replace_stored,
     source_of,
 )
-from app.llm_config.providers import PROVIDER_KEYS
 from app.domain.models.settings import AppSetting
-from app.core.clock import utc_now
-
+from app.llm_config.providers import PROVIDER_KEYS
 
 logger = logging.getLogger(__name__)
 
@@ -564,8 +563,8 @@ def check_configuration() -> List[ConfigIssue]:
         )
 
     from app.home.devices import DeviceConfigError
-    from app.home.store import load_devices
     from app.home.mqtt import MqttNotConfigured, broker
+    from app.home.store import load_devices
 
     try:
         devices = load_devices()

@@ -20,7 +20,6 @@ from app.contracts.models import ToolSpec
 from app.core.security import Principal
 from app.runtime.tool_gateway import ToolGateway, ToolInvocation
 
-
 # ==============================================================================
 # TEST HELPERS
 # ==============================================================================

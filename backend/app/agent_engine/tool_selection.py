@@ -40,7 +40,6 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.core.runtime_config import config_value
 from app.core.security import disabled_tools
 
-
 logger = logging.getLogger(__name__)
 
 DEFAULT_TOP_K = 6

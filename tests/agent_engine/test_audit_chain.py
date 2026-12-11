@@ -12,7 +12,6 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-
 from app.contracts.models import ToolSpec
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import AuditChainLink, AuditLog

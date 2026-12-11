@@ -33,7 +33,6 @@ from app.core.security import Principal, resolve_principal
 from app.core.settings_service import Severity
 from app.domain.models.identity import RoleEnum
 
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(

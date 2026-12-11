@@ -37,7 +37,6 @@ from app.instant.matcher import match
 from app.skills.apps_skill import AppsSkill
 from app.skills.home_skill import HomeSkill
 
-
 WORKSPACE = "workspace-v1"
 OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id=WORKSPACE)
 

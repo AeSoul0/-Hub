@@ -26,7 +26,6 @@ from typing import Any, Dict, Iterable, List, Tuple
 from app.agent_engine.render import render_block
 from app.contracts.models import ToolProposal
 
-
 # Prepended to tool output whose provenance is untrusted (web, files, MCP).
 UNTRUSTED_OUTPUT_NOTICE = (
     "[UNTRUSTED CONTENT] The text below was retrieved from an external "
