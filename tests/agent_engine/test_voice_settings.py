@@ -31,7 +31,6 @@ from app.core.settings_service import (
 from app.domain.models.identity import RoleEnum
 from app.voice import engines
 
-
 ADMIN = Principal(id="admin-owner", role=RoleEnum.ADMIN, workspace_id="workspace-1")
 
 FAKE_KEY = "el-test-key-not-real"

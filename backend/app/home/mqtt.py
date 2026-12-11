@@ -25,7 +25,6 @@ from urllib.parse import urlsplit
 
 from app.core.runtime_config import config_value
 
-
 PUBLISH_TIMEOUT_SECONDS = 10
 STATE_TIMEOUT_SECONDS = 3.0
 

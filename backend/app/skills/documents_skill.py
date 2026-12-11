@@ -18,7 +18,6 @@ from app.documents.index import DocumentHit, DocumentIndex, SyncReport
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from .memory_skill import current_memory_scope
 
-
 # Part of the tool's runtime spent on indexing changed files; what is left
 # over is picked up by the next search.
 SYNC_BUDGET_SECONDS = 40

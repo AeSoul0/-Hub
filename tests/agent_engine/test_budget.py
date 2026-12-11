@@ -11,7 +11,6 @@ from unittest.mock import MagicMock, patch
 from app.agent_engine.budget import BudgetManager
 from app.domain.models.runtime_state import Budget
 
-
 # ==============================================================================
 # TESTS
 # ==============================================================================
@@ -163,7 +162,7 @@ def test_negative_budget_amount_is_rejected():
                 "user_1",
                 -1.0,
             )
-            assert False, "Expected negative budget validation failure"
+            raise AssertionError("Expected negative budget validation failure")
         except ValueError as exc:
             assert "cannot be negative" in str(exc).lower()
 

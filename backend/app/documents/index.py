@@ -34,18 +34,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.core.guardrails import agent_folders, allowed_directories
 from app.core import db as core_db
+from app.core.clock import utc_now
+from app.core.guardrails import agent_folders, allowed_directories
 from app.core.runtime_config import config_value
-from app.domain.models.documents import DocumentFile
-from app.domain.models.memory import MemoryChunk
+from app.core.stopping import check_stop
 from app.documents import ocr
 from app.documents.office import OFFICE_SUFFIXES, docx_lines, pptx_slides, xlsx_sheets
+from app.domain.models.documents import DocumentFile
+from app.domain.models.memory import MemoryChunk
 from app.memory.embeddings import Embedder
 from app.memory.store import CHUNK_MAX_CHARS, CHUNK_OVERLAP, MemoryStore, chunk_text, content_hash
-from app.core.clock import utc_now
-from app.core.stopping import check_stop
-
 
 logger = logging.getLogger(__name__)
 

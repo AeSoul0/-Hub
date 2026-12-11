@@ -44,12 +44,10 @@ from app.core.security import (
 from app.desktop import launch
 from app.domain.models.identity import Base, RoleEnum
 
-
 BACKEND = Path(__file__).resolve().parents[2] / "backend"
 sys.path.insert(0, str(BACKEND))
 
 import desktop as sidecar  # noqa: E402
-
 
 ADMIN = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="default-workspace")
 MEMBER = Principal(id="member", role=RoleEnum.MEMBER, workspace_id="default-workspace")

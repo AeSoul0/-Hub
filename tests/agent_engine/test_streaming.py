@@ -21,9 +21,9 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
-from app.agent_engine.reply import streaming
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.checker import AgentChecker
+from app.agent_engine.reply import streaming
 from app.agent_engine.reply.streaming import DraftStream, current_draft, streaming_answer
 from app.agents import orchestrator
 from app.agents.command import respond, speech
@@ -78,7 +78,7 @@ async def test_the_draft_follows_the_model_and_the_result_is_the_same(published)
 
 async def test_without_a_draft_nothing_is_published(published):
     adapter = adapter_with(FunctionModel(stream_function=words))
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017 - any failure counts: the stand-in model cannot answer
         # Not streamed: this stand-in model can only stream, so the plain request fails.
         await adapter.generate({"prompt": "accendi"})
     assert published == []

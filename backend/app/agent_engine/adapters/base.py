@@ -3,7 +3,8 @@
 @description The interface every model adapter implements: one generate() per turn.
 """
 from abc import ABC, abstractmethod
-from typing import Dict, Any
+from typing import Any, Dict
+
 
 class ModelProvider(ABC):
     """

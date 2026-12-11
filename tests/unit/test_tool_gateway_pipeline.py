@@ -15,7 +15,6 @@ from app.contracts.models import ToolSpec
 from app.core.security import Principal
 from app.runtime.tool_gateway import ToolGateway, ToolInvocation
 
-
 # ==============================================================================
 # TEST FIXTURES
 # ==============================================================================
@@ -260,7 +259,7 @@ def test_execute_requires_approval():
     ):
         try:
             run_gateway(invocation, executor)
-            assert False, "Expected approval pause"
+            raise AssertionError("Expected approval pause")
         except ApprovalRequiredError as exc:
             assert "requires human approval" in str(exc)
 

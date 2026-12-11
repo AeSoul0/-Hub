@@ -27,7 +27,6 @@ from typing import Any, Dict, Optional, Tuple
 
 from app.core.runtime_config import config_value
 
-
 logger = logging.getLogger(__name__)
 
 # Conservative fallback (USD per 1M input / output tokens).

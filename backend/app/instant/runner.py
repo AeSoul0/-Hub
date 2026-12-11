@@ -28,8 +28,8 @@ import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.runtime_config import config_value
-from app.instant.apps import configured_apps, in_container
 from app.instant import installed_apps
+from app.instant.apps import configured_apps, in_container
 from app.instant.matcher import InstantCommand, match
 
 logger = logging.getLogger(__name__)

@@ -11,14 +11,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.core.clock import utc_now
 from app.agent_engine.approval.manager import (
     TIMEOUT_DECIDER,
     ApprovalClosedError,
     ApprovalManager,
 )
+from app.core.clock import utc_now
 from app.domain.models.audit import ApprovalRecord
-
 
 # ==============================================================================
 # TEST FIXTURES

@@ -91,9 +91,8 @@ async def _timed_run(step: Dict[str, Any]) -> float:
 
 async def _instant(sentence: str) -> float:
     from app.evaluation.engine import _principal
-    from app.instant.runner import try_instant
-
     from app.instant import reminders
+    from app.instant.runner import try_instant
 
     principal = _principal()
     started = time.perf_counter()
@@ -148,7 +147,7 @@ async def _measure(repeat: int, concurrent: int) -> Dict[str, Any]:
     loaded = await asyncio.gather(*(_timed_run(STEPS[name]) for name in names))
     wall = time.perf_counter() - started
     under_load: Dict[str, List[float]] = {}
-    for name, seconds in zip(names, loaded):
+    for name, seconds in zip(names, loaded, strict=True):
         under_load.setdefault(name, []).append(seconds)
 
     return {

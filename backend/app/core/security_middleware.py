@@ -2,12 +2,14 @@
 @file backend/app/core/security_middleware.py
 @description HTTP middleware: blocks path traversal in URLs and adds the security headers.
 """
+import urllib.parse
+
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
-from app.core.messages import translate
+
 from app.core.guardrails import contains_secret
-import urllib.parse
+from app.core.messages import translate
 
 API_CSP = "default-src 'self'; frame-ancestors 'none';"
 

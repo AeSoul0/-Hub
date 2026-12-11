@@ -20,15 +20,14 @@ import json
 
 import pytest
 
-from app.core import guardrails
 from app.contracts.errors import ApprovalRequiredError
+from app.core import guardrails
 from app.core.guardrails import GuardrailException, allowed_directories, validate_path
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, RoleEnum
 from app.core.settings_service import SettingsValidationError, validate_changes
 from app.skills import files_skill
 from app.skills.files_skill import FilesSkill
-
 
 OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-f11")
 

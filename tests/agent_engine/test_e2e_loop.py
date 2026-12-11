@@ -27,7 +27,6 @@ from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.runtime.audit_chain import verify_audit_chain
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
-
 # ==============================================================================
 # TEST DOUBLES
 # ==============================================================================

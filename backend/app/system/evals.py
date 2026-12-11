@@ -14,10 +14,10 @@ the release gate; without it (the desktop bundle) it only reports.
 """
 
 from __future__ import annotations
-import logging
 
 import asyncio
 import json
+import logging
 import os
 import re
 import secrets

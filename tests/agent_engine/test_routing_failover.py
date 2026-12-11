@@ -14,31 +14,29 @@ from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
-
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletion
 
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.application import AgentEngine
-from app.contracts.errors import MaxTurnsReachedError
 from app.agent_engine.routing import (
     CircuitBreaker,
+    FailoverProvider,
     ModelRouter,
     ModelTarget,
     ProviderUnavailableError,
     Role,
     RoutingConfig,
     RoutingConfigError,
-    FailoverProvider,
     check_routing_at_startup,
     reset_breakers,
     triage_role,
 )
 from app.agent_engine.runtime import AgentRuntime
+from app.contracts.errors import MaxTurnsReachedError
 from app.core.security import Principal, RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
-
 
 SESSION_ID = "session-m5"
 WORKSPACE_ID = "workspace-m5"

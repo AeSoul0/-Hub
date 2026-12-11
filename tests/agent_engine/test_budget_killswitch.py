@@ -22,7 +22,6 @@ from fastapi import HTTPException
 
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.control import SpendLedger, current_period, run_registry
-from app.llm_config.pricing import FALLBACK_PRICE, usage_from_response
 from app.agent_engine.runtime import AgentRuntime, _usd
 from app.api import runs as runs_api
 from app.api.run_shapes import (
@@ -38,8 +37,8 @@ from app.api.run_shapes import (
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import AuditLog
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
+from app.llm_config.pricing import FALLBACK_PRICE, usage_from_response
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
-
 
 SESSION_ID = "session-m4"
 WORKSPACE_ID = "workspace-m4"

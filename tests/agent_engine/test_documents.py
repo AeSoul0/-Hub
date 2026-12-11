@@ -39,7 +39,6 @@ from app.memory.store import MemoryStore
 from app.skills.documents_skill import DocumentsSkill, search_documents
 from app.skills.memory_skill import clear_memory_context, set_memory_context
 
-
 WORKSPACE_ID = "workspace-docs"
 ADMIN = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id=WORKSPACE_ID)
 MEMBER = Principal(id="member", role=RoleEnum.MEMBER, workspace_id=WORKSPACE_ID)
@@ -134,7 +133,7 @@ def test_long_text_is_cut_between_lines_with_overlap():
         assert text == "\n".join(lines[first - 1:last])
         assert len(text) <= 1200
 
-    for previous, following in zip(chunks, chunks[1:]):
+    for previous, following in zip(chunks, chunks[1:], strict=False):
         # The next chunk repeats the tail of the previous one, no gap.
         assert following[0] <= previous[1] < following[1]
 

@@ -34,13 +34,11 @@ from typing import Any, Optional
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
 
-from app.domain.models.audit import AuditChainLink, AuditLog
 from app.core.clock import as_utc, utc_now
-
+from app.domain.models.audit import AuditChainLink, AuditLog
 
 logger = logging.getLogger(__name__)
 

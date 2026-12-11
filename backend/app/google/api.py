@@ -30,7 +30,7 @@ _ADDRESS = re.compile(r"^[^@\s,;<>\"]+@[^@\s,;<>\"]+\.[^@\s,;<>\"]+$")
 
 
 async def _call(method: str, url: str, **kwargs: Any) -> Dict[str, Any]:
-    for attempt in (1, 2):
+    for _ in (1, 2):
         token = await oauth.access_token()
         async with oauth.http_client() as client:
             response = await client.request(method, url, headers={"Authorization": f"Bearer {token}"}, **kwargs)

@@ -19,7 +19,6 @@ import threading
 import time
 from typing import Optional, Protocol
 
-
 LAUNCH_TOKEN_TTL_SECONDS = 120
 
 

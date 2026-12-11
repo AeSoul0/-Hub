@@ -21,7 +21,6 @@ from typing import Tuple
 
 from app.voice.engines import VoiceUnavailable, speech_to_text, text_to_speech
 
-
 logger = logging.getLogger(__name__)
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024

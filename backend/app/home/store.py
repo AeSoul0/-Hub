@@ -23,7 +23,6 @@ from typing import Any, Dict, List, Optional
 
 from app.home.devices import MAX_DEVICES, Device, DeviceConfigError, file_devices, parse_devices
 
-
 logger = logging.getLogger(__name__)
 
 STORE_KEY = "_home_devices"

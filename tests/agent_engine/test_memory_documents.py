@@ -31,7 +31,6 @@ from app.domain.models.memory import MemoryChunk
 from app.memory.embeddings import get_embedder
 from app.memory.store import MemoryStore, memory_enabled, min_similarity
 
-
 WORKSPACE = "workspace-f6"
 ADMIN = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id=WORKSPACE)
 STRANGER = Principal(id="someone-else", role=RoleEnum.ADMIN, workspace_id=WORKSPACE)

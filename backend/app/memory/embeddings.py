@@ -33,7 +33,6 @@ from typing import Any, Dict, List, Optional, Protocol
 
 from app.core.runtime_config import config_value
 
-
 EMBEDDING_DIMENSION = 384
 
 _TOKEN_PATTERN = re.compile(r"\w+", re.UNICODE)
@@ -64,7 +63,7 @@ class HashingEmbedder:
         vector = [0.0] * EMBEDDING_DIMENSION
         tokens = tokenize(text)
         features = tokens + [
-            f"{left} {right}" for left, right in zip(tokens, tokens[1:])
+            f"{left} {right}" for left, right in zip(tokens, tokens[1:], strict=False)
         ]
 
         for feature in features:
@@ -316,7 +315,7 @@ def cosine_similarity(left: List[float], right: List[float]) -> float:
     if len(left) != len(right):
         return 0.0
 
-    dot = sum(a * b for a, b in zip(left, right))
+    dot = sum(a * b for a, b in zip(left, right, strict=True))
     norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
 
     return dot / norm if norm else 0.0

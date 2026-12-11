@@ -141,13 +141,13 @@ def user_messages() -> Iterator[Tuple[str, str]]:
                         yield f"{relative}:{node.lineno}", text
                 if isinstance(node, ast.arguments):
                     named = node.args[len(node.args) - len(node.defaults) :]
-                    for argument, default in zip(named + node.kwonlyargs, node.defaults + node.kw_defaults):
+                    for argument, default in zip(named + node.kwonlyargs, node.defaults + node.kw_defaults, strict=True):
                         if argument.arg in REASON_NAMES and default is not None:
                             for text in _template(default):
                                 yield f"{relative}:{default.lineno}", text
             if isinstance(node, ast.Dict) and _in(relative, REASON_MODULES):
                 # The payload of an event: {"error": ...} or {"detail": ...}.
-                for key, value in zip(node.keys, node.values):
+                for key, value in zip(node.keys, node.values, strict=True):
                     if isinstance(key, ast.Constant) and key.value in ("error", "detail"):
                         for text in _template(value):
                             yield f"{relative}:{node.lineno}", text
@@ -163,7 +163,7 @@ def user_messages() -> Iterator[Tuple[str, str]]:
                 # The errors the middleware answers with, before any route.
                 for keyword in node.keywords:
                     if keyword.arg == "content" and isinstance(keyword.value, ast.Dict):
-                        for key, value in zip(keyword.value.keys, keyword.value.values):
+                        for key, value in zip(keyword.value.keys, keyword.value.values, strict=True):
                             if isinstance(key, ast.Constant) and key.value == "detail":
                                 found += _template(value)
             elif node.args and (

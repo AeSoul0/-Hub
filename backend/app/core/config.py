@@ -6,6 +6,7 @@ secret and the database and Redis URLs, read from the environment or
 `app/core/runtime_config.py` instead.
 """
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from app.core.mounted_secrets import read_owner_key
 
 

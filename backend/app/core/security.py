@@ -21,7 +21,6 @@ from app.contracts.models import (  # noqa: F401 - re-exported by their old name
     ToolProposal,
     ToolSpec,
 )
-from app.domain.models.identity import RoleEnum  # noqa: F401 - re-exported by its old name
 from app.core.identity_service import (
     MIN_ACCESS_KEY_LENGTH,
     SESSION_COOKIE,
@@ -55,7 +54,7 @@ from app.core.request_origin import (
     is_host_allowed,
     is_origin_allowed,
 )
-
+from app.domain.models.identity import RoleEnum  # noqa: F401 - re-exported by its old name
 
 __all__ = [
     "BudgetState",

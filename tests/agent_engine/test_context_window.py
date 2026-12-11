@@ -14,6 +14,10 @@ import pytest
 from app.agent_engine.application import NativeAgentWorker
 from app.agent_engine.checker import AgentChecker
 from app.agent_engine.context import DEFAULT_CONTEXT_BUDGET, ContextBudget
+from app.agent_engine.runtime import AgentRuntime
+from app.agent_engine.state.manager import AgentStateManager
+from app.core.security import Principal, RoleEnum
+from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.llm_config.context_window import (
     DEFAULT_COMPACT_AT,
     DEFAULT_LOCAL_WINDOW,
@@ -26,10 +30,6 @@ from app.llm_config.context_window import (
     window_budget,
     window_known,
 )
-from app.agent_engine.runtime import AgentRuntime
-from app.agent_engine.state.manager import AgentStateManager
-from app.core.security import Principal, RoleEnum
-from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.memory import store as memory_store
 from app.memory.store import MemoryStore
 

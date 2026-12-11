@@ -15,16 +15,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.core.clock import utc_now
+from app.agent_engine.state.manager import AgentStateManager
 from app.contracts.models import (
     AgentRun,
     AgentRunStatus,
 )
-from app.agent_engine.state.manager import AgentStateManager
+from app.core.clock import utc_now
 from app.domain.models.runtime_state import (
     AgentRun as DbAgentRun,
 )
-
 
 # ==============================================================================
 # TEST FIXTURES

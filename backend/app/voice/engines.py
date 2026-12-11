@@ -35,7 +35,18 @@ import threading
 import time
 import wave
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Protocol, Tuple, Union, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    List,
+    Literal,
+    Optional,
+    Protocol,
+    Tuple,
+    Union,
+    overload,
+)
 
 from app.core.runtime_config import config_value
 
@@ -200,7 +211,7 @@ def _ascii_path(path: Path) -> Path:
 
         buffer = ctypes.create_unicode_buffer(32768)
         # windll exists only on Windows (the type stubs of Linux lack it).
-        kernel32 = getattr(ctypes, "windll").kernel32
+        kernel32 = getattr(ctypes, "windll").kernel32  # noqa: B009 - windll is not in the Linux stubs
         if kernel32.GetShortPathNameW(str(path), buffer, len(buffer)) and buffer.value.isascii():
             return Path(buffer.value)
 

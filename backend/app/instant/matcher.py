@@ -67,7 +67,7 @@ _LEAD = re.compile(
 _TAIL = re.compile(r"(?:\s+(?:per favore|perfavore|please|grazie|thanks|thank you|subito|now))+$")
 
 _ARTICLES = {"il", "lo", "la", "i", "gli", "le", "l'", "un", "una", "mio", "mia", "miei", "mie", "the", "my", "a"}
-_PREPOSITIONS = {"del", "della", "dello", "dei", "degli", "delle", "di", "in", "nel", "nella", "sul", "sulla", "of", "in"}
+_PREPOSITIONS = {"del", "della", "dello", "dei", "degli", "delle", "di", "in", "nel", "nella", "sul", "sulla", "of"}
 
 # Verb phrases: (language, words, kind, on). Longest first within a language.
 _VERBS: List[Tuple[str, str, str, Optional[bool]]] = [

@@ -31,11 +31,16 @@ from app.core.security import Principal, RoleEnum
 from app.core.settings_service import check_configuration
 from app.domain.models.audit import ApprovalRecord
 from app.home import mqtt
-from app.home.devices import DeviceConfigError, UnknownDevice, light_message, lock_message, parse_devices
+from app.home.devices import (
+    DeviceConfigError,
+    UnknownDevice,
+    light_message,
+    lock_message,
+    parse_devices,
+)
 from app.home.store import load_devices
 from app.skills import home_skill
 from app.skills.home_skill import HomeSkill
-
 
 WORKSPACE_ID = "workspace-home"
 
@@ -268,8 +273,9 @@ async def test_unlocking_a_door_waits_for_approval(home, admin, fake_model, db_s
 
 @pytest.mark.skipif(not os.getenv("AEHUB_TEST_MQTT_URL"), reason="no MQTT broker (AEHUB_TEST_MQTT_URL)")
 async def test_message_reaches_a_real_broker(tmp_path, monkeypatch):
-    from paho.mqtt import client as paho
     from urllib.parse import urlsplit
+
+    from paho.mqtt import client as paho
 
     url = os.environ["AEHUB_TEST_MQTT_URL"]
     parts = urlsplit(url)

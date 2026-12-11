@@ -28,7 +28,6 @@ from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from .registry import SkillRegistry, skill_registry
 from .skill_md import ParsedSkill
 
-
 SKILL_NAME = "imported_skills"
 TOOL_NAME = "use_skill"
 

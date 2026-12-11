@@ -36,7 +36,6 @@ from app.core.settings_service import (
 )
 from app.domain.models.identity import RoleEnum
 
-
 ADMIN = Principal(id="admin-owner", role=RoleEnum.ADMIN, workspace_id="workspace-1")
 
 

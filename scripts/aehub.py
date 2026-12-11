@@ -39,7 +39,6 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple
 from urllib import request as urllib_request
 
-
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_ENV = ROOT / ".env"
 BACKEND_ENV = ROOT / "backend" / ".env"

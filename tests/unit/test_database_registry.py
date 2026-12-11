@@ -8,8 +8,8 @@ No database connection is required.
 """
 
 from app.core.db import Base as DatabaseBase
+from app.domain.models import Base as DomainBase
 from app.domain.models import (
-    Base as DomainBase,
     Budget,
     IdempotencyKey,
     RuntimeAgentRun,

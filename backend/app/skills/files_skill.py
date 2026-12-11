@@ -34,9 +34,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
-from app.documents.office import OFFICE_SUFFIXES, office_text
 from app.core.guardrails import GuardrailException, allowed_directories, validate_path
 from app.core.stopping import check_stop, run_stoppable
+from app.documents.office import OFFICE_SUFFIXES, office_text
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 

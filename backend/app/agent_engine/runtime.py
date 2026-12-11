@@ -47,18 +47,11 @@ import uuid
 from typing import Any, Dict, Optional
 
 from app.agent_engine.context import ContextManager
+from app.agent_engine.control import run_registry
 from app.agent_engine.delegation import (
     Delegator,
 )
-from app.agent_engine.control import run_registry
-from app.contracts.errors import MaxTurnsReachedError
-from app.contracts.models import AgentRunStatus
-from app.agent_engine.state.manager import AgentStateManager
-from app.core.security import (
-    Principal,
-    SubagentCapabilitySet,
-)
-from app.runtime.tool_gateway import ToolGateway
+from app.agent_engine.resources import ResourceManager  # noqa: F401 - patched as runtime.ResourceManager by tests and evals
 from app.agent_engine.runtime_limits import (
     _ACTIVE_SEGMENTS,
     _LIVE_USAGE,
@@ -67,22 +60,29 @@ from app.agent_engine.runtime_limits import (
     live_active_seconds,  # noqa: F401 - re-exported, imported from here before Q1
     live_usage,  # noqa: F401 - re-exported (api/runs.py)
 )
-from app.agent_engine.resources import ResourceManager  # noqa: F401 - patched as runtime.ResourceManager by tests and evals
 from app.agent_engine.runtime_proposals import ProposalsMixin
 from app.agent_engine.runtime_resume import ResumeMixin
 from app.agent_engine.runtime_state import StateMixin
 from app.agent_engine.runtime_subagents import SubagentsMixin
 from app.agent_engine.runtime_tools import ToolsMixin
 from app.agent_engine.runtime_turns import TurnsMixin
-
+from app.agent_engine.state.manager import AgentStateManager
+from app.contracts.errors import MaxTurnsReachedError
+from app.contracts.models import AgentRunStatus
+from app.core.security import (
+    Principal,
+    SubagentCapabilitySet,
+)
+from app.runtime.tool_gateway import ToolGateway
 
 logger = logging.getLogger(__name__)
 
-from app.agent_engine.runtime_loop import (
+from app.agent_engine.runtime_critic import CriticMixin  # noqa: E402 - mixin split: the mixins compose after this module's setup
+from app.agent_engine.runtime_loop import (  # noqa: E402 - mixin split: the mixins compose after this module's setup
     DEFAULT_MAX_ATTEMPTS,
-    DEFAULT_MAX_TURNS,
     DEFAULT_MAX_TOOL_CALLS,
     DEFAULT_MAX_TOTAL_TOOL_CALLS,
+    DEFAULT_MAX_TURNS,
     PLAN_TOOLS,  # noqa: F401 - re-exported, imported from here before the split
     _draft_state,  # noqa: F401 - re-exported (tests read runtime._draft_state)
     _Ended,  # noqa: F401 - re-exported, imported from here before the split
@@ -90,8 +90,7 @@ from app.agent_engine.runtime_loop import (
     _RunLoop,
     _turn_limit,  # noqa: F401 - re-exported, imported from here before the split
 )
-from app.agent_engine.runtime_critic import CriticMixin
-from app.agent_engine.runtime_start import StartMixin
+from app.agent_engine.runtime_start import StartMixin  # noqa: E402 - mixin split: the mixins compose after this module's setup
 
 # ==============================================================================
 # AGENT RUNTIME

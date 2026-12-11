@@ -36,9 +36,10 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.core.settings_service import on_engine_rebuild
 from app.agent_engine.adapters.base import ModelProvider
 from app.core.runtime_config import config_value
+from app.core.settings_service import on_engine_rebuild
+
 # The configuration half lives in app.llm_config.routing (ADR-081).
 from app.llm_config.routing import (
     IMPLEMENTER_ROLES,
@@ -50,7 +51,6 @@ from app.llm_config.routing import (
     ensure_distinct_models,
     validate_critic_independence,
 )
-
 
 logger = logging.getLogger(__name__)
 

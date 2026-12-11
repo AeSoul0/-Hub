@@ -31,7 +31,6 @@ import httpx
 
 from app.core.ssrf_protector import SSRFError, SSRFProtector
 
-
 MAX_SKILL_CHARS = 100_000
 MAX_DESCRIPTION_CHARS = 1024
 MAX_NAME_CHARS = 64

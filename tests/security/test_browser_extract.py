@@ -18,7 +18,6 @@ from app.core import pinned_proxy
 from app.core.ssrf_protector import SSRFError, SSRFProtector
 from app.skills import browser_skill
 
-
 PAGE = """
 <html><head><style>body{color:red}</style><script>steal()</script></head>
 <body><nav>Menu</nav><h1>Weather in Milan</h1><p>Sunny, 21 degrees.</p>

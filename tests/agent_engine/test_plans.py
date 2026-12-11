@@ -24,7 +24,11 @@ from openai.types.responses import Response, ResponseFunctionToolCall
 
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.context import ContextManager
-from app.agent_engine.delegation import DelegationScope, clear_delegation_scope, set_delegation_scope
+from app.agent_engine.delegation import (
+    DelegationScope,
+    clear_delegation_scope,
+    set_delegation_scope,
+)
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.runtime_loop import DEFAULT_MAX_TURNS, PLAN_MAX_TURNS, _turn_limit
 from app.agent_engine.tool_selection import ALWAYS_TOOLS, select_tools

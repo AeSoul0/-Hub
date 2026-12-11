@@ -38,14 +38,13 @@ from app.core.security import (
 from app.domain.models.identity import (
     Base,
     RoleEnum,
-    Session as SessionModel,
     User,
     Workspace,
     WorkspaceMembership,
 )
+from app.domain.models.identity import Session as SessionModel
 from app.skills.base import ToolMetadata
 from app.skills.mcp_bridge import MCPSkillWrapper
-
 
 FRONTEND = "http://localhost:3000"
 

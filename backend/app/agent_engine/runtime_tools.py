@@ -10,30 +10,34 @@ import inspect
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.agent_engine.runtime_host import RuntimeHost
+from app.agent_engine.control import (
+    RunLimits,
+)
 from app.agent_engine.delegation import (
     DELEGATE_TOOL,
     DelegationScope,
     clear_delegation_scope,
     set_delegation_scope,
 )
-from app.agent_engine.control import (
-    RunLimits,
+from app.agent_engine.events import EventDispatcher
+from app.agent_engine.planning.plan_estimate import (
+    PLAN_TOOL,
+    estimate_plan,
+    not_confirmed,
+    over_limit,
 )
+from app.agent_engine.runtime_host import RuntimeHost
+from app.agent_engine.runtime_limits import live_active_seconds
 from app.contracts.errors import (
     ApprovalRequiredError,
     RunInterrupted,
 )
-from app.agent_engine.events import EventDispatcher
-from app.agent_engine.planning.plan_estimate import PLAN_TOOL, estimate_plan, not_confirmed, over_limit
-from app.agent_engine.runtime_limits import live_active_seconds
 from app.contracts.models import (
     AgentRun,
     Observation,
     ToolProposal,
     ToolSpec,
 )
-from app.core.stopping import run_stoppable
 from app.core.security import (
     BudgetState,
     PolicyEngine,
@@ -42,13 +46,13 @@ from app.core.security import (
     TaskExecutionContext,
     workspace_policy,
 )
+from app.core.stopping import run_stoppable
 from app.runtime.tool_gateway import ToolInvocation
 from app.skills.memory_skill import (
     clear_memory_context,
     set_memory_context,
 )
 from app.skills.registry import skill_registry
-
 
 logger = logging.getLogger(__name__)
 

@@ -5,7 +5,8 @@
 import socket
 
 import pytest
-from app.core.ssrf_protector import SSRFProtector, SSRFError
+
+from app.core.ssrf_protector import SSRFError, SSRFProtector
 from app.workers.sandbox import EphemeralSandboxManager
 
 # What the sandbox reports when Docker could not run the container at all

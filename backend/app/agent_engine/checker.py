@@ -15,9 +15,9 @@ fails closed rather than accepting an unverified worker result.
 """
 
 from __future__ import annotations
-import logging
 
 import json
+import logging
 from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
@@ -26,7 +26,6 @@ from app.contracts.models import (
     CheckerDecisionEnum,
     CheckerIssue,
 )
-
 
 logger = logging.getLogger(__name__)
 

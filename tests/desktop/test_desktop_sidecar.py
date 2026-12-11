@@ -30,7 +30,6 @@ from typing import Any, Dict, List
 import httpx
 import pytest
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
     AVAILABLE,

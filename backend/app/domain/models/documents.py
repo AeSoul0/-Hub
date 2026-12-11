@@ -9,14 +9,14 @@ modification time or content changed, and drops the chunks of deleted files.
 """
 
 import uuid
-
-from typing import Optional
 from datetime import datetime
+from typing import Optional
+
 from sqlalchemy import Float, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
+from app.domain.models.identity import Base
 
 
 class DocumentFile(Base):

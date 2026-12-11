@@ -6,10 +6,11 @@ Implements URL parsing, DNS resolution, and strict validation against private,
 loopback, link-local, and metadata IP addresses. Validates redirects and prevents
 DNS rebinding by re-resolving during execution.
 """
+import ipaddress
 import socket
 import urllib.parse
-import ipaddress
 from typing import Tuple
+
 
 class SSRFError(Exception):
     pass
@@ -46,8 +47,8 @@ class SSRFProtector:
         try:
             # Re-resolution to prevent DNS rebinding
             infos = socket.getaddrinfo(hostname, None)
-        except (socket.gaierror, UnicodeError):
-            raise SSRFError(f"DNS resolution failed for hostname: {hostname}")
+        except (socket.gaierror, UnicodeError) as exc:
+            raise SSRFError(f"DNS resolution failed for hostname: {hostname}") from exc
 
         addresses = sorted({str(info[4][0]) for info in infos})
         if not addresses:

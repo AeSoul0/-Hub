@@ -14,6 +14,7 @@ from enum import Enum
 
 import psutil
 
+
 class TaskClass(str, Enum):
     """The kind of resources a task needs, guessed from its text."""
     LIGHT = "light"

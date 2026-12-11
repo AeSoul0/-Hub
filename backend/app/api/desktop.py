@@ -25,11 +25,10 @@ from app.api.auth import open_admin_session, set_session_cookie
 from app.api.shapes import Shape
 from app.core.db import get_db
 from app.core.security import IdentityService, Principal, resolve_principal
-from app.domain.models.identity import RoleEnum
 from app.core.settings_service import SECRETS, rebuild_engine
 from app.core.vault import key_store
 from app.desktop.launch import consume_launch_token, desktop_mode
-
+from app.domain.models.identity import RoleEnum
 
 router = APIRouter(tags=["desktop"])
 

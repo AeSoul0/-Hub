@@ -18,12 +18,11 @@ from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI
-from openai import AsyncOpenAI as RealAsyncOpenAI
 from fastapi.testclient import TestClient
+from openai import AsyncOpenAI as RealAsyncOpenAI
 
 from app.agent_engine.application import get_agent_engine, reset_agent_engine
 from app.agent_engine.control import RunLimits
-from app.llm_config.pricing import price_for
 from app.api import settings as settings_api
 from app.core.runtime_config import (
     candidate_values,
@@ -41,8 +40,8 @@ from app.domain.models.audit import AuditLog
 from app.domain.models.identity import RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.domain.models.settings import AppSetting
+from app.llm_config.pricing import price_for
 from app.runtime.aurora import reset_aurora_app
-
 
 ADMIN = Principal(id="admin-owner", role=RoleEnum.ADMIN, workspace_id="workspace-1")
 MEMBER = Principal(id="member-1", role=RoleEnum.MEMBER, workspace_id="workspace-1")

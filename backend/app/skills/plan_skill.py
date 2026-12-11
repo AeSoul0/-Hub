@@ -22,9 +22,9 @@ from typing import Any, Callable, Dict, List
 
 from app.agent_engine.delegation import current_delegation_scope
 from app.agent_engine.planning.plan_view import FINISHED, STATUSES, next_step, render
+from app.core.clock import utc_now
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
-from app.core.clock import utc_now
 
 MAX_STEPS = 12
 MIN_STEPS = 2

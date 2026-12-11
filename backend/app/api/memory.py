@@ -33,15 +33,14 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.api.shapes import Shape
 from app.core.guardrails import (
     GuardrailException,
     InputGuardrail,
     contains_secret,
 )
-from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 from app.memory.store import CHUNK_MAX_CHARS, MemoryKind, MemoryStore
-
 
 router = APIRouter(
     prefix="/api/memory",

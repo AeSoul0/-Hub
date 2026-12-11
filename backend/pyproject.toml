@@ -16,7 +16,10 @@ line-length = 100
 # F = pyflakes (logical errors like unused variables)
 # B = flake8-bugbear (common bugs and design issues)
 # I = isort (import sorting)
-select = ["E", "F", "B", "I"]
+# BLE001 (R1): a blind `except Exception` needs a reason
+# (`# noqa: BLE001 - why`) and, unless it re-raises or reports the error,
+# a log line.
+select = ["E", "F", "B", "I", "BLE001"]
 
 # Ignore specific rules that conflict with FastAPI patterns or artisanal design
 ignore = [

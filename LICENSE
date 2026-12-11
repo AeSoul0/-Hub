@@ -1,12 +1,27 @@
 Copyright (c) 2026 Samuele (AeSoul0). All rights reserved.
 
-This software and its source code are the property of the copyright holder.
-No license is granted to use, copy, modify, merge, publish, distribute,
-sublicense or sell copies of it, in whole or in part, without the prior
-written permission of the copyright holder.
+1. Personal use. You may run, use and modify this software for your own
+   personal, non-commercial purposes, provided that:
+   - the original author, Samuele (AeSoul0), is credited as its author;
+   - this notice is kept in every copy or substantial part of it.
 
-Viewing the source code where it is published does not grant any of these
-rights.
+2. You may not:
+   - sell, rent, sublicense or otherwise use it for commercial purposes;
+   - claim authorship of it, or present it, or any part of it, as your own
+     work or as the work of anyone other than the copyright holder;
+   - remove, alter or obscure the copyright or attribution notices.
+
+3. Modified versions. Changes made for personal use are allowed. A modified
+   version stays subject to this notice and must still credit the original
+   author as the author of the original work; it may not be passed off as
+   an original creation of someone else.
+
+4. Anything else, in particular any redistribution beyond the terms above
+   or any commercial use, requires the prior written permission of the
+   copyright holder.
+
+Viewing the source code where it is published does not by itself grant any
+of these rights; they are granted by the terms above.
 
 The third-party components it uses keep their own licenses.
 

@@ -15,7 +15,6 @@ from typing import Any, Callable, Dict, List
 
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
-
 WEATHER = {
     "london": "London: 14°C, light rain, wind 20 km/h.",
     "rome": "Rome: 24°C, sunny.",

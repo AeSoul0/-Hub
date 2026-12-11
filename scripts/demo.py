@@ -39,7 +39,6 @@ from typing import Any, Dict, Optional
 
 import aehub
 
-
 API = "http://127.0.0.1:3002"
 UI = "http://localhost:3000"
 ORIGIN = "http://localhost:3000"

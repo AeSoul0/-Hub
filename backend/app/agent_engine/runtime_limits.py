@@ -12,30 +12,29 @@ import logging
 import time
 from typing import Any, Dict, Optional, Tuple
 
-from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.control import (
     RunLimits,
     SpendLedger,
     usage_view,
 )
+from app.agent_engine.events import EventDispatcher
+from app.agent_engine.runtime_host import RuntimeHost
 from app.contracts.errors import (
     BudgetExceededError,
     RunCancelledError,
     RunInterrupted,
     RunLimitExceededError,
 )
-from app.agent_engine.events import EventDispatcher
 from app.contracts.models import (
     AgentRun,
     AgentRunStatus,
     Observation,
     ToolProposal,
 )
+from app.core.clock import utc_now
 from app.core.security import (
     SubagentCapabilitySet,
 )
-from app.core.clock import utc_now
-
 
 logger = logging.getLogger(__name__)
 

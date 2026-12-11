@@ -14,7 +14,12 @@ from typing import Any, Dict, List
 import pytest
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletion
-from openai.types.responses import Response, ResponseFunctionToolCall, ResponseOutputMessage, ResponseOutputText
+from openai.types.responses import (
+    Response,
+    ResponseFunctionToolCall,
+    ResponseOutputMessage,
+    ResponseOutputText,
+)
 
 from app.agent_engine.adapters.pydantic_ai_adapter import PROVIDERS, PydanticAIAdapter
 from app.agent_engine.model_input import UNTRUSTED_OUTPUT_NOTICE

@@ -24,11 +24,10 @@ import json
 from datetime import timedelta
 from typing import Any, Dict, List, Optional
 
+from app.core.clock import utc_now
 from app.core.db import SessionLocal
 from app.core.runtime_config import config_value
 from app.domain.models.audit import ApprovalRecord
-from app.core.clock import utc_now
-
 
 DEFAULT_APPROVAL_TTL = timedelta(seconds=300)
 

@@ -3,13 +3,15 @@
 @description Audit models: the audit log, its hash chain and the approval records of HIGH tool calls.
 """
 import uuid
-from typing import Optional
 from datetime import datetime
-from sqlalchemy import String, Boolean, Integer, Text, false
+from typing import Optional
+
+from sqlalchemy import Boolean, Integer, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.models.identity import Base
 from app.core.clock import UTCDateTime, utc_now
+from app.domain.models.identity import Base
+
 
 class AuditLog(Base):
     """

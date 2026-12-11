@@ -14,14 +14,13 @@ models are visible to the same engine and migration lifecycle.
 from __future__ import annotations
 
 import os
-from typing import Any, Dict
 from collections.abc import Generator
+from typing import Any, Dict
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.domain.models.identity import Base
-
 
 POSTGRES_URL = os.getenv(
     "POSTGRES_URL",

@@ -27,10 +27,9 @@ from typing import Any, Optional, Tuple
 
 from sqlalchemy.exc import IntegrityError
 
+from app.core.clock import utc_now
 from app.core.db import SessionLocal
 from app.domain.models.runtime_state import IdempotencyKey
-from app.core.clock import utc_now
-
 
 DEFAULT_TTL = timedelta(days=7)
 CLAIM_LEASE = timedelta(minutes=15)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from typing import List, Optional
 
+
 def allowed_origins() -> List[str]:
     """
     Browser origins allowed to call the API and open the WebSocket:

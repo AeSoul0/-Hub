@@ -21,14 +21,13 @@ from typing import Any, Dict, List
 
 import pytest
 
-from app.agent_engine.model_input import UNTRUSTED_OUTPUT_NOTICE
 from app.agent_engine.application import AgentEngine
-from app.core.guardrails import GuardrailException
+from app.agent_engine.model_input import UNTRUSTED_OUTPUT_NOTICE
 from app.agent_engine.runtime import AgentRuntime
+from app.core.guardrails import GuardrailException
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import ApprovalRecord, AuditLog
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
-
 
 CORPUS_PATH = Path(__file__).with_name("prompt_injection_corpus.json")
 CORPUS: List[Dict[str, Any]] = json.loads(CORPUS_PATH.read_text(encoding="utf-8"))["cases"]

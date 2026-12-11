@@ -105,8 +105,8 @@ def _backend(workspace: Path) -> Tuple[Any, str]:
     from sqlalchemy.orm import sessionmaker
     from sqlalchemy.pool import StaticPool
 
-    import main  # noqa: F401 - the app, with every module imported
     import app.core.db as db_module
+    import main  # noqa: F401 - the app, with every module imported
     from app.api import auth as auth_api
     from app.core import runtime_config
     from app.core.db import Base

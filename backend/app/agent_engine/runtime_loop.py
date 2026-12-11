@@ -11,18 +11,17 @@ import dataclasses
 import logging
 from typing import Any, Dict, Optional
 
-from app.contracts.models import (
-    AgentRun,
-)
 from app.agent_engine.classes import READ_ONLY_TOOLS, SIMPLE_ROLES
+from app.agent_engine.resources import ResourceManager  # noqa: F401 - patched as runtime.ResourceManager by tests and evals
 from app.agent_engine.routing import Role
 from app.agent_engine.runtime_limits import (
     _usd,  # noqa: F401 - re-exported, imported from here before Q1
     live_active_seconds,  # noqa: F401 - re-exported, imported from here before Q1
     live_usage,  # noqa: F401 - re-exported (api/runs.py)
 )
-from app.agent_engine.resources import ResourceManager  # noqa: F401 - patched as runtime.ResourceManager by tests and evals
-
+from app.contracts.models import (
+    AgentRun,
+)
 
 logger = logging.getLogger(__name__)
 

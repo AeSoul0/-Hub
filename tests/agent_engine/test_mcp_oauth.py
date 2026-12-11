@@ -321,7 +321,7 @@ async def test_a_refused_sign_in_ends_its_flow(secure_server):
 
     assert flow is not None and mcp_oauth.flow_of(state) is None and flow.task is not None
     # The waiting connection ends: cancelled, not left behind.
-    with pytest.raises(BaseException):
+    with pytest.raises(BaseException):  # noqa: B017 - the task is cancelled, which is a BaseException
         await asyncio.wait_for(flow.task, timeout=10)
     assert flow.task.done()
     assert not mcp_oauth.signed_in(secure_server.url)

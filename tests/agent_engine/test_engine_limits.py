@@ -21,19 +21,18 @@ from typing import Any, Dict, List
 
 import pytest
 
-from app.core.clock import utc_now
+from app.agent_engine import events as events_module
+from app.agent_engine import runtime as runtime_module
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.control import run_registry
-from app.agent_engine import events as events_module
-from app.agent_engine import runtime as runtime_module
-from app.contracts.errors import TaskTimeoutError
 from app.agent_engine.resources import PROFILES, TaskClass
 from app.agent_engine.runtime import AgentRuntime
+from app.contracts.errors import TaskTimeoutError
+from app.core.clock import utc_now
 from app.core.security import Principal, RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
-
 
 SESSION_ID = "session-m9"
 WORKSPACE_ID = "workspace-m9"

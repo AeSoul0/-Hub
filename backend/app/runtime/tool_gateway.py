@@ -24,11 +24,11 @@ from pydantic import BaseModel, Field
 
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.budget import BudgetManager
-from app.contracts.errors import ApprovalRequiredError
-from app.core.guardrails import ToolGuardrail, redact_secrets
-from app.contracts.models import ToolProposal, ToolSpec
-from app.agent_engine.timings import tool_time
 from app.agent_engine.state.idempotency import BUSY, DONE, IdempotencyManager
+from app.agent_engine.timings import tool_time
+from app.contracts.errors import ApprovalRequiredError
+from app.contracts.models import ToolProposal, ToolSpec
+from app.core.guardrails import ToolGuardrail, redact_secrets
 from app.core.security import (
     BudgetState,
     PolicyEngine,
@@ -37,7 +37,6 @@ from app.core.security import (
     workspace_policy,
 )
 from app.runtime.audit_chain import append_audit_record
-
 
 logger = logging.getLogger(__name__)
 

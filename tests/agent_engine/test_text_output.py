@@ -17,9 +17,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.agent_engine.reply import streaming
 from app.agent_engine.application import NativeAgentWorker
-from app.agent_engine.reply.spoken import SPOKEN_INSTRUCTION, replying, reply_by_voice
+from app.agent_engine.reply import streaming
+from app.agent_engine.reply.spoken import SPOKEN_INSTRUCTION, reply_by_voice, replying
 from app.agent_engine.reply.streaming import FINAL, DraftStream
 from app.agents import orchestrator
 from app.agents.command import respond, speech

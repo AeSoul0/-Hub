@@ -21,10 +21,6 @@ from typing import Any, Dict, List, Optional, Tuple
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-
 from openai import AsyncOpenAI
 from openai.types.responses import (
     Response,
@@ -34,6 +30,9 @@ from openai.types.responses import (
     ResponseUsage,
 )
 from openai.types.responses.response_usage import InputTokensDetails, OutputTokensDetails
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.domain.models.audit import ApprovalRecord, AuditChainLink, AuditLog
@@ -46,7 +45,6 @@ from app.domain.models.runtime_state import MonthlySpend
 from app.domain.models.settings import AppSetting
 from app.domain.models.skills import ImportedSkill
 from app.skills.registry import SkillRegistry
-
 
 # ==============================================================================
 # FAKE MODEL

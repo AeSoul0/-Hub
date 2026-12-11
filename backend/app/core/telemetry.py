@@ -11,7 +11,6 @@ import sys
 from typing import Optional
 
 from fastapi import FastAPI
-from sqlalchemy.engine import Engine
 from opentelemetry import trace
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.trace import TracerProvider
@@ -20,8 +19,9 @@ from opentelemetry.sdk.trace.export import (
     ConsoleSpanExporter,
 )
 from prometheus_client import make_asgi_app
-from app.core.clock import utc_now
+from sqlalchemy.engine import Engine
 
+from app.core.clock import utc_now
 
 _telemetry_provider: Optional[TracerProvider] = None
 _atexit_registered = False

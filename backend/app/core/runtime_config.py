@@ -26,7 +26,6 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Dict, Iterator, Literal, Mapping, Optional, Tuple
 
-
 Source = Literal["database", "environment", "default"]
 # The page section a setting shows in, and how its value is checked.
 SettingGroup = Literal["models", "prices", "limits", "engine", "voice", "tools", "memory", "documents", "home", "interface"]

@@ -15,23 +15,23 @@ Security invariants:
 """
 
 from __future__ import annotations
-import logging
 
 import asyncio
+import logging
 import os
 import sys
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.exc import SQLAlchemyError
-from starlette.middleware.base import RequestResponseEndpoint
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.base import RequestResponseEndpoint
 
 from app.agents import orchestrator
 from app.api import (
@@ -39,35 +39,34 @@ from app.api import (
     approvals,
     audit,
     auth,
-    backup as backup_api,
-    chatgpt_plan as chatgpt_plan_api,
     conversations,
     desktop,
-    google as google_api,
-    mcp_oauth as mcp_oauth_api,
     documents,
-    home as home_api,
-    interface as interface_api,
     memory,
     notifications,
     realtime,
     runs,
-    settings as settings_api,
-    skills as skills_api,
-    system as system_api,
-    tools as tools_api,
-    voice as voice_api,
 )
+from app.api import backup as backup_api
+from app.api import chatgpt_plan as chatgpt_plan_api
+from app.api import google as google_api
+from app.api import home as home_api
+from app.api import interface as interface_api
+from app.api import mcp_oauth as mcp_oauth_api
+from app.api import settings as settings_api
+from app.api import skills as skills_api
+from app.api import system as system_api
+from app.api import tools as tools_api
+from app.api import voice as voice_api
 from app.api.shapes import Shape
 from app.core import log_buffer
 from app.core.messages import translate, translate_detail
+from app.core.settings_service import load_settings, log_configuration_issues
 from app.core.telemetry import (
     setup_telemetry,
     shutdown_telemetry,
 )
-from app.core.settings_service import load_settings, log_configuration_issues
 from app.skills.registry import skill_registry
-
 
 # ==============================================================================
 # APPLICATION CONFIGURATION
@@ -81,9 +80,8 @@ if sys.platform == "win32":
         asyncio.WindowsProactorEventLoopPolicy()
     )
 
-from app.core.config import settings
-from app.core.security import MIN_ACCESS_KEY_LENGTH, is_short_access_key
-
+from app.core.config import settings  # noqa: E402 - must follow the event-loop policy above
+from app.core.security import MIN_ACCESS_KEY_LENGTH, is_short_access_key  # noqa: E402 - must follow the event-loop policy above
 
 AEHUB_SECRET_KEY = settings.AEHUB_SECRET_KEY
 
@@ -408,9 +406,8 @@ async def verify_api_key(
 # ==============================================================================
 
 
-from app.core.security import allowed_origins
-from app.core.security_middleware import AdvancedSecurityMiddleware
-
+from app.core.security import allowed_origins  # noqa: E402 - imported with the middleware it configures
+from app.core.security_middleware import AdvancedSecurityMiddleware  # noqa: E402 - imported with the middleware it configures
 
 app.add_middleware(
     AdvancedSecurityMiddleware

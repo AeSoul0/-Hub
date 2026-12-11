@@ -15,10 +15,10 @@ Architectural boundary:
 """
 
 from __future__ import annotations
-import logging
 
 import asyncio
 import json
+import logging
 import uuid
 from collections.abc import AsyncIterator, Callable
 from typing import Literal
@@ -26,9 +26,8 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from app.core.messages import translate
 from app.core.event_bus import event_bus
-
+from app.core.messages import translate
 
 router = APIRouter(tags=["realtime"])
 

@@ -13,7 +13,13 @@ import pytest
 
 from app.agent_engine.control import CancellationToken, RunCancelledError, run_interruptible
 from app.agent_engine.runtime import AgentRuntime
-from app.core.stopping import STOP_GRACE_SECONDS, ToolStopped, check_stop, run_stoppable, stop_requested
+from app.core.stopping import (
+    STOP_GRACE_SECONDS,
+    ToolStopped,
+    check_stop,
+    run_stoppable,
+    stop_requested,
+)
 from app.skills import files_skill
 
 

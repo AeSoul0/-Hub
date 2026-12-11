@@ -15,10 +15,15 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List
 
-from app.core.interface import LANGUAGE_NAMES, LANGUAGE_SETTING, LANGUAGES, WARNING_SETTING, interface_state
+from app.core.interface import (
+    LANGUAGE_NAMES,
+    LANGUAGE_SETTING,
+    LANGUAGES,
+    WARNING_SETTING,
+    interface_state,
+)
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
-
 
 SKILL_NAME = "interface"
 

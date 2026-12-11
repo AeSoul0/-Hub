@@ -17,7 +17,8 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Callable, Dict, List
 
-from app.instant.apps import FOLDERS, configured_apps, in_container, launch, open_folder as open_known_folder
+from app.instant.apps import FOLDERS, configured_apps, in_container, launch
+from app.instant.apps import open_folder as open_known_folder
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 

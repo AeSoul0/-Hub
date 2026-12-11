@@ -12,15 +12,14 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.agent_engine.runtime_host import RuntimeHost
+from app.agent_engine.runtime_limits import _active_seconds
+from app.agent_engine.state.manager import AgentStateManager
 from app.contracts.models import (
     AgentRun,
     Observation,
 )
-from app.agent_engine.state.manager import AgentStateManager
-from app.memory.store import MemoryKind, MemoryStore, memory_enabled
-from app.agent_engine.runtime_limits import _active_seconds
 from app.core.clock import utc_now
-
+from app.memory.store import MemoryKind, MemoryStore, memory_enabled
 
 logger = logging.getLogger(__name__)
 

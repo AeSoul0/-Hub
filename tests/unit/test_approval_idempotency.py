@@ -11,9 +11,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.core.clock import utc_now
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.state.idempotency import IdempotencyManager
+from app.core.clock import utc_now
 from app.domain.models.audit import ApprovalRecord
 from app.domain.models.runtime_state import IdempotencyKey
 

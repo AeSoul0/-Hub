@@ -13,14 +13,13 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+from tests.agent_engine.test_tool_gateway import make_invocation, make_spec, policy_allow
 
 from app.agent_engine.state import idempotency
 from app.agent_engine.state.idempotency import BUSY, CLAIMED, DONE, PENDING, IdempotencyManager
 from app.core.db import Base
 from app.domain.models.runtime_state import IdempotencyKey
 from app.runtime.tool_gateway import ToolGateway
-
-from tests.agent_engine.test_tool_gateway import make_invocation, make_spec, policy_allow
 
 
 @pytest.fixture

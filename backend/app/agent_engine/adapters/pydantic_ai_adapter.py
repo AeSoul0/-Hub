@@ -41,10 +41,10 @@ from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.model_input import DEFAULT_SYSTEM_PROMPT, build_input, tool_proposals
-from app.llm_config.pricing import usage_from_response
 from app.agent_engine.reply.streaming import DraftStream, current_draft
 from app.agent_engine.timings import model_time
 from app.core.runtime_config import config_value
+from app.llm_config.pricing import usage_from_response
 from app.llm_config.providers import (
     LOCAL_BASE_URL,
     LOCAL_KEY_VARIABLE,
@@ -313,7 +313,13 @@ class PydanticAIAdapter(ModelProvider):
         The input items as Pydantic AI messages: user text and tool outputs
         in requests, the model's earlier tool calls in responses, in order.
         """
-        from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart, UserPromptPart
+        from pydantic_ai.messages import (
+            ModelRequest,
+            ModelResponse,
+            ToolCallPart,
+            ToolReturnPart,
+            UserPromptPart,
+        )
 
         names = {item["call_id"]: item["name"] for item in items if item.get("type") == "function_call"}
         messages: List[Any] = []

@@ -25,7 +25,6 @@ from app.evaluation.engine import (
     run_suite,
 )
 
-
 BASELINE_PATH = Path(__file__).resolve().parents[2] / "evals" / "baseline.json"
 
 
