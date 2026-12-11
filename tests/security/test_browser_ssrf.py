@@ -9,14 +9,15 @@ never be reached.
 """
 
 import asyncio
+import importlib.util
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from app.core.ssrf_protector import SSRFProtector
 from app.core import pinned_proxy
+from app.core.ssrf_protector import SSRFProtector
 from app.skills import browser_skill
 
 
@@ -233,6 +234,8 @@ def test_an_image_built_without_the_browser_offers_no_browser_tool(monkeypatch):
     monkeypatch.setenv("AEHUB_IN_CONTAINER", "1")
     monkeypatch.setenv("AEHUB_BROWSER", "0")
     assert skill.tools == [] and skill.get_tool_metadata() == {}
+    if importlib.util.find_spec("playwright") is None:
+        pytest.skip("Playwright (requirements-browser.txt) is not installed")
     monkeypatch.setenv("AEHUB_BROWSER", "1")
     assert list(skill.get_tool_metadata()) == ["browse_and_extract"]
     # Outside a container (desktop, codespace) the browser is the one installed there.
