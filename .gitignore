@@ -64,6 +64,11 @@ frontend/.env*.local
 backend/.pytest_cache/
 .ruff_cache/
 backend/.ruff_cache/
+# mypy strict (ADR-084): cache of the type check, local runs only.
+.mypy_cache/
+backend/.mypy_cache/
+# Coverage HTML report (pytest-cov --cov-report=html).
+htmlcov/
 
 # Virtual Environments Binds
 .venv/
@@ -128,3 +133,13 @@ roadmap_v2_adjustment.md
 
 # Home device file (M15): config/home.example.json is the template.
 config/home.json
+
+# =========================
+# AURORA WAKE WORD TRAINING (N2) & SCREENSHOTS
+# =========================
+# Default --out of scripts/train_aurora.py: the model (.onnx, several MB) and
+# report.json. The Train Aurora workflow keeps them; local runs stay here.
+/aurora-out/
+# Example output folder of scripts/screenshots.py (--out screenshots).
+# The default --out is docs/images/, which stays tracked.
+/screenshots/
