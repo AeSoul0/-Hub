@@ -1,6 +1,6 @@
 # Contributing to ÆHub
 
-ÆHub is a personal, single-user, local-first project. Its source is published to be read, not under an open-source licence: see [LICENSE](LICENSE) (all rights reserved).
+ÆHub is a personal, single-user, local-first project. Its source is published for personal use with attribution: see [LICENSE](LICENSE) (use it, change it, but do not sell it or pass it off as your own work).
 
 | You want to | Do this |
 |---|---|
