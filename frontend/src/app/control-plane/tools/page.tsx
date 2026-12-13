@@ -12,6 +12,9 @@
  * connects to the MCP servers again. Folders and API hosts are startup
  * parameters, shown read only.
  *
+ * Connections (ADR-097) come first: connect an MCP service, Google's
+ * included, by signing in on its own site (McpServicesCard).
+ *
  * Z2: each section is its own component in components/control-plane/tools/.
  */
 "use client";
@@ -20,6 +23,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import GoogleCard from "@/components/control-plane/GoogleCard";
+import McpServicesCard from "@/components/control-plane/tools/McpServicesCard";
 import ToolBoundaries from "@/components/control-plane/tools/ToolBoundaries";
 import ToolCatalog, { SandboxCard } from "@/components/control-plane/tools/ToolCatalog";
 import ToolIndex, { type Selection } from "@/components/control-plane/tools/ToolIndex";
@@ -184,6 +188,8 @@ export default function ToolsPage() {
             </div>
 
             <p className={styles.muted}>{t.gateway}</p>
+
+            <McpServicesCard onChange={() => void refresh()} />
 
             <ToolIndex
                 view={view}

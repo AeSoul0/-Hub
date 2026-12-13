@@ -29,7 +29,7 @@ import json
 import logging
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlsplit
 
 from app.core import split_secret
@@ -111,6 +111,23 @@ def signed_in(server_url: str) -> bool:
     return bool(_document(server_url).get("tokens"))
 
 
+def sign_in_details(server_url: str) -> Dict[str, Any]:
+    """
+    For the connections page: when the sign-in was given, whether ÆHub
+    renews it by itself (a refresh token), and, when it cannot, when the
+    access stops working. Never a token.
+    """
+    document = _document(server_url)
+    tokens = document.get("tokens") or {}
+    renews = bool(tokens.get("refresh_token"))
+    expires_at = document.get("expires_at")
+    return {
+        "signed_in_at": document.get("signed_in_at") if tokens else None,
+        "renews": renews,
+        "expires_at": expires_at if tokens and not renews and isinstance(expires_at, (int, float)) else None,
+    }
+
+
 def forget(server_url: str) -> None:
     """Sign out: the tokens and the client registration of this server go."""
     _forget_providers(server_url)
@@ -132,7 +149,17 @@ class SecretTokenStorage:
     async def set_tokens(self, tokens: OAuthToken) -> None:
         document = _document(self._server_url)
         document["tokens"] = tokens.model_dump(mode="json", exclude_none=True)
+        # When the access token stops working, as a time: `expires_in` alone
+        # means nothing once ÆHub restarts (ADR-097).
+        if tokens.expires_in is not None:
+            document["expires_at"] = time.time() + int(tokens.expires_in)
+        else:
+            document.pop("expires_at", None)
         _save(self._server_url, document)
+
+    def expires_at(self) -> Optional[float]:
+        value = _document(self._server_url).get("expires_at")
+        return float(value) if isinstance(value, (int, float)) else None
 
     async def get_client_info(self) -> Optional[OAuthClientInformationFull]:
         from mcp.shared.auth import OAuthClientInformationFull
@@ -151,6 +178,24 @@ class SecretTokenStorage:
 # ==============================================================================
 
 
+def application_type(redirect_uri: str) -> str:
+    """
+    `native` when the browser comes back to this computer (the desktop app,
+    a local install), `web` otherwise. The MCP specification asks a client
+    to say it at registration: an OpenID provider assumes `web` and refuses
+    a loopback return address for it.
+    """
+    host = (urlsplit(redirect_uri).hostname or "").lower()
+    if host == "localhost":
+        return "native"
+    try:
+        import ipaddress
+
+        return "native" if ipaddress.ip_address(host).is_loopback else "web"
+    except ValueError:
+        return "web"
+
+
 def client_metadata(redirect_uri: str) -> OAuthClientMetadata:
     from mcp.shared.auth import OAuthClientMetadata
 
@@ -162,8 +207,36 @@ def client_metadata(redirect_uri: str) -> OAuthClientMetadata:
             "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],
             "token_endpoint_auth_method": "none",
+            "application_type": application_type(redirect_uri),
         }
     )
+
+
+def _silent_provider_class() -> "type[OAuthClientProvider]":
+    from mcp.client.auth import OAuthClientProvider
+
+    class SilentProvider(OAuthClientProvider):
+        """
+        The SDK's provider, which also knows when the stored access token
+        expires. The SDK learns it only from a token it receives: after a
+        restart it would send an expired token, take the 401 for a refused
+        sign-in and ask for a new one, although the refresh token still
+        works (ADR-097). Kept tokens without a time are renewed once.
+        """
+
+        async def _initialize(self) -> None:
+            await super()._initialize()
+            storage = self.context.storage
+            if self.context.current_tokens is None or not isinstance(storage, SecretTokenStorage):
+                return
+            expires_at = storage.expires_at()
+            if expires_at is not None:
+                self.context.token_expiry_time = expires_at
+            elif self.context.current_tokens.refresh_token:
+                # 0 would read as "no expiry": any past time.
+                self.context.token_expiry_time = 1.0
+
+    return SilentProvider
 
 
 # One silent provider per server (and event loop): the SDK renews the tokens
@@ -185,7 +258,6 @@ def provider(server_url: str) -> Optional[OAuthClientProvider]:
     tokens, and never opens a sign-in page. None when not signed in.
     The same provider serves every connection to the server.
     """
-    from mcp.client.auth import OAuthClientProvider
 
     document = _document(server_url)
     if not document.get("tokens"):
@@ -207,7 +279,7 @@ def provider(server_url: str) -> Optional[OAuthClientProvider]:
     async def no_answer() -> AuthorizationCodeResult:
         raise LoginNeeded(server_url)
 
-    made = OAuthClientProvider(
+    made: OAuthClientProvider = _silent_provider_class()(
         server_url=server_url,
         client_metadata=client_metadata(str(document.get("redirect_uri") or "http://localhost" + CALLBACK_PATH)),
         storage=SecretTokenStorage(server_url),
@@ -254,9 +326,24 @@ class Flow:
     code: "asyncio.Future[AuthorizationCodeResult]"
     task: Optional["asyncio.Task[Any]"] = None
     finished: bool = field(default=False)
+    # Called once when the sign-in ends without tokens: refused, cancelled
+    # from the Tools page, or never finished (ADR-097: a server added by
+    # "Connect" leaves the allowlist again).
+    on_abandon: Optional[Callable[[], None]] = None
 
 
 _flows: Dict[str, Flow] = {}
+
+
+def _abandon(flow: Flow) -> None:
+    if flow.task is not None and not flow.task.done():
+        flow.task.cancel()
+    callback, flow.on_abandon = flow.on_abandon, None
+    if callback is not None and not flow.finished:
+        try:
+            callback()
+        except Exception as exc:  # noqa: BLE001 - the sign-in is over all the same
+            logger.warning("Clean-up after an abandoned MCP sign-in failed: %s", type(exc).__name__)
 
 
 def _expire() -> None:
@@ -264,8 +351,40 @@ def _expire() -> None:
     for state, flow in list(_flows.items()):
         if now - flow.created > FLOW_SECONDS:
             _flows.pop(state, None)
-            if flow.task is not None and not flow.task.done():
-                flow.task.cancel()
+            _abandon(flow)
+
+
+def expire() -> None:
+    """End the sign-ins nobody finished in FLOW_SECONDS."""
+    _expire()
+
+
+def pending(server_url: str) -> bool:
+    """Whether a sign-in to this server waits for the browser."""
+    _expire()
+    key = _normalized(server_url)
+    return any(_normalized(flow.server_url) == key for flow in _flows.values())
+
+
+def _take_pending(server_url: str) -> List[Flow]:
+    key = _normalized(server_url)
+    taken: List[Flow] = []
+    for state, flow in list(_flows.items()):
+        if _normalized(flow.server_url) == key:
+            _flows.pop(state, None)
+            taken.append(flow)
+    return taken
+
+
+def cancel(server_url: str) -> bool:
+    """
+    The owner gave up waiting (the login was closed, or the browser never
+    opened): the waiting sign-ins of this server end, and nothing is kept.
+    """
+    taken = _take_pending(server_url)
+    for flow in taken:
+        _abandon(flow)
+    return bool(taken)
 
 
 def flow_of(state: str) -> Optional[Flow]:
@@ -280,29 +399,55 @@ def _describe(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {exc}"[:300] if str(exc) else type(exc).__name__
 
 
-async def start(server_url: str, redirect_uri: str, return_to: str, owner_id: str = "", workspace_id: str = "") -> Optional[str]:
+async def start(
+    server_url: str,
+    redirect_uri: str,
+    return_to: str,
+    owner_id: str = "",
+    workspace_id: str = "",
+    on_abandon: Optional[Callable[[], None]] = None,
+    client: Optional[Dict[str, Any]] = None,
+    page_params: Optional[Dict[str, str]] = None,
+) -> Optional[str]:
     """
     Start a sign-in. Returns the address of the server's sign-in page, where
     the browser goes next; None when the server let ÆHub in without one.
+
+    A sign-in of the same server still waiting is replaced: its page stops
+    working, and its clean-up passes to this one.
+
+    `client` is the client information of a server that registers none by
+    itself (pre-registration, ADR-097: Google); `page_params` are added to
+    the sign-in page's address (Google's offline access).
     """
     from mcp.client.auth import OAuthClientProvider
 
     from .mcp_bridge import _list_remote_tools
 
     _expire()
+    for replaced in _take_pending(server_url):
+        on_abandon = on_abandon or replaced.on_abandon
+        replaced.on_abandon = None
+        _abandon(replaced)
     loop = asyncio.get_running_loop()
     page: "asyncio.Future[str]" = loop.create_future()
     code: "asyncio.Future[AuthorizationCodeResult]" = loop.create_future()
-    flow = Flow(server_url, return_to, owner_id, workspace_id, time.monotonic(), code)
+    flow = Flow(server_url, return_to, owner_id, workspace_id, time.monotonic(), code, on_abandon=on_abandon)
 
     # A client registered for another return address cannot use this one.
     document = _document(server_url)
     if document.get("redirect_uri") != redirect_uri:
         document.pop("client", None)
+    if client is not None:
+        document["client"] = dict(client)
     document["redirect_uri"] = redirect_uri
     _save(server_url, document)
 
     async def show_page(url: str) -> None:
+        if page_params:
+            from urllib.parse import urlencode
+
+            url = f"{url}{'&' if urlsplit(url).query else '?'}{urlencode(page_params)}"
         state = (parse_qs(urlsplit(url).query).get("state") or [""])[0]
         if not state:
             raise OAuthFailed("The sign-in address has no state.")
@@ -329,6 +474,7 @@ async def start(server_url: str, redirect_uri: str, return_to: str, owner_id: st
         error = flow.task.exception()
         if error is not None:
             raise OAuthFailed(_describe(error))
+        flow.finished = True
         return None
     flow.task.cancel()
     raise OAuthFailed("The server did not start the sign-in in time.")
@@ -346,8 +492,14 @@ async def finish(state: str, code: str, issuer: Optional[str] = None) -> Flow:
     try:
         await asyncio.wait_for(asyncio.shield(flow.task), timeout=STEP_SECONDS)
     except Exception as exc:  # noqa: BLE001 - the exchange failed: shown on the page, nothing kept
+        _abandon(flow)
         raise OAuthFailed(_describe(exc)) from exc
     flow.finished = True
+    flow.on_abandon = None
+    document = _document(flow.server_url)
+    if document.get("tokens"):
+        document["signed_in_at"] = time.time()
+        _save(flow.server_url, document)
     # New tokens: the next connection starts from them, not from a provider
     # that read the old ones.
     _forget_providers(flow.server_url)
@@ -357,14 +509,18 @@ async def finish(state: str, code: str, issuer: Optional[str] = None) -> Flow:
 def refuse(state: str) -> Optional[Flow]:
     """The owner refused on the server's page: the waiting sign-in ends."""
     flow = _flows.pop(state, None)
-    if flow is not None and flow.task is not None and not flow.task.done():
-        flow.task.cancel()
+    if flow is not None:
+        _abandon(flow)
     return flow
 
 
 __all__ = [
     "CALLBACK_PATH",
     "Flow",
+    "application_type",
+    "cancel",
+    "expire",
+    "pending",
     "LoginNeeded",
     "OAuthFailed",
     "SecretTokenStorage",
@@ -375,6 +531,7 @@ __all__ = [
     "provider",
     "refuse",
     "secret_name",
+    "sign_in_details",
     "signed_in",
     "start",
     "storage_place",

@@ -3813,6 +3813,139 @@
         "title": "MachineMemory",
         "type": "object"
       },
+      "McpCancelled": {
+        "additionalProperties": false,
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cancelled"
+        ],
+        "title": "McpCancelled",
+        "type": "object"
+      },
+      "McpConnect": {
+        "additionalProperties": false,
+        "properties": {
+          "sign_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "waiting",
+              "pending",
+              "login",
+              "expired",
+              "connected",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "sign_in",
+          "status"
+        ],
+        "title": "McpConnect",
+        "type": "object"
+      },
+      "McpConnectRequest": {
+        "properties": {
+          "id": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Origin",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "McpConnectRequest",
+        "type": "object"
+      },
+      "McpDisconnected": {
+        "additionalProperties": false,
+        "properties": {
+          "disconnected": {
+            "title": "Disconnected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disconnected"
+        ],
+        "title": "McpDisconnected",
+        "type": "object"
+      },
+      "McpGoogleClient": {
+        "additionalProperties": false,
+        "properties": {
+          "google_client": {
+            "enum": [
+              "stored",
+              "keys",
+              "none"
+            ],
+            "title": "Google Client",
+            "type": "string"
+          }
+        },
+        "required": [
+          "google_client"
+        ],
+        "title": "McpGoogleClient",
+        "type": "object"
+      },
+      "McpGoogleClientRequest": {
+        "properties": {
+          "client_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Client Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_secret"
+        ],
+        "title": "McpGoogleClientRequest",
+        "type": "object"
+      },
       "McpRefreshed": {
         "additionalProperties": false,
         "properties": {
@@ -3901,6 +4034,174 @@
           "signed_in"
         ],
         "title": "McpServerStatus",
+        "type": "object"
+      },
+      "McpService": {
+        "additionalProperties": false,
+        "properties": {
+          "client": {
+            "title": "Client",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "renews": {
+            "title": "Renews",
+            "type": "boolean"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
+          "signed_in_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed In At"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "waiting",
+              "pending",
+              "login",
+              "expired",
+              "connected",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "boolean"
+          },
+          "tools": {
+            "title": "Tools",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "client",
+          "status",
+          "signed_in",
+          "token",
+          "tools",
+          "error",
+          "signed_in_at",
+          "renews",
+          "expires_at"
+        ],
+        "title": "McpService",
+        "type": "object"
+      },
+      "McpServiceRequest": {
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "McpServiceRequest",
+        "type": "object"
+      },
+      "McpServices": {
+        "additionalProperties": false,
+        "properties": {
+          "google_client": {
+            "enum": [
+              "stored",
+              "keys",
+              "none"
+            ],
+            "title": "Google Client",
+            "type": "string"
+          },
+          "google_setup": {
+            "title": "Google Setup",
+            "type": "string"
+          },
+          "redirect_uri": {
+            "title": "Redirect Uri",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/McpService"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "storage": {
+            "enum": [
+              "keyring",
+              "vault",
+              "memory"
+            ],
+            "title": "Storage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "storage",
+          "google_client",
+          "redirect_uri",
+          "google_setup",
+          "services"
+        ],
+        "title": "McpServices",
         "type": "object"
       },
       "McpSignIn": {
@@ -10459,6 +10760,211 @@
           }
         },
         "summary": "Refresh Mcp",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services": {
+      "delete": {
+        "operationId": "disconnect_service_api_tools_mcp_services_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpDisconnected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Service",
+        "tags": [
+          "tools"
+        ]
+      },
+      "get": {
+        "operationId": "list_services_api_tools_mcp_services_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpServices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Services",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services/cancel": {
+      "post": {
+        "operationId": "cancel_service_api_tools_mcp_services_cancel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpCancelled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Service",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services/connect": {
+      "post": {
+        "operationId": "connect_service_api_tools_mcp_services_connect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpConnect"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Service",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services/google-client": {
+      "delete": {
+        "operationId": "forget_google_client_api_tools_mcp_services_google_client_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpGoogleClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Forget Google Client",
+        "tags": [
+          "tools"
+        ]
+      },
+      "put": {
+        "operationId": "set_google_client_api_tools_mcp_services_google_client_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpGoogleClientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpGoogleClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Google Client",
         "tags": [
           "tools"
         ]

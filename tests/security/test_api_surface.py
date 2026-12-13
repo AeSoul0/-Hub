@@ -85,6 +85,14 @@ MANAGEMENT = {
     ("POST", "/api/tools/mcp/oauth/connect"),
     ("GET", "/api/tools/mcp/oauth/callback"),
     ("DELETE", "/api/tools/mcp/oauth"),
+    # ADR-097: connect an MCP service in one step: the allowlist (audited as a
+    # setting) and the ADR-086 sign-in; no tool runs.
+    ("GET", "/api/tools/mcp/services"),
+    ("POST", "/api/tools/mcp/services/connect"),
+    ("POST", "/api/tools/mcp/services/cancel"),
+    ("DELETE", "/api/tools/mcp/services"),
+    ("PUT", "/api/tools/mcp/services/google-client"),
+    ("DELETE", "/api/tools/mcp/services/google-client"),
     # The ChatGPT plan as a model provider (ADR-092): OpenAI's callback is
     # fixed at /auth/callback on 127.0.0.1.
     ("GET", "/api/models/chatgpt"),

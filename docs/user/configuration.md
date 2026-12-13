@@ -43,7 +43,8 @@ app, never in a file. The backend reads them from its environment.
 | `AEHUB_VAULT_KEY` | Encrypts the keys changed from the Control Plane (Docker, ADR-059) and signs the audit chain's checkpoints (ADR-064); created by `scripts/aehub.py setup` and `up` |
 | `AEHUB_AUDIT_KEY` | Signs the audit chain's checkpoints in the desktop app, where there is no vault key; created in the keyring on first use (ADR-064) |
 | `AEHUB_DESKTOP_DB_PASSWORD` | Password of the desktop app's embedded PostgreSQL; created in the keyring on first start |
-| `AEHUB_MCP_OAUTH_<id>` | One per MCP server signed in with OAuth: its tokens, client registration and return address; written by TOOLS → MCP sign-in, removed on sign-out (ADR-086) |
+| `AEHUB_MCP_OAUTH_<id>` | One per MCP server signed in with OAuth: its tokens, client registration and return address; written by TOOLS → MCP sign-in, removed on sign-out (ADR-086); also written by TOOLS → Connections, with the time of the sign-in and when the access token ends (ADR-097) |
+| `AEHUB_MCP_GOOGLE_CLIENT` | The owner's Google OAuth client (id and secret) for the Google MCP services, pasted once in TOOLS → Connections → Google; without it, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` serve (ADR-097) |
 | `AEHUB_SANDBOX_TOKEN` | Shared by the backend and the sandbox service; the launcher writes it to the root `.env`, and the service refuses every run without it (ADR-062) |
 
 ## Infrastructure

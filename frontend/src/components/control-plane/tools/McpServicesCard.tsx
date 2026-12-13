@@ -1,0 +1,375 @@
+/**
+ * @file frontend/src/components/control-plane/tools/McpServicesCard.tsx
+ * @description Connections (ADR-097), on the STRUMENTI page: the MCP
+ * services ÆHub can connect with one click, Google's included, and the
+ * servers already connected, each with its state, how long its access
+ * lasts, and Connect, Reconnect or Disconnect.
+ *
+ * GET /api/tools/mcp/services reads them. Connect (POST …/connect) adds the
+ * server to the allowlist and opens the service's sign-in page in the
+ * browser (the system browser in the desktop app); the card keeps the link,
+ * to open again or copy when no browser opened, and Cancel
+ * (POST …/cancel). Google registers no client by itself: the first Google
+ * service asks for the owner's client (PUT …/google-client), with a guide.
+ */
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+
+import styles from "@/components/control-plane/control.module.css";
+import forms from "@/components/control-plane/forms.module.css";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
+import { ApiError, deleteJson, getJson, postJson, putJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
+import { useText } from "@/lib/i18n";
+import { useSignInReturn } from "@/lib/signInReturn";
+
+import { GoogleClientGuide, ServiceRow, SignInWaiting } from "./McpServiceParts";
+import { SERVICES_TEXT } from "./mcpServicesText";
+
+type Services = Schemas["McpServices"];
+type Service = Schemas["McpService"];
+
+interface Waiting {
+    url: string;
+    name: string;
+    link: string;
+}
+
+function message(err: unknown): string {
+    return err instanceof Error ? err.message : String(err);
+}
+
+/** An address the backend will take for a server of its own. */
+export function validServiceUrl(url: string): boolean {
+    return /^https:\/\/[^\s,@/]+(\/[^\s,@]*)?$/.test(url.trim());
+}
+
+interface Props {
+    /** Called after a connection changed, so the rest of the page reads the tools again. */
+    onChange?: () => void;
+}
+
+export default function McpServicesCard({ onChange }: Props) {
+    const t = useText(SERVICES_TEXT);
+    const [view, setView] = useState<Services | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [note, setNote] = useState<string | null>(null);
+    const [waiting, setWaiting] = useState<Waiting | null>(null);
+    // The Google service waiting for the owner's client, shown with the guide.
+    const [googleFor, setGoogleFor] = useState<Service | null>(null);
+    const [googleOpen, setGoogleOpen] = useState(false);
+    const [custom, setCustom] = useState("");
+
+    const refresh = useCallback(async () => {
+        try {
+            const next = await getJson<Services>("/api/tools/mcp/services");
+            setView(next);
+            setError(null);
+            return next;
+        } catch (err) {
+            setError(message(err));
+            return null;
+        }
+    }, []);
+
+    const back = useCallback(async () => {
+        const next = await refresh();
+        onChange?.();
+        if (!next || !waiting) {
+            return;
+        }
+        const now = next.services.find((service) => service.url === waiting.url);
+        if (now && now.status !== "pending") {
+            setWaiting(null);
+            setNote(now.status === "connected" ? t.connectedNote(waiting.name) : null);
+        }
+    }, [refresh, onChange, waiting, t]);
+
+    const signInLeft = useSignInReturn(
+        useCallback(() => {
+            void back();
+        }, [back])
+    );
+
+    useEffect(() => {
+        const first = setTimeout(() => void refresh(), 0);
+        return () => clearTimeout(first);
+    }, [refresh]);
+
+    const connect = async (service: Pick<Service, "id" | "url" | "name" | "client">) => {
+        setBusy(true);
+        setNote(null);
+        try {
+            const started = await postJson<Schemas["McpConnect"]>(
+                "/api/tools/mcp/services/connect",
+                service.id
+                    ? { id: service.id, origin: window.location.origin }
+                    : { url: service.url, origin: window.location.origin }
+            );
+            if (started.sign_in) {
+                setWaiting({ url: started.url, name: service.name, link: started.sign_in });
+                signInLeft();
+                // A new window: the system browser in the desktop app, a tab
+                // in a browser. The card keeps the link if none opened.
+                window.open(started.sign_in, "_blank", "noopener");
+            } else {
+                setNote(t.connectedNote(service.name));
+                onChange?.();
+            }
+            await refresh();
+        } catch (err) {
+            if (
+                // 428: a Google service, and no client of the owner's yet.
+                err instanceof ApiError &&
+                err.status === 428
+            ) {
+                setGoogleFor(service as Service);
+                setGoogleOpen(true);
+            } else {
+                setNote(`${t.failed} ${message(err)}`);
+            }
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const cancel = async () => {
+        if (!waiting) {
+            return;
+        }
+        setBusy(true);
+        try {
+            await postJson("/api/tools/mcp/services/cancel", { url: waiting.url });
+            setWaiting(null);
+            setNote(t.cancelled);
+            await refresh();
+        } catch (err) {
+            setNote(`${t.failed} ${message(err)}`);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const disconnect = async (service: Service) => {
+        setBusy(true);
+        setNote(null);
+        try {
+            await deleteJson(`/api/tools/mcp/services?url=${encodeURIComponent(service.url)}`);
+            setNote(t.disconnectedNote(service.name));
+            await refresh();
+            onChange?.();
+        } catch (err) {
+            setNote(`${t.failed} ${message(err)}`);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const saveGoogle = async (clientId: string, clientSecret: string) => {
+        setBusy(true);
+        setNote(null);
+        try {
+            await putJson("/api/tools/mcp/services/google-client", {
+                client_id: clientId.trim(),
+                client_secret: clientSecret.trim(),
+            });
+            setGoogleOpen(false);
+            setNote(t.googleSaved);
+            await refresh();
+        } catch (err) {
+            setNote(`${t.failed} ${message(err)}`);
+            setBusy(false);
+            return;
+        }
+        setBusy(false);
+        const next = googleFor;
+        setGoogleFor(null);
+        if (next) {
+            await connect(next);
+        }
+    };
+
+    const forgetGoogle = async () => {
+        setBusy(true);
+        try {
+            await deleteJson("/api/tools/mcp/services/google-client");
+            await refresh();
+        } catch (err) {
+            setNote(`${t.failed} ${message(err)}`);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const copy = async (text: string) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setNote(t.copied);
+        } catch {
+            // No clipboard (an old WebView): the link is on screen to select.
+        }
+    };
+
+    if (error && !view) {
+        return (
+            <Card as="section" aria-label={t.title}>
+                <h2 className={styles.h2}>{t.title}</h2>
+                <p className={styles.muted}>
+                    {t.unavailable} {error}
+                </p>
+            </Card>
+        );
+    }
+
+    if (!view) {
+        return (
+            <Card as="section" aria-label={t.title}>
+                <h2 className={styles.h2}>{t.title}</h2>
+                <p className={styles.muted}>{t.loading}</p>
+            </Card>
+        );
+    }
+
+    const isOn = (service: Service) => service.status !== "off";
+    const connected = view.services.filter(isOn);
+    const others = view.services.filter((service) => !isOn(service));
+    const google = others.filter((service) => service.client === "google");
+    const plain = others.filter((service) => service.client !== "google");
+
+    const row = (service: Service) => (
+        <ServiceRow
+            key={service.url}
+            service={service}
+            busy={busy}
+            onConnect={() => void connect(service)}
+            onDisconnect={() => void disconnect(service)}
+        />
+    );
+
+    return (
+        <Card as="section" aria-label={t.title}>
+            <div className={styles.head}>
+                <h2 className={styles.h2}>{t.title}</h2>
+                {note && (
+                    <span className={styles.muted} role="status">
+                        {note}
+                    </span>
+                )}
+            </div>
+            <p className={styles.help}>{t.intro}</p>
+            {view.storage === "memory" && (
+                <p className={styles.muted} role="note">
+                    {t.memoryOnly}
+                </p>
+            )}
+
+            {waiting && (
+                <SignInWaiting
+                    name={waiting.name}
+                    link={waiting.link}
+                    busy={busy}
+                    onCopy={() => void copy(waiting.link)}
+                    onCancel={() => void cancel()}
+                />
+            )}
+
+            {connected.length > 0 && (
+                <div className={forms.setting}>
+                    <span className={forms.settingLabel}>{t.connected}</span>
+                    <ul className={styles.lines} aria-label={t.connected}>
+                        {connected.map(row)}
+                    </ul>
+                </div>
+            )}
+
+            <div className={forms.setting}>
+                <span className={forms.settingLabel}>{t.available}</span>
+                <ul className={styles.lines} aria-label={t.available}>
+                    {plain.map(row)}
+                </ul>
+            </div>
+
+            {google.length > 0 && (
+                <div className={forms.setting}>
+                    <span className={forms.settingLabel}>{t.google}</span>
+                    <p className={styles.help}>
+                        {view.google_client === "none" ? t.googleNote : t.googleSet}{" "}
+                        {view.google_client !== "none" && (
+                            <Button
+                                variant="link"
+                                disabled={busy}
+                                onClick={() => setGoogleOpen(!googleOpen)}
+                            >
+                                {t.googleChange}
+                            </Button>
+                        )}
+                        {view.google_client === "stored" && (
+                            <Button
+                                variant="link"
+                                disabled={busy}
+                                onClick={() => void forgetGoogle()}
+                            >
+                                {t.googleForget}
+                            </Button>
+                        )}
+                    </p>
+                    <ul className={styles.lines} aria-label={t.google}>
+                        {google.map(row)}
+                    </ul>
+                </div>
+            )}
+
+            {googleOpen && (
+                <GoogleClientGuide
+                    setupUrl={view.google_setup}
+                    redirectUri={
+                        view.google_setup.includes("clientType=web") ? view.redirect_uri : null
+                    }
+                    busy={busy}
+                    onCopy={(text) => void copy(text)}
+                    onSave={(id, secret) => void saveGoogle(id, secret)}
+                    onClose={() => setGoogleOpen(false)}
+                />
+            )}
+
+            <div className={forms.setting}>
+                <span className={forms.settingLabel}>{t.custom}</span>
+                <p className={styles.help}>{t.customHelp}</p>
+                <div className={styles.row}>
+                    <Field>
+                        {t.customLabel}
+                        <input
+                            className={forms.input}
+                            value={custom}
+                            placeholder="https://mcp.example.com/mcp"
+                            onChange={(event) => setCustom(event.target.value)}
+                        />
+                    </Field>
+                    <Button
+                        variant="go"
+                        disabled={busy || !validServiceUrl(custom)}
+                        onClick={() =>
+                            void connect({
+                                id: null,
+                                url: custom.trim(),
+                                name: custom.trim(),
+                                client: "",
+                            }).then(() => setCustom(""))
+                        }
+                    >
+                        {t.connect}
+                    </Button>
+                </div>
+                {custom.trim() !== "" && !validServiceUrl(custom) && (
+                    <p className={styles.help} role="alert">
+                        {t.customInvalid}
+                    </p>
+                )}
+            </div>
+        </Card>
+    );
+}

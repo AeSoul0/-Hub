@@ -52,6 +52,7 @@ from app.api import chatgpt_plan as chatgpt_plan_api
 from app.api import google as google_api
 from app.api import home as home_api
 from app.api import interface as interface_api
+from app.api import mcp_connect as mcp_connect_api
 from app.api import mcp_oauth as mcp_oauth_api
 from app.api import settings as settings_api
 from app.api import skills as skills_api
@@ -565,6 +566,11 @@ app.include_router(
 
 app.include_router(
     mcp_oauth_api.router
+)
+
+# ADR-097: "Connect" an MCP service in one step (allowlist + sign-in).
+app.include_router(
+    mcp_connect_api.router
 )
 
 # The ChatGPT plan as a model provider (ADR-092); OpenAI's callback is
