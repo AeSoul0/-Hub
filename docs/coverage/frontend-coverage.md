@@ -374,6 +374,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Docker sandbox, the state is "available (sandbox service)" with the service; without it, available, installed but not running, or not installed, with what to do (ADR-094) | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
+| `AEHUB_PYTHON_WASI` | `0` turns Python without Docker off (ADR-095): without Docker, `execute_python_code` runs in WebAssembly when wasmtime is installed (the desktop app). In TOOLS → Docker sandbox, the line "Python without Docker" says on, on (downloaded at first use) or off, and the note says what it cannot do | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` makes the Critic check simple requests with no writing tools too (by default `skip`: skipped; `checker.skipped` in the timeline) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` removes the "yes, delete" by voice or in writing to delete and overwrite (on by default) | 62 |
 | `AEHUB_TRASH_DAYS` | Days the trash keeps what was deleted (30 by default) | 62 |

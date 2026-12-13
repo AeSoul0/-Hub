@@ -105,6 +105,12 @@ function toolsView(disabled: string[] = [], servers: string[] = []): ToolsView {
             image: "python:3.11-slim",
             memory_limit: "512m",
             network: false,
+            python_without_docker: {
+                available: false,
+                downloaded: false,
+                python: "3.14.9",
+                memory_mb: 512,
+            },
         },
         sources: {},
     };
@@ -291,6 +297,49 @@ describe("Strumenti, la sandbox senza Docker (ADR-094)", () => {
 
         expect(await screen.findByText("disponibile")).toBeInTheDocument();
         expect(screen.queryByText(/Docker Desktop/)).not.toBeInTheDocument();
+    });
+});
+
+describe("Strumenti, Python senza Docker (ADR-095)", () => {
+    it("says Python still runs, without Docker, and what it cannot do", async () => {
+        const view = toolsView([]);
+        view.sandbox = {
+            ...view.sandbox,
+            python_without_docker: {
+                available: true,
+                downloaded: false,
+                python: "3.14.9",
+                memory_mb: 512,
+            },
+        };
+        stubFetch({
+            "GET /api/tools": () => ({ status: 200, body: view }),
+            "GET /api/settings": () => ({ status: 200, body: {} }),
+        });
+
+        render(<ToolsPage />);
+
+        expect(await screen.findByText("acceso (scaricato al primo uso)")).toBeInTheDocument();
+        const note = screen.getByRole("note");
+        expect(note).toHaveTextContent(/WebAssembly/);
+        expect(note).toHaveTextContent(/senza rete/);
+        expect(note).toHaveTextContent(/La shell richiede Docker Desktop/);
+        expect(note).not.toHaveTextContent(/Python e shell sono spenti/);
+    });
+
+    it("says off, and the Docker help, when it is not available", async () => {
+        stubFetch({
+            "GET /api/tools": () => ({ status: 200, body: toolsView([]) }),
+            "GET /api/settings": () => ({ status: 200, body: {} }),
+        });
+
+        render(<ToolsPage />);
+
+        const sandbox = await screen.findByRole("region", { name: "Sandbox Docker" });
+        expect(
+            within(sandbox).getByText("Python senza Docker").nextElementSibling
+        ).toHaveTextContent("spento");
+        expect(screen.getByRole("note")).toHaveTextContent(/Python e shell sono spenti/);
     });
 });
 

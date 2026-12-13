@@ -112,9 +112,15 @@ export default function ToolCatalog({ view, busy, errors, apply }: Props) {
     );
 }
 
-/** The sandbox the code runs in: Docker, its image, memory and network. */
+/** The sandbox the code runs in: Docker, its image, memory and network; Python without Docker (ADR-095). */
 export function SandboxCard({ view }: { view: ToolsView }) {
     const t = useText(TEXT);
+    const wasi = view.sandbox.python_without_docker;
+    const noDocker = view.sandbox.state === "not_installed" || view.sandbox.state === "not_running";
+    const help =
+        noDocker && wasi.available
+            ? t.wasiHelp[view.sandbox.state]
+            : t.dockerHelp[view.sandbox.state];
     return (
         <Card as="section" aria-label={t.sandbox}>
             <h2 className={styles.h2}>{t.sandbox}</h2>
@@ -131,10 +137,16 @@ export function SandboxCard({ view }: { view: ToolsView }) {
                 <dd className={styles.mono}>{view.sandbox.memory_limit}</dd>
                 <dt>{t.net}</dt>
                 <dd>{view.sandbox.network ? t.netOn : t.netOff}</dd>
+                <dt>{t.wasi}</dt>
+                <dd>
+                    <Badge tone={wasi.available ? "ok" : undefined}>
+                        {wasi.available ? (wasi.downloaded ? t.wasiOn : t.wasiFirstUse) : t.wasiOff}
+                    </Badge>
+                </dd>
             </dl>
-            {t.dockerHelp[view.sandbox.state] && (
+            {help && (
                 <p className={styles.help} role="note">
-                    {t.dockerHelp[view.sandbox.state]}
+                    {help}
                 </p>
             )}
         </Card>

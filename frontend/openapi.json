@@ -4911,6 +4911,35 @@
         "title": "ProviderStates",
         "type": "object"
       },
+      "PythonWithoutDocker": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "downloaded": {
+            "title": "Downloaded",
+            "type": "boolean"
+          },
+          "memory_mb": {
+            "title": "Memory Mb",
+            "type": "integer"
+          },
+          "python": {
+            "title": "Python",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "downloaded",
+          "python",
+          "memory_mb"
+        ],
+        "title": "PythonWithoutDocker",
+        "type": "object"
+      },
       "RecorderResult": {
         "additionalProperties": false,
         "properties": {
@@ -5598,6 +5627,9 @@
             "title": "Network",
             "type": "boolean"
           },
+          "python_without_docker": {
+            "$ref": "#/components/schemas/PythonWithoutDocker"
+          },
           "state": {
             "enum": [
               "service",
@@ -5614,7 +5646,8 @@
           "state",
           "image",
           "memory_limit",
-          "network"
+          "network",
+          "python_without_docker"
         ],
         "title": "SandboxStatus",
         "type": "object"

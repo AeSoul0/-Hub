@@ -2039,6 +2039,15 @@ One model a provider offers, for the role editor (F4).
 | `openai` | [ProviderState](#providerstate) | yes |
 | `openrouter` | [ProviderState](#providerstate) | yes |
 
+### PythonWithoutDocker
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `downloaded` | `boolean` | yes |
+| `memory_mb` | `integer` | yes |
+| `python` | `string` | yes |
+
 ### RecorderResult
 
 | Field | Type | Required |
@@ -2217,6 +2226,7 @@ The run totals the per-run limits apply to (F2).
 | `image` | `string` | yes |
 | `memory_limit` | `string` | yes |
 | `network` | `boolean` | yes |
+| `python_without_docker` | [PythonWithoutDocker](#pythonwithoutdocker) | yes |
 | `state` | `service` | `ready` | `not_running` | `not_installed` | yes |
 
 ### SavedSecrets

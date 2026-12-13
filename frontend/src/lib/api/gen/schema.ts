@@ -3014,6 +3014,17 @@ export interface components {
             openai: components["schemas"]["ProviderState"];
             openrouter: components["schemas"]["ProviderState"];
         };
+        /** PythonWithoutDocker */
+        PythonWithoutDocker: {
+            /** Available */
+            available: boolean;
+            /** Downloaded */
+            downloaded: boolean;
+            /** Memory Mb */
+            memory_mb: number;
+            /** Python */
+            python: string;
+        };
         /** RecorderResult */
         RecorderResult: {
             /** Events */
@@ -3258,6 +3269,7 @@ export interface components {
             memory_limit: string;
             /** Network */
             network: boolean;
+            python_without_docker: components["schemas"]["PythonWithoutDocker"];
             /**
              * State
              * @enum {string}
