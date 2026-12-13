@@ -157,6 +157,7 @@ ITALIAN: Dict[str, str] = {
     "The Aurora model is not there: put your openWakeWord model in {path}, or choose a ready-made word.": (
         "Il modello Aurora non c'è: metti il tuo modello openWakeWord in {path}, oppure scegli una parola pronta."
     ),
+    "The bundled Aurora Gen 2 model is missing or damaged.": "Il modello Aurora Gen 2 incluso è mancante o danneggiato.",
     "{path} is too large to be a wake word model.": "{path} è troppo grande per essere un modello d'attivazione.",
     "Wake model {file} has SHA-256 {actual}, expected {sha256}. The file was not used.": (
         "Il modello d'attivazione {file} ha SHA-256 {actual}, atteso {sha256}. Il file non è stato usato."
