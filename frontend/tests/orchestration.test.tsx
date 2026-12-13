@@ -4,12 +4,13 @@
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RunsPage from "@/app/control-plane/runs/page";
 import RunDetailView from "@/components/control-plane/RunDetailView";
 import type { RunDetail } from "@/components/control-plane/runDetailTypes";
 import RunTimeline from "@/components/control-plane/RunTimeline";
+import CommandDock from "@/components/nucleo/CommandDock";
 import Nucleo from "@/components/nucleo/Nucleo";
 import { type EngineEvent } from "@/lib/nucleo/engine";
 import { attemptText, describe as describeEvent, roleName } from "@/lib/nucleo/engineLog";
@@ -22,6 +23,38 @@ import { chooseLanguage } from "@/lib/i18n";
 
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
+
+it("chooses attachments, removes a file and sends the remaining image", () => {
+    const send = vi.fn();
+    render(
+        <CommandDock
+            listening={false}
+            busy={false}
+            role=""
+            onRole={vi.fn()}
+            onMic={vi.fn()}
+            voiceOn={false}
+            onVoice={vi.fn()}
+            onSend={send}
+            wake={null}
+            wakeStatus={null}
+        />
+    );
+
+    const picker = screen.getByLabelText("Allega immagini o file", { selector: "input" });
+    const open = vi.spyOn(picker, "click");
+    fireEvent.click(screen.getByRole("button", { name: "Allega immagini o file" }));
+    expect(open).toHaveBeenCalledOnce();
+
+    const image = new File(["screenshot"], "screen.webp", { type: "image/webp" });
+    const notes = new File(["notes"], "notes.txt", { type: "text/plain" });
+    fireEvent.change(picker, { target: { files: [image, notes] } });
+    fireEvent.click(screen.getByRole("button", { name: "Rimuovi notes.txt" }));
+    fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
+
+    expect(send).toHaveBeenCalledWith("Esamina i file allegati.", [image]);
+    expect(screen.queryByText("screen.webp")).not.toBeInTheDocument();
+});
 
 // ADR-087: what the prompt cache saved and how full the context windows got.
 const EFFICIENCY = {

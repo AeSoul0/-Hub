@@ -47,6 +47,18 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
             label: "Maximum cost of a run (USD)",
             help: "The run stops when it reaches this cost. 0 removes the limit.",
         },
+        AEHUB_ATTACHMENTS_MAX_FILES: {
+            label: "Maximum attachments per message",
+            help: "How many files can go in one message.",
+        },
+        AEHUB_ATTACHMENTS_MAX_FILE_MB: {
+            label: "Maximum size of one attachment (MB)",
+            help: "The limit for each image or document.",
+        },
+        AEHUB_ATTACHMENTS_MAX_TOTAL_MB: {
+            label: "Maximum size of all attachments (MB)",
+            help: "The combined limit for one message.",
+        },
         AEHUB_MONTHLY_BUDGET: {
             label: "Monthly budget (USD)",
             help: "Once this is spent in the month, new runs are refused. 0 removes the limit.",
@@ -160,6 +172,18 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         AEHUB_RUN_MAX_COST: {
             label: "Costo massimo di una run (USD)",
             help: "La run si ferma quando arriva a questo costo. 0 toglie il limite.",
+        },
+        AEHUB_ATTACHMENTS_MAX_FILES: {
+            label: "Numero massimo di allegati per messaggio",
+            help: "Quanti file puoi inviare in un messaggio.",
+        },
+        AEHUB_ATTACHMENTS_MAX_FILE_MB: {
+            label: "Dimensione massima per singolo allegato (MB)",
+            help: "Il limite per ogni immagine o documento.",
+        },
+        AEHUB_ATTACHMENTS_MAX_TOTAL_MB: {
+            label: "Dimensione massima di tutti gli allegati (MB)",
+            help: "Il limite complessivo per un messaggio.",
         },
         AEHUB_MONTHLY_BUDGET: {
             label: "Budget mensile (USD)",

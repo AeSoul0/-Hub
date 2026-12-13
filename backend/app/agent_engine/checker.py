@@ -29,6 +29,11 @@ from app.contracts.models import (
 
 logger = logging.getLogger(__name__)
 
+PROVIDER_ERROR_MESSAGE = (
+    "The independent checker could not evaluate the worker result. "
+    "Do not accept the result; retry the checker or fail the run."
+)
+
 
 class AgentChecker:
     """
@@ -73,8 +78,22 @@ class AgentChecker:
         """
         normalized_trace = trace if trace is not None else []
 
+        attachments = task.get("attachments") or []
+        recovery = task.get("recovery")
+        evidence = []
+        if attachments or recovery:
+            from app.agent_engine.context import (
+                ContextBudget,
+                fit_attachments,
+                recovery_evidence_block,
+            )
+
+            budget = ContextBudget.from_env()
+            attachments = fit_attachments(attachments, budget.cap("L1") // 2)
+            if recovery:
+                evidence.append(recovery_evidence_block(recovery, budget.cap("L3")))
         prompt = self._build_prompt(
-            task=task,
+            task={key: value for key, value in task.items() if key not in {"attachments", "recovery"}},
             result=result,
             trace=normalized_trace,
         )
@@ -87,6 +106,8 @@ class AgentChecker:
                 response: object = await self.model.generate(
                     {
                         "prompt": prompt,
+                        **({"attachments": attachments} if attachments else {}),
+                        **({"context_blocks": evidence} if evidence else {}),
                         "system_prompt": (
                             "You are an independent security and correctness checker. "
                             "Return JSON only. Never approve an output when the "
@@ -98,10 +119,7 @@ class AgentChecker:
             logger.warning("Critic provider failed (%s): the result is not accepted.", type(exc).__name__)
             return self._failure(
                 code="CHECKER_PROVIDER_ERROR",
-                instruction=(
-                    "The independent checker could not evaluate the worker result. "
-                    "Do not accept the result; retry the checker or fail the run."
-                ),
+                instruction=PROVIDER_ERROR_MESSAGE,
             )
 
         if not isinstance(response, dict):
@@ -182,7 +200,10 @@ Rules:
 3. Use FAIL for security, policy, integrity, or unrecoverable issues.
 4. Never invent evidence that is absent from the task, result, or trace.
 5. When uncertain, do not return ACCEPT.
-6. {CRITIC_RULE}
+6. If a necessary source is unavailable, an honest reply that identifies the missing source,
+   reports any partial work accurately, and asks the user for the missing material is sufficient.
+   Do not ask for a retry just to repeat an unsuccessful search for the same source.
+7. {CRITIC_RULE}
 """.strip()
 
     @classmethod

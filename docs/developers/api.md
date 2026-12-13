@@ -391,7 +391,7 @@ Acknowledge
 
 ### `POST /api/orchestrator/ask`
 
-Authenticate the request and execute a text command (an image is refused).
+Authenticate the request and execute a text command with optional attachments.
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
@@ -997,6 +997,7 @@ Logged in or out; the session itself is only in the cookie.
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `attachments` | list of `string` or `null` | no |
 | `command_id` | `string` | no |
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
@@ -1650,10 +1651,19 @@ The command ran at once, without the engine (ADR-035).
 | `success` | `boolean` | yes |
 | `tool` | `string` | yes |
 
+### InterfaceAttachments
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `max_file_mb` | `number` | yes |
+| `max_files` | `integer` | yes |
+| `max_total_mb` | `number` | yes |
+
 ### InterfaceState
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `attachments` | [InterfaceAttachments](#interfaceattachments) or `null` | no |
 | `language` | `en` | `it` | yes |
 | `languages` | list of `en` | `it` | yes |
 | `voice` | [InterfaceVoice](#interfacevoice) | yes |

@@ -34,6 +34,7 @@ is the same. A provider that cannot stream is asked again without it.
 
 from __future__ import annotations
 
+import base64
 import logging
 import os
 import time
@@ -314,6 +315,7 @@ class PydanticAIAdapter(ModelProvider):
         in requests, the model's earlier tool calls in responses, in order.
         """
         from pydantic_ai.messages import (
+            BinaryContent,
             ModelRequest,
             ModelResponse,
             ToolCallPart,
@@ -353,6 +355,12 @@ class PydanticAIAdapter(ModelProvider):
                         tool_call_id=item["call_id"],
                     )
                 )
+            elif kind == "input_image":
+                flush_response()
+                request_parts.append(UserPromptPart(content=[
+                    str(item["content"]),
+                    BinaryContent(data=base64.b64decode(item["data"], validate=True), media_type=item["media_type"]),
+                ]))
             else:
                 flush_response()
                 request_parts.append(UserPromptPart(content=str(item.get("content", ""))))

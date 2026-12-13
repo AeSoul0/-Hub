@@ -325,7 +325,7 @@ export default function Nucleo() {
                         interrupt();
                     }
                 }}
-                onSend={(command) => void commands.send(command)}
+                onSend={(command, attachments) => void commands.send(command, attachments)}
                 wake={wake}
                 wakeStatus={wakeStatus}
             />

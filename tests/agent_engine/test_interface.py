@@ -104,9 +104,104 @@ def test_the_worker_writes_short_unless_the_setting_is_off(monkeypatch):
 def test_the_interface_tools_are_low_risk_and_findable():
     metadata = interface_skill.get_skill().get_tool_metadata()
 
-    assert set(metadata) == {"set_interface_language", "set_voice_language_warning"}
-    assert all(entry.risk_level.value == "low" and not entry.requires_approval for entry in metadata.values())
+    assert set(metadata) == {
+        "get_voice_settings", "set_interface_language", "set_piper_voice", "set_voice_language_warning",
+        "get_app_state", "set_app_setting",
+    }
+    assert metadata["get_app_state"].risk_level.value == "low"
+    assert metadata["set_piper_voice"].requires_approval
+    assert metadata["set_app_setting"].requires_approval
     assert metadata["set_interface_language"].input_schema["properties"]["language"]["enum"] == ["en", "it"]
+
+
+def test_aurora_reads_configured_voice_and_cached_models(monkeypatch, tmp_path):
+    monkeypatch.setenv("AEHUB_VOICE_MODELS_DIR", str(tmp_path))
+    piper = tmp_path / "piper"
+    piper.mkdir()
+    (piper / "it_IT-paola-medium.onnx").write_bytes(b"model")
+    replace_stored({"AEHUB_VOICE": "local", "AEHUB_TTS_VOICE": "en_US-lessac-medium"})
+
+    settings = interface_skill.get_voice_settings()
+
+    assert settings["interface_language"] == "en"
+    assert settings["engine"] == "piper"
+    assert settings["piper_voice"] == "en_US-lessac-medium"
+    assert settings["downloaded_piper_voices"] == ["it_IT-paola-medium"]
+
+
+async def test_aurora_selects_piper_through_the_audited_settings(agent_infrastructure, fake_model, db_session_factory):
+    from app.agent_engine.approval.manager import ApprovalManager
+    from app.domain.models.audit import AuditLog
+    from app.domain.models.settings import AppSetting
+
+    agent_infrastructure.use_skills(interface_skill.get_skill())
+    with db_session_factory() as db:
+        db.add_all([AppSetting(key="AEHUB_TTS_ENGINE", value="spacexai"), AppSetting(key="AEHUB_STT_LANGUAGE", value="fr")])
+        db.commit()
+    replace_stored({"AEHUB_TTS_ENGINE": "spacexai", "AEHUB_STT_LANGUAGE": "fr"})
+    engine = AgentEngine(
+        model_provider=fake_model.adapter([
+            fake_model.function_call("call_voice", "set_piper_voice", {"voice": "en_US-lessac-medium"}),
+            fake_model.text("Lessac Medium is selected."),
+        ]),
+        checker_provider=fake_model.checker([fake_model.accept()]),
+    )
+    owner = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-ui")
+
+    parked = (await engine.run(session_id="session-ui", task="Use Lessac Medium in ÆHub.", principal=owner))["messages"][0].content
+    assert parked["status"] == "WAITING_APPROVAL"
+    assert config_value("AEHUB_TTS_ENGINE") == "spacexai"
+    await ApprovalManager.grant_approval(parked["approval_id"], "allow", decided_by=owner.id, workspace_id=owner.workspace_id)
+    await engine.resume(run_id=parked["run_id"], session_id="session-ui", principal=owner)
+
+    with db_session_factory() as db:
+        assert db.get(AppSetting, "AEHUB_TTS_ENGINE").value == "piper"
+        assert db.get(AppSetting, "AEHUB_TTS_VOICE").value == "en_US-lessac-medium"
+        assert db.query(AuditLog).filter(AuditLog.tool_name == "settings.update").count() == 1
+    assert config_value("AEHUB_STT_LANGUAGE") == "fr"
+
+
+def test_app_access_is_derived_from_each_user_request():
+    from app.agent_engine.app_access import scope_app_tools, wants_run_status
+
+    tools = ["get_app_state", "set_app_setting", "get_voice_settings", "set_piper_voice", "search_documents"]
+    assert scope_app_tools("Summarize this document", None, tools, subagent=False) == ["search_documents"]
+    assert scope_app_tools("Check my current Piper voice", [], tools, subagent=False) == ["get_voice_settings"]
+    assert scope_app_tools("Change the app settings", [], tools, subagent=False) == ["get_app_state", "set_app_setting"]
+    assert scope_app_tools("Change the app settings", [], tools, subagent=True) == []
+    assert wants_run_status("What happened to the last run?")
+    assert not wants_run_status("Translate this text")
+
+
+def test_filenames_and_how_to_questions_do_not_grant_mutation_tools():
+    from app.agent_engine.app_access import scope_app_tools
+
+    tools = ["read_file", "write_file", "replace_file", "start_pomodoro"]
+    for text in ("Read create.txt", "Tell me how to update a file", "Explain how to start a Pomodoro"):
+        assert scope_app_tools(text, None, tools, subagent=False, file_writes=True) == ["read_file"]
+
+
+async def test_aurora_changes_an_attachment_limit_only_after_approval(agent_infrastructure, fake_model):
+    from app.agent_engine.approval.manager import ApprovalManager
+
+    agent_infrastructure.use_skills(interface_skill.get_skill())
+    engine = AgentEngine(
+        model_provider=fake_model.adapter([
+            fake_model.function_call("set-limit", "set_app_setting", {"name": "AEHUB_ATTACHMENTS_MAX_FILES", "value": "8"}),
+            fake_model.text("Il limite è di otto allegati."),
+        ]),
+        checker_provider=fake_model.checker([fake_model.accept()]),
+    )
+    owner = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-ui")
+    result = await engine.run("session-ui", "Porta il numero massimo di file caricabili a 8.", owner)
+    parked = result["messages"][0].content
+    assert parked["status"] == "WAITING_APPROVAL"
+    assert interface.interface_state()["attachments"]["max_files"] == 4
+
+    await ApprovalManager.grant_approval(parked["approval_id"], "allow", decided_by=owner.id, workspace_id=owner.workspace_id)
+    await engine.resume(run_id=parked["run_id"], session_id="session-ui", principal=owner)
+
+    assert interface.interface_state()["attachments"]["max_files"] == 8
 
 
 async def test_aurora_changes_the_language_in_a_run(agent_infrastructure, fake_model, db_session_factory):

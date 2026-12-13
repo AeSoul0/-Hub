@@ -43,12 +43,15 @@ At the first start the Control Plane takes you to the **First run**: language, t
 | How | What to do |
 |---|---|
 | **In writing** | Type in the field at the bottom and press SEND |
+| **With an attachment** | Click **+** beside the command field. Choose up to four images or documents, then send them with your question. |
 | **By voice** | Press the microphone, or the space bar, speak, and press again to send |
 | **Hands-free** | Choose a wake word on the VOICE page ("Hey Jarvis", "Alexa", "Hey Mycroft"). The Nucleo listens only for that word; after it, it records the command and stops by itself when you stop speaking. Before the word nothing is recorded or sent |
 
 ÆHub voice works one recording at a time. The wake word is detected in the browser. When the recording ends, the browser uploads the complete clip, faster-whisper transcribes it locally, and Aurora handles the transcript as a text command. The Nucleo receives progress over server-sent events and plays the synthesized reply. GPT Live Voice uses a continuous two-way audio session. In ÆHub, interrupting playback by speaking starts a new recording. Use the run's Stop control to cancel work that is still in progress.
 
 You can send **several commands one after another** without waiting: each has its own "moon" around the sphere, and the answers arrive in the conversation as they come.
+
+Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that supports image input. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
 
 ### Voice on or off
 
@@ -72,6 +75,7 @@ Simple commands: they start in a moment, and the answer says "instant".
 | "Volume up", "pause", "next song" | The computer's media keys |
 | "Lock the screen", "take a screenshot" | Locks the PC, saves a screenshot in the working folder |
 | "5-minute timer", "remind me at 6 pm to call Marco" | When it is due, the Nucleo rings and, if you are in another window, a notification arrives |
+| "Start a Pomodoro", "Avvia un pomodoro" | Start 25 minutes of focus followed by a 5-minute break. ÆHub alerts you at the end of each phase. Include both durations in your request if you want to customize them. |
 | "Turn on the kitchen light" | The home devices set up in HOME |
 
 In the Codespace the computer's commands (apps, volume, screen) are not there, because ÆHub is not on your PC.
@@ -83,6 +87,7 @@ Everything else goes to the engine: the model answers, and a second model, the C
 - **Questions and searches:** "What's the weather in Lisbon this weekend?", "find the latest news about…".
 - **Your documents:** "What does the contract say about the rent?". It answers with its sources cited; click a citation to read the passage.
 - **Your files:** "Find October's invoices", "summarise the meeting PDF", "move the old photos to Archive".
+- **Writing files:** Ask Aurora to create a named text file in the working folder or another allowed folder. Ask to edit an existing file, then approve the proposed replacement. The permission applies to the request that names the action.
 - **Calendar and mail**, if you connected Google (section 7): "What do I have tomorrow?", "add dentist on Thursday at 3 pm", "is there an email from Anna?".
 - **Long tasks:** "Find the invoices, summarise them and write a report". Aurora first writes a **plan** in steps. In the RUNS pane you see each step: to do, in progress, done. If the plan's estimate is over the limits you chose, it asks before starting.
 
@@ -181,6 +186,15 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 
 ![RUNS: the running runs, the month's budget and the history](../images/runs.jpg)
 
+Ask Aurora what happened on the last run to get its saved status. Say **Retry the last run**
+or **Riprova l'ultima esecuzione** to investigate why the latest run was unsuccessful and try
+again with its original task. **Analyze the error** gives a read-only diagnosis of the latest
+failure. **Analyze the error and fix it** also attempts a correction with the usual tool approvals.
+Each of these requests is recorded in Audit and links to the original run in Runs.
+
+Ask Aurora to inspect ÆHub settings or voice settings when you need them. Each request has its
+own access. When you ask Aurora to change a setting, the approval names the proposed change.
+
 SETTINGS also has the checks: what blocks the runs and how to fix it, for example a missing key.
 
 ![SETTINGS: language, checks and keys](../images/settings.jpg)
@@ -209,6 +223,7 @@ A device can do what you do, except add devices, rotate the access key and expor
 | "The connection dropped, but ÆHub is still working" | Wait: the answer still arrives in the conversation |
 | The Critic often rejects the answers | In SETTINGS choose a more capable model for the Critic |
 | The microphone does not work | The browser needs the microphone permission; in the Codespace the address is HTTPS, so it works. Check that the voice switch is on |
+| You want an English Piper voice | In **Voice → Reply voice**, select **Piper** and set `en_US-lessac-medium`, or ask Aurora to select it. ÆHub downloads the voice model on first use. The interface and microphone language have their own settings. |
 | "The context window of … is not known" | Set the model's real window in SETTINGS → Engine → Context windows (for Ollama, its `OLLAMA_CONTEXT_LENGTH`) |
 | You do not know what it is doing | RUNS pane → Timeline, or "Details →" for the whole run |
 

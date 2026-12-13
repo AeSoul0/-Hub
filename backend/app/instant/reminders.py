@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -56,14 +57,33 @@ def _reminder(row: Notification) -> Reminder:
 
 
 def schedule(text: str, due: datetime, session_id: str, workspace_id: str) -> Reminder:
-    text = " ".join(text.split())[:MAX_TEXT]
-    if not text:
-        raise ValueError("A reminder needs a text.")
-    # Naive input is the time of the machine running ÆHub.
-    due = due.astimezone()
+    return schedule_many([(text, due)], session_id, workspace_id)[0]
+
+
+def schedule_many(
+    entries: Sequence[tuple[str, datetime]], session_id: str, workspace_id: str,
+) -> list[Reminder]:
+    """Schedule all phases together so a rejected phase leaves no partial timer."""
     now = utc_now()
-    if due - now > MAX_DELAY:
-        raise ValueError("A reminder can be at most 7 days away.")
+    rows = []
+    for text, due in entries:
+        text = " ".join(text.split())[:MAX_TEXT]
+        if not text:
+            raise ValueError("A reminder needs a text.")
+        # Naive input is the time of the machine running ÆHub.
+        due = due.astimezone()
+        if due - now > MAX_DELAY:
+            raise ValueError("A reminder can be at most 7 days away.")
+        rows.append(Notification(
+            id=uuid.uuid4().hex,
+            workspace_id=workspace_id,
+            session_id=session_id,
+            kind="reminder",
+            payload={"text": text},
+            due_at=due,
+            expires_at=due + RETENTION,
+        ))
+
     with database.SessionLocal() as db:
         if db.get_bind().dialect.name == "postgresql":
             db.execute(select(func.pg_advisory_xact_lock(func.hashtext("aehub-reminders:" + workspace_id))))
@@ -72,19 +92,12 @@ def schedule(text: str, due: datetime, session_id: str, workspace_id: str) -> Re
                 Notification.workspace_id == workspace_id, Notification.kind == "reminder", Notification.due_at > now
             )
         )
-        if count is not None and count >= MAX_PENDING:
+        if (count or 0) >= MAX_PENDING:
             raise ValueError(f"There are already {MAX_PENDING} reminders waiting.")
-        row = Notification(
-            id=uuid.uuid4().hex,
-            workspace_id=workspace_id,
-            session_id=session_id,
-            kind="reminder",
-            payload={"text": text},
-            due_at=due,
-            expires_at=due + RETENTION,
-        )
-        result = _reminder(row)
-        db.add(row)
+        if (count or 0) + len(rows) > MAX_PENDING:
+            raise ValueError(f"The timer needs {len(rows)} reminder slots and only {MAX_PENDING - (count or 0)} are available.")
+        result = [_reminder(row) for row in rows]
+        db.add_all(rows)
         db.commit()
         return result
 

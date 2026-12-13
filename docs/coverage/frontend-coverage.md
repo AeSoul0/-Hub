@@ -28,7 +28,7 @@ pie title Rows by area
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 1 | Typed command (`POST /api/orchestrator/ask`) | Nucleo, command field | ✓ | F1 |
+| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
@@ -62,7 +62,7 @@ pie title Rows by area
 | 20 | The Critic's model | SETTINGS → Models per role and Default models | ✓ | M12, F4 |
 | 20b | Model effort (`AEHUB_MODEL_EFFORT`: auto · low · medium · high · xhigh · max) | SETTINGS → Default models | ✓ | ADR-079, ADR-087 |
 | 21 | Model prices | SETTINGS → Prices, also from OpenRouter's price list | ✓ | M12, F4 |
-| 22 | Monthly budget, warning threshold, per-run limits, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
+| 22 | Monthly budget, warning threshold, limits for runs and message attachments, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
 | 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
 | 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
 | 70 | The owner's ChatGPT plan as a provider (`chatgpt`), instead of a key: Continue with ChatGPT, the account, plan use, the last limit the plan reported and the usage windows when OpenAI sends them, Manage usage, Disconnect (`GET`, `DELETE /api/models/chatgpt`, `POST /api/models/chatgpt/connect`, `GET /auth/callback`); the plan's models in the role editor | SETTINGS → ChatGPT plan; Models per role | ✓ | ADR-092 |
@@ -282,6 +282,9 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_APPROVAL_TTL_SECONDS` | 26 |
 | `AEHUB_AGENT_FOLDERS` | 33, 58 |
 | `AEHUB_APPS` | 57 |
+| `AEHUB_ATTACHMENTS_MAX_FILES` | 1, 22 |
+| `AEHUB_ATTACHMENTS_MAX_FILE_MB` | 1, 22 |
+| `AEHUB_ATTACHMENTS_MAX_TOTAL_MB` | 1, 22 |
 | `AEHUB_BREAKER_COOLDOWN_SECONDS` | 25 |
 | `AEHUB_BREAKER_THRESHOLD` | 25 |
 | `AEHUB_BUDGET_WARNING_RATIO` | 22 |
