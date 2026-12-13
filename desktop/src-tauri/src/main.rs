@@ -18,8 +18,9 @@
 //! Postgres by itself. If it does not within 30 seconds it is killed.
 //!
 //! Updates are signed (the updater's key pair, ADR-021): on start the app
-//! looks for one on GitHub Releases and installs it only if the owner says
-//! yes, after stopping the engine so no file is in use. From the yes on, a
+//! looks for one on GitHub Releases (and again when Check now on the SYSTEM
+//! page finds one: the engine's "offer_update" line), shows the release's
+//! notes and installs it only if the owner says yes, after stopping the engine so no file is in use. From the yes on, a
 //! small window shows the download's progress, then the installation, and
 //! the app restarts by itself (update_progress.rs, ui/update.html).
 
@@ -55,6 +56,9 @@ const NO_BROWSER_MENU: &str = include_str!("no_browser_menu.js");
 static ENGINE_ORIGIN: OnceLock<String> = OnceLock::new();
 /// Set when the app is closing, so the engine's exit is not an error.
 static STOPPING: AtomicBool = AtomicBool::new(false);
+/// Set while an update is being offered or installed: a second check (Check
+/// now while the start's dialog is open, or pressed twice) does nothing.
+static UPDATE_BUSY: AtomicBool = AtomicBool::new(false);
 /// Label of the window that shows an update's progress.
 const UPDATE_WINDOW: &str = "update";
 
@@ -258,6 +262,9 @@ fn follow_engine(app: AppHandle, stdout: ChildStdout) {
                     }
                 }
             }
+            // Check now on the SYSTEM page found a newer version
+            // (backend/app/desktop/shell.py): the same dialog as at start.
+            "offer_update" => offer_update(app.clone(), Check::Asked),
             "error" => {
                 let message = event.message.unwrap_or_default();
                 engine_failed(&app, &format!("ÆHub could not start: {message}"));
@@ -490,17 +497,57 @@ fn download_with_progress(
     }
 }
 
+/// Who asked for the check: the start (silent when there is nothing), or
+/// the owner, with Check now (who is told when the app finds nothing).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Check {
+    AtStart,
+    Asked,
+}
+
+/// Lets the next check run once this one is over, however it ends.
+struct UpdateTurn;
+
+impl Drop for UpdateTurn {
+    fn drop(&mut self) {
+        UPDATE_BUSY.store(false, Ordering::SeqCst);
+    }
+}
+
+fn tell(app: &AppHandle, message: String, kind: MessageDialogKind) {
+    app.dialog().message(message).title("ÆHub update").kind(kind).blocking_show();
+}
+
 /// Offer a signed update, if there is one; never install without a yes.
-fn offer_update(app: AppHandle) {
+/// At start and from Check now: the same dialog, one at a time.
+fn offer_update(app: AppHandle, check: Check) {
+    if UPDATE_BUSY.swap(true, Ordering::SeqCst) {
+        return;
+    }
     std::thread::spawn(move || {
+        let _turn = UpdateTurn;
         let found: tauri_plugin_updater::Result<Option<tauri_plugin_updater::Update>> =
             tauri::async_runtime::block_on(async { app.updater()?.check().await });
 
         let update = match found {
             Ok(Some(update)) => update,
-            Ok(None) => return,
+            Ok(None) => {
+                if check == Check::Asked && !STOPPING.load(Ordering::SeqCst) {
+                    // The page saw a newer version, the signed manifest has
+                    // none for this system (or not yet): say so, not nothing.
+                    tell(
+                        &app,
+                        "No update for this system is ready yet. ÆHub will offer it when it is.".into(),
+                        MessageDialogKind::Info,
+                    );
+                }
+                return;
+            }
             Err(error) => {
                 eprintln!("Update check failed: {error}");
+                if check == Check::Asked && !STOPPING.load(Ordering::SeqCst) {
+                    tell(&app, failure_of(&error).message(), MessageDialogKind::Error);
+                }
                 return;
             }
         };
@@ -511,9 +558,10 @@ fn offer_update(app: AppHandle) {
 
         let accepted = app
             .dialog()
-            .message(format!(
-                "ÆHub {} is available (this is {}). Install it now? ÆHub will restart.",
-                update.version, update.current_version
+            .message(update_progress::offer_text(
+                &update.version,
+                &update.current_version,
+                update.body.as_deref(),
             ))
             .title("ÆHub update")
             .kind(MessageDialogKind::Info)
@@ -657,7 +705,7 @@ fn main() {
                     });
                     let engine_handle = handle.clone();
                     std::thread::spawn(move || follow_engine(engine_handle, stdout));
-                    offer_update(handle);
+                    offer_update(handle, Check::AtStart);
                 }
                 Err(message) => {
                     std::thread::spawn(move || engine_failed(&handle, &message));

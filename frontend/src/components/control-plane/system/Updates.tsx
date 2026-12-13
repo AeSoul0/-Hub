@@ -2,7 +2,8 @@
  * @file frontend/src/components/control-plane/system/Updates.tsx
  * @description The updates on the SISTEMA page: the desktop app installs
  * signed updates when you say yes; here the latest published version is
- * checked.
+ * checked, and in the desktop app a newer one opens the app's own update
+ * window (the backend tells the shell, app/desktop/shell.py).
  */
 "use client";
 
@@ -56,7 +57,9 @@ export function Updates({ view }: { view: SystemView }) {
             {check && !check.error && (
                 <p data-testid="update-result">
                     {check.newer === true
-                        ? t.newer(check.latest, check.current)
+                        ? view.app.desktop
+                            ? t.newerDesktop(check.latest, check.current)
+                            : t.newer(check.latest, check.current)
                         : check.newer === false
                           ? t.latest(check.latest)
                           : t.published(check.latest)}
