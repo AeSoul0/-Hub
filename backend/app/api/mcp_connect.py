@@ -71,6 +71,8 @@ class McpService(Shape):
     renews: bool
     # When the access stops working, for a sign-in ÆHub cannot renew.
     expires_at: Optional[float]
+    # The MCP version agreed with the server, once connected (ADR-097).
+    protocol: Optional[str]
 
 
 class McpServices(Shape):
@@ -235,6 +237,7 @@ def _service(id_: Optional[str], name: str, url: str, entry: Optional[Dict[str, 
         "token": token_for(url) is not None,
         "tools": len((entry or {}).get("tools") or []),
         "error": (entry or {}).get("error"),
+        "protocol": (entry or {}).get("protocol"),
         **mcp_oauth.sign_in_details(url),
     }
 

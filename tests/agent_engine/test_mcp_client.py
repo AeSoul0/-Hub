@@ -156,6 +156,8 @@ async def test_tools_are_listed_high_risk_and_untrusted(mcp_server, registry):
             "tools": [prefix + "add", prefix + "broken", prefix + "close_ticket", prefix + "dump", prefix + "get_status"],
             "error": None,
             "checked_at": status[0]["checked_at"],
+            # The MCP specification of July 2026: stateless, discovered (ADR-097).
+            "protocol": "2026-07-28",
             "token": False,
             "signed_in": False,
         }

@@ -4167,6 +4167,17 @@
             "title": "Name",
             "type": "string"
           },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
           "signed_in": {
             "title": "Signed In",
             "type": "boolean"
@@ -4254,6 +4265,17 @@
             "title": "Name",
             "type": "string"
           },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
           "renews": {
             "title": "Renews",
             "type": "boolean"
@@ -4311,7 +4333,8 @@
           "error",
           "signed_in_at",
           "renews",
-          "expires_at"
+          "expires_at",
+          "protocol"
         ],
         "title": "McpService",
         "type": "object"

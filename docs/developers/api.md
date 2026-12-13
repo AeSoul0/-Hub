@@ -1883,6 +1883,7 @@ What the last connection to an allowed MCP server found.
 | `checked_at` | `string` or `null` | yes |
 | `error` | `string` or `null` | yes |
 | `name` | `string` | yes |
+| `protocol` | `string` or `null` | no |
 | `signed_in` | `boolean` | yes |
 | `state` | `waiting` | `connected` | `login` | `error` | yes |
 | `token` | `boolean` | yes |
@@ -1898,6 +1899,7 @@ What the last connection to an allowed MCP server found.
 | `expires_at` | `number` or `null` | yes |
 | `id` | `string` or `null` | yes |
 | `name` | `string` | yes |
+| `protocol` | `string` or `null` | yes |
 | `renews` | `boolean` | yes |
 | `signed_in` | `boolean` | yes |
 | `signed_in_at` | `number` or `null` | yes |

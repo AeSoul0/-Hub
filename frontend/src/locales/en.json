@@ -465,6 +465,7 @@
   "mcpServicesText.SERVICES_TEXT.states.waiting": "not checked yet",
   "mcpServicesText.SERVICES_TEXT.states.off": "not connected",
   "mcpServicesText.SERVICES_TEXT.tools": "{0} tools",
+  "mcpServicesText.SERVICES_TEXT.protocol": "MCP {0}",
   "mcpServicesText.SERVICES_TEXT.renews": "renewed by itself",
   "mcpServicesText.SERVICES_TEXT.endsAt": "access ends {0}",
   "mcpServicesText.SERVICES_TEXT.since": "since {0}",

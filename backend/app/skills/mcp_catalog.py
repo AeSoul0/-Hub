@@ -39,6 +39,7 @@ logger = logging.getLogger(__name__)
 GOOGLE = "google"
 GOOGLE_CLIENT_SECRET_NAME = "AEHUB_MCP_GOOGLE_CLIENT"  # nosec B105 - the name of the secret
 # Google gives a refresh token only when asked for offline access.
+GOOGLE_ISSUER = "https://accounts.google.com/"
 GOOGLE_AUTHORIZE_PARAMS = {"access_type": "offline", "prompt": "consent"}
 # Google's one-page setup of a personal client: it enables the Workspace APIs
 # and MCP services and creates the client. The desktop app's address changes
@@ -55,6 +56,9 @@ class Service:
     # Who registers the OAuth client: "" (the server itself, or no sign-in)
     # or "google" (the owner's client, pasted once).
     client: str = ""
+    # The authorization server a pre-registered client belongs to: the SDK
+    # never presents it to another (MCP 2026-07-28, SEP-2352).
+    issuer: str = ""
 
 
 CATALOG: Tuple[Service, ...] = (
@@ -68,12 +72,12 @@ CATALOG: Tuple[Service, ...] = (
     Service("supabase", "Supabase", "https://mcp.supabase.com/mcp"),
     Service("stripe", "Stripe", "https://mcp.stripe.com"),
     Service("huggingface", "Hugging Face", "https://huggingface.co/mcp"),
-    Service("gmail", "Gmail", "https://gmailmcp.googleapis.com/mcp/v1self", GOOGLE),
-    Service("google-drive", "Google Drive", "https://drivemcp.googleapis.com/mcp/v1self", GOOGLE),
-    Service("google-calendar", "Google Calendar", "https://calendarmcp.googleapis.com/mcp/v1self", GOOGLE),
-    Service("google-docs", "Google Docs", "https://docsmcp.googleapis.com/mcp/v1self", GOOGLE),
-    Service("google-sheets", "Google Sheets", "https://sheetsmcp.googleapis.com/mcp/v1self", GOOGLE),
-    Service("google-tasks", "Google Tasks", "https://tasksmcp.googleapis.com/mcp/v1self", GOOGLE),
+    Service("gmail", "Gmail", "https://gmailmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
+    Service("google-drive", "Google Drive", "https://drivemcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
+    Service("google-calendar", "Google Calendar", "https://calendarmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
+    Service("google-docs", "Google Docs", "https://docsmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
+    Service("google-sheets", "Google Sheets", "https://sheetsmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
+    Service("google-tasks", "Google Tasks", "https://tasksmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
 )
 
 _BY_ID: Dict[str, Service] = {service.id: service for service in CATALOG}
@@ -148,12 +152,14 @@ def preregistered_client(url: str, redirect_uri: str) -> Optional[Dict[str, obje
     The client information to give the MCP SDK for a server that registers
     no client by itself (the MCP specification's pre-registration), or None.
     """
-    if client_kind(url) != GOOGLE:
+    known = service_for_url(url)
+    if known is None or known.client != GOOGLE:
         return None
     client = google_client()
     if client is None:
         return None
     return {
+        "issuer": known.issuer or None,
         "client_id": client[0],
         "client_secret": client[1],
         "redirect_uris": [redirect_uri],

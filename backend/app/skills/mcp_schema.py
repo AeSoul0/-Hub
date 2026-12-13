@@ -206,10 +206,38 @@ def schema_problem(schema: Any) -> Optional[str]:
     return None
 
 
+def output_schema_problem(schema: Any) -> Optional[str]:
+    """
+    Why a tool's output schema is refused, or None (MCP 2026-07-28). The
+    client validates every structured result against it, on the event loop:
+    the same limits as an input schema (size, depth, references inside
+    itself, regexes that cannot run for ever), any JSON value at the top.
+    """
+    import jsonschema
+
+    if not isinstance(schema, dict):
+        return "the output schema is not an object"
+    structure = _structure_problem(schema)
+    if structure:
+        return structure.replace("input schema", "output schema")
+    try:
+        size = len(json.dumps(schema, ensure_ascii=False).encode("utf-8"))
+    except (TypeError, ValueError):
+        return "the output schema is not JSON"
+    if size > MAX_SCHEMA_BYTES:
+        return f"the output schema is {size // 1024} KB, more than {MAX_SCHEMA_BYTES // 1024} KB"
+    try:
+        jsonschema.validators.validator_for(schema).check_schema(schema)
+    except jsonschema.exceptions.SchemaError as exc:
+        return f"the output schema is not valid: {exc.message[:200]}"
+    return None
+
+
 __all__ = [
     "MAX_PATTERN_CHARS",
     "MAX_SCHEMA_BYTES",
     "MAX_SCHEMA_DEPTH",
+    "output_schema_problem",
     "regex_problem",
     "schema_problem",
     "visible_schema",

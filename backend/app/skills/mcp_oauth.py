@@ -196,6 +196,39 @@ def application_type(redirect_uri: str) -> str:
         return "web"
 
 
+def client_metadata_url() -> Optional[str]:
+    """
+    ÆHub's Client ID Metadata Document, when the owner published one
+    (AEHUB_MCP_CLIENT_METADATA_URL, ADR-097): the registration the MCP
+    specification of July 2026 prefers. The SDK uses it with every
+    authorization server that says it supports such documents, and
+    registers dynamically (deprecated, still in force) with the others.
+    """
+    import os
+
+    url = (os.getenv("AEHUB_MCP_CLIENT_METADATA_URL") or "").strip()
+    parts = urlsplit(url)
+    if not url:
+        return None
+    if parts.scheme != "https" or parts.path in ("", "/"):
+        logger.warning("AEHUB_MCP_CLIENT_METADATA_URL is not an https address with a path: not used.")
+        return None
+    return url
+
+
+def client_metadata_document(url: str, redirect_uris: List[str]) -> Dict[str, Any]:
+    """The document to publish at `url` (scripts/mcp_client_metadata.py)."""
+    return {
+        "client_id": url,
+        "client_name": "ÆHub",
+        "redirect_uris": redirect_uris,
+        "grant_types": ["authorization_code", "refresh_token"],
+        "response_types": ["code"],
+        "token_endpoint_auth_method": "none",
+        "application_type": application_type(redirect_uris[0]) if redirect_uris else "native",
+    }
+
+
 def client_metadata(redirect_uri: str) -> OAuthClientMetadata:
     from mcp.shared.auth import OAuthClientMetadata
 
@@ -285,6 +318,7 @@ def provider(server_url: str) -> Optional[OAuthClientProvider]:
         storage=SecretTokenStorage(server_url),
         redirect_handler=no_page,
         callback_handler=no_answer,
+        client_metadata_url=client_metadata_url(),
     )
     _providers[key] = made
     return made
@@ -464,6 +498,7 @@ async def start(
         storage=SecretTokenStorage(server_url),
         redirect_handler=show_page,
         callback_handler=wait_for_code,
+        client_metadata_url=None if client is not None else client_metadata_url(),
     )
     flow.task = asyncio.create_task(_list_remote_tools(server_url, auth=interactive))
 
@@ -518,6 +553,8 @@ __all__ = [
     "CALLBACK_PATH",
     "Flow",
     "application_type",
+    "client_metadata_document",
+    "client_metadata_url",
     "cancel",
     "expire",
     "pending",

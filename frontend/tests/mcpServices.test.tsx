@@ -36,6 +36,7 @@ function service(name: string, url: string, extra: Partial<Service> = {}): Servi
         signed_in_at: null,
         renews: false,
         expires_at: null,
+        protocol: null,
         ...extra,
     };
 }
@@ -145,11 +146,14 @@ describe("Collegamenti", () => {
                 signed_in: true,
                 renews: true,
                 tools: 3,
+                protocol: "2026-07-28",
             }),
         ]);
         fireEvent.focus(window);
         expect(await screen.findByText("Notion è collegato.")).toBeInTheDocument();
-        expect(screen.getByText(/3 strumenti · si rinnova da solo/)).toBeInTheDocument();
+        expect(
+            screen.getByText(/3 strumenti · MCP 2026-07-28 · si rinnova da solo/)
+        ).toBeInTheDocument();
         expect(onChange).toHaveBeenCalled();
     });
 

@@ -12,6 +12,7 @@ registered beforehand (as Google's authorization server wants).
 
 from __future__ import annotations
 
+import json
 import secrets
 import socket
 import threading
@@ -21,6 +22,8 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List, Optional
 
 import uvicorn
+from mcp.server.mcpserver import Context
+from pydantic import BaseModel
 
 PRE_REGISTERED_ID = "aehub-test.apps.googleusercontent.com"
 PRE_REGISTERED_SECRET = "pre-registered-secret"  # nosec B105 - a test value
@@ -168,4 +171,99 @@ def mcp_server(pre_registered_redirect: Optional[str] = None) -> Iterator[Simple
         thread.join(timeout=10)
 
 
-__all__ = ["PRE_REGISTERED_ID", "PRE_REGISTERED_SECRET", "Provider", "mcp_server"]
+class Count(BaseModel):
+    pages: int
+
+
+class Name(BaseModel):
+    name: str
+
+
+class _Watched:
+    """
+    ASGI around an MCP app: counts the JSON-RPC methods it receives and,
+    for a server of before July 2026, answers `server/discover` with
+    "method not found", as such a server does.
+    """
+
+    def __init__(self, app: Any, legacy: bool) -> None:
+        self.app = app
+        self.legacy = legacy
+        self.methods: List[str] = []
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope.get("type") != "http" or scope.get("method") != "POST":
+            await self.app(scope, receive, send)
+            return
+        chunks: List[bytes] = []
+        more = True
+        while more:
+            message = await receive()
+            chunks.append(message.get("body", b""))
+            more = message.get("more_body", False)
+        body = b"".join(chunks)
+        try:
+            request = json.loads(body or b"{}")
+        except ValueError:
+            request = {}
+        method = request.get("method", "") if isinstance(request, dict) else ""
+        self.methods.append(method)
+        if self.legacy and method == "server/discover":
+            answer = json.dumps(
+                {"jsonrpc": "2.0", "id": request.get("id"), "error": {"code": -32601, "message": "Method not found"}}
+            ).encode()
+            await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
+            await send({"type": "http.response.body", "body": answer})
+            return
+        sent = False
+
+        async def replay() -> Any:
+            nonlocal sent
+            if sent:
+                return await receive()
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        await self.app(scope, replay, send)
+
+
+@contextmanager
+def plain_server(legacy: bool = False) -> Iterator[SimpleNamespace]:
+    """
+    An MCP server without a sign-in, with a tool that returns structured
+    content and one that asks the user for input. `legacy`: it does not
+    know the July 2026 protocol and wants the initialize handshake.
+    """
+    from mcp.server.mcpserver import MCPServer
+
+    server = MCPServer("plain")
+
+    @server.tool()
+    def count_pages() -> Count:
+        """How many pages there are."""
+        return Count(pages=3)
+
+    @server.tool()
+    async def ask_name(ctx: Context) -> str:
+        """Asks the user for a name."""
+        answer = await ctx.elicit("Your name?", Name)
+        return str(answer)
+
+    port = _free_port()
+    watched = _Watched(server.streamable_http_app(), legacy)
+    runner = uvicorn.Server(uvicorn.Config(watched, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
+    thread = threading.Thread(target=runner.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not runner.started:
+        if time.monotonic() > deadline:
+            raise RuntimeError("The test MCP server did not start.")
+        time.sleep(0.05)
+    try:
+        yield SimpleNamespace(url=f"http://127.0.0.1:{port}/mcp", port=port, methods=watched.methods)
+    finally:
+        runner.should_exit = True
+        thread.join(timeout=10)
+
+
+__all__ = ["PRE_REGISTERED_ID", "PRE_REGISTERED_SECRET", "Provider", "mcp_server", "plain_server"]

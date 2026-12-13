@@ -234,6 +234,13 @@ ITALIAN: Dict[str, str] = {
     ),
     "The service's sign-in did not start: {exc}": "L'accesso al servizio non è partito: {exc}",
     "That service is not connected.": "Quel servizio non è collegato.",
+    (
+        "The MCP tool '{remote_name}' asks for more input (a form or a page) that ÆHub "
+        "cannot show during a run: do it on the service's site, then try again."
+    ): (
+        "Lo strumento MCP '{remote_name}' chiede altri dati (un modulo o una pagina) che ÆHub "
+        "non può mostrare durante un'esecuzione: fallo sul sito del servizio, poi riprova."
+    ),
     "That is not a Google OAuth client id (…apps.googleusercontent.com).": (
         "Questo non è un ID client OAuth di Google (…apps.googleusercontent.com)."
     ),

@@ -398,6 +398,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_MCP_TOKENS` | Fixed tokens of MCP servers with a login (`host=token`, or JSON `{"host": "token"}`), in the keyring | 52 |
 | `GOOGLE_CLIENT_ID` | The Google OAuth client's id, in the keyring: Google sign-in (ADR-046) and the Google MCP services when no client was pasted in Connections (ADR-097) | 64, 72 |
 | `GOOGLE_CLIENT_SECRET` | The Google OAuth client's secret, in the keyring (ADR-046, ADR-097) | 64, 72 |
+| `AEHUB_MCP_CLIENT_METADATA_URL` | Where ÆHub's OAuth Client ID Metadata Document is published, for MCP sign-ins (ADR-097); set by whoever publishes it | 72 |
 | `AEHUB_MCP_REDIRECT_URI` | The return address of an MCP sign-in, when it is not the API's own (behind a proxy) (ADR-086) | 52 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google's OAuth client made by the owner, in the keyring or as a Codespace secret | 64 |
 | `GOOGLE_REFRESH_TOKEN` | The linked Google account: in the keyring from the desktop app, otherwise shown once on TOOLS to save as a secret | 64 |
