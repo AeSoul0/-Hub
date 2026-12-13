@@ -10199,6 +10199,7 @@
     },
     "/api/system/updates/check": {
       "post": {
+        "description": "The latest published version. In the desktop app, a newer one also\nopens the app's own update dialog, the one shown at start (shell.py).",
         "operationId": "check_updates_api_system_updates_check_post",
         "responses": {
           "200": {

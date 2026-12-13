@@ -1083,7 +1083,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check Updates */
+        /**
+         * Check Updates
+         * @description The latest published version. In the desktop app, a newer one also
+         *     opens the app's own update dialog, the one shown at start (shell.py).
+         */
         post: operations["check_updates_api_system_updates_check_post"];
         delete?: never;
         options?: never;
