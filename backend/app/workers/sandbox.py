@@ -45,8 +45,6 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel
 
-from app.workers import wasi_python
-
 logger = logging.getLogger(__name__)
 
 # Per stream: what is kept and returned. More stops the run.
@@ -138,6 +136,19 @@ def sandbox_state(fresh: bool = False) -> str:
 def forget_docker_probe() -> None:
     """Ask Docker again at the next call (after a sandbox call failed)."""
     _probe["at"] = None
+
+
+def _wasi_enabled() -> bool:
+    """
+    Whether Python without Docker may run (ADR-095). Imported here, not at
+    the top: the sandbox service's image (sandbox.dockerfile) holds only this
+    file and sandbox_service.py, and never runs code outside Docker.
+    """
+    try:
+        from app.workers import wasi_python
+    except ImportError:
+        return False
+    return wasi_python.enabled()
 
 
 class SandboxResult(BaseModel):
@@ -438,12 +449,14 @@ class EphemeralSandboxManager:
         if service:
             return await self._remote(service, "python", code, timeout)
         state = await asyncio.to_thread(sandbox_state)
-        if state in UNAVAILABLE and wasi_python.enabled():
+        if state in UNAVAILABLE and _wasi_enabled():
             return await self._execute_wasi(code, timeout)
         return await self._execute(["python", "-c", code], timeout, env=["PYTHONUNBUFFERED=1"])
 
     async def _execute_wasi(self, code: str, timeout: int) -> SandboxResult:
         """Python in WebAssembly, when Docker cannot run it (ADR-095)."""
+        from app.workers import wasi_python
+
         try:
             root = await asyncio.to_thread(wasi_python.ensure_runtime)
         except RuntimeError as exc:

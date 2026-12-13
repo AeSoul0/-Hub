@@ -453,3 +453,26 @@ def test_the_runner_is_this_interpreter_isolated_and_takes_code_on_stdin(tmp_pat
     assert command[0] == sys.executable and command[1] == "-I"
     assert command[2].endswith("wasi_runner.py")
     assert command[-2:] == ["5", str(wasi_python.MEMORY_MB)]
+
+
+def test_the_sandbox_service_image_still_imports_with_only_its_two_files(tmp_path):
+    """
+    sandbox.dockerfile copies only sandbox.py and sandbox_service.py: Python
+    without Docker must not be a top-level import of either.
+    """
+    import subprocess
+
+    workers = Path(sandbox.__file__).parent
+    target = tmp_path / "app" / "workers"
+    target.mkdir(parents=True)
+    for name in ("sandbox.py", "sandbox_service.py"):
+        shutil.copy2(workers / name, target / name)
+
+    probe = subprocess.run(
+        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import app.workers.sandbox_service; "
+         "from app.workers import sandbox; print(sandbox._wasi_enabled())", str(tmp_path)],
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+
+    assert probe.returncode == 0, probe.stderr
+    assert probe.stdout.strip() == "False"
