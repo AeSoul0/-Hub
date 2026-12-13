@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import base64
 import io
+import subprocess
+import sys
 import wave
 from types import SimpleNamespace
 from typing import Any, Dict, List, Self, Tuple
@@ -179,20 +181,23 @@ async def test_transcript_and_size_limit(voice_on):
 
 
 def test_faster_whisper_decodes_the_recording_before_transcription():
-    from faster_whisper.audio import decode_audio
-
     recording = io.BytesIO()
     with wave.open(recording, "wb") as writer:
         writer.setnchannels(1)
         writer.setsampwidth(2)
         writer.setframerate(8_000)
         writer.writeframes(b"\x00\x01" * 3_200)
-    recording.seek(0)
+    # Keep the native audio libraries out of the process that measures cold-start RSS.
+    decode = """
+import io
+import sys
+from faster_whisper.audio import decode_audio
 
-    samples = decode_audio(recording, sampling_rate=16_000)
-
-    assert samples.shape == (6_400,)
-    assert samples.max() > 0
+samples = decode_audio(io.BytesIO(sys.stdin.buffer.read()), sampling_rate=16_000)
+assert samples.shape == (6_400,)
+assert samples.max() > 0
+"""
+    subprocess.run([sys.executable, "-c", decode], input=recording.getvalue(), check=True, timeout=30)
 
 
 async def test_speech_is_best_effort(voice_on, monkeypatch):
