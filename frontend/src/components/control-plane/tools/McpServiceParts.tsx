@@ -37,6 +37,10 @@ export function ServiceRow({ service, busy, onConnect, onDisconnect }: RowProps)
     const details: string[] = [];
     if (service.status === "connected") {
         details.push(t.tools(service.tools));
+        // The MCP version agreed with the server (2026-07-28, or older).
+        if (service.protocol) {
+            details.push(t.protocol(service.protocol));
+        }
     }
     if (service.token) {
         details.push(t.tokenSet);

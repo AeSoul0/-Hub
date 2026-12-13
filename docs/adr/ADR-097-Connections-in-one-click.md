@@ -60,6 +60,21 @@ sequenceDiagram
 - Dynamic registration states `application_type`: `native` when the return address is on this computer, `web` otherwise.
 - Client ID Metadata Documents are not used yet: they need a public https document for ÆHub, with every return address it may use. Every listed service except Google still offers dynamic registration; when the first drops it, ÆHub publishes the document and passes its address to the SDK (`client_metadata_url`, already in the SDK).
 
+### 5. The MCP specification of July 2026 (2026-07-28)
+Asked by the owner after the first version of this ADR: the MCP client follows the July 2026 revision, keeping everything above.
+
+| July 2026 | In ÆHub |
+|---|---|
+| No `initialize` handshake, no session: `server/discover`, version and capabilities in every request's `_meta`, `Mcp-Method`/`Mcp-Name` headers, `resultType` | The MCP SDK (≥ 2.3) in `auto` mode: it discovers, and falls back to the handshake with a server of before July. The version agreed is kept per server (`protocol` in `GET /api/tools` and in Connections: "MCP 2026-07-28") |
+| `x-mcp-header`: tools with invalid annotations dropped; valid ones mirrored as `Mcp-Param-*` | Dropped by the SDK at listing. Every call opens its own connection (ADR-033), so the tool's checked listing is given to it (`mcp_protocol.known_listing`): the headers go out without listing the server again |
+| Clients SHOULD validate structured results against `outputSchema`; `$ref` only inside the schema | The output schema is checked at listing like an input schema (size, depth, references inside itself, regexes that cannot run for ever: ADR-094); a hostile one refuses its tool. Results are validated against that checked schema, never one sent later; a result that breaks it is an error the model reads |
+| `input_required` (multi round-trip requests, replacing server-initiated elicitation) | No form or page can be shown during a run: the call fails with a sentence that says so. Google's `/mcp/v1self` endpoints need none |
+| Credentials bound to the issuer (SEP-2352); `iss` checked (RFC 9207); `application_type` (SEP-837) | The SDK binds registered clients; the Google client is bound to `https://accounts.google.com/` (`Service.issuer`) and never presented to another authorization server; `iss` from the callback goes to the SDK (ADR-086); `application_type` as in decision 4 |
+| Dynamic registration deprecated in favour of Client ID Metadata Documents | Opt-in: `AEHUB_MCP_CLIENT_METADATA_URL`, the https address where the owner published the document `scripts/mcp_client_metadata.py` prints (loopback return addresses match any port, RFC 8252 §7.3). Every provider offers it; the SDK uses it where the authorization server supports it and registers dynamically elsewhere |
+| Roots, Sampling, Logging, HTTP+SSE deprecated; `ping` removed | Never used by ÆHub: nothing to remove |
+
+Errors under the SDK's task groups reach the model as the first error inside, not "unhandled errors in a TaskGroup".
+
 ### Unchanged
 - Every MCP tool starts at **high** risk and asks for approval on every call; the floor of ADR-091 applies; outputs are untrusted; the hidden-text and regex checks of ADR-094 apply to the new servers too.
 - Only https, or http to this computer; every connection through the pinned proxy.
@@ -71,6 +86,7 @@ sequenceDiagram
 - After a restart, a signed-in service keeps working while its refresh token does.
 - **Tests:**
   - `tests/desktop/test_desktop_mcp_connect.py` (Windows and Linux CI), against a real MCP server with its own authorization server (`tests/desktop/mcp_auth_server.py`), as the desktop app runs: Connect end to end (allowlist, native registration, the page that sends back to the window, tools at high risk); a server open to all; refused, cancelled, expired and failed-to-start sign-ins; Connect pressed twice without a browser (old link dead, new link opened later works, clean-up kept); an access token expired while closed (renewed, no new sign-in) and tokens from 1.0.2; a revoked sign-in (*expired*, then Reconnect); a sign-in without renewal showing its end; a Google-style authorization server without registration (428 before anything changes, the client stored and never audited, offline access asked, nothing registered); the catalog; tokens longer than Windows Credential Manager holds; the system's real key store (Windows Credential Manager on Windows; the Secret Service on Linux when present); no key store; Disconnect; owner only, ÆHub pages only, bad addresses; a fixed token.
+  - `tests/desktop/test_desktop_mcp_july.py`: a July server used without a handshake (and the version shown); a server of before July falling back to the handshake, its tools working; a call that lists nothing again and validates against the schema checked at listing; hostile output schemas refused; `input_required` said in a sentence; a pre-registered client bound to its authorization server; the Client ID Metadata Document's address and the script that prints it. `tests/agent_engine/test_mcp_client.py` checks the agreed version is 2026-07-28;
   - `frontend/tests/mcpServices.test.tsx`: Connect and the kept link, Cancel, the return on focus, Reconnect and Disconnect, the Google guide (desktop and web client), memory only, an address refused.
 - **To verify by hand with real accounts** (1.0.3 checklist): each listed service's sign-in, and Google with a Desktop client from Personal mode on the desktop app.
 - **Residual:** Google's protected-resource metadata lists every scope of a service, and the SDK asks for all of them; the risk floor and approvals still gate each call. Asking for fewer scopes per service is a later choice.

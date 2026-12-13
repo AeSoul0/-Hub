@@ -2836,6 +2836,8 @@ export interface components {
             error: string | null;
             /** Name */
             name: string;
+            /** Protocol */
+            protocol?: string | null;
             /** Signed In */
             signed_in: boolean;
             /**
@@ -2862,6 +2864,8 @@ export interface components {
             id: string | null;
             /** Name */
             name: string;
+            /** Protocol */
+            protocol: string | null;
             /** Renews */
             renews: boolean;
             /** Signed In */

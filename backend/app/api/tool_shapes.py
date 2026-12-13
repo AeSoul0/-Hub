@@ -73,6 +73,9 @@ class McpServerStatus(Shape):
     token: bool
     # Signed in with OAuth: its tokens are kept (ADR-086).
     signed_in: bool
+    # The MCP version agreed with the server: "2026-07-28" (stateless,
+    # discovered) or an older one after the initialize handshake (ADR-097).
+    protocol: Optional[str] = None
 
 
 class McpView(Shape):

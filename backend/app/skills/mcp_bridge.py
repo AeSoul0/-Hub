@@ -68,11 +68,13 @@ if TYPE_CHECKING:
 from app.core.runtime_config import config_value
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .mcp_protocol import _result_text  # noqa: F401 - re-exported: the bridge's name until ADR-097
 from .mcp_schema import (  # noqa: F401 - re-exported: the bridge's names since ADR-085
     MAX_PATTERN_CHARS,
     MAX_SCHEMA_BYTES,
     MAX_SCHEMA_DEPTH,
     _structure_problem,
+    output_schema_problem,
     regex_problem,
     schema_problem,
     visible_schema,
@@ -276,6 +278,9 @@ class RemoteTool:
     description: str
     input_schema: Dict[str, Any] = field(default_factory=dict)
     explicitly_read_only: bool = False
+    # Checked at listing (ADR-097): every structured result is validated
+    # against this one, never against a schema the server sends later.
+    output_schema: Optional[Dict[str, Any]] = None
 
 
 class ResponseTooLarge(Exception):
@@ -443,6 +448,9 @@ async def _with_client(
             raise
 
 
+_protocols: Dict[str, Optional[str]] = {}
+
+
 async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
     """
     Every tool of a server, within the discovery budget: past the bytes, the
@@ -450,6 +458,9 @@ async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
     """
 
     async def list_all(client: Any) -> List[Any]:
+        # The version both sides agreed: 2026-07-28 (stateless, discovered)
+        # or an older one after the initialize handshake (ADR-097).
+        _protocols[_normalize_server_url(server_url)] = getattr(getattr(client, "session", None), "protocol_version", None)
         tools: List[Any] = []
         cursor: Optional[str] = None
         for _ in range(MAX_DISCOVERY_PAGES):
@@ -463,41 +474,6 @@ async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
         raise DiscoveryTooLarge(f"The MCP server's tool list goes on past {MAX_DISCOVERY_PAGES} pages.")
 
     return await _with_client(server_url, list_all, auth, _Budget(MAX_DISCOVERY_BYTES))
-
-
-def _result_text(result: Any) -> str:
-    """
-    The text of a tool result. Images and binary resources are named, not
-    passed on.
-    """
-    parts: List[str] = []
-    size = 0
-
-    for item in getattr(result, "content", None) or []:
-        if size > MAX_OUTPUT_CHARS:
-            # The rest would be cut by the output limit anyway (MCP-001).
-            parts.append("[more content left out]")
-            break
-        kind = getattr(item, "type", "")
-        if kind == "text":
-            parts.append(item.text)
-        elif kind == "resource":
-            resource = item.resource
-            text = getattr(resource, "text", None)
-            parts.append(text if text is not None else f"[resource {resource.uri}]")
-        elif kind == "resource_link":
-            parts.append(f"[link {item.uri}]")
-        else:
-            parts.append(f"[{kind or 'content'} {getattr(item, 'mime_type', '')}]".replace(" ]", "]"))
-        parts[-1] = parts[-1][: MAX_OUTPUT_CHARS + 1]
-        size += len(parts[-1])
-
-    structured = getattr(result, "structured_content", None)
-    if not parts and structured is not None:
-        parts.append(json.dumps(structured, ensure_ascii=False, sort_keys=True)[: MAX_OUTPUT_CHARS + 1])
-
-    # What the owner reads in the run is what the model reads (ADR-094).
-    return visible_text("\n".join(parts))
 
 
 class MCPSkillWrapper(BaseSkill):
@@ -578,13 +554,29 @@ class MCPSkillWrapper(BaseSkill):
         )
 
         async def call(**arguments: Any) -> str:
+            from .mcp_protocol import input_required, known_listing, leaf_error
+
             async def run(client: Any) -> Any:
+                # The tool as it was checked at listing: its output schema
+                # validates the result, and its x-mcp-header annotations go
+                # out as headers, without listing the server again.
+                known_listing(client, remote_name, remote.input_schema, remote.output_schema)
                 return await client.call_tool(remote_name, arguments)
 
-            result = await asyncio.wait_for(
-                _with_client(server_url, run),
-                timeout=CALL_TIMEOUT_SECONDS,
-            )
+            try:
+                result = await asyncio.wait_for(
+                    _with_client(server_url, run),
+                    timeout=CALL_TIMEOUT_SECONDS,
+                )
+            except Exception as exc:
+                if input_required(exc):
+                    raise RuntimeError(
+                        f"The MCP tool '{remote_name}' asks for more input (a form or a page) that ÆHub "
+                        "cannot show during a run: do it on the service's site, then try again."
+                    ) from exc
+                if leaf_error(exc) is not exc:
+                    raise RuntimeError(visible_text(str(leaf_error(exc)))[:500] or type(leaf_error(exc)).__name__) from exc
+                raise
             text = _result_text(result)
 
             if getattr(result, "is_error", False):
@@ -636,9 +628,11 @@ class ServerStatus:
     tools: List[str] = field(default_factory=list)
     error: Optional[str] = None
     checked_at: Optional[str] = None
+    protocol: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
+            "protocol": self.protocol,
             "url": self.url,
             "name": self.name,
             "state": self.state,
@@ -755,6 +749,9 @@ def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[Remot
             continue
         schema = dict(tool.input_schema) if isinstance(tool.input_schema, dict) else tool.input_schema
         problem = schema_problem(schema if schema else {"type": "object"})
+        output = getattr(tool, "output_schema", None)
+        if not problem and output is not None:
+            problem = output_schema_problem(output)
         if problem:
             logger.warning("MCP tool %s of %s skipped: %s.", tool.name, server, problem)
             continue
@@ -766,6 +763,7 @@ def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[Remot
                 remote_name=tool.name,
                 description=visible_text(tool.description or "").strip()[:MAX_DESCRIPTION_CHARS],
                 input_schema={"type": "object", **visible_schema(schema)} if schema else {},
+                output_schema=dict(output) if isinstance(output, dict) else None,
                 explicitly_read_only=(
                     getattr(annotations, "read_only_hint", False) is True
                     and getattr(annotations, "destructive_hint", False) is not True
@@ -843,6 +841,7 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
             servers.append(wrapper)
             entry.state = "connected"
             entry.tools = sorted(tool.__name__ for tool in wrapper.tools)
+            entry.protocol = _protocols.get(_normalize_server_url(url))
 
         _skill.load(servers, status)
 
