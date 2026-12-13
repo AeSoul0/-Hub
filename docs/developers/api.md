@@ -24,7 +24,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [settings](#settings) (7)
 - [skills](#skills) (5)
 - [system](#system) (12)
-- [tools](#tools) (10)
+- [tools](#tools) (16)
 - [voice](#voice) (4)
 
 ## approvals
@@ -786,6 +786,52 @@ Mcp Sign In
 Refresh Mcp
 
 **Answers** 200: [McpRefreshed](#mcprefreshed)
+
+### `GET /api/tools/mcp/services`
+
+List Services
+
+**Answers** 200: [McpServices](#mcpservices)
+
+### `DELETE /api/tools/mcp/services`
+
+Disconnect Service
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `url` | query | `string` | yes |
+
+**Answers** 200: [McpDisconnected](#mcpdisconnected)
+
+### `POST /api/tools/mcp/services/cancel`
+
+Cancel Service
+
+**Takes** (application/json): [McpServiceRequest](#mcpservicerequest)
+
+**Answers** 200: [McpCancelled](#mcpcancelled)
+
+### `POST /api/tools/mcp/services/connect`
+
+Connect Service
+
+**Takes** (application/json): [McpConnectRequest](#mcpconnectrequest)
+
+**Answers** 200: [McpConnect](#mcpconnect)
+
+### `PUT /api/tools/mcp/services/google-client`
+
+Set Google Client
+
+**Takes** (application/json): [McpGoogleClientRequest](#mcpgoogleclientrequest)
+
+**Answers** 200: [McpGoogleClient](#mcpgoogleclient)
+
+### `DELETE /api/tools/mcp/services/google-client`
+
+Forget Google Client
+
+**Answers** 200: [McpGoogleClient](#mcpgoogleclient)
 
 ### `GET /api/tools/trash`
 
@@ -1746,6 +1792,47 @@ A local model in memory: voice (F9) or the embedder (O1).
 | `available_bytes` | `integer` | yes |
 | `total_bytes` | `integer` | yes |
 
+### McpCancelled
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `cancelled` | `boolean` | yes |
+
+### McpConnect
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `sign_in` | `string` or `null` | yes |
+| `status` | `off` | `waiting` | `pending` | `login` | `expired` | `connected` | `error` | yes |
+| `url` | `string` | yes |
+
+### McpConnectRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `id` | `string` | no |
+| `origin` | `string` | no |
+| `url` | `string` | no |
+
+### McpDisconnected
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `disconnected` | `boolean` | yes |
+
+### McpGoogleClient
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `google_client` | `stored` | `keys` | `none` | yes |
+
+### McpGoogleClientRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `client_id` | `string` | yes |
+| `client_secret` | `string` | yes |
+
 ### McpRefreshed
 
 | Field | Type | Required |
@@ -1766,6 +1853,39 @@ What the last connection to an allowed MCP server found.
 | `token` | `boolean` | yes |
 | `tools` | list of `string` | yes |
 | `url` | `string` | yes |
+
+### McpService
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `client` | `string` | yes |
+| `error` | `string` or `null` | yes |
+| `expires_at` | `number` or `null` | yes |
+| `id` | `string` or `null` | yes |
+| `name` | `string` | yes |
+| `renews` | `boolean` | yes |
+| `signed_in` | `boolean` | yes |
+| `signed_in_at` | `number` or `null` | yes |
+| `status` | `off` | `waiting` | `pending` | `login` | `expired` | `connected` | `error` | yes |
+| `token` | `boolean` | yes |
+| `tools` | `integer` | yes |
+| `url` | `string` | yes |
+
+### McpServiceRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `url` | `string` | yes |
+
+### McpServices
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `google_client` | `stored` | `keys` | `none` | yes |
+| `google_setup` | `string` | yes |
+| `redirect_uri` | `string` | yes |
+| `services` | list of [McpService](#mcpservice) | yes |
+| `storage` | `keyring` | `vault` | `memory` | yes |
 
 ### McpSignIn
 

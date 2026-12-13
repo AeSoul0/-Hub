@@ -11,7 +11,7 @@ The `v1.0.0` tag (2026-12-09) came when this table was at **100%** (end of F10) 
 | ⏸ | **Waiting**: it can only be checked on the real desktop app (Tauri). It counts neither as covered nor as missing |
 
 **Last update:** ADR-092 (2026-12-09): row 70, the owner's ChatGPT plan as a model provider. Before it, Phase 1.5 (ADR-089): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
-**Coverage:** 71 rows of 71, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
+**Coverage:** 72 rows of 72, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
 ```mermaid
 pie title Rows by area
@@ -81,6 +81,7 @@ pie title Rows by area
 | 32 | Tool selection (the skill index) | TOOLS → Skill index; the chosen tools in the run's view | ✓ | F5 |
 | 33 | Folders allowed to the tools: the working folder (`AEHUB_ALLOWED_DIRS`, a start-up parameter) and the folders chosen for the agents (`AEHUB_AGENT_FOLDERS`) | TOOLS → Boundaries: the working folder read-only, the others added and removed | ✓ | F5, F11 |
 | 52 | MCP client: each allowed server's state (connected and with how many tools, or the error; token yes or no) and the button to reconnect (`POST /api/tools/mcp/refresh`); OAuth sign-in to the servers that ask for it, Sign in and Sign out (`POST /api/tools/mcp/oauth/connect`, `GET /api/tools/mcp/oauth/callback`, `DELETE /api/tools/mcp/oauth`) | TOOLS → MCP servers | ✓ | ADR-033, ADR-086 |
+| 72 | Connections: the MCP services ÆHub connects with one click (Notion, Linear, Atlassian, Sentry, Canva, Miro, Vercel, Supabase, Stripe, Hugging Face; Gmail, Drive, Calendar, Docs, Sheets and Tasks with the owner's Google client) and any server by address: Connect (adds it to the allowlist and opens the service's sign-in page), the link to open again or copy when no browser opened, Cancel, Reconnect after an expired or revoked access, Disconnect; each state, its tools, whether the access renews by itself or when it ends; the Google client guide (`GET /api/tools/mcp/services`, `POST /api/tools/mcp/services/connect`, `POST /api/tools/mcp/services/cancel`, `DELETE /api/tools/mcp/services`, `PUT /api/tools/mcp/services/google-client`, `DELETE /api/tools/mcp/services/google-client`) | TOOLS → Connections | ✓ | ADR-097 |
 | 53 | MCP tools' risk: high (approval at every call) until lowered, tool by tool (`AEHUB_MCP_TOOL_RISK`) | TOOLS → the catalogue's MCP servers card, a menu per tool | ✓ | ADR-033 |
 | 54 | Interface language: English (default) or Italian (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); Aurora changes it too | SETTINGS → Language; every page changes at once | ✓ | ADR-034 |
 | 55 | A notice when the chosen voice speaks another language than the interface, with "don't show again" (`AEHUB_VOICE_LANGUAGE_WARNING`); SETTINGS or Aurora turn it back on | A notice on every page; SETTINGS → Language | ✓ | ADR-034 |
@@ -257,6 +258,12 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `DELETE /api/tools/mcp/oauth` | 52 |
 | `GET /api/tools/mcp/oauth/callback` | 52 |
 | `POST /api/tools/mcp/oauth/connect` | 52 |
+| `GET /api/tools/mcp/services` | 72 |
+| `POST /api/tools/mcp/services/connect` | 72 |
+| `POST /api/tools/mcp/services/cancel` | 72 |
+| `DELETE /api/tools/mcp/services` | 72 |
+| `PUT /api/tools/mcp/services/google-client` | 72 |
+| `DELETE /api/tools/mcp/services/google-client` | 72 |
 | `GET /api/tools/trash` | 62 |
 | `DELETE /api/tools/trash` | 62 |
 | `DELETE /api/tools/trash/{item_id}` | 62 |
@@ -387,6 +394,8 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long a Nucleo command's request waits; then the run goes on to its limit and the answer arrives as an event (900 in the Codespace with Ollama, from the script) | 24 |
 | `AEHUB_MQTT_PASSWORD` | The broker's password, in the keyring | 40 |
 | `AEHUB_MCP_TOKENS` | Fixed tokens of MCP servers with a login (`host=token`, or JSON `{"host": "token"}`), in the keyring | 52 |
+| `GOOGLE_CLIENT_ID` | The Google OAuth client's id, in the keyring: Google sign-in (ADR-046) and the Google MCP services when no client was pasted in Connections (ADR-097) | 64, 72 |
+| `GOOGLE_CLIENT_SECRET` | The Google OAuth client's secret, in the keyring (ADR-046, ADR-097) | 64, 72 |
 | `AEHUB_MCP_REDIRECT_URI` | The return address of an MCP sign-in, when it is not the API's own (behind a proxy) (ADR-086) | 52 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google's OAuth client made by the owner, in the keyring or as a Codespace secret | 64 |
 | `GOOGLE_REFRESH_TOKEN` | The linked Google account: in the keyring from the desktop app, otherwise shown once on TOOLS to save as a secret | 64 |

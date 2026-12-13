@@ -224,6 +224,19 @@ ITALIAN: Dict[str, str] = {
     "This server already has a fixed token (AEHUB_MCP_TOKENS).": "Questo server ha già un token fisso (AEHUB_MCP_TOKENS).",
     "The server's sign-in did not start: {exc}": "L'accesso al server non è partito: {exc}",
     "Not signed in to that server.": "Non c'è un accesso a quel server.",
+    "Only the owner can connect MCP services.": "Solo il proprietario può collegare i servizi MCP.",
+    "Unknown MCP service.": "Servizio MCP sconosciuto.",
+    "Write the server's address, starting with https://.": "Scrivi l'indirizzo del server, che inizia con https://.",
+    "That address cannot be used for an MCP server.": "Quell'indirizzo non si può usare per un server MCP.",
+    "Google needs your OAuth client first: Tools → Connections → Google.": (
+        "Google vuole prima il tuo client OAuth: Strumenti → Collegamenti → Google."
+    ),
+    "The service's sign-in did not start: {exc}": "L'accesso al servizio non è partito: {exc}",
+    "That service is not connected.": "Quel servizio non è collegato.",
+    "That is not a Google OAuth client id (…apps.googleusercontent.com).": (
+        "Questo non è un ID client OAuth di Google (…apps.googleusercontent.com)."
+    ),
+    "The Google client could not be kept ({kind}).": "Non riesco a conservare il client Google ({kind}).",
     "Only the owner can connect the ChatGPT plan.": "Solo il proprietario può collegare il piano ChatGPT.",
     "The ChatGPT plan is not connected.": "Il piano ChatGPT non è collegato.",
     (
