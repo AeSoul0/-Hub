@@ -226,9 +226,11 @@
     display: block;
 }
 /* definition lists */
+/* A long label (PYTHON WITHOUT DOCKER) wraps on a phone instead of pushing
+   its value off a 375 px screen; on a wide card nothing changes. */
 .facts {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: fit-content(42%) minmax(0, 1fr);
     gap: 7px 22px;
     margin: 0;
     font-size: 13px;
@@ -244,6 +246,11 @@
 .facts dd {
     margin: 0;
     overflow-wrap: anywhere;
+}
+/* A badge does not wrap anywhere else; in a value cell it may, so a long
+   state (installed but not running) stays on a phone screen. */
+.facts dd > span {
+    white-space: normal;
 }
 /* The run tree (F8): a subagent sits under its parent. */
 .table tr[data-depth="1"] td:first-child {

@@ -310,6 +310,85 @@ def test_browser_smoke_every_page_fits(tmp_path):
     assert problems == [], "\n".join(problems)
 
 
+# Every state of Docker the Tools page can show, with Python without Docker on
+# and not downloaded yet: the longest line the sandbox card can have.
+DOCKER_STATES = ("service", "ready", "not_running", "not_installed")
+
+
+@pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
+def test_browser_tools_page_fits_a_phone_in_every_docker_state(tmp_path):
+    """
+    The sandbox card on a 375 px phone, in English and in Italian, for every
+    Docker state, whatever Docker the computer has. The smoke test above sees
+    only the state of the machine it runs on: a Windows runner with Docker
+    installed but stopped found "installed but not running" 43 px off the
+    screen, next to the long PYTHON WITHOUT DOCKER label (1.0.2).
+    """
+    from urllib.parse import urlparse
+
+    from playwright.sync_api import sync_playwright
+
+    problems: List[str] = []
+    served: List[str] = []
+
+    with running_sidecar(tmp_path, EXPORT) as app, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        context = browser.new_context()
+        page = context.new_page()
+
+        try:
+            page.goto(app.launch_url)
+            page.wait_for_url(f"{app.origin}/control-plane**")
+            page.close()
+
+            for language in ("en", "it"):
+                for state in DOCKER_STATES:
+                    sized = browser.new_context(
+                        viewport={"width": 375, "height": 812},
+                        storage_state=context.storage_state(),
+                    )
+
+                    def tools(route, state=state, language=language):
+                        body = route.fetch().json()
+                        body["sandbox"]["state"] = state
+                        body["sandbox"]["docker"] = state in ("service", "ready")
+                        body["sandbox"]["python_without_docker"].update(
+                            available=True, downloaded=False
+                        )
+                        route.fulfill(json=body)
+                        served.append(f"{language} {state}")
+
+                    def interface(route, language=language):
+                        if route.request.method != "GET":
+                            route.continue_()
+                            return
+                        body = route.fetch().json()
+                        body["language"] = language
+                        route.fulfill(json=body)
+
+                    sized.route(lambda url: urlparse(url).path == "/api/tools", tools)
+                    sized.route(lambda url: urlparse(url).path == "/api/interface", interface)
+
+                    view = sized.new_page()
+                    view.goto(f"{app.origin}/control-plane/tools/")
+                    view.wait_for_load_state("networkidle")
+                    view.get_by_text("Docker", exact=True).wait_for(timeout=30_000)
+                    view.wait_for_timeout(300)
+
+                    scroll, inner, wide = view.evaluate(WIDE_ELEMENTS)
+                    if scroll > inner:
+                        problems.append(f"{language} {state}: {scroll} px on {inner} px: {wide}")
+                    view.close()
+                    sized.close()
+        finally:
+            context.close()
+            browser.close()
+
+    # Every state really reached the page, in both languages.
+    assert sorted(set(served)) == sorted(f"{lang} {state}" for lang in ("en", "it") for state in DOCKER_STATES)
+    assert problems == [], "\n".join(problems)
+
+
 
 DOCUMENT = b"# Field notes\n\nThe zebra gate code is 4417. It opens the north paddock.\n"
 
