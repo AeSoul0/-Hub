@@ -348,7 +348,7 @@ def test_browser_tools_page_fits_a_phone_in_every_docker_state(tmp_path):
                         storage_state=context.storage_state(),
                     )
 
-                    def tools(route, state=state, language=language):
+                    def tools(route, _request, state=state, language=language):
                         body = route.fetch().json()
                         body["sandbox"]["state"] = state
                         body["sandbox"]["docker"] = state in ("service", "ready")
@@ -358,7 +358,7 @@ def test_browser_tools_page_fits_a_phone_in_every_docker_state(tmp_path):
                         route.fulfill(json=body)
                         served.append(f"{language} {state}")
 
-                    def interface(route, language=language):
+                    def interface(route, _request, language=language):
                         if route.request.method != "GET":
                             route.continue_()
                             return
@@ -366,6 +366,7 @@ def test_browser_tools_page_fits_a_phone_in_every_docker_state(tmp_path):
                         body["language"] = language
                         route.fulfill(json=body)
 
+                    # Playwright passes (route, request): the defaults bind this pass.
                     sized.route(lambda url: urlparse(url).path == "/api/tools", tools)
                     sized.route(lambda url: urlparse(url).path == "/api/interface", interface)
 
