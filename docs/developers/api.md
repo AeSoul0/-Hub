@@ -391,7 +391,7 @@ Acknowledge
 
 ### `POST /api/orchestrator/ask`
 
-Authenticate the request and execute a text command with optional attachments.
+Authenticate the request and execute a text command with uploaded or indexed attachments.
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
@@ -1058,6 +1058,7 @@ Logged in or out; the session itself is only in the cookie.
 | `command_id` | `string` | no |
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
+| `document_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |

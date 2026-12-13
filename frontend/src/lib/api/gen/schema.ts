@@ -571,7 +571,7 @@ export interface paths {
         put?: never;
         /**
          * Process Orchestration Text
-         * @description Authenticate the request and execute a text command with optional attachments.
+         * @description Authenticate the request and execute a text command with uploaded or indexed attachments.
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
@@ -1708,6 +1708,8 @@ export interface components {
              * @default full
              */
             delivery: string;
+            /** Document Paths */
+            document_paths?: string[] | null;
             /** Image */
             image?: string | null;
             /**

@@ -1,6 +1,6 @@
 /**
  * @file frontend/tests/orchestration.test.tsx
- * @description Tests of the orchestration views: Critic verdicts, the run tree and command roles.
+ * @description Tests of the orchestration views: Critic verdicts, the run tree and the composer.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
@@ -24,14 +24,13 @@ import { chooseLanguage } from "@/lib/i18n";
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
 
-it("chooses attachments, removes a file and sends the remaining image", () => {
+it("opens the picker before choosing local files and sends the remaining attachment", () => {
+    stubFetch({ "GET /api/documents": () => ({ status: 200, body: { files: [] } }) });
     const send = vi.fn();
     render(
         <CommandDock
             listening={false}
             busy={false}
-            role=""
-            onRole={vi.fn()}
             onMic={vi.fn()}
             voiceOn={false}
             onVoice={vi.fn()}
@@ -44,6 +43,9 @@ it("chooses attachments, removes a file and sends the remaining image", () => {
     const picker = screen.getByLabelText("Allega immagini o file", { selector: "input" });
     const open = vi.spyOn(picker, "click");
     fireEvent.click(screen.getByRole("button", { name: "Allega immagini o file" }));
+    expect(screen.getByRole("dialog", { name: "Allega immagini o file" })).toBeVisible();
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Scegli file da questo dispositivo" }));
     expect(open).toHaveBeenCalledOnce();
 
     const image = new File(["screenshot"], "screen.webp", { type: "image/webp" });
@@ -354,8 +356,8 @@ describe("the run tree", () => {
     });
 });
 
-describe("the role of one command", () => {
-    it("is sent with the command when chosen", async () => {
+describe("sending a command with automatic routing", () => {
+    it("sends an indexed search result and leaves the role selection to the server", async () => {
         installEventSource();
         const fetch = stubFetch({
             "GET /api/approvals": () => ({ status: 200, body: [] }),
@@ -367,6 +369,19 @@ describe("the role of one command", () => {
                 status: 200,
                 body: { halted: false, halt_reason: null, limits: LIMITS, runs: [] },
             }),
+            "GET /api/documents": () => ({
+                status: 200,
+                body: {
+                    files: [
+                        { path: "manual.pdf", size: 1024, chunks: 2 },
+                        { path: "summary.txt", size: 120, chunks: 1 },
+                    ],
+                },
+            }),
+            "GET /api/documents/search": () => ({
+                status: 200,
+                body: { hits: [{ path: "manual.pdf" }, { path: "manual.pdf" }] },
+            }),
             "POST /api/orchestrator/ask": () => ({
                 status: 200,
                 body: { transcription: "Fatto.", audio_base64: "" },
@@ -374,32 +389,38 @@ describe("the role of one command", () => {
         });
 
         render(<Nucleo />);
-        const select = screen.getByRole("combobox", { name: "Ruolo del comando" });
         expect(
-            within(select)
-                .getAllByRole("option")
-                .map((option) => option.textContent)
-        ).toEqual(["auto", "Architect", "Research", "Fast Worker", "Triage"]);
+            screen.queryByRole("combobox", { name: "Ruolo del comando" })
+        ).not.toBeInTheDocument();
+        const plus = screen.getByRole("button", { name: "Allega immagini o file" });
+        fireEvent.click(plus);
+        const search = screen.getByRole("searchbox", { name: "Cerca nei file indicizzati" });
+        expect(search).toHaveFocus();
+        fireEvent.change(search, { target: { value: "contratto" } });
+        const pick = await screen.findByRole("button", { name: /manual\.pdf/ });
+        fireEvent.click(pick);
+        expect(plus).toHaveFocus();
+        expect(
+            screen.queryByRole("dialog", { name: "Allega immagini o file" })
+        ).not.toBeInTheDocument();
 
         fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
-            target: { value: "Prima" },
+            target: { value: "Riassumi il contratto" },
         });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
         await screen.findByText("Fatto.");
 
-        fireEvent.change(select, { target: { value: "research" } });
-        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
-            target: { value: "Seconda" },
-        });
-        fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
-        await screen.findByText("Seconda");
-
         const forms = fetch.mock.calls
             .filter(([url]) => String(url).endsWith("/api/orchestrator/ask"))
             .map(([, init]) => init?.body as FormData);
-        expect(forms.map((form) => [form.get("text"), form.get("role")])).toEqual([
-            ["Prima", null],
-            ["Seconda", "research"],
-        ]);
+        expect(forms).toHaveLength(1);
+        expect(forms[0].get("text")).toBe("Riassumi il contratto");
+        expect(forms[0].get("role")).toBeNull();
+        expect(forms[0].getAll("document_paths")).toEqual(["manual.pdf"]);
+        expect(
+            fetch.mock.calls.some(
+                ([url]) => new URL(String(url)).searchParams.get("q") === "contratto"
+            )
+        ).toBe(true);
     });
 });

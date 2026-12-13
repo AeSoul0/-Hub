@@ -23,6 +23,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
+from sqlalchemy.orm import sessionmaker
 
 from app.core.migrations import (
     alembic_config,
@@ -31,6 +32,7 @@ from app.core.migrations import (
     include_object,
     upgrade_database,
 )
+from app.documents.index import DocumentIndex
 from app.domain.models import Base
 
 BACKEND = Path(__file__).resolve().parents[2] / "backend"
@@ -78,6 +80,28 @@ def test_a_second_start_changes_nothing(empty_database):
 
     assert upgrade_database(empty_database) == first
     assert set(inspect(empty_database).get_table_names()) == tables
+
+
+def test_document_search_combines_postgres_full_text_and_pgvector(empty_database, tmp_path):
+    class Embedder:
+        name = "hybrid-search-test"
+
+        def embed(self, text: str) -> list[float]:
+            head = [0.0, 1.0] if "annuale" in text else [1.0, 0.0]
+            return head + [0.0] * 382
+
+    upgrade_database(empty_database)
+    (tmp_path / "lexical.txt").write_text("Spesa annuale.", encoding="utf-8")
+    (tmp_path / "semantic.txt").write_text("Uscite mensili.", encoding="utf-8")
+    index = DocumentIndex(
+        "workspace-hybrid",
+        root=tmp_path,
+        embedder=Embedder(),
+        session_factory=sessionmaker(bind=empty_database),
+    )
+
+    assert sorted(index.sync().added) == ["lexical.txt", "semantic.txt"]
+    assert {hit.path for hit in index.search("spesa")} == {"lexical.txt", "semantic.txt"}
 
 
 # ==============================================================================

@@ -181,12 +181,13 @@ async def process_orchestration_text(
     output: str = Form(default="voice"),
     image: Optional[UploadFile] = File(default=None),
     attachments: Annotated[list[UploadFile] | None, File()] = None,
+    document_paths: Annotated[list[str] | None, Form()] = None,
     x_session_id: str = Header(
         default="default-session"
     ),
 ) -> dict[str, Any]:
     """
-    Authenticate the request and execute a text command with optional attachments.
+    Authenticate the request and execute a text command with uploaded or indexed attachments.
 
     The client-provided X-Session-ID header is intentionally ignored.
     `role` picks the worker role for this command (F8); empty lets triage
@@ -213,7 +214,7 @@ async def process_orchestration_text(
             )
 
         uploads = [*(attachments or []), *([image] if image is not None else [])]
-        sources = await read_attachments(uploads) if uploads else []
+        sources = await read_attachments(uploads, document_paths or (), principal) if uploads or document_paths else []
         if text.strip().startswith("/") and not sources:
             return await execute_slash_command(
                 text,
