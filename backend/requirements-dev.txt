@@ -17,3 +17,6 @@ types-jsonschema>=4.26.0
 schemathesis>=4.34.4
 # Export of the trained Aurora wake word to ONNX (scripts/aurora_wake.py, ADR-067).
 onnx>=1.17.0
+# Python without Docker (ADR-095): the desktop tests run the real WebAssembly
+# runtime; the server image does not need it. Same pin as requirements-desktop.txt.
+wasmtime==51.0.0

@@ -13,6 +13,7 @@ and its object is something the user declared:
     alza / abbassa il volume, muto, pausa, canzone successiva... (N4)
     blocca lo schermo, fai uno screenshot (N4)
     timer di 5 minuti, ricordami tra 10 minuti di ..., ricordami alle 18 di ... (N4)
+    avvia un pomodoro / start a pomodoro (25 minutes of focus, then a 5-minute break)
 
 After the verb, filler words ("la", "luce della", "the ... light") may be
 dropped from either end; what remains must be exactly the name or id of a
@@ -119,6 +120,8 @@ for _language, _phrases, _tool, _arguments, _reply in [
     ("en", ["previous song", "previous track"], "media_control", {"action": "previous"}, "previous"),
     ("en", ["lock the screen", "lock screen", "lock my computer", "lock the computer"], "lock_screen", {}, "screen_locked"),
     ("en", ["take a screenshot", "screenshot"], "take_screenshot", {}, "screenshot"),
+    ("it", ["avvia un pomodoro", "avvia il pomodoro", "avvia timer pomodoro", "avvia un timer pomodoro", "inizia un pomodoro", "timer pomodoro"], "start_pomodoro", {"language": "it"}, "pomodoro"),
+    ("en", ["start a pomodoro", "start the pomodoro", "start a pomodoro timer", "set a pomodoro timer", "pomodoro timer"], "start_pomodoro", {"language": "en"}, "pomodoro"),
 ]:
     for _phrase in _phrases:
         _SYSTEM.setdefault(_phrase, (_tool, _language, _arguments, _reply))

@@ -60,6 +60,39 @@ def test_manifest_routes_fedora_to_the_signed_rpm(tmp_path):
         _module().manifest("v1.0.1", tmp_path, tmp_path)
 
 
+def test_manifest_routes_ubuntu_to_the_signed_deb(tmp_path):
+    for name, signature in (
+        ("AEHub_1.0.2_x64-setup.exe", "windows-signature"),
+        ("AEHub-1.0.2-1.x86_64.rpm", "fedora-signature"),
+        ("AEHub_1.0.2_amd64.deb", "ubuntu-signature"),
+    ):
+        (tmp_path / name).touch()
+        (tmp_path / f"{name}.sig").write_text(signature, encoding="utf-8")
+
+    platforms = _module().manifest("v1.0.2", tmp_path, tmp_path)["platforms"]
+
+    assert platforms["linux-x86_64-deb"] == {
+        "signature": "ubuntu-signature",
+        "url": "https://github.com/AeSoul0/-Hub/releases/download/v1.0.2/AEHub_1.0.2_amd64.deb",
+    }
+    assert platforms["linux-x86_64-rpm"]["signature"] == "fedora-signature"
+
+    # An unsigned .deb is refused like an unsigned RPM: no app would accept it.
+    (tmp_path / "AEHub_1.0.2_amd64.deb.sig").unlink()
+    with pytest.raises(SystemExit, match="signing key"):
+        _module().manifest("v1.0.2", tmp_path, tmp_path)
+
+
+def test_an_older_linux_bundle_without_a_deb_still_has_its_rpm(tmp_path):
+    for name in ("AEHub_1.0.1_x64-setup.exe", "AEHub-1.0.1-1.x86_64.rpm"):
+        (tmp_path / name).touch()
+        (tmp_path / f"{name}.sig").write_text("signature", encoding="utf-8")
+
+    platforms = _module().manifest("v1.0.1", tmp_path, tmp_path)["platforms"]
+
+    assert set(platforms) == {"windows-x86_64", "linux-x86_64-rpm"}
+
+
 def test_the_app_checks_updates_against_a_pinned_key():
     conf = json.loads(CONF.read_text(encoding="utf-8"))
     updater = conf["plugins"]["updater"]

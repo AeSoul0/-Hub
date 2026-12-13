@@ -648,6 +648,21 @@
       },
       "Body_process_orchestration_text_api_orchestrator_ask_post": {
         "properties": {
+          "attachments": {
+            "anyOf": [
+              {
+                "items": {
+                  "contentMediaType": "application/octet-stream",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachments"
+          },
           "command_id": {
             "default": "",
             "title": "Command Id",
@@ -3410,9 +3425,43 @@
         "title": "InstantReply",
         "type": "object"
       },
+      "InterfaceAttachments": {
+        "additionalProperties": false,
+        "properties": {
+          "max_file_mb": {
+            "title": "Max File Mb",
+            "type": "number"
+          },
+          "max_files": {
+            "title": "Max Files",
+            "type": "integer"
+          },
+          "max_total_mb": {
+            "title": "Max Total Mb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_files",
+          "max_file_mb",
+          "max_total_mb"
+        ],
+        "title": "InterfaceAttachments",
+        "type": "object"
+      },
       "InterfaceState": {
         "additionalProperties": false,
         "properties": {
+          "attachments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceAttachments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "language": {
             "enum": [
               "en",
@@ -4911,6 +4960,35 @@
         "title": "ProviderStates",
         "type": "object"
       },
+      "PythonWithoutDocker": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "downloaded": {
+            "title": "Downloaded",
+            "type": "boolean"
+          },
+          "memory_mb": {
+            "title": "Memory Mb",
+            "type": "integer"
+          },
+          "python": {
+            "title": "Python",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "downloaded",
+          "python",
+          "memory_mb"
+        ],
+        "title": "PythonWithoutDocker",
+        "type": "object"
+      },
       "RecorderResult": {
         "additionalProperties": false,
         "properties": {
@@ -5598,6 +5676,9 @@
             "title": "Network",
             "type": "boolean"
           },
+          "python_without_docker": {
+            "$ref": "#/components/schemas/PythonWithoutDocker"
+          },
           "state": {
             "enum": [
               "service",
@@ -5614,7 +5695,8 @@
           "state",
           "image",
           "memory_limit",
-          "network"
+          "network",
+          "python_without_docker"
         ],
         "title": "SandboxStatus",
         "type": "object"
@@ -8677,7 +8759,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute a text command (an image is refused).\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
+        "description": "Authenticate the request and execute a text command with optional attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {

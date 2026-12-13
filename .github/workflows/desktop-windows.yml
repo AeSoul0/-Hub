@@ -65,7 +65,13 @@ jobs:
       # - TAURI_SIGNING_PRIVATE_KEY: the updater's key; the installer gets a
       #   .sig the installed app checks against tauri.conf.json's pubkey;
       # - WINDOWS_CERTIFICATE (base64 .pfx) + WINDOWS_CERTIFICATE_PASSWORD:
-      #   Authenticode on the app and the installer (desktop/scripts/sign.ps1).
+      #   Authenticode on the app and the installer (desktop/scripts/sign.ps1);
+      # - or Azure Artifact Signing (ADR-095): AZURE_SIGNING_ENDPOINT,
+      #   AZURE_SIGNING_ACCOUNT, AZURE_SIGNING_PROFILE and the app
+      #   registration's AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID.
+      #   Its signtool plug-in comes from NuGet at one version, checked
+      #   against its SHA-256.
+      # Whichever signs, the installer's signature is checked after the build.
       - name: Build the Installer (Tauri)
         working-directory: desktop
         shell: pwsh
@@ -74,6 +80,12 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
           WINDOWS_CERTIFICATE: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERTIFICATE || '' }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
+          AZURE_SIGNING_ENDPOINT: ${{ github.event_name != 'pull_request' && secrets.AZURE_SIGNING_ENDPOINT || '' }}
+          AZURE_SIGNING_ACCOUNT: ${{ github.event_name != 'pull_request' && secrets.AZURE_SIGNING_ACCOUNT || '' }}
+          AZURE_SIGNING_PROFILE: ${{ github.event_name != 'pull_request' && secrets.AZURE_SIGNING_PROFILE || '' }}
+          AZURE_CLIENT_ID: ${{ github.event_name != 'pull_request' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ github.event_name != 'pull_request' && secrets.AZURE_CLIENT_SECRET || '' }}
+          AZURE_TENANT_ID: ${{ github.event_name != 'pull_request' && secrets.AZURE_TENANT_ID || '' }}
         run: |
           npm ci
           $bundle = @{}
@@ -89,14 +101,30 @@ jobs:
           } else {
             "Updater signature: off (no TAURI_SIGNING_PRIVATE_KEY secret)"
           }
-          if ($env:WINDOWS_CERTIFICATE) {
+          $signed = $false
+          if ($env:AZURE_SIGNING_ENDPOINT) {
+            $package = Join-Path $env:RUNNER_TEMP "artifactsigning.zip"
+            Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.artifactsigning.client/1.0.151/microsoft.artifactsigning.client.1.0.151.nupkg" -OutFile $package
+            if ((Get-FileHash $package -Algorithm SHA256).Hash -ne "35375A4BC4E1102DA729FC3D8D9925F774C3BAAE6B8B7FF6398D948CA9AB0D8A") { throw "The signing plug-in is not the pinned one" }
+            $plugin = Join-Path $env:RUNNER_TEMP "artifactsigning"
+            Expand-Archive -Path $package -DestinationPath $plugin
+            $env:AEHUB_AZURE_SIGNING_DLIB = Join-Path $plugin "bin/x64/Azure.CodeSigning.Dlib.dll"
+            $env:AEHUB_AZURE_SIGNING_METADATA = Join-Path $env:RUNNER_TEMP "artifactsigning.json"
+            @{ Endpoint = $env:AZURE_SIGNING_ENDPOINT; CodeSigningAccountName = $env:AZURE_SIGNING_ACCOUNT; CertificateProfileName = $env:AZURE_SIGNING_PROFILE } |
+              ConvertTo-Json | Set-Content -Encoding utf8 $env:AEHUB_AZURE_SIGNING_METADATA
+            $signed = $true
+            "Authenticode: on (Azure Artifact Signing)"
+          } elseif ($env:WINDOWS_CERTIFICATE) {
             $env:AEHUB_SIGNING_PFX = Join-Path $env:RUNNER_TEMP "aehub-signing.pfx"
             [IO.File]::WriteAllBytes($env:AEHUB_SIGNING_PFX, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $signed = $true
+            "Authenticode: on (certificate file)"
+          } else {
+            "Authenticode: off (no WINDOWS_CERTIFICATE or AZURE_SIGNING_ENDPOINT secret)"
+          }
+          if ($signed) {
             $sign = (Resolve-Path scripts/sign.ps1).Path
             $bundle.windows = @{ signCommand = @{ cmd = "powershell"; args = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $sign, "%1") } }
-            "Authenticode: on"
-          } else {
-            "Authenticode: off (no WINDOWS_CERTIFICATE secret)"
           }
           $config = Join-Path $env:RUNNER_TEMP "tauri.ci.json"
           @{ version = $version; bundle = $bundle } | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 $config
@@ -105,6 +133,12 @@ jobs:
           $installers = @(Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)
           if ($installers.Count -ne 1) { throw 'Expected one NSIS installer' }
           if ($env:GITHUB_REF -like 'refs/tags/v*' -and -not (Test-Path "$($installers[0].FullName).sig")) { throw 'Installer is missing its updater signature' }
+          if ($signed) {
+            foreach ($file in @($installers[0].FullName, (Resolve-Path src-tauri/target/release/aehub-desktop.exe).Path)) {
+              $status = (Get-AuthenticodeSignature -FilePath $file).Status
+              if ($status -ne 'Valid') { throw "Authenticode of $file is $status" }
+            }
+          }
           if ($env:AEHUB_SIGNING_PFX) { Remove-Item $env:AEHUB_SIGNING_PFX }
 
       # The installer as the owner runs it: what Windows shows is named ÆHub

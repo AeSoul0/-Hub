@@ -490,6 +490,30 @@ async def test_a_critic_failure_is_in_the_timeline(skills, admin, fake_model, mo
     assert failed[0].details == {"max_attempts": 3, "reason": "Cannot be fixed."}
 
 
+async def test_last_checker_rejection_keeps_the_tool_results(skills, admin, fake_model, monkeypatch, db_session_factory):
+    from app.contracts.errors import MaxTurnsReachedError
+
+    seen: List[Any] = []
+    monkeypatch.setattr(events_module, "broadcast", seen.append)
+    engine = _engine(
+        fake_model,
+        [fake_model.function_call("note1", "note", {"text": "partial"}), *[fake_model.text("Partial answer.")] * 3],
+        [_verdict("RETRY", "Ask for the original spreadsheet.")] * 3,
+    )
+
+    with pytest.raises(MaxTurnsReachedError, match="Ask for the original spreadsheet"):
+        await engine.run(session_id=SESSION_ID, task="Summarize the source.", principal=admin)
+
+    retries = [event.attempt for event in seen if event.event_type == "retry.requested"]
+    failed = next(event for event in seen if event.event_type == "checker.failed")
+    assert retries == [2, 3] and failed.attempt == 3
+    snapshot = _snapshot(db_session_factory, failed.run_id)
+    assert snapshot["status"] == "failed" and snapshot["task_attempts"] == 3
+    assert snapshot["current_state"]["worker_context"]["observations"][0]["content"] == "noted partial"
+    assert _tool_outputs(engine.model_requests[-1]) == ["noted partial"]
+    assert skills.calls == ["partial"]
+
+
 # ==============================================================================
 # THE ROLE CHOSEN FOR ONE COMMAND
 # ==============================================================================

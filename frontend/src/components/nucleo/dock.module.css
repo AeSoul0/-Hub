@@ -112,6 +112,56 @@
     opacity: 0.4;
     cursor: default;
 }
+.ask .attach {
+    display: grid;
+    flex: none;
+    width: 30px;
+    place-items: center;
+    padding: 0;
+    color: var(--ink);
+}
+.attach svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    stroke-width: 1.6;
+}
+.attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: min(560px, 100%);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.attachments li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 2px 6px 2px 10px;
+    border: 1px solid var(--faint);
+    border-radius: 6px;
+    color: var(--ink);
+    font-size: 12px;
+}
+.attachments span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.attachments button {
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    cursor: pointer;
+}
+.attachmentError {
+    margin: 0;
+    color: var(--danger);
+    font-size: 12px;
+}
 .hint {
     font-family: var(--font-code);
     font-size: 10px;

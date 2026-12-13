@@ -85,8 +85,13 @@ jobs:
           # latest.json points at them); the release page shows them as ÆHub.
           setup=$(ls "$windows"/*-setup.exe)
           rpm=$(ls linux-release/*.rpm)
+          deb=$(ls linux-release/*.deb)
+          # The OpenPGP signature of the checksums, when the build had its key.
+          checksums=(linux-release/SHA256SUMS-linux.txt)
+          if [ -s linux-release/SHA256SUMS-linux.txt.asc ]; then checksums+=(linux-release/SHA256SUMS-linux.txt.asc); fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
             "$setup#ÆHub $TAG for Windows (installer, x64)" "$windows"/*-setup.exe.sig \
             "$rpm#ÆHub $TAG for Fedora (RPM, x86-64)" linux-release/*.rpm.sig \
-            linux-release/SHA256SUMS-linux.txt updater/latest.json
+            "$deb#ÆHub $TAG for Ubuntu and Debian (deb, x86-64)" linux-release/*.deb.sig \
+            "${checksums[@]}" updater/latest.json
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

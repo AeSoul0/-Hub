@@ -6,6 +6,7 @@
     lock_screen      LOW      lock the computer
     take_screenshot  MEDIUM   a screenshot, saved in the working folder
     set_timer        LOW      ring in N minutes
+    start_pomodoro   LOW      alert at the end of focus and break
     set_reminder     LOW      "ricordami tra 10 minuti / alle 18 di ..."
     list_reminders   LOW      the timers and reminders waiting
 
@@ -28,6 +29,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
+from app.core.clock import utc_now
 from app.instant import reminders
 from app.instant.apps import in_container
 
@@ -51,6 +53,7 @@ EXAMPLES = {
     "lock_screen": ["blocca lo schermo", "blocca il pc", "lock the screen", "lock my computer"],
     "take_screenshot": ["screenshot", "cattura lo schermo", "foto dello schermo", "take a screenshot"],
     "set_timer": ["timer", "conto alla rovescia", "countdown"],
+    "start_pomodoro": ["start a pomodoro", "pomodoro timer work and break", "avvia un pomodoro", "timer pomodoro lavoro e pausa"],
     "set_reminder": ["ricordami", "promemoria", "remind me", "reminder"],
     "list_reminders": ["promemoria attivi", "timer attivi", "reminders", "timers"],
 }
@@ -197,6 +200,26 @@ async def set_timer(minutes: float, label: str = "") -> str:
     return f"Timer set for {minutes:g} minutes (until {due:%H:%M})."
 
 
+async def start_pomodoro(focus_minutes: float = 25, break_minutes: float = 5, language: str = "") -> str:
+    """Start one focus period followed by one break, with a durable alert for each."""
+    from app.core.interface import interface_language
+
+    scope = _scope()
+    focus_due = reminders.due_at(minutes=focus_minutes, now=utc_now())
+    break_due = reminders.due_at(minutes=break_minutes, now=focus_due)
+    italian = (language or interface_language()) == "it"
+    focus_end, break_end = (
+        ("Pomodoro: inizia la pausa.", "Pomodoro: pausa finita.") if italian
+        else ("Pomodoro: your break starts now.", "Pomodoro: your break is over.")
+    )
+    await asyncio.to_thread(
+        reminders.schedule_many, [(focus_end, focus_due), (break_end, break_due)], scope.session_id, scope.workspace_id,
+    )
+    if italian:
+        return f"Pomodoro avviato: {focus_minutes:g} minuti di lavoro e {break_minutes:g} di pausa."
+    return f"Pomodoro started: {focus_minutes:g} minutes of focus and a {break_minutes:g}-minute break."
+
+
 async def set_reminder(text: str, minutes: float = 0, at: str = "") -> str:
     """
     Remind the user of something in N minutes, or at a time of day ("18:30").
@@ -218,7 +241,7 @@ async def list_reminders() -> str:
 
 
 DESKTOP_TOOLS: List[Callable[..., Any]] = [media_control, lock_screen, take_screenshot]
-REMINDER_TOOLS: List[Callable[..., Any]] = [set_timer, set_reminder, list_reminders]
+REMINDER_TOOLS: List[Callable[..., Any]] = [set_timer, start_pomodoro, set_reminder, list_reminders]
 
 
 class SystemSkill(BaseSkill):
@@ -262,6 +285,10 @@ class SystemSkill(BaseSkill):
         minutes = {"type": "number", "exclusiveMinimum": 0, "maximum": 10080}
         tools = {
             "set_timer": meta("set_timer", "Start a timer of N minutes; the Nucleo rings when it ends.", RiskLevel.LOW, {"minutes": minutes, "label": {"type": "string", "maxLength": 200}}, ["minutes"]),
+            "start_pomodoro": meta(
+                "start_pomodoro", "Start one requested Pomodoro. Alerts end the focus period and break. Defaults to 25 and 5 minutes.",
+                RiskLevel.LOW, {"focus_minutes": minutes, "break_minutes": minutes, "language": {"type": "string", "enum": ["en", "it"]}}, [],
+            ),
             "set_reminder": meta(
                 "set_reminder",
                 "Remind the user of something in N minutes, or at a time of day (at: \"18:30\"). One of minutes or at.",

@@ -6,10 +6,13 @@ restart of a persisted run (`_resume_run`) and the context of a retry (ADR-081).
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 import time
 from typing import Any, Dict, Optional, Tuple
 
+from app.agent_engine.app_access import scope_app_tools, wants_run_status
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.runtime_limits import (
     _ACTIVE_SEGMENTS,
@@ -20,6 +23,7 @@ from app.agent_engine.runtime_limits import (
 )
 from app.agent_engine.runtime_loop import _Ended, _RunLoop
 from app.agent_engine.state.manager import AgentStateManager
+from app.agent_engine.state.recent import previous_run_summary
 from app.agent_engine.tool_selection import select_tools
 from app.contracts.errors import MaxTurnsReachedError
 from app.contracts.models import (
@@ -38,6 +42,20 @@ from app.skills.registry import skill_registry
 logger = logging.getLogger(__name__)
 
 from app.agent_engine.runtime_host import RuntimeHost  # noqa: E402 - mixin split: the mixins compose after this module's setup
+
+
+def _record_recovery(
+    run_id: str, source_run_id: str, mode: str, session_id: str, principal: Principal,
+) -> None:
+    from app.core.db import SessionLocal
+    from app.runtime.audit_chain import append_audit_record
+
+    with SessionLocal() as db:
+        append_audit_record(
+            db, run_id=run_id, session_id=session_id, principal_id=principal.id, workspace_id=principal.workspace_id,
+            tool_name=f"run.{mode}", risk="low", decision="ALLOW", success=True,
+            execution_result=json.dumps({"source_run_id": source_run_id, "mode": mode}),
+        )
 
 
 class StartMixin(RuntimeHost):
@@ -175,16 +193,27 @@ class StartMixin(RuntimeHost):
             # untrusted content, and so does a run that recalls an
             # untrusted memory: an injection read in an earlier session
             # (a web page, a document) is back in the prompt.
-            "untrusted_context": bool(inherit_untrusted)
+            "untrusted_context": bool(inherit_untrusted or task.get("attachments") or task.get("recovery"))
             or any(not item.get("trusted", False) for item in recalled),
             # The tools this run may see and call, picked from the
             # user's task alone (never from content read later); None
             # means all of them (M15, ADR-021).
-            "exposed_tools": select_tools(
-                skill_registry,
+            "exposed_tools": scope_app_tools(
                 validated_description,
+                select_tools(skill_registry, validated_description),
+                skill_registry.get_registered_tool_names(),
+                subagent=parent_run_id is not None or capabilities is not None,
+                file_writes=skill_registry.get_skill("files") is not None,
             ),
         }
+        recovery_mode = (task.get("recovery") or {}).get("mode")
+        if recovery_mode == "analyze":
+            worker_context["exposed_tools"] = []
+        if not recovery_mode and parent_run_id is None and capabilities is None and (
+            task.get("retry_of") or wants_run_status(validated_description)
+        ):
+            if summary := previous_run_summary(principal.id, workspace_id):
+                worker_context["previous_run_summary"] = summary
 
         last_feedback: Optional[str] = None
 
@@ -206,6 +235,9 @@ class StartMixin(RuntimeHost):
             created_at=start_time,
         )
 
+        if recovery_mode in {"retry", "analyze", "repair"} and (source_run_id := task.get("retry_of")):
+            await asyncio.to_thread(_record_recovery, run_id, source_run_id, recovery_mode, session_id, principal)
+
         AgentStateManager.save_agent_run(
             agent_run
         )
@@ -220,6 +252,11 @@ class StartMixin(RuntimeHost):
             role=task.get("role"),
             details={"max_attempts": max_attempts},
         )
+        if recovery_mode in {"retry", "analyze", "repair"} and (source_run_id := task.get("retry_of")):
+            EventDispatcher().dispatch(
+                "run.recovery_requested", run_id=run_id, session_id=session_id, workspace_id=workspace_id,
+                details={"mode": recovery_mode, "source_run_id": source_run_id},
+            )
 
         _ACTIVE_SEGMENTS[run_id] = (0.0, time.monotonic())
         _LIVE_USAGE[run_id] = agent_run.usage
@@ -331,6 +368,15 @@ class StartMixin(RuntimeHost):
         # The persisted task is authoritative on resume: callers that
         # resume after an approval do not resend the original task.
         loop.task = loop.worker_context.get("task") or loop.task
+        loop.worker_context["exposed_tools"] = scope_app_tools(
+            str(loop.task.get("description", "")),
+            loop.worker_context.get("exposed_tools"),
+            skill_registry.get_registered_tool_names(),
+            subagent=loop.agent_run.parent_run_id is not None or bool(loop.worker_context.get("subagent_capabilities")),
+            file_writes=skill_registry.get_skill("files") is not None,
+        )
+        if (loop.task.get("recovery") or {}).get("mode") == "analyze":
+            loop.worker_context["exposed_tools"] = []
 
         _ACTIVE_SEGMENTS[run_id] = (
             float(loop.agent_run.usage.get("active_seconds", 0.0)),
@@ -372,8 +418,8 @@ class StartMixin(RuntimeHost):
     ) -> Dict[str, Any]:
         """
         The worker context of the next attempt after a Critic rejection:
-        no observations, the Critic's feedback, and what the run keeps
-        (preferences, recalled memories, limits, taint, exposed tools).
+        the Critic's feedback, earlier tool evidence and the run's retained
+        preferences, memories, limits, taint and exposed tools.
         """
         return {
             "run_id": run_id,
@@ -383,10 +429,12 @@ class StartMixin(RuntimeHost):
             "principal_role": principal.role.value,
             "task": task,
             "feedback": last_feedback,
-            "observations": [],
+            "observations": worker_context.get("observations") or [],
+            "tools_used": worker_context.get("tools_used") or [],
             "resuming": False,
             "preferences": worker_context.get("preferences") or [],
             "recalled": worker_context.get("recalled") or [],
+            "previous_run_summary": worker_context.get("previous_run_summary"),
             "subagent_capabilities": worker_context.get(
                 "subagent_capabilities"
             ),

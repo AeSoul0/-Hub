@@ -571,7 +571,7 @@ export interface paths {
         put?: never;
         /**
          * Process Orchestration Text
-         * @description Authenticate the request and execute a text command (an image is refused).
+         * @description Authenticate the request and execute a text command with optional attachments.
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
@@ -1600,6 +1600,8 @@ export interface components {
         };
         /** Body_process_orchestration_text_api_orchestrator_ask_post */
         Body_process_orchestration_text_api_orchestrator_ask_post: {
+            /** Attachments */
+            attachments?: string[] | null;
             /**
              * Command Id
              * @default
@@ -2513,8 +2515,18 @@ export interface components {
             /** Tool */
             tool: string;
         };
+        /** InterfaceAttachments */
+        InterfaceAttachments: {
+            /** Max File Mb */
+            max_file_mb: number;
+            /** Max Files */
+            max_files: number;
+            /** Max Total Mb */
+            max_total_mb: number;
+        };
         /** InterfaceState */
         InterfaceState: {
+            attachments?: components["schemas"]["InterfaceAttachments"] | null;
             /**
              * Language
              * @enum {string}
@@ -3014,6 +3026,17 @@ export interface components {
             openai: components["schemas"]["ProviderState"];
             openrouter: components["schemas"]["ProviderState"];
         };
+        /** PythonWithoutDocker */
+        PythonWithoutDocker: {
+            /** Available */
+            available: boolean;
+            /** Downloaded */
+            downloaded: boolean;
+            /** Memory Mb */
+            memory_mb: number;
+            /** Python */
+            python: string;
+        };
         /** RecorderResult */
         RecorderResult: {
             /** Events */
@@ -3258,6 +3281,7 @@ export interface components {
             memory_limit: string;
             /** Network */
             network: boolean;
+            python_without_docker: components["schemas"]["PythonWithoutDocker"];
             /**
              * State
              * @enum {string}

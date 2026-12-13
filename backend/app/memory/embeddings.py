@@ -29,7 +29,7 @@ import math
 import re
 import time
 from threading import Lock
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Dict, List, Optional, Protocol, Tuple
 
 from app.core.runtime_config import config_value
 
@@ -83,6 +83,8 @@ class HashingEmbedder:
 # sentence-transformers' own setting for all-MiniLM-L6-v2: longer texts are cut.
 MAX_TOKENS = 256
 ONNX_FILE = "onnx/model.onnx"
+# After a model failed to load, how long before it is tried again (ADR-095).
+LOAD_RETRY_SECONDS = 300.0
 TOKENIZER_FILE = "tokenizer.json"
 
 # The models offered, pinned (O1, N3): an ONNX export at one commit, each
@@ -174,13 +176,25 @@ class SentenceTransformerEmbedder:
         self.name = f"st:{model_name}"
         self._model: Optional[Any] = None
         self._lock = Lock()
+        self._failed: Optional[Tuple[float, str]] = None
         self.last_used = time.monotonic()
 
     def _load(self) -> Any:
         if self._model is None:
             with self._lock:
                 if self._model is None:
-                    self._model = self._open()
+                    # After a failed load (no network for the first
+                    # download), the next tries answer at once for a while:
+                    # each memory write or search would otherwise wait for the
+                    # same download to fail again (ADR-095).
+                    if self._failed is not None and time.monotonic() - self._failed[0] < LOAD_RETRY_SECONDS:
+                        raise RuntimeError(self._failed[1])
+                    try:
+                        self._model = self._open()
+                    except Exception as exc:
+                        self._failed = (time.monotonic(), str(exc))
+                        raise
+                    self._failed = None
 
         return self._model
 

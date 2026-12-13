@@ -68,10 +68,10 @@ EXAMPLES = {
     "find_files": ["trova", "cerca file", "dove", "find", "search files", "where is"],
     "search_in_files": ["cerca nei file", "cerca il testo", "quale file parla di", "contiene", "search in files", "which file mentions", "contains"],
     "read_file": ["leggi", "apri il file", "contenuto del file", "read", "file content", "open the file"],
-    "write_file": ["scrivi", "crea un file", "salva", "write", "create a file", "save"],
+    "write_file": ["scrivi", "crea un file", "aggiungi un file", "salva", "write", "create a file", "add a file", "save"],
     "make_folder": ["crea una cartella", "nuova cartella", "make a folder", "new folder"],
     "move_path": ["sposta", "rinomina", "move", "rename"],
-    "replace_file": ["sovrascrivi", "sostituisci il file", "overwrite", "replace the file"],
+    "replace_file": ["sovrascrivi", "sostituisci il file", "modifica il file", "aggiorna", "overwrite", "replace the file", "edit file", "update file"],
     "delete_path": ["elimina", "cancella", "delete", "remove"],
 }
 

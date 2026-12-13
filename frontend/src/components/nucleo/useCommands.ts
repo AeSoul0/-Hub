@@ -264,13 +264,14 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
         return response.json();
     };
 
-    const send = async (command: string) => {
+    const send = async (command: string, attachments: File[] = []) => {
         // The first command is a click: the moment to ask for notifications (ADR-037).
         askNotifyPermissionOnce();
-        say("me", command, "text");
+        say("me", command, "text", attachments.map((file) => file.name).join(", ") || undefined);
         const id = startCommand();
         const form = commandForm(id);
         form.append("text", command);
+        for (const file of attachments) form.append("attachments", file);
         if (role) {
             form.append("role", role);
         }

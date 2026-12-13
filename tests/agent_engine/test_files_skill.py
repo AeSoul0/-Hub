@@ -273,9 +273,53 @@ def _call(tool: str, arguments: dict):
 def test_the_gateway_refuses_a_path_outside_before_the_tool_runs(gateway):
     result = _call("read_file", {"path": str(gateway.root / "outside.txt")})
     assert result.success is False and "outside" in (result.error or "")
+    blocked = _call("write_file", {"path": str(gateway.root / "blocked.txt"), "content": "no"})
+    assert blocked.success is False and not (gateway.root / "blocked.txt").exists()
 
     written = _call("write_file", {"path": str(gateway.mine / "via-gateway.txt"), "content": "ok"})
     assert written.success is True and (gateway.mine / "via-gateway.txt").read_text(encoding="utf-8") == "ok"
+
+
+async def test_file_creation_is_scoped_to_the_original_request(gateway, fake_model):
+    from app.agent_engine.application import AgentEngine
+
+    def create(call: str, name: str):
+        return fake_model.function_call("write-" + call, "write_file", {"path": name, "content": "note"})
+    engine = AgentEngine(
+        model_provider=fake_model.adapter([
+            create("unasked", "unasked.txt"), fake_model.text("Listing complete."),
+            create("requested", "requested.txt"), fake_model.text("Note saved."),
+        ]),
+        checker_provider=fake_model.checker([fake_model.accept(), fake_model.accept()]),
+    )
+
+    await engine.run("files", "List the notes in my folder.", OWNER)
+    await engine.run("files", "Create a file named requested.txt in the working folder.", OWNER)
+
+    assert not (gateway.work / "unasked.txt").exists()
+    assert (gateway.work / "requested.txt").read_text(encoding="utf-8") == "note"
+
+
+async def test_requested_edit_runs_once_after_the_owner_approves(gateway, fake_model):
+    from app.agent_engine.application import AgentEngine
+    from app.agent_engine.approval.manager import ApprovalManager
+
+    file = gateway.mine / "Progetti" / "piano.md"
+    engine = AgentEngine(
+        model_provider=fake_model.adapter([
+            fake_model.function_call("edit1", "replace_file", {"path": str(file), "content": "Updated."}),
+            fake_model.text("File updated."),
+        ]),
+        checker_provider=fake_model.checker([fake_model.accept()]),
+    )
+
+    parked = (await engine.run("files", "Update the file piano.md.", OWNER))["messages"][0].content
+    assert parked["status"] == "WAITING_APPROVAL"
+    assert file.read_text(encoding="utf-8") == "# Piano\nPrima riga."
+    await ApprovalManager.grant_approval(parked["approval_id"], "allow", decided_by=OWNER.id, workspace_id=OWNER.workspace_id)
+    await engine.resume(run_id=parked["run_id"], session_id="files", principal=OWNER)
+
+    assert file.read_text(encoding="utf-8") == "Updated."
 
 
 def test_replacing_or_deleting_waits_for_the_owner(gateway):

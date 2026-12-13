@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from app.core.attachment_limits import attachment_limits
 from app.core.runtime_config import INTERFACE_LANGUAGES, config_value
 from app.voice.languages import elevenlabs_language
 
@@ -88,6 +89,7 @@ def interface_state() -> Dict[str, Any]:
         "language": interface_language(),
         "languages": list(LANGUAGES),
         "voice_language_warning": voice_warning_enabled(),
+        "attachments": attachment_limits(),
         "voice": {
             "enabled": voice_enabled(),
             "engine": engine,

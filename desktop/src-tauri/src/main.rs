@@ -83,6 +83,21 @@ fn plain(path: PathBuf) -> PathBuf {
     }
 }
 
+/// Where the distribution keeps initdb and pg_ctl: Fedora puts them in
+/// /usr/bin, Debian and Ubuntu in /usr/lib/postgresql/16/bin (ADR-095).
+#[cfg(target_os = "linux")]
+fn linux_postgres_bin() -> PathBuf {
+    postgres_bin_for(tauri::utils::platform::bundle_type())
+}
+
+#[cfg(target_os = "linux")]
+fn postgres_bin_for(bundle: Option<tauri::utils::config::BundleType>) -> PathBuf {
+    match bundle {
+        Some(tauri::utils::config::BundleType::Deb) => PathBuf::from("/usr/lib/postgresql/16/bin"),
+        _ => PathBuf::from("/usr/bin"),
+    }
+}
+
 fn start_engine(app: &AppHandle) -> Result<Child, String> {
     let resources = plain(
         app.path()
@@ -93,7 +108,7 @@ fn start_engine(app: &AppHandle) -> Result<Child, String> {
     let log = std::fs::File::create(log_file(app)?).map_err(|e| e.to_string())?;
 
     #[cfg(target_os = "linux")]
-    let (python, postgres) = (PathBuf::from("/usr/bin/python3.12"), PathBuf::from("/usr/bin"));
+    let (python, postgres) = (PathBuf::from("/usr/bin/python3.12"), linux_postgres_bin());
     #[cfg(not(target_os = "linux"))]
     let (python, postgres) = (resources.join("python").join("python.exe"), resources.join("postgres").join("bin"));
 
@@ -282,6 +297,36 @@ fn install_fedora_update(bytes: &[u8]) -> Result<(), String> {
     ))
 }
 
+/// The same for a .deb: apt resolves the dependencies; Tauri has already
+/// checked the download's signature (ADR-095).
+#[cfg(target_os = "linux")]
+fn install_debian_update(bytes: &[u8]) -> Result<(), String> {
+    let staging = tempfile::tempdir().map_err(|error| format!("Could not stage the package: {error}"))?;
+    let package = staging.path().join("AEHub-update.deb");
+    std::fs::write(&package, bytes).map_err(|error| format!("Could not save the package: {error}"))?;
+
+    let output = Command::new("/usr/bin/pkexec")
+        .args(["--disable-internal-agent", "/usr/bin/apt-get", "--assume-yes", "install"])
+        .arg(&package)
+        .output()
+        .map_err(|error| format!("Could not start the package manager: {error}"))?;
+
+    if output.status.success() {
+        return Ok(());
+    }
+
+    let details = if output.stderr.is_empty() {
+        &output.stdout
+    } else {
+        &output.stderr
+    };
+    Err(format!(
+        "The package manager returned {}.\n{}",
+        output.status,
+        String::from_utf8_lossy(details).trim()
+    ))
+}
+
 fn install_downloaded_update(
     update: &tauri_plugin_updater::Update,
     bytes: Vec<u8>,
@@ -289,6 +334,10 @@ fn install_downloaded_update(
     #[cfg(target_os = "linux")]
     if tauri::utils::platform::bundle_type() == Some(tauri::utils::config::BundleType::Rpm) {
         return install_fedora_update(&bytes);
+    }
+    #[cfg(target_os = "linux")]
+    if tauri::utils::platform::bundle_type() == Some(tauri::utils::config::BundleType::Deb) {
+        return install_debian_update(&bytes);
     }
 
     update.install(bytes).map_err(|error| error.to_string())
@@ -484,6 +533,8 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::{browser_may_open, plain};
+    #[cfg(target_os = "linux")]
+    use super::postgres_bin_for;
     use std::path::PathBuf;
     use tauri::Url;
 
@@ -495,6 +546,15 @@ mod tests {
         for other in ["file:///C:/Windows/System32/calc.exe", "ms-settings:privacy", "javascript:alert(1)", "smb://host/share"] {
             assert!(!browser_may_open(&Url::parse(other).unwrap()), "{other}");
         }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn postgres_is_where_each_distribution_keeps_it() {
+        use tauri::utils::config::BundleType;
+        assert_eq!(postgres_bin_for(Some(BundleType::Deb)), PathBuf::from("/usr/lib/postgresql/16/bin"));
+        assert_eq!(postgres_bin_for(Some(BundleType::Rpm)), PathBuf::from("/usr/bin"));
+        assert_eq!(postgres_bin_for(None), PathBuf::from("/usr/bin"));
     }
 
     #[test]
