@@ -286,8 +286,15 @@ class PydanticAIAdapter(ModelProvider):
 
             if self._client is not None:
                 return AnthropicModel(self.model_name, provider=AnthropicProvider(anthropic_client=self._client))
+            from app.llm_config.provider_limits import anthropic_http_client
+
+            # The official SDK's client, keeping the rate limits each answer
+            # reports for SETTINGS (ADR-098).
             return AnthropicModel(
-                self.model_name, provider=AnthropicProvider(api_key=self._require_key(), base_url=self._base_url)
+                self.model_name,
+                provider=AnthropicProvider(
+                    api_key=self._require_key(), base_url=self._base_url, http_client=anthropic_http_client()
+                ),
             )
 
         from pydantic_ai.models.google import GoogleModel

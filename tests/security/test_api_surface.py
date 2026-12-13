@@ -51,6 +51,8 @@ MANAGEMENT = {
     ("POST", "/api/settings/onboarding"),
     # F4: the models a provider offers, for the role editor; read only.
     ("GET", "/api/settings/provider-models/{provider}"),
+    # ADR-098: what is left of each provider in use; read only.
+    ("GET", "/api/settings/provider-limits"),
     ("GET", "/api/memory"),
     ("DELETE", "/api/memory/{memory_id}"),
     # F6: the user writes, edits, vouches for and forgets memories; vectors

@@ -18,6 +18,7 @@ import ChatGPTPlanCard from "@/components/control-plane/ChatGPTPlanCard";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
+import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SettingsForm from "@/components/control-plane/SettingsForm";
 import {
@@ -271,6 +272,8 @@ export default function SettingsPage() {
             </Card>
 
             <ChatGPTPlanCard onChange={refreshView} />
+
+            <ProviderLimitsCard />
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.roles}</h2>

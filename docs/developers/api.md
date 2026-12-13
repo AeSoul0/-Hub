@@ -21,7 +21,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (7)
+- [settings](#settings) (8)
 - [skills](#skills) (5)
 - [system](#system) (12)
 - [tools](#tools) (10)
@@ -565,6 +565,16 @@ Update Settings
 Finish Onboarding
 
 **Answers** 200: [SettingsView](#settingsview)
+
+### `GET /api/settings/provider-limits`
+
+List Provider Limits
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `refresh` | query | `boolean` | no |
+
+**Answers** 200: [ProviderLimits](#providerlimits)
 
 ### `GET /api/settings/provider-models/{provider}`
 
@@ -1680,6 +1690,29 @@ The command ran at once, without the engine (ADR-035).
 | `language` | `string` or `null` | yes |
 | `name` | `string` | yes |
 
+### LimitBalance
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `currency` | `string` | yes |
+| `limit` | `number` or `null` | yes |
+| `remaining` | `number` or `null` | yes |
+| `resets` | `string` or `null` | yes |
+| `used` | `number` or `null` | yes |
+| `used_month` | `number` or `null` | yes |
+
+### LimitWindow
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `limit` | `number` or `null` | yes |
+| `name` | `string` | yes |
+| `remaining` | `number` or `null` | yes |
+| `resets_at` | `string` or `null` | yes |
+| `resets_in_seconds` | `integer` or `null` | yes |
+| `used_percent` | `number` or `null` | yes |
+| `window_minutes` | `integer` or `null` | yes |
+
 ### LiveRun
 
 | Field | Type | Required |
@@ -2011,6 +2044,28 @@ How soon something shows and how long the whole command may take; None: it depen
 | --- | --- | --- |
 | `total` | `number` or `null` | yes |
 | `visible` | `number` or `null` | yes |
+
+### ProviderLimit
+
+What can be known of one provider's limits (ADR-098).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `number` or `null` | yes |
+| `balance` | [LimitBalance](#limitbalance) or `null` | yes |
+| `kind` | `string` | yes |
+| `manage_url` | `string` or `null` | yes |
+| `provider` | `string` | yes |
+| `reason` | `string` | yes |
+| `source` | `string` | yes |
+| `state` | `string` | yes |
+| `windows` | list of [LimitWindow](#limitwindow) | yes |
+
+### ProviderLimits
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `providers` | list of [ProviderLimit](#providerlimit) | yes |
 
 ### ProviderModel
 
