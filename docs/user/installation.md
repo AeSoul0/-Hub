@@ -11,12 +11,15 @@ Pick one way. Every backend variable is in [configuration.md](configuration.md).
 
 Each way needs a key for at least one model provider (OpenAI, OpenRouter, Groq, Anthropic or Gemini), or a local OpenAI-compatible server such as Ollama.
 
-## Desktop app (Windows and Fedora)
+## Desktop app (Windows, Fedora, Ubuntu)
 
 Download the installer from the [latest release](https://github.com/AeSoul0/-Hub/releases/latest).
 
 - **Windows (x64):** run `AEHub_<version>_x64-setup.exe`. It installs for your user only and brings its own Python and PostgreSQL. SmartScreen may warn you when a build has no Authenticode signature.
 - **Fedora 43 and later (x86-64):** run `sudo dnf install ./AEHub-*.rpm`. DNF also installs Python 3.12 and PostgreSQL 16 with pgvector. Then open **ÆHub** from the apps menu.
+- **Ubuntu 24.04 LTS and its family, such as Linux Mint 22 (x86-64):** run `sudo apt install ./AEHub_*_amd64.deb`. apt also installs Python 3.12 and PostgreSQL 16 with pgvector. Then open **ÆHub** from the apps menu. Other Debian-based releases (Debian 13, Ubuntu 26.04) have other versions of Python and PostgreSQL, and the package does not install there yet (ADR-095).
+
+To check a download by hand: `sha256sum --check --ignore-missing SHA256SUMS-linux.txt`. When the release also has `SHA256SUMS-linux.txt.asc`, `gpg --verify SHA256SUMS-linux.txt.asc` checks the list itself.
 
 ![The first run: the language and the model providers' keys](../images/first-run.jpg)
 
@@ -24,18 +27,18 @@ Download the installer from the [latest release](https://github.com/AeSoul0/-Hub
 
 **Where things are.**
 - The keys are in the system keyring: Windows Credential Manager, or the Secret Service on Fedora.
-- The data is in `%LOCALAPPDATA%\AEHub` on Windows, and in `~/.local/share/aehub-desktop` on Fedora.
+- The data is in `%LOCALAPPDATA%\AEHub` on Windows, and in `~/.local/share/aehub-desktop` on Fedora and Ubuntu.
 - The app starts its own database and engine, and stops them when you close the window.
 
-**Updates.** At start the app checks GitHub Releases. If there is a new version, it asks you first, checks the signature, then installs it and restarts. On Fedora you confirm the DNF upgrade in the system dialog. You can also install the new RPM by hand, the same way as the first one.
+**Updates.** At start the app checks GitHub Releases. If there is a new version, it asks you first, checks the signature, then installs it and restarts. On Fedora and Ubuntu you confirm the upgrade (DNF or apt) in the system dialog. You can also install the new RPM by hand, the same way as the first one.
 
-**Running code.** The Python and shell tools run each piece of code in a throwaway Docker container, cut off from the internet. The app does not bring Docker, and it never runs code on your PC outside a container. **Tools → Docker sandbox** says which case you are in (ADR-094):
+**Running code.** With Docker, the Python and shell tools run each piece of code in a throwaway container, cut off from the internet. Without Docker, Python still runs: in WebAssembly, with the standard library only, no network, no file of your PC and at most 512 MB (ADR-095); its runtime (about 14 MB) is downloaded the first time. The shell needs Docker. ÆHub never runs code on your PC outside one of these sandboxes. **Tools → Docker sandbox** says which case you are in (ADR-094):
 
-- **not installed**: the two tools are off, and the assistant is not offered them. Install Docker (Docker Desktop on Windows, `dnf install docker` or Podman's Docker service on Fedora), start it, then open the Tools page again: no restart needed.
-- **installed but not running**: the tools stay, and a call answers that Docker must be started. Start Docker Desktop and ask again.
+- **not installed**: Python runs without Docker; the shell is off, and the assistant is not offered it. Install Docker (Docker Desktop on Windows, `dnf install docker` on Fedora, `apt install docker.io` on Ubuntu), start it, then open the Tools page again: no restart needed.
+- **installed but not running**: Python runs without Docker until Docker starts; a shell command answers that Docker must be started.
 - **available**: code runs in a throwaway container, without network.
 
-The desktop app's memory uses the simpler `hash` embedder (ADR-020). The Docker install uses the better one.
+**Memory.** The desktop app uses the same model as the Docker install (MiniLM, ADR-095), downloaded once (about 90 MB) into the data folder. Until it is there, for example on a first start without internet, memories are found by their words; afterwards also by their meaning. Memories saved by an older version are updated in the background.
 
 ## Docker Compose
 
