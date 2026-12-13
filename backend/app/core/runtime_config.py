@@ -626,10 +626,10 @@ SPECS: Tuple[SettingSpec, ...] = (
         default="off",
         help=(
             "off: press the microphone. A word starts listening without pressing anything; it is recognized "
-            "in the page, and no audio leaves it before the word. aurora needs your own model in "
-            "<voice models>/wake/aurora.onnx."
+            "in the page, and no audio leaves it before the word. Aurora Gen 2 is included. "
+            "The custom Aurora option uses <voice models>/wake/aurora.onnx."
         ),
-        options=("off", "hey_jarvis", "alexa", "hey_mycroft", "aurora"),
+        options=("off", "hey_jarvis", "alexa", "hey_mycroft", "aurora_gen2", "aurora"),
     ),
     SettingSpec(
         name="AEHUB_WAKE_SENSITIVITY",
