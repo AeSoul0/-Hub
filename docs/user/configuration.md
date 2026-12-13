@@ -129,6 +129,9 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_PG_BIN` | Directory with `initdb` and `pg_ctl` for development runs | Bundled on Windows and `/usr/bin` on Fedora |
 | `AEHUB_DESKTOP_PORT` | Fix the desktop engine's loopback port for Tailcat forwarding | `0` selects a free port |
 | `XDG_DATA_HOME` | Linux desktop data directory root | `~/.local/share` |
+| `AEHUB_URL` | Address of ÆHub for the editors' agent, `backend/acp.py` (ADR-098) | the desktop engine's `desktop-api.json`, otherwise `http://127.0.0.1:3002` |
+| `AEHUB_ACP_KEY` | Device key of the editors' agent, when there is no system keyring for `acp.py --login` | the key saved by `--login` |
+| `AEHUB_ACP_LANGUAGE` | Language of the agent's own messages and permission buttons in the editor: `it` or `en` | `it` |
 | `AEHUB_VOICE` | `local` (faster-whisper + Piper on this machine) or `off`; also on the VOICE page, no restart | `local` |
 | `AEHUB_VOICE_IDLE_MINUTES` | Whisper, Piper and the memory's embedding model leave memory after this long without use and load again when needed; `0` keeps them (also on the VOICE page) | `15` |
 | `AEHUB_STT_MODEL` / `AEHUB_STT_LANGUAGE` / `AEHUB_TTS_VOICE` | Whisper model, spoken language (`auto` to detect), Piper voice; also editable on the VOICE page | `base` / `it` / `it_IT-paola-medium` |

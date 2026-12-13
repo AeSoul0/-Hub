@@ -46,7 +46,7 @@ indent-style = "space"
 
 [tool.mypy]
 python_version = "3.12"
-files = ["app", "main.py", "desktop.py"]
+files = ["app", "main.py", "desktop.py", "acp.py"]
 explicit_package_bases = true
 strict = true
 warn_unreachable = true
