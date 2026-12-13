@@ -1,3 +1,8 @@
+/**
+ * @file frontend/src/components/nucleo/AttachmentPicker.tsx
+ * @description The Nucleo's attachment popup for local uploads and ranked
+ * search results from the document index.
+ */
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
