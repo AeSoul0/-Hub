@@ -231,6 +231,12 @@ async def lifespan(
 
     mcp_refresh = asyncio.create_task(refresh_mcp_servers()) if configured_mcp_servers() else None
 
+    # Memories embedded by another embedder catch up in the background
+    # (ADR-095): the desktop's move from "hash" to MiniLM in 1.0.2.
+    from app.memory.catch_up import catch_up_vectors
+
+    vectors = asyncio.create_task(catch_up_vectors())
+
     from app.instant.reminders import run_scheduler
 
     scheduler = asyncio.create_task(run_scheduler())
@@ -242,6 +248,7 @@ async def lifespan(
         scheduler.cancel()
         await asyncio.gather(scheduler, return_exceptions=True)
         voice_sweeper.cancel()
+        vectors.cancel()
         if mcp_refresh is not None:
             mcp_refresh.cancel()
         shutdown_telemetry()

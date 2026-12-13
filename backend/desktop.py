@@ -143,14 +143,18 @@ def desktop_environment(
             env[key] = value
 
     env.setdefault("AEHUB_ALLOWED_DIRS", str(default_workspace()))
-    # ADR-020, point 9: no torch in the desktop app until the embedder is decided.
-    env.setdefault("AEHUB_EMBEDDER", "hash")
+    # The same embedder as the Docker setup (ADR-095, closing ADR-020 point 9):
+    # MiniLM on ONNX Runtime, downloaded once. Until it is here, memory is
+    # found by full text, and the vectors catch up in the background.
+    env.setdefault("AEHUB_EMBEDDER", "sentence-transformers")
 
     if data_dir is not None:
         # The SISTEMA page reads the embedded cluster's pid from here (F9).
         env.setdefault("AEHUB_DATA_DIR", str(data_dir))
         # Speech models are downloaded once, next to the database.
         env.setdefault("AEHUB_VOICE_MODELS_DIR", str(data_dir / "voice"))
+        # The embedding model too (ADR-095), not in a cache the owner may clear.
+        env.setdefault("HF_HOME", str(data_dir / "models"))
         env.setdefault("AEHUB_SKILL_INDEX_PATH", str(data_dir / "skill_index.sqlite3"))
         # The engine's events next to the database too: by default the file
         # is relative to the working folder, which for the app is wherever it

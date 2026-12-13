@@ -9,7 +9,9 @@ an external tool-decorator framework.
 Without Docker (ADR-094) the two tools are not offered: the model is never
 handed a tool that cannot run, and the code never runs on the host instead.
 With Docker installed but stopped they stay, and a call answers at once that
-Docker must be started. `sync_sandbox_tools` re-reads this when the Tools
+Docker must be started. Without Docker but with wasmtime (the desktop app,
+ADR-095) Python is offered and runs in WebAssembly; the shell is not.
+`sync_sandbox_tools` re-reads this when the Tools
 page asks, so installing Docker needs no restart.
 """
 
@@ -20,6 +22,7 @@ import os
 from typing import Any, Callable, Dict, List
 
 from app.workers import sandbox as sandbox_worker
+from app.workers import wasi_python
 from app.workers.sandbox import sandbox_manager
 
 from .base import (
@@ -114,8 +117,11 @@ class SandboxSkill(BaseSkill):
         Return the executable sandbox tools.
         """
         if not os.getenv("AEHUB_SANDBOX_URL", "").strip():
-            if os.getenv("AEHUB_IN_CONTAINER") == "1" or sandbox_worker.docker_cli() is None:
+            if os.getenv("AEHUB_IN_CONTAINER") == "1":
                 return []
+            if sandbox_worker.docker_cli() is None:
+                # Python can still run in WebAssembly (ADR-095); a shell cannot.
+                return [execute_python_code] if wasi_python.enabled() else []
         return [
             execute_python_code,
             execute_shell_script,
@@ -125,15 +131,18 @@ class SandboxSkill(BaseSkill):
         """
         Return security and execution metadata for sandbox tools.
         """
-        if not self.tools:
+        offered = {tool.__name__ for tool in self.tools}
+        if not offered:
             return {}
-        return {
+        python_description = "Execute Python code in an isolated sandbox."
+        if "execute_shell_script" not in offered:
+            # WebAssembly (ADR-095): the model should not reach for packages.
+            python_description += " Standard library only: no pip packages, no network, no files of the computer."
+        every = {
             "execute_python_code": ToolMetadata(
                 name="execute_python_code",
                 examples=["calcola", "codice python", "script", "conto", "calculate", "compute", "python code", "math"],
-                description=(
-                    "Execute Python code in an isolated sandbox."
-                ),
+                description=python_description,
                 risk_level=RiskLevel.MEDIUM,
                 requires_approval=False,
                 permissions_required=[],
@@ -191,6 +200,7 @@ class SandboxSkill(BaseSkill):
                 audit_policy="standard",
             ),
         }
+        return {name: metadata for name, metadata in every.items() if name in offered}
 
 def sync_sandbox_tools(state: str, registry: Any = None) -> None:
     """

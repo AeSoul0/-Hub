@@ -25,6 +25,11 @@ Z5 (ADR-061), after the external audit:
   or `ready`; without the program the sandbox tools are not offered at all,
   and with Docker stopped a call answers at once with what to do, without
   starting anything. The Tools page shows the same state.
+- **Python without Docker** (ADR-095): when Docker cannot run it and
+  wasmtime is installed (the desktop app), Python runs in WebAssembly
+  instead (`wasi_python.py`): the standard library, one scratch folder, no
+  network, no host file, the same output cap and timeout. Shell commands stay
+  Docker-only. Still never on the host's own interpreter.
 """
 import asyncio
 import logging
@@ -33,10 +38,14 @@ import re
 import secrets
 import shutil
 import subprocess  # nosec B404 - fixed docker commands only
+import tempfile
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel
+
+from app.workers import wasi_python
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +84,10 @@ UNAVAILABLE = {
         "ÆHub never runs code outside the sandbox."
     ),
 }
+
+NEVER_ON_HOST = "ÆHub never runs code outside the sandbox."
+# The runner process: loading the runtime before the guest's own timeout starts.
+WASI_GRACE_SECONDS = 15
 
 _probe: Dict[str, Any] = {"at": None, "running": False}
 
@@ -290,8 +303,9 @@ class EphemeralSandboxManager:
     async def _run_process(
         self,
         command: Sequence[str],
-        timeout: int,
+        timeout: float,
         container: Optional[str] = None,
+        stdin: Optional[bytes] = None,
     ) -> _Outcome:
         """
         Run a command with its output capped while it runs, and clean up its
@@ -307,9 +321,17 @@ class EphemeralSandboxManager:
         try:
             process = await asyncio.create_subprocess_exec(
                 *command,
+                stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
+            if stdin is not None and process.stdin is not None:
+                # The code goes in whole, then the pipe closes: the child reads to its end.
+                process.stdin.write(stdin)
+                try:
+                    await asyncio.wait_for(process.stdin.drain(), timeout=timeout)
+                finally:
+                    process.stdin.close()
             readers = (
                 asyncio.create_task(_read_capped(process.stdout, self.max_output_bytes, overflow)),
                 asyncio.create_task(_read_capped(process.stderr, self.max_output_bytes, overflow)),
@@ -415,7 +437,37 @@ class EphemeralSandboxManager:
         service = os.getenv("AEHUB_SANDBOX_URL", "").strip()
         if service:
             return await self._remote(service, "python", code, timeout)
+        state = await asyncio.to_thread(sandbox_state)
+        if state in UNAVAILABLE and wasi_python.enabled():
+            return await self._execute_wasi(code, timeout)
         return await self._execute(["python", "-c", code], timeout, env=["PYTHONUNBUFFERED=1"])
+
+    async def _execute_wasi(self, code: str, timeout: int) -> SandboxResult:
+        """Python in WebAssembly, when Docker cannot run it (ADR-095)."""
+        try:
+            root = await asyncio.to_thread(wasi_python.ensure_runtime)
+        except RuntimeError as exc:
+            logger.warning("Python without Docker unavailable: %s", exc)
+            return SandboxResult(
+                stdout="",
+                stderr=f"Sandbox Error: {exc}. Try again when online, or install Docker Desktop. {NEVER_ON_HOST}",
+                exit_code=127,
+            )
+        scratch = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="aehub-wasi-"))
+        try:
+            command = wasi_python.runner_command(root, scratch, timeout)
+            # The runner stops the guest at `timeout`; the process gets a few
+            # seconds more for loading, then it is killed as a container is.
+            outcome = await self._run_process(command, timeout + WASI_GRACE_SECONDS, stdin=code.encode("utf-8"))
+            result = self._result(outcome)
+        except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
+            logger.warning("Python without Docker failed: %s", exc)
+            return SandboxResult(stdout="", stderr=f"Sandbox Error: {type(exc).__name__}", exit_code=1)
+        finally:
+            await asyncio.to_thread(shutil.rmtree, scratch, True)
+        if result.exit_code != 0 and "ModuleNotFoundError" in result.stderr:
+            result.stderr += wasi_python.NO_PACKAGES
+        return result
 
     async def execute_shell(
         self,

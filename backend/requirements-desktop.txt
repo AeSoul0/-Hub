@@ -28,6 +28,10 @@ tokenizers>=0.20
 huggingface-hub>=0.25
 numpy>=1.26
 
+# Python without Docker (ADR-095): CPython for WebAssembly runs on wasmtime.
+# Pinned: the runner compiles and caches modules for this exact version.
+wasmtime==51.0.0
+
 paho-mqtt>=2.2.0
 
 duckduckgo-search>=3.9.3
