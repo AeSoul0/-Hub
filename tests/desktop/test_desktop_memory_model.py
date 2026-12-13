@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import os
 import sys
 from pathlib import Path
 from typing import List
@@ -259,7 +260,6 @@ async def test_with_the_memory_off_nothing_is_embedded(sessions, monkeypatch):
 def minilm(tmp_path_factory):
     if importlib.util.find_spec("onnxruntime") is None or importlib.util.find_spec("tokenizers") is None:
         pytest.skip("onnxruntime is not installed")
-    import os
 
     previous = os.environ.get("HF_HOME")
     os.environ["HF_HOME"] = str(tmp_path_factory.mktemp("Modelli àè"))
@@ -267,6 +267,9 @@ def minilm(tmp_path_factory):
     try:
         model.embed("warm up")
     except RuntimeError as exc:
+        # CI has the network: there a model that cannot be had is a failure.
+        if os.getenv("AEHUB_REQUIRE_DESKTOP_TEST") == "1":
+            pytest.fail(f"the desktop's memory model could not be downloaded: {exc}")
         pytest.skip(f"the model could not be downloaded here: {exc}")
     finally:
         if previous is None:

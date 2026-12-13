@@ -1,6 +1,6 @@
 """
 @file desktop/scripts/release_manifest.py
-@description Create latest.json for the Windows and Fedora Tauri installers.
+@description Create latest.json for the Windows, Fedora and Ubuntu/Debian Tauri installers.
 
 The installed app reads it from the latest GitHub Release and accepts the
 installer only if its minisign signature (the .sig next to it, made with the
@@ -61,6 +61,9 @@ def manifest(tag: str, bundle: Path, linux_bundle: Path | None = None, public_ke
     platforms = {"windows-x86_64": signed_installer(tag, bundle, "*-setup.exe", public_key)}
     if linux_bundle is not None:
         platforms["linux-x86_64-rpm"] = signed_installer(tag, linux_bundle, "*.rpm", public_key)
+        # The .deb since 1.0.2 (ADR-095): an older bundle without one has only the RPM.
+        if list(linux_bundle.glob("*.deb")):
+            platforms["linux-x86_64-deb"] = signed_installer(tag, linux_bundle, "*.deb", public_key)
 
     return {
         "version": tag[1:],

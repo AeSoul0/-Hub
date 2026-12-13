@@ -42,6 +42,22 @@
           "postgresql16-server",
           "postgresql16-pgvector"
         ]
+      },
+      "deb": {
+        "desktopTemplate": "launcher.desktop",
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0t64",
+          "libxdo3",
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good",
+          "gnome-keyring",
+          "pkexec",
+          "apt",
+          "python3.12",
+          "postgresql-16",
+          "postgresql-16-pgvector"
+        ]
       }
     },
     "windows": {

@@ -54,6 +54,9 @@ def _wasi_on(monkeypatch) -> None:
 def real_runtime(tmp_path_factory) -> Path:
     """The real runtime, downloaded and checked once for the whole run."""
     if not HAS_WASMTIME:
+        # CI installs it (requirements-dev.txt): there a missing wasmtime fails.
+        if os.getenv("AEHUB_REQUIRE_DESKTOP_TEST") == "1":
+            pytest.fail("wasmtime is not installed: Python without Docker is untested")
         pytest.skip("wasmtime is not installed")
     data = tmp_path_factory.mktemp("aehub-data")
     previous = os.environ.get("AEHUB_DATA_DIR")
