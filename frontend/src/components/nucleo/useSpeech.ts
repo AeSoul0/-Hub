@@ -22,6 +22,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { postJson } from "@/lib/api/client";
 import { playReply } from "@/lib/nucleo/audio";
+import { withoutLinks } from "@/lib/nucleo/links";
 import { speakInSentences, splitSentences, type SpokenPiece } from "@/lib/nucleo/voice";
 import { reportFirstSound } from "@/lib/nucleo/voiceClock";
 
@@ -74,7 +75,8 @@ export function useSpeech() {
     const speakText = useCallback(
         async (reply: string) => {
             const turn = ++voiceTurn.current;
-            const pieces = splitSentences(reply);
+            // Links are never said (1.0.3): the conversation shows them.
+            const pieces = splitSentences(withoutLinks(reply));
             if (!pieces.length) {
                 return;
             }
@@ -113,7 +115,12 @@ export function useSpeech() {
 
     /** A sentence of a final answer, said after the ones before it (ADR-079). */
     const speakLive = useCallback(
-        (id: string, sentence: string) => {
+        (id: string, said: string) => {
+            // A sentence that was only a link says nothing (1.0.3).
+            const sentence = withoutLinks(said);
+            if (!sentence) {
+                return;
+            }
             let current = live.current;
             if (!current || current.id !== id || current.turn !== voiceTurn.current) {
                 // A new answer: the voice of the older one stops.

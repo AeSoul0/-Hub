@@ -4,7 +4,8 @@
 
 - GET  /api/system: app, database, event bus, startup parameters (read
   only, passwords hidden), memory of ÆHub's processes, voice models loaded;
-- POST /api/system/updates/check: the latest published desktop version;
+- POST /api/system/updates/check: the latest published desktop version; in
+  the desktop app a newer one opens the app's update dialog;
 - GET  /api/system/events: search the flight recorder of the workspace;
 - GET  /api/system/events/export: the same events as a JSONL file;
 - GET/POST /api/system/evals: the offline evaluation suite, in a child
@@ -100,8 +101,17 @@ async def voice_timing(sample: VoiceSample, principal: Principal = Depends(resol
 
 @router.post("/updates/check", response_model=UpdateCheck)
 async def check_updates(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+    """
+    The latest published version. In the desktop app, a newer one also
+    opens the app's own update dialog, the one shown at start (shell.py).
+    """
+    from app.desktop.shell import tell_shell
+
     _require_admin(principal)
-    return await status.check_updates()
+    found = await status.check_updates()
+    if found["newer"] is True:
+        tell_shell("offer_update")
+    return found
 
 
 def _query(

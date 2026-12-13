@@ -1100,7 +1100,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check Updates */
+        /**
+         * Check Updates
+         * @description The latest published version. In the desktop app, a newer one also
+         *     opens the app's own update dialog, the one shown at start (shell.py).
+         */
         post: operations["check_updates_api_system_updates_check_post"];
         delete?: never;
         options?: never;
@@ -1205,6 +1209,76 @@ export interface paths {
         /** Refresh Mcp */
         post: operations["refresh_mcp_api_tools_mcp_refresh_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Services */
+        get: operations["list_services_api_tools_mcp_services_get"];
+        put?: never;
+        post?: never;
+        /** Disconnect Service */
+        delete: operations["disconnect_service_api_tools_mcp_services_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Service */
+        post: operations["cancel_service_api_tools_mcp_services_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Service */
+        post: operations["connect_service_api_tools_mcp_services_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services/google-client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Google Client */
+        put: operations["set_google_client_api_tools_mcp_services_google_client_put"];
+        post?: never;
+        /** Forget Google Client */
+        delete: operations["forget_google_client_api_tools_mcp_services_google_client_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2689,6 +2763,61 @@ export interface components {
             /** Total Bytes */
             total_bytes: number;
         };
+        /** McpCancelled */
+        McpCancelled: {
+            /** Cancelled */
+            cancelled: boolean;
+        };
+        /** McpConnect */
+        McpConnect: {
+            /** Sign In */
+            sign_in: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "off" | "waiting" | "pending" | "login" | "expired" | "connected" | "error";
+            /** Url */
+            url: string;
+        };
+        /** McpConnectRequest */
+        McpConnectRequest: {
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
+        /** McpDisconnected */
+        McpDisconnected: {
+            /** Disconnected */
+            disconnected: boolean;
+        };
+        /** McpGoogleClient */
+        McpGoogleClient: {
+            /**
+             * Google Client
+             * @enum {string}
+             */
+            google_client: "stored" | "keys" | "none";
+        };
+        /** McpGoogleClientRequest */
+        McpGoogleClientRequest: {
+            /** Client Id */
+            client_id: string;
+            /** Client Secret */
+            client_secret: string;
+        };
         /** McpRefreshed */
         McpRefreshed: {
             /** Servers */
@@ -2718,6 +2847,60 @@ export interface components {
             tools: string[];
             /** Url */
             url: string;
+        };
+        /** McpService */
+        McpService: {
+            /** Client */
+            client: string;
+            /** Error */
+            error: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+            /** Renews */
+            renews: boolean;
+            /** Signed In */
+            signed_in: boolean;
+            /** Signed In At */
+            signed_in_at: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "off" | "waiting" | "pending" | "login" | "expired" | "connected" | "error";
+            /** Token */
+            token: boolean;
+            /** Tools */
+            tools: number;
+            /** Url */
+            url: string;
+        };
+        /** McpServiceRequest */
+        McpServiceRequest: {
+            /** Url */
+            url: string;
+        };
+        /** McpServices */
+        McpServices: {
+            /**
+             * Google Client
+             * @enum {string}
+             */
+            google_client: "stored" | "keys" | "none";
+            /** Google Setup */
+            google_setup: string;
+            /** Redirect Uri */
+            redirect_uri: string;
+            /** Services */
+            services: components["schemas"]["McpService"][];
+            /**
+             * Storage
+             * @enum {string}
+             */
+            storage: "keyring" | "vault" | "memory";
         };
         /** McpSignIn */
         McpSignIn: {
@@ -6132,6 +6315,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["McpRefreshed"];
+                };
+            };
+        };
+    };
+    list_services_api_tools_mcp_services_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpServices"];
+                };
+            };
+        };
+    };
+    disconnect_service_api_tools_mcp_services_delete: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpDisconnected"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_service_api_tools_mcp_services_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpCancelled"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_service_api_tools_mcp_services_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpConnect"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_google_client_api_tools_mcp_services_google_client_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpGoogleClientRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpGoogleClient"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_google_client_api_tools_mcp_services_google_client_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpGoogleClient"];
                 };
             };
         };

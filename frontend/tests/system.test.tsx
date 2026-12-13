@@ -344,10 +344,38 @@ describe("the SISTEMA page", () => {
 
         fireEvent.click(await screen.findByRole("button", { name: "Controlla adesso" }));
 
+        // The desktop app: the app's own update window opens (the backend tells the shell).
+        expect(await screen.findByTestId("update-result")).toHaveTextContent(
+            "È disponibile ÆHub 1.1.0 (questa è la 1.0.0): rispondi alla finestra di aggiornamento dell'app per installarla."
+        );
+        expect(screen.getByText("Correzioni.")).toBeInTheDocument();
+    });
+
+    it("on the server, a newer version is installed by restarting the desktop app", async () => {
+        routes({
+            "GET /api/system": () => ({
+                status: 200,
+                body: view({ app: { ...view().app, desktop: false } }),
+            }),
+            "POST /api/system/updates/check": () => ({
+                status: 200,
+                body: {
+                    current: "1.0.0",
+                    latest: "1.1.0",
+                    newer: true,
+                    published_at: null,
+                    notes: null,
+                    error: null,
+                },
+            }),
+        });
+        render(<SystemPage />);
+
+        fireEvent.click(await screen.findByRole("button", { name: "Controlla adesso" }));
+
         expect(await screen.findByTestId("update-result")).toHaveTextContent(
             "È disponibile ÆHub 1.1.0 (questa è la 1.0.0): riavvia l'app per installarla."
         );
-        expect(screen.getByText("Correzioni.")).toBeInTheDocument();
     });
 
     it("searches and exports the flight recorder", async () => {

@@ -153,18 +153,22 @@ describe("the draft in the Nucleo", () => {
         expect(id).toMatch(/^[A-Za-z0-9-]+$/);
         act(() => stream.emit("answer.delta", { text: "Domani", command_id: id }));
         act(() => stream.emit("answer.delta", { text: "Domani piove", command_id: id }));
-        const draft = await screen.findByTestId("answer-draft");
-        // Without a state the draft is being worked on (ADR-079).
-        expect(draft).toHaveTextContent("bozza · processing");
-        expect(draft).toHaveTextContent("Domani piove");
+        // The voice is on: the draft's text never shows (only "refining" would).
+        expect(screen.queryByTestId("answer-draft")).not.toBeInTheDocument();
+        expect(screen.queryByText(/Domani piove/)).not.toBeInTheDocument();
 
-        // The Critic sent it back: the draft goes.
+        // The Critic checks it: only the word, never the draft.
+        act(() => stream.emit("answer.state", { state: "refining", command_id: id }));
+        const draft = await screen.findByTestId("answer-draft");
+        expect(draft).toHaveTextContent("ÆHub · refining");
+        expect(draft).not.toHaveTextContent("Domani");
+        expect(draft).not.toHaveTextContent("bozza");
+
+        // The Critic sent it back: the line goes.
         act(() => stream.emit("answer.reset", { command_id: id }));
         expect(screen.queryByTestId("answer-draft")).not.toBeInTheDocument();
         act(() => stream.emit("answer.delta", { text: "Domani piove a Milano.", command_id: id }));
-        expect(await screen.findByTestId("answer-draft")).toHaveTextContent(
-            "Domani piove a Milano."
-        );
+        expect(screen.queryByText(/Domani piove a Milano/)).not.toBeInTheDocument();
 
         await act(async () =>
             answer({
@@ -233,9 +237,11 @@ describe("the draft in the Nucleo", () => {
         expect(await screen.findByText(cut)).toBeInTheDocument();
         expect(screen.queryByText(/Il comando non è partito/)).not.toBeInTheDocument();
 
-        // The drafts still show, then the answer arrives on the stream.
+        // The drafts still come (not shown: the voice is on), then the answer arrives on the stream.
         act(() => stream.emit("answer.delta", { text: "Sono Aurora", command_id: ids[0] }));
-        expect(await screen.findByTestId("answer-draft")).toHaveTextContent("Sono Aurora");
+        act(() => stream.emit("answer.state", { state: "refining", command_id: ids[0] }));
+        expect(await screen.findByTestId("answer-draft")).toHaveTextContent("refining");
+        expect(screen.queryByText(/Sono Aurora/)).not.toBeInTheDocument();
         act(() =>
             stream.emit("answer.final", {
                 command_id: ids[0],
@@ -369,13 +375,15 @@ describe("the draft in the Nucleo", () => {
         expect(working).toHaveTextContent("di solito circa 1 min 20 s");
         expect(working).toHaveTextContent(/finora/);
 
-        // The draft takes its place, then the answer.
+        // Spoken, a draft being written leaves the working line where it is...
         act(() =>
             stream.emit("answer.delta", { text: "Ho trovato 12 fatture", command_id: ids[0] })
         );
-        expect(await screen.findByTestId("answer-draft")).toHaveTextContent(
-            "Ho trovato 12 fatture"
-        );
+        expect(screen.getByTestId("command-working")).toBeInTheDocument();
+        expect(screen.queryByText(/Ho trovato 12 fatture/)).not.toBeInTheDocument();
+        // ..."refining" takes its place, then the answer.
+        act(() => stream.emit("answer.state", { state: "refining", command_id: ids[0] }));
+        expect(await screen.findByTestId("answer-draft")).toHaveTextContent("refining");
         expect(screen.queryByTestId("command-working")).not.toBeInTheDocument();
         await act(async () => {
             answer(
@@ -485,12 +493,15 @@ describe("the draft in the Nucleo", () => {
         // Each draft goes to its own command.
         act(() => stream.emit("answer.delta", { text: "bozza uno", command_id: ids[0] }));
         act(() => stream.emit("answer.delta", { text: "bozza due", command_id: ids[1] }));
+        act(() => stream.emit("answer.state", { state: "refining", command_id: ids[0] }));
+        act(() => stream.emit("answer.state", { state: "refining", command_id: ids[1] }));
         expect(await screen.findAllByTestId("answer-draft")).toHaveLength(2);
+        expect(screen.queryByText(/bozza/)).not.toBeInTheDocument();
 
         await act(async () => answers.get(ids[1])?.({ transcription: "risposta due" }));
         expect(await screen.findByText("risposta due")).toBeInTheDocument();
         expect(screen.getAllByTestId("answer-draft")).toHaveLength(1);
-        expect(screen.getByTestId("answer-draft")).toHaveTextContent("bozza uno");
+        expect(screen.getByTestId("answer-draft")).toHaveTextContent("refining");
 
         // An engine event in the panel, to see it again after the round trip.
         act(() =>

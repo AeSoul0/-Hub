@@ -171,6 +171,13 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
   - connect your Calendar and Gmail by following the steps the page shows;
   - reading is safe and creating an event is medium risk;
   - **sending an email always waits for your yes**.
+- **Connections**, in TOOLS → Connections: link Aurora to your other services (Notion, Linear, Jira and Confluence, Sentry, Canva, Miro, Vercel, Supabase, Stripe, Hugging Face, and Gmail, Drive, Calendar, Docs, Sheets and Tasks):
+  - press **Connect**, sign in on the service's own site, and come back: Aurora can now use it;
+  - in the desktop app the site opens in your browser; if no browser opens, the page shows the link to open again or copy, and **Cancel**;
+  - the page says what is connected, whether the access renews by itself, and **Reconnect** when the service no longer accepts it (expired or revoked); **Disconnect** forgets it;
+  - for Google, the first time, the page asks for your own Google client: follow its steps (Google's guided setup creates it), paste its ID and secret, and every Google service then connects with one click;
+  - a service's actions that change something **always wait for your yes**, as with every new tool;
+  - another MCP server: write its address under "Another MCP server".
 
 ---
 

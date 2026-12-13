@@ -17,7 +17,8 @@
 //! - when a download has stalled (no byte for `STALL_LIMIT_MS`): a cable
 //!   pulled or Wi-Fi lost mid-download otherwise hangs forever, since the
 //!   updater sets no timeout of its own;
-//! - the message the owner reads when the download fails, by cause.
+//! - the message the owner reads when the download fails, by cause;
+//! - the question before it all, with the release's notes when it has some.
 
 #![allow(dead_code)]
 
@@ -87,6 +88,52 @@ pub fn installing(version: &str, asks_password: bool) -> String {
 /// loading, so it does nothing rather than fail when `aehubUpdate` is missing.
 pub fn script(payload: &str) -> String {
     format!("window.aehubUpdate && window.aehubUpdate.show({payload});")
+}
+
+/// What the update dialog says can fit on a screen: longer notes are cut.
+pub const OFFER_NOTES_LINES: usize = 14;
+pub const OFFER_NOTES_CHARS: usize = 1_400;
+
+/// The question the owner answers with Install or Later: the same at start
+/// and from Check now on the SYSTEM page. The release's notes, when
+/// latest.json has real ones (docs/releases/<version>.md), go in between;
+/// the bare "ÆHub v1.2.3" of a release without notes is left out.
+pub fn offer_text(version: &str, current: &str, notes: Option<&str>) -> String {
+    let head = format!("ÆHub {version} is available (this is {current}).");
+    let ask = "Install it now? ÆHub will download it, install it and restart by itself.";
+    match notes.map(str::trim).filter(|notes| !notes.is_empty() && !is_bare_title(notes, version)) {
+        Some(notes) => format!("{head}\n\nWhat's new:\n{}\n\n{ask}", cut_notes(notes)),
+        None => format!("{head}\n\n{ask}"),
+    }
+}
+
+fn is_bare_title(notes: &str, version: &str) -> bool {
+    let bare = notes.trim_start_matches("ÆHub").trim().trim_start_matches('v');
+    bare == version.trim_start_matches('v')
+}
+
+fn cut_notes(notes: &str) -> String {
+    let mut kept: Vec<&str> = Vec::new();
+    let mut length = 0;
+    let lines: Vec<&str> = notes.lines().map(str::trim_end).filter(|line| !line.trim().is_empty()).collect();
+    for line in lines.iter().take(OFFER_NOTES_LINES) {
+        let added = line.chars().count() + usize::from(!kept.is_empty());
+        if length + added > OFFER_NOTES_CHARS {
+            break;
+        }
+        length += added;
+        kept.push(line);
+    }
+    if kept.is_empty() {
+        // One line longer than the room: its start.
+        let start: String = lines[0].chars().take(OFFER_NOTES_CHARS - 1).collect();
+        return format!("{start}…");
+    }
+    let mut out = kept.join("\n");
+    if kept.len() < lines.len() && !out.ends_with('…') {
+        out.push_str("\n…");
+    }
+    out
 }
 
 /// Follows one download: its bytes, when to refresh the window, when it stalls.
@@ -285,6 +332,39 @@ mod tests {
         assert!(tracker.stalled(50_000 + STALL_LIMIT_MS));
         // A clock that goes back does not panic.
         assert!(!tracker.stalled(0));
+    }
+
+    #[test]
+    fn the_offer_shows_real_notes_only() {
+        let bare = offer_text("1.0.3", "1.0.2", Some("ÆHub v1.0.3"));
+        assert_eq!(bare, "ÆHub 1.0.3 is available (this is 1.0.2).\n\nInstall it now? ÆHub will download it, install it and restart by itself.");
+        assert_eq!(offer_text("1.0.3", "1.0.2", None), bare);
+        assert_eq!(offer_text("1.0.3", "1.0.2", Some("  \n ")), bare);
+        assert_eq!(offer_text("1.0.3", "1.0.2", Some("ÆHub 1.0.3")), bare);
+
+        let noted = offer_text("1.0.3", "1.0.2", Some("• Progress window\n\n• Check now opens this dialog\n"));
+        assert_eq!(
+            noted,
+            "ÆHub 1.0.3 is available (this is 1.0.2).\n\nWhat's new:\n• Progress window\n• Check now opens this dialog\n\nInstall it now? ÆHub will download it, install it and restart by itself."
+        );
+    }
+
+    #[test]
+    fn long_notes_are_cut_to_fit_the_dialog() {
+        let many: String = (1..=40).map(|i| format!("• Point {i}\n")).collect();
+        let text = offer_text("1.0.3", "1.0.2", Some(&many));
+        assert!(text.contains("• Point 14\n…\n\nInstall"), "{text}");
+        assert!(!text.contains("Point 15"), "{text}");
+
+        let wide = format!("• {}", "é".repeat(5_000));
+        let text = offer_text("1.0.3", "1.0.2", Some(&wide));
+        // Cut by characters, never inside one (é is two bytes).
+        assert!(text.chars().filter(|c| *c == 'é').count() < OFFER_NOTES_CHARS, "{}", text.len());
+        assert!(text.contains("é…\n\nInstall"));
+
+        // Notes already ending in "…" (release_manifest.py cut them) get no second one.
+        let text = offer_text("1.0.3", "1.0.2", Some("• One\n…"));
+        assert!(text.contains("• One\n…\n\nInstall"), "{text}");
     }
 
     #[test]

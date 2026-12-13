@@ -287,9 +287,9 @@ export default function ProviderLimitsCard() {
         async (refresh: boolean) => {
             setBusy(true);
             try {
-                const answer = await getJson<ProviderLimits>(
-                    `/api/settings/provider-limits${refresh ? "?refresh=true" : ""}`
-                );
+                const answer = refresh
+                    ? await getJson<ProviderLimits>("/api/settings/provider-limits?refresh=true")
+                    : await getJson<ProviderLimits>("/api/settings/provider-limits");
                 setLimits(answer.providers);
                 setNote("");
             } catch (error) {
