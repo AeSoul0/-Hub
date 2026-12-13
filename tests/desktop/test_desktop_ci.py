@@ -128,6 +128,9 @@ def test_fedora_upgrades_and_launches_the_rpm():
 
 def test_ubuntu_installs_launches_and_removes_the_deb():
     job = _job("linux-installer", "linux-installer")
+    # One check for both Linux packages: `installer / linux`, not `fedora`.
+    assert job["name"] == "linux"
+
     steps = _steps(job)
     build = steps["Build the Linux packages"]["run"]
     assert "--bundles rpm,deb" in build
