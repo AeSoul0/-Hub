@@ -672,6 +672,34 @@ class DocumentIndex:
 
             return row.content if row is not None else None
 
+    def attachment(self, path: str) -> Optional[Tuple[int, List[Tuple[str, str]]]]:
+        """The size and indexed text of a selected document in this workspace."""
+        with self._session() as db:
+            rows = (
+                db.query(DocumentFile.size, MemoryChunk.source, MemoryChunk.content)
+                .join(MemoryChunk, MemoryChunk.workspace_id == DocumentFile.workspace_id)
+                .filter(
+                    DocumentFile.workspace_id == self.workspace_id,
+                    DocumentFile.path == path,
+                    MemoryChunk.principal_id == DOCUMENTS_PRINCIPAL,
+                    MemoryChunk.kind == DOCUMENT_KIND,
+                    MemoryChunk.source.startswith(_source(path, ""), autoescape=True),
+                )
+                .order_by(MemoryChunk.id)
+                .all()
+            )
+
+        parts: List[Tuple[str, str]] = []
+        for row in rows:
+            source_path, locator = parse_source(row.source)
+            if source_path == path and locator:
+                parts.append((locator, row.content))
+        if not parts:
+            return None
+
+        parts.sort(key=lambda part: int(part[0][1:].split("-", 1)[0]))
+        return rows[0].size, parts
+
     def reembed(self) -> int:
         """
         Embed the document chunks again with the current embedder.

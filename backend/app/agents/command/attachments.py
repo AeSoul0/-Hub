@@ -1,20 +1,22 @@
 """
 @file backend/app/agents/command/attachments.py
-@description Reads bounded conversation uploads as image data or document
-text. Attachments belong to the run and are not indexed in the working folder.
+@description Reads uploads and selected indexed documents into bounded
+image or text attachments for a conversation.
 """
 
 from __future__ import annotations
 
 import asyncio
 import base64
+from collections.abc import Iterable, Sequence
 from pathlib import PurePosixPath
 
 from fastapi import HTTPException, UploadFile
 
 from app.contracts.attachments import Attachment
 from app.core.attachment_limits import MEGABYTE, attachment_limits
-from app.documents.index import SUPPORTED_SUFFIXES, extract_chunks
+from app.core.security import ROLE_PERMISSIONS, Permission, Principal
+from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, extract_chunks
 
 MAX_TEXT_CHARS = 12_000
 _IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
@@ -30,9 +32,13 @@ def _image_matches(media_type: str, data: bytes) -> bool:
 
 
 def _document_text(name: str, data: bytes) -> str:
+    return _format_parts(extract_chunks(name, data))
+
+
+def _format_parts(chunks: Iterable[tuple[str, str]]) -> str:
     parts: list[str] = []
     length = 0
-    for locator, text in extract_chunks(name, data):
+    for locator, text in chunks:
         part = f"[{locator}] {text}"
         parts.append(part)
         length += len(part) + 1
@@ -41,9 +47,13 @@ def _document_text(name: str, data: bytes) -> str:
     return "\n".join(parts)
 
 
-async def read_attachments(uploads: list[UploadFile]) -> list[Attachment]:
+async def read_attachments(
+    uploads: list[UploadFile],
+    document_paths: Sequence[str] = (),
+    principal: Principal | None = None,
+) -> list[Attachment]:
     limits = attachment_limits()
-    if len(uploads) > limits["max_files"]:
+    if len(uploads) + len(document_paths) > limits["max_files"]:
         raise HTTPException(422, f"Attach up to {limits['max_files']} files per message.")
 
     attachments: list[Attachment] = []
@@ -51,6 +61,21 @@ async def read_attachments(uploads: list[UploadFile]) -> list[Attachment]:
     max_file_bytes = int(max_file_mb * MEGABYTE)
     remaining = int(max_total_mb * MEGABYTE)
     size_error = f"Attachments can be up to {max_file_mb:g} MB each and {max_total_mb:g} MB in total."
+
+    if document_paths:
+        if principal is None or Permission.FILESYSTEM_ACCESS not in ROLE_PERMISSIONS.get(principal.role, []):
+            raise HTTPException(403, "Reading the working folder needs file access.")
+        index = DocumentIndex(principal.workspace_id)
+        for path in document_paths:
+            document = await asyncio.to_thread(index.attachment, path)
+            if document is None:
+                raise HTTPException(status_code=404, detail="This file is not in the document index.")
+            size, parts = document
+            if size > min(max_file_bytes, remaining):
+                raise HTTPException(413, size_error)
+            remaining -= size
+            attachments.append({"name": PurePosixPath(path).name, "media_type": "text/plain", "text": _format_parts(parts)})
+
     for upload in uploads:
         name = PurePosixPath((upload.filename or "").replace("\\", "/")).name
         if not name or len(name) > 160 or not name.isprintable():

@@ -11,7 +11,7 @@
  *   goes to /listen with live delivery, listening paused meanwhile.
  * The real models were checked against openWakeWord itself (ADR-041).
  */
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -280,6 +280,31 @@ describe("the wake word in the Nucleo", () => {
         expect(screen.getByTestId("wake-status")).toHaveTextContent(
             "«Hey Jarvis» non disponibile: HTTP 503"
         );
+    });
+
+    it("sends the active microphone recording for automatic routing and shows both turns", async () => {
+        act(() => applyInterface(iface("off")));
+        render(<Nucleo />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Parla" }));
+        const stop = await screen.findByRole("button", { name: "Ferma e invia la voce" });
+        expect(recorder.started).toBe(1);
+        fireEvent.click(stop);
+
+        expect(await screen.findByText("accendi la luce")).toBeInTheDocument();
+        expect(await screen.findByText("Ho acceso la luce.")).toBeInTheDocument();
+        expect(asked).toHaveLength(1);
+        expect(asked[0].get("file")).toMatchObject({
+            name: "voice.webm",
+            type: "audio/webm",
+            size: 5,
+        });
+        expect(asked[0].get("delivery")).toBe("live");
+        expect(asked[0].get("role")).toBeNull();
+
+        fireEvent.click(screen.getByTestId("voice-switch"));
+        fireEvent.keyDown(document.body, { code: "Space" });
+        expect(recorder.started).toBe(1);
     });
 
     it("stops listening when the word is turned off", async () => {
