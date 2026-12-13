@@ -40,7 +40,7 @@ concurrency:
 #
 # A job of a called workflow is checked as "<name here> / <name there>":
 # linux / test, docker / images, windows / launcher, windows / backend,
-# installer / windows, installer / fedora, publish / manifest, publish /
+# installer / windows, installer / linux, publish / manifest, publish /
 # release. scripts/ci_tested.py, the release gate, accepts these names and
 # the older ones, so a commit tested before a rename can still be released. tests/unit/test_ci_workflow.py
 # and tests/desktop/test_desktop_ci.py read these files: a job that loses

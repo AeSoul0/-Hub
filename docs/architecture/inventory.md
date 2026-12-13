@@ -125,7 +125,7 @@ In CI, on every push and pull request (`.github/workflows/ci.yml`, which calls `
 - **`docker / images`** (`docker-images`): the Compose file, both images, a migration from inside the backend image, the skills loaded in the image, no torch in it, the browser skill, code through the sandbox service, the frontend image started.
 - **`windows / backend`** (`backend-windows`): the backend tests and every test of `tests/desktop/` on Windows.
 - **`windows / launcher`** (`windows-launcher`): `start.ps1` in Windows PowerShell and PowerShell 7.
-- **`installer / windows`** and **`installer / fedora`** (`desktop-windows.yml`, `desktop-linux.yml`): the Windows and Fedora installers, built and smoke-tested on version tags, by hand, or on a pull request with the `desktop-build` label (`desktop-build-label.yml`).
+- **`installer / windows`** and **`installer / linux`** (`desktop-windows.yml`, `desktop-linux.yml`): the Windows installer, and the Fedora RPM with the Ubuntu `.deb` in one job, built and smoke-tested on version tags, by hand, or on a pull request with the `desktop-build` label (`desktop-build-label.yml`).
 - **`tested`**: on a version tag, instead of the four test jobs, a check that they succeeded on that commit on main (`scripts/ci_tested.py`).
 - **`publish / manifest`** and **`publish / release`** (`desktop-publish.yml`): on a version tag, the signed `latest.json` for the updater and the GitHub Release.
 

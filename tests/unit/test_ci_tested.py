@@ -128,7 +128,7 @@ def test_names_from_different_eras_mix():
 
 
 def test_other_checks_are_ignored():
-    runs = _runs(NOW.values()) + _runs(["installer / windows", "installer / fedora", "tested"], "failure", start=50)
+    runs = _runs(NOW.values()) + _runs(["installer / windows", "installer / linux", "installer / fedora", "tested"], "failure", start=50)
     assert GATE.not_green(runs) == []
 
 
