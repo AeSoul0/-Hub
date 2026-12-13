@@ -13,11 +13,9 @@ from pathlib import PurePosixPath
 from fastapi import HTTPException, UploadFile
 
 from app.contracts.attachments import Attachment
+from app.core.attachment_limits import MEGABYTE, attachment_limits
 from app.documents.index import SUPPORTED_SUFFIXES, extract_chunks
 
-MAX_FILES = 4
-MAX_FILE_BYTES = 5 * 1024 * 1024
-MAX_TOTAL_BYTES = 10 * 1024 * 1024
 MAX_TEXT_CHARS = 12_000
 _IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 _TEXT_SUFFIXES = SUPPORTED_SUFFIXES | {".csv", ".tsv", ".json", ".log"}
@@ -44,11 +42,15 @@ def _document_text(name: str, data: bytes) -> str:
 
 
 async def read_attachments(uploads: list[UploadFile]) -> list[Attachment]:
-    if len(uploads) > MAX_FILES:
-        raise HTTPException(422, f"Attach up to {MAX_FILES} files per message.")
+    limits = attachment_limits()
+    if len(uploads) > limits["max_files"]:
+        raise HTTPException(422, f"Attach up to {limits['max_files']} files per message.")
 
     attachments: list[Attachment] = []
-    remaining = MAX_TOTAL_BYTES
+    max_file_mb, max_total_mb = limits["max_file_mb"], limits["max_total_mb"]
+    max_file_bytes = int(max_file_mb * MEGABYTE)
+    remaining = int(max_total_mb * MEGABYTE)
+    size_error = f"Attachments can be up to {max_file_mb:g} MB each and {max_total_mb:g} MB in total."
     for upload in uploads:
         name = PurePosixPath((upload.filename or "").replace("\\", "/")).name
         if not name or len(name) > 160 or not name.isprintable():
@@ -58,10 +60,12 @@ async def read_attachments(uploads: list[UploadFile]) -> list[Attachment]:
         if not media_type and suffix not in _TEXT_SUFFIXES:
             raise HTTPException(422, f"Unsupported attachment type for {name}.")
 
-        limit = min(MAX_FILE_BYTES, remaining)
+        limit = min(max_file_bytes, remaining)
+        if upload.size is not None and upload.size > limit:
+            raise HTTPException(413, size_error)
         data = await upload.read(limit + 1)
         if len(data) > limit:
-            raise HTTPException(413, "Attachments can be up to 5 MB each and 10 MB in total.")
+            raise HTTPException(413, size_error)
         if not data:
             raise HTTPException(422, f"The attachment {name} is empty.")
         remaining -= len(data)

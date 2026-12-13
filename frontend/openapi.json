@@ -3425,9 +3425,43 @@
         "title": "InstantReply",
         "type": "object"
       },
+      "InterfaceAttachments": {
+        "additionalProperties": false,
+        "properties": {
+          "max_file_mb": {
+            "title": "Max File Mb",
+            "type": "number"
+          },
+          "max_files": {
+            "title": "Max Files",
+            "type": "integer"
+          },
+          "max_total_mb": {
+            "title": "Max Total Mb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_files",
+          "max_file_mb",
+          "max_total_mb"
+        ],
+        "title": "InterfaceAttachments",
+        "type": "object"
+      },
       "InterfaceState": {
         "additionalProperties": false,
         "properties": {
+          "attachments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceAttachments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "language": {
             "enum": [
               "en",

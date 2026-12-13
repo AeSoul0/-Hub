@@ -41,7 +41,7 @@ Optional form fields:
 
 | Field | Values | Effect |
 |---|---|---|
-| `attachments` | Repeated file fields | Add images or documents to this command. Up to four files, 5 MB each and 10 MB total. |
+| `attachments` | Repeated file fields | Add images or documents. The defaults are four files, 5 MB per file and 10 MB total. The limits are editable in Settings and readable via `GET /api/interface`. |
 | `role` | `architect`, `research`, `fast_worker`, … | The worker role for this command; empty lets triage pick |
 | `delivery` | `full` (default), `live` | `live` publishes the draft as `answer.delta` events and leaves the voice to the Nucleo |
 | `command_id` | letters, digits, hyphens (≤ 64) | The id the live events carry |

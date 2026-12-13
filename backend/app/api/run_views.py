@@ -364,8 +364,10 @@ def run_detail(run_id: str, workspace_id: str) -> Dict[str, Any] | None:
         state = snapshot.get("current_state") or {}
         context = state.get("worker_context") or {}
         task = context.get("task")
-        if isinstance(task, dict) and task.get("attachments"):
-            task = {**task, "attachments": [file["name"] for file in task["attachments"]]}
+        if isinstance(task, dict):
+            task = {key: value for key, value in task.items() if key != "recovery"}
+            if task.get("attachments"):
+                task["attachments"] = [file["name"] for file in task["attachments"]]
         subagents = _children(db, row, workspace_id)
 
         return {

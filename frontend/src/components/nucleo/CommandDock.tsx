@@ -13,7 +13,7 @@ import React, { useRef, useState } from "react";
 import { roleName } from "@/lib/nucleo/engineLog";
 import { IMPLEMENTER_ROLES } from "@/lib/nucleo/models";
 import type { ListenerStatus } from "@/lib/nucleo/wakeListener";
-import { useText } from "@/lib/i18n";
+import { useInterface, useText } from "@/lib/i18n";
 
 import { TEXT } from "./nucleoText";
 import styles from "./dock.module.css";
@@ -36,6 +36,7 @@ interface Props {
 const ATTACHMENT_TYPES =
     ".png,.jpg,.jpeg,.webp,.txt,.md,.markdown,.pdf,.docx,.xlsx,.pptx,.csv,.tsv,.json,.log";
 const MEGABYTE = 1024 * 1024;
+const DEFAULT_LIMITS = { max_files: 4, max_file_mb: 5, max_total_mb: 10 };
 
 export default function CommandDock(props: Props) {
     const t = useText(TEXT);
@@ -44,7 +45,13 @@ export default function CommandDock(props: Props) {
     const [attachmentError, setAttachmentError] = useState(false);
     const picker = useRef<HTMLInputElement>(null);
     const { listening, busy, wake, wakeStatus } = props;
-    const canSend = !busy && (text.trim() || attachments.length > 0);
+    const limits = useInterface()?.attachments ?? DEFAULT_LIMITS;
+    const exceedsLimits = (files: File[]) =>
+        files.length > limits.max_files ||
+        files.some((file) => file.size > limits.max_file_mb * MEGABYTE) ||
+        files.reduce((total, file) => total + file.size, 0) > limits.max_total_mb * MEGABYTE;
+    const invalidSelection = exceedsLimits(attachments);
+    const canSend = !busy && !invalidSelection && (text.trim() || attachments.length > 0);
     return (
         <footer className={styles.dock}>
             <div className={styles.bar}>
@@ -104,10 +111,7 @@ export default function CommandDock(props: Props) {
                                 ...Array.from(event.currentTarget.files ?? []),
                             ];
                             event.currentTarget.value = "";
-                            const tooLarge =
-                                next.length > 4 ||
-                                next.some((file) => file.size > 5 * MEGABYTE) ||
-                                next.reduce((total, file) => total + file.size, 0) > 10 * MEGABYTE;
+                            const tooLarge = exceedsLimits(next);
                             setAttachmentError(tooLarge);
                             if (!tooLarge) setAttachments(next);
                         }}
@@ -171,9 +175,9 @@ export default function CommandDock(props: Props) {
                     ))}
                 </ul>
             )}
-            {attachmentError && (
+            {(attachmentError || invalidSelection) && (
                 <p className={styles.attachmentError} role="alert">
-                    {t.attachmentLimit}
+                    {t.attachmentLimit(limits.max_files, limits.max_file_mb, limits.max_total_mb)}
                 </p>
             )}
             {wake && wakeStatus && (

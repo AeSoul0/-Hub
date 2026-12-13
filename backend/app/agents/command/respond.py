@@ -30,7 +30,7 @@ from app.agents.command.live import (
     _publish_outcome,
     _publish_reply,
 )
-from app.agents.command.retry import retry_language, retry_latest, saved_role
+from app.agents.command.retry import recovery_command, retry_latest, saved_role
 from app.agents.command.shortcuts import (
     _announce_class,
     _decision_reply,
@@ -40,6 +40,7 @@ from app.agents.command.shortcuts import (
 )
 from app.agents.command.speech import _voice, clean_text_for_speech
 from app.contracts.attachments import Attachment
+from app.contracts.recovery import RecoveryContext
 from app.core.event_bus import event_bus
 from app.runtime.aurora import get_aurora_app
 
@@ -233,12 +234,13 @@ async def _generate_ai_response(
     # ADR-037: while an approval waits, "sì" or "no" decides it at once.
     # V1 (ADR-035): a simple command ("apri Spotify", "accendi la luce della
     # cucina") runs at once, without the engine. Anything else returns None.
-    if isinstance(user_intent, str) and not attachments:
-        language = retry_language(intent_str)
-        if language is not None:
+    if isinstance(user_intent, str):
+        command = recovery_command(intent_str)
+        if command is not None:
             from app.agent_engine.reply.spoken import reply_by_voice
 
-            async with retry_latest(principal, language) as retry:
+            language, mode = command
+            async with retry_latest(principal, language, mode) as retry:
                 if isinstance(retry, str):
                     audio, mime = await _voice(retry)
                     return {
@@ -248,7 +250,7 @@ async def _generate_ai_response(
                         "written": not reply_by_voice(),
                     }
                 return await _execute_intent(
-                    retry.description or "",
+                    intent_str if mode == "analyze" else retry.description or "",
                     system_prompt,
                     retry.session_id,
                     principal,
@@ -256,9 +258,11 @@ async def _generate_ai_response(
                     role or saved_role(retry),
                     delivery,
                     retry_of=retry.run_id,
-                    attachments=retry.attachments,
+                    attachments=attachments if attachments else (None if mode == "analyze" else retry.attachments),
+                    recovery={"mode": mode, "evidence": f"Original task: {(retry.description or '')[:400]}\n{retry.evidence}"},
                 )
 
+    if isinstance(user_intent, str) and not attachments:
         timing = current_timing()
         decided = await _decision_reply(intent_str, principal, session_id, input_channel)
         if decided is not None:
@@ -288,6 +292,7 @@ async def _execute_intent(
     *,
     retry_of: str | None = None,
     attachments: list[Attachment] | None = None,
+    recovery: RecoveryContext | None = None,
 ) -> dict[str, Any]:
     await event_bus.publish(
         session_id,
@@ -317,6 +322,8 @@ async def _execute_intent(
     }
     if retry_of is not None:
         initial_state.update(run_id=str(uuid4()), retry_of=retry_of)
+    if recovery is not None:
+        initial_state["recovery"] = recovery
     if attachments:
         initial_state["attachments"] = attachments
 

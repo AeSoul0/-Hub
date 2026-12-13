@@ -48,6 +48,8 @@ const TEXT = catalog("engineLog.TEXT", {
         role: (role: string) => `role ${role}`,
         accepted: "accepted",
         skipped: "simple answer, not checked",
+        diagnosisOnly: "read-only diagnosis",
+        recovery: { retry: "retry", analyze: "analyze the error", repair: "analyze and repair" },
         rejected: "rejected",
         failed: "failed",
         retry: "new attempt",
@@ -62,6 +64,8 @@ const TEXT = catalog("engineLog.TEXT", {
         role: (role: string) => `ruolo ${role}`,
         accepted: "accettato",
         skipped: "risposta semplice, senza controllo",
+        diagnosisOnly: "diagnosi in sola lettura",
+        recovery: { retry: "riprova", analyze: "analizza l’errore", repair: "analizza e correggi" },
         rejected: "respinto",
         failed: "bocciato",
         retry: "nuovo tentativo",
@@ -101,8 +105,17 @@ export function describe(event: EngineEvent, lang: Lang = "en"): Omit<LogLine, "
             detail = [attemptText(event, lang), t.accepted].filter(Boolean).join(" · ");
             break;
         case "checker.skipped":
-            detail = t.skipped;
+            detail = reason === "diagnosis_only" ? t.diagnosisOnly : t.skipped;
             break;
+        case "run.recovery_requested": {
+            const mode = event.details?.mode;
+            const source = event.details?.source_run_id;
+            const action = mode === "analyze" || mode === "repair" ? mode : "retry";
+            detail = [t.recovery[action], typeof source === "string" ? `run ${short(source)}` : ""]
+                .filter(Boolean)
+                .join(" · ");
+            break;
+        }
         case "checker.rejected":
             detail = [attemptText(event, lang), t.rejected, instruction]
                 .filter(Boolean)

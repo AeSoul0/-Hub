@@ -14,6 +14,7 @@ export const TEXT = catalog("runDetailText.TEXT", {
         stop: "Stop the run",
         created: "Created",
         attempts: "Attempts / turn",
+        sourceRun: "Original run",
         parent: "Parent run",
         role: "Role",
         chosenBy: (role: string, byParent: boolean) =>
@@ -69,6 +70,7 @@ export const TEXT = catalog("runDetailText.TEXT", {
         stop: "Ferma la run",
         created: "Creata",
         attempts: "Tentativi / turno",
+        sourceRun: "Esecuzione originale",
         parent: "Run padre",
         role: "Ruolo",
         chosenBy: (role: string, byParent: boolean) =>

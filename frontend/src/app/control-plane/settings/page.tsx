@@ -71,6 +71,7 @@ const TEXT = catalog("control-plane.settings.page.TEXT", {
         pricesHelp:
             "From the provider's price list. Without a price the cost is estimated high, so the budget stops runs early rather than late.",
         limits: "Budget and limits",
+        attachments: "Message attachments",
         engine: "Engine",
         apps: "Apps",
         appsHelp:
@@ -104,6 +105,7 @@ const TEXT = catalog("control-plane.settings.page.TEXT", {
         pricesHelp:
             "Dal listino del provider. Senza prezzo il costo si stima alto, così il budget ferma le run prima e non dopo.",
         limits: "Budget e limiti",
+        attachments: "Allegati dei messaggi",
         engine: "Motore",
         apps: "App",
         appsHelp:
@@ -321,7 +323,22 @@ export default function SettingsPage() {
                 <h2 className={styles.h2}>{t.limits}</h2>
                 <SettingsForm
                     key={version}
-                    fields={group("limits")}
+                    fields={group("limits").filter(
+                        (field) => !field.name.startsWith("AEHUB_ATTACHMENTS_")
+                    )}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
+
+            <Card as="section" aria-label={t.attachments}>
+                <h2 className={styles.h2}>{t.attachments}</h2>
+                <SettingsForm
+                    key={version}
+                    fields={group("limits").filter((field) =>
+                        field.name.startsWith("AEHUB_ATTACHMENTS_")
+                    )}
                     errors={errors}
                     busy={busy}
                     onSave={(changes) => void apply(changes)}

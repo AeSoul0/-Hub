@@ -108,7 +108,8 @@ export const TEXT = catalog("nucleoText.TEXT", {
         attachments: "Attachments",
         removeAttachment: (name: string) => `Remove ${name}`,
         attachmentPrompt: "Review the attached files.",
-        attachmentLimit: "Attach up to four files, 5 MB each and 10 MB in total.",
+        attachmentLimit: (count: number, file: number, total: number) =>
+            `Attach up to ${count} files, ${file} MB each and ${total} MB in total.`,
         hint: "SPACE to speak · drag the edge of the panels to make them taller",
         wake: {
             loading: (word: string) => `Wake word: loading «${word}»…`,
@@ -189,7 +190,8 @@ export const TEXT = catalog("nucleoText.TEXT", {
         attachments: "Allegati",
         removeAttachment: (name: string) => `Rimuovi ${name}`,
         attachmentPrompt: "Esamina i file allegati.",
-        attachmentLimit: "Allega fino a quattro file, 5 MB ciascuno e 10 MB in totale.",
+        attachmentLimit: (count: number, file: number, total: number) =>
+            `Allega fino a ${count} file, ${file} MB ciascuno e ${total} MB in totale.`,
         hint: "SPAZIO per parlare · trascina il bordo dei pannelli per allungarli",
         wake: {
             loading: (word: string) => `Parola di attivazione: carico «${word}»…`,

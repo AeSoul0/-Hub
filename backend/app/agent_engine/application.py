@@ -369,6 +369,8 @@ class AgentEngine:
             task["role"] = chosen.value
         if retry_of := input_state.get("retry_of"):
             task["retry_of"] = str(retry_of)
+            if recovery := input_state.get("recovery"):
+                task["recovery"] = recovery
         if attachments := input_state.get("attachments"):
             task["attachments"] = attachments
 

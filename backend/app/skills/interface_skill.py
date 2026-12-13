@@ -24,7 +24,7 @@ from app.core.interface import (
     interface_state,
 )
 from app.core.principal import Permission
-from app.core.runtime_config import SPEC_BY_NAME, config_value
+from app.core.runtime_config import ATTACHMENT_SETTINGS, SPEC_BY_NAME, config_value
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
@@ -33,7 +33,7 @@ PIPER_VOICE = "AEHUB_TTS_VOICE"
 _APP_SETTINGS = (
     LANGUAGE_SETTING, WARNING_SETTING, "AEHUB_VOICE", "AEHUB_TTS_ENGINE", PIPER_VOICE,
     "AEHUB_STT_LANGUAGE", "AEHUB_STT_MODEL", "AEHUB_BARGE_IN", "AEHUB_VOICE_IDLE_MINUTES",
-    "AEHUB_MODEL_EFFORT", "AEHUB_TERSE_STYLE", "AEHUB_PROMPT_CACHE",
+    "AEHUB_MODEL_EFFORT", "AEHUB_TERSE_STYLE", "AEHUB_PROMPT_CACHE", *ATTACHMENT_SETTINGS,
 )
 
 

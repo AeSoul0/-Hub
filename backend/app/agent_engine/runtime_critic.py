@@ -146,7 +146,10 @@ class CriticMixin(RuntimeHost):
                 loop.last_feedback,
             ))
 
-        skipped = _simple_answer(loop.worker_context)
+        # A read-only diagnosis can explain a broken Critic without depending on it.
+        # The source run keeps its own verdict and the diagnosis has no tools.
+        analysis_only = (loop.task.get("recovery") or {}).get("mode") == "analyze"
+        skipped = analysis_only or _simple_answer(loop.worker_context)
         if not skipped:
             # The Critic is checking the answer: it may still send it back.
             await _mark_draft("refining")
@@ -228,7 +231,7 @@ class CriticMixin(RuntimeHost):
             loop.agent_run.result = guarded_result
             loop.agent_run.error = None
 
-            if not loop.worker_context.get("previous_run_summary") and APP_ACCESS_TOOLS.isdisjoint(
+            if not loop.task.get("recovery") and not loop.worker_context.get("previous_run_summary") and APP_ACCESS_TOOLS.isdisjoint(
                 loop.worker_context.get("tools_used") or [],
             ):
                 await self._index_episode(
@@ -250,7 +253,7 @@ class CriticMixin(RuntimeHost):
                 session_id=session_id,
                 workspace_id=workspace_id,
                 attempt=loop.current_attempt,
-                details={"max_attempts": max_attempts},
+                details={"max_attempts": max_attempts, **({"reason": "diagnosis_only"} if analysis_only else {})},
             )
 
             EventDispatcher().dispatch(

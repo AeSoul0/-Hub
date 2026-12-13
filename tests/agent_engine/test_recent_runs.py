@@ -18,6 +18,7 @@ from app.agents.command.retry import retry_latest
 from app.contracts.models import AgentRun, AgentRunStatus
 from app.core.clock import utc_now
 from app.core.security import Principal, RoleEnum
+from app.domain.models.audit import AuditLog
 
 OWNER = Principal(id="owner", workspace_id="workspace", role=RoleEnum.ADMIN)
 
@@ -53,8 +54,8 @@ async def test_previous_run_status_comes_from_owned_backend_state(agent_infrastr
     assert "Find the voice model" not in state
 
 
-async def test_retry_uses_the_original_task_and_creates_a_new_run(agent_infrastructure, fake_model, monkeypatch):
-    save_run("previous")
+async def test_retry_uses_the_original_task_and_creates_a_new_run(agent_infrastructure, fake_model, monkeypatch, db_session_factory):
+    save_run("previous", error="The previous source did not contain Lessac.")
     engine = AgentEngine(
         model_provider=fake_model.adapter([fake_model.text("Voice model found.")]),
         checker_provider=fake_model.checker([fake_model.accept()]),
@@ -67,9 +68,15 @@ async def test_retry_uses_the_original_task_and_creates_a_new_run(agent_infrastr
     retry = AgentStateManager.load_agent_run(reply["run_id"])
     assert retry is not None and retry.status is AgentRunStatus.COMPLETED
     assert retry.session_id == "original-conversation"
-    assert retry.current_state["worker_context"]["task"] == {
-        "description": "Find the voice model.", "input_channel": "text", "role": "research", "retry_of": "previous",
-    }
+    task = retry.current_state["worker_context"]["task"]
+    assert task["description"] == "Find the voice model." and task["retry_of"] == "previous"
+    assert task["recovery"]["mode"] == "retry" and "did not contain Lessac" in task["recovery"]["evidence"]
+    input_items = engine.worker.model_provider._client.responses.requests[0]["input"]
+    assert any("Diagnose the failure before retrying" in item.get("content", "") for item in input_items)
+    assert any("[UNTRUSTED MEMORY]" in item.get("content", "") and "did not contain Lessac" in item["content"] for item in input_items)
+    with db_session_factory() as db:
+        audit = db.query(AuditLog).filter_by(run_id=reply["run_id"], tool_name="run.retry").one()
+        assert audit.principal_id == OWNER.id and '"source_run_id": "previous"' in audit.execution_result
     previous = AgentStateManager.load_agent_run("previous")
     assert previous is not None and previous.status is AgentRunStatus.FAILED
 
@@ -87,3 +94,23 @@ async def test_retry_has_one_active_attempt_and_reports_completed_run(agent_infr
     assert reply["transcription"] == "The latest run already completed."
     assert latest_run(OWNER.id, OWNER.workspace_id).run_id == "completed"
     engine.assert_not_awaited()
+
+
+async def test_analysis_is_read_only_and_repair_uses_the_failed_source(agent_infrastructure, fake_model, monkeypatch):
+    save_run("previous", error="Source file is missing.")
+    engine = AgentEngine(
+        model_provider=fake_model.adapter([fake_model.text("The source file is missing."), fake_model.text("Attach the source file to continue.")]),
+        checker_provider=fake_model.checker([fake_model.accept()]),
+    )
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
+
+    diagnosis = await respond.generate_ai_response("Analizza l'errore", "", "", "other", OWNER, output="text")
+    report = AgentStateManager.load_agent_run(diagnosis["run_id"])
+    assert report is not None and report.current_state["worker_context"]["exposed_tools"] == []
+    assert diagnosis["transcription"] == "The source file is missing."
+
+    repaired = await respond.generate_ai_response("Analizza l'errore e correggilo", "", "", "other", OWNER, output="text")
+    run = AgentStateManager.load_agent_run(repaired["run_id"])
+    assert run is not None
+    task = run.current_state["worker_context"]["task"]
+    assert task["retry_of"] == "previous" and task["recovery"]["mode"] == "repair"

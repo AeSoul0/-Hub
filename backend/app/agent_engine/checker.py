@@ -79,12 +79,21 @@ class AgentChecker:
         normalized_trace = trace if trace is not None else []
 
         attachments = task.get("attachments") or []
-        if attachments:
-            from app.agent_engine.context import ContextBudget, fit_attachments
+        recovery = task.get("recovery")
+        evidence = []
+        if attachments or recovery:
+            from app.agent_engine.context import (
+                ContextBudget,
+                fit_attachments,
+                recovery_evidence_block,
+            )
 
-            attachments = fit_attachments(attachments, ContextBudget.from_env().cap("L1") // 2)
+            budget = ContextBudget.from_env()
+            attachments = fit_attachments(attachments, budget.cap("L1") // 2)
+            if recovery:
+                evidence.append(recovery_evidence_block(recovery, budget.cap("L3")))
         prompt = self._build_prompt(
-            task={key: value for key, value in task.items() if key != "attachments"},
+            task={key: value for key, value in task.items() if key not in {"attachments", "recovery"}},
             result=result,
             trace=normalized_trace,
         )
@@ -98,6 +107,7 @@ class AgentChecker:
                     {
                         "prompt": prompt,
                         **({"attachments": attachments} if attachments else {}),
+                        **({"context_blocks": evidence} if evidence else {}),
                         "system_prompt": (
                             "You are an independent security and correctness checker. "
                             "Return JSON only. Never approve an output when the "

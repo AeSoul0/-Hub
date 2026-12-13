@@ -20,14 +20,15 @@ _ACTIVITY = re.compile(
 _VOICE = re.compile(r"\b(?:piper|lessac|voice settings|(?:my|current|selected|english) voice|voce|voci)\b")
 _APP = re.compile(
     r"\b(?:æhub|aehub|the app|l'app|control plane|settings|impostazioni|interfaccia|"
-    r"speech recognition|model effort|wake word|microphone)\b"
+    r"speech recognition|model effort|wake word|microphone|attachments?|allegat[oi]|upload limits|limiti di caricamento|"
+    r"file caricabili|numero massimo di file|max(?:imum)? (?:number of files|file size))\b"
 )
 _REQUEST = re.compile(
     r"\b(?:what|which|how|check|show|see|read|tell|inspect|is|works|qual[ei]|come|controlla|vedi|mostra|stato)\b"
 )
 _CHANGE = re.compile(
     r"\b(?:set|select|use|enable|disable|turn|change|switch|configure|install|update|lower|raise|"
-    r"metti|imposta|usa|seleziona|attiva|disattiva|cambia|configura|installa|riduci|aumenta)\b"
+    r"metti|imposta|usa|seleziona|attiva|disattiva|cambia|configura|installa|riduci|aumenta|abbassa|porta)\b"
 )
 APP_ACCESS_TOOLS = frozenset({
     "get_app_state", "get_voice_settings", "set_app_setting", "set_interface_language",

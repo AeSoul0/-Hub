@@ -1651,10 +1651,19 @@ The command ran at once, without the engine (ADR-035).
 | `success` | `boolean` | yes |
 | `tool` | `string` | yes |
 
+### InterfaceAttachments
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `max_file_mb` | `number` | yes |
+| `max_files` | `integer` | yes |
+| `max_total_mb` | `number` | yes |
+
 ### InterfaceState
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `attachments` | [InterfaceAttachments](#interfaceattachments) or `null` | no |
 | `language` | `en` | `it` | yes |
 | `languages` | list of `en` | `it` | yes |
 | `voice` | [InterfaceVoice](#interfacevoice) | yes |

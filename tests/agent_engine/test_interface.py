@@ -181,6 +181,29 @@ def test_filenames_and_how_to_questions_do_not_grant_mutation_tools():
         assert scope_app_tools(text, None, tools, subagent=False, file_writes=True) == ["read_file"]
 
 
+async def test_aurora_changes_an_attachment_limit_only_after_approval(agent_infrastructure, fake_model):
+    from app.agent_engine.approval.manager import ApprovalManager
+
+    agent_infrastructure.use_skills(interface_skill.get_skill())
+    engine = AgentEngine(
+        model_provider=fake_model.adapter([
+            fake_model.function_call("set-limit", "set_app_setting", {"name": "AEHUB_ATTACHMENTS_MAX_FILES", "value": "8"}),
+            fake_model.text("Il limite è di otto allegati."),
+        ]),
+        checker_provider=fake_model.checker([fake_model.accept()]),
+    )
+    owner = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-ui")
+    result = await engine.run("session-ui", "Porta il numero massimo di file caricabili a 8.", owner)
+    parked = result["messages"][0].content
+    assert parked["status"] == "WAITING_APPROVAL"
+    assert interface.interface_state()["attachments"]["max_files"] == 4
+
+    await ApprovalManager.grant_approval(parked["approval_id"], "allow", decided_by=owner.id, workspace_id=owner.workspace_id)
+    await engine.resume(run_id=parked["run_id"], session_id="session-ui", principal=owner)
+
+    assert interface.interface_state()["attachments"]["max_files"] == 8
+
+
 async def test_aurora_changes_the_language_in_a_run(agent_infrastructure, fake_model, db_session_factory):
     agent_infrastructure.use_skills(interface_skill.get_skill())
 

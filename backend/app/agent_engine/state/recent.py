@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -29,6 +30,7 @@ class RecentRun:
     checker_failed: bool
     checker_provider_error: bool
     attachments: list[Attachment]
+    evidence: str = ""
 
     def summary(self) -> str:
         run_id = self.run_id if re.fullmatch(r"[A-Za-z0-9_-]{1,80}", self.run_id) else "unavailable"
@@ -40,16 +42,46 @@ class RecentRun:
         return f"Latest earlier run in ÆHub: {run_id}. Status when this run started: {self.status.value}.{verdict}"
 
 
-def latest_run(principal_id: str, workspace_id: str) -> RecentRun | None:
+def _recovery_evidence(
+    row: DbAgentRun, snapshot: dict[str, Any], state: dict[str, Any], context: dict[str, Any],
+) -> str:
+    errors = snapshot.get("errors")
+    last_error = errors[-1] if isinstance(errors, list) and errors else None
+    reason = row.error or state.get("last_feedback") or last_error
+    lines = [f"Run status: {row.status}. Attempts: {snapshot.get('task_attempts', 0)}."]
+    if isinstance(reason, str) and reason:
+        lines.append(f"Recorded error: {reason[:1000]}")
+    else:
+        lines.append("No error message was recorded.")
+
+    observations = context.get("observations")
+    if isinstance(observations, list):
+        # Include earlier persisted changes as well as the most recent failures.
+        relevant = [item for item in observations if isinstance(item, dict)]
+        changes = [item for item in relevant if item.get("modified_file") and item.get("succeeded", True)][:5]
+        selected = [*changes, *(item for item in relevant[-6:] if item not in changes)]
+        for item in selected:
+            succeeded = item.get("succeeded", True)
+            tool = str(item.get("tool_name") or "tool")[:100]
+            line = f"{tool}: {'succeeded' if succeeded else 'failed'}"
+            if item.get("modified_file"):
+                line += f" ({str(item['modified_file'])[:200]})"
+            if not succeeded and item.get("content"):
+                line += f". {str(item['content'])[:250]}"
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def latest_run(
+    principal_id: str, workspace_id: str, *, recovery: bool = False, failed_only: bool = False,
+) -> RecentRun | None:
     from app.core.db import SessionLocal
 
     with SessionLocal() as db:
-        rows = (
-            db.query(DbAgentRun)
-            .filter(DbAgentRun.principal_id == principal_id)
-            .order_by(DbAgentRun.created_at.desc(), DbAgentRun.id.desc())
-            .yield_per(20)
-        )
+        query = db.query(DbAgentRun).filter(DbAgentRun.principal_id == principal_id)
+        if failed_only:
+            query = query.filter(DbAgentRun.status == AgentRunStatus.FAILED.value)
+        rows = query.order_by(DbAgentRun.created_at.desc(), DbAgentRun.id.desc()).yield_per(20)
         for row in rows:
             try:
                 snapshot = _load_snapshot(row)
@@ -60,8 +92,13 @@ def latest_run(principal_id: str, workspace_id: str) -> RecentRun | None:
                 continue
 
             state = snapshot.get("current_state")
-            context = state.get("worker_context") if isinstance(state, dict) else None
-            task = context.get("task") if isinstance(context, dict) else None
+            state = state if isinstance(state, dict) else {}
+            context = state.get("worker_context")
+            context = context if isinstance(context, dict) else {}
+            task = context.get("task")
+            recovery_context = task.get("recovery") if isinstance(task, dict) else None
+            if recovery and isinstance(recovery_context, dict) and recovery_context.get("mode") == "analyze":
+                continue
             description = task.get("description") if isinstance(task, dict) else None
             role = task.get("role") if isinstance(task, dict) else None
             attachments = task.get("attachments") if isinstance(task, dict) else None
@@ -75,6 +112,7 @@ def latest_run(principal_id: str, workspace_id: str) -> RecentRun | None:
                 checker_failed=isinstance(metadata, dict) and metadata.get("checker_failed") is True,
                 checker_provider_error=row.error == PROVIDER_ERROR_MESSAGE,
                 attachments=attachments if isinstance(attachments, list) else [],
+                evidence=_recovery_evidence(row, snapshot, state, context) if recovery else "",
             )
     return None
 

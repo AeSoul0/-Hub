@@ -41,6 +41,7 @@ from app.agent_engine.planning.plan_view import render as render_plan
 from app.agent_engine.render import UNTRUSTED_MEMORY_NOTICE, render_block
 from app.contracts.attachments import Attachment
 from app.contracts.models import Observation
+from app.contracts.recovery import RECOVERY_INSTRUCTIONS, RecoveryContext
 from app.core.output_compactor import compact_output
 from app.core.runtime_config import config_value
 
@@ -119,6 +120,13 @@ def fit_attachments(attachments: list[Attachment], max_tokens: int) -> list[Atta
         if "text" in file else file
         for file in attachments
     ]
+
+
+def recovery_evidence_block(recovery: RecoveryContext, max_tokens: int) -> dict[str, Any]:
+    block = {"level": "L3", "title": "Evidence from the previous run", "content": "", "trusted": False}
+    overhead = estimate_tokens(render_block(block))
+    block["content"] = truncate_to_tokens(recovery["evidence"], max(0, max_tokens - overhead))
+    return block
 
 
 def _env_int(name: str, default: int) -> int:
@@ -439,6 +447,11 @@ class ContextManager:
         )
 
         blocks: List[Dict[str, Any]] = []
+        recovery = task.get("recovery") if isinstance(task, dict) else None
+        if recovery:
+            blocks.append({
+                "level": "L1", "title": "Recovery goal", "content": RECOVERY_INSTRUCTIONS[recovery["mode"]], "trusted": True,
+            })
 
         # L1: the run's plan and the state of each step (N7). Written by the
         # model itself; after untrusted content it is untrusted too.
@@ -589,6 +602,11 @@ class ContextManager:
             }
             blocks.append(block)
             report.tokens["L3"] = estimate_tokens(render_block(block))
+
+        if recovery:
+            block = recovery_evidence_block(recovery, l3_reserve // 2 if compacted else l3_reserve)
+            blocks.append(block)
+            report.tokens["L3"] += estimate_tokens(render_block(block))
 
         if compacted:
             snapshot = build_state_snapshot(

@@ -2515,8 +2515,18 @@ export interface components {
             /** Tool */
             tool: string;
         };
+        /** InterfaceAttachments */
+        InterfaceAttachments: {
+            /** Max File Mb */
+            max_file_mb: number;
+            /** Max Files */
+            max_files: number;
+            /** Max Total Mb */
+            max_total_mb: number;
+        };
         /** InterfaceState */
         InterfaceState: {
+            attachments?: components["schemas"]["InterfaceAttachments"] | null;
             /**
              * Language
              * @enum {string}

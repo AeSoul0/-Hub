@@ -51,7 +51,7 @@ At the first start the Control Plane takes you to the **First run**: language, t
 
 You can send **several commands one after another** without waiting: each has its own "moon" around the sphere, and the answers arrive in the conversation as they come.
 
-Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files, up to 5 MB per file and 10 MB per message. Images need a model that supports image input. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
+Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that supports image input. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
 
 ### Voice on or off
 
@@ -187,8 +187,10 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 ![RUNS: the running runs, the month's budget and the history](../images/runs.jpg)
 
 Ask Aurora what happened on the last run to get its saved status. Say **Retry the last run**
-or **Riprova l'ultima esecuzione** to start the task again if the latest run was unsuccessful.
-The new run uses the original conversation, current model settings and usual tool approvals.
+or **Riprova l'ultima esecuzione** to investigate why the latest run was unsuccessful and try
+again with its original task. **Analyze the error** gives a read-only diagnosis of the latest
+failure. **Analyze the error and fix it** also attempts a correction with the usual tool approvals.
+Each of these requests is recorded in Audit and links to the original run in Runs.
 
 Ask Aurora to inspect ÆHub settings or voice settings when you need them. Each request has its
 own access. When you ask Aurora to change a setting, the approval names the proposed change.

@@ -28,7 +28,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.shapes import Shape
-from app.core.runtime_config import SettingGroup, SettingKind, Source
+from app.core.runtime_config import ATTACHMENT_SETTINGS, SettingGroup, SettingKind, Source
 from app.core.security import Principal, resolve_principal
 from app.core.settings_service import Severity
 from app.domain.models.identity import RoleEnum
@@ -239,6 +239,7 @@ async def update_settings(
 
 
 INTERFACE_SETTINGS = {
+    *ATTACHMENT_SETTINGS,
     "AEHUB_UI_LANGUAGE",
     "AEHUB_VOICE_LANGUAGE_WARNING",
     "AEHUB_VOICE",

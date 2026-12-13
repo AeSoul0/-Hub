@@ -44,12 +44,19 @@ class InterfaceVoice(Shape):
     barge_in: bool = True
 
 
+class InterfaceAttachments(Shape):
+    max_files: int
+    max_file_mb: float
+    max_total_mb: float
+
+
 class InterfaceState(Shape):
     language: Literal["en", "it"]
     languages: List[Literal["en", "it"]]
     voice_language_warning: bool
     voice: InterfaceVoice
     wake: WakeWord
+    attachments: InterfaceAttachments | None = None
 
 
 @router.get("", response_model=InterfaceState)
