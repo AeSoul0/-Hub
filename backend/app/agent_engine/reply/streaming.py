@@ -143,6 +143,7 @@ class DraftStream:
         """Say the sentences finished since the last time, while the text stays speakable."""
         from app.agent_engine.reply.spoken import plain_words, readable_aloud
         from app.core.guardrails import OutputGuardrail
+        from app.voice.links import without_links
 
         if self.hushed:
             return
@@ -160,7 +161,8 @@ class DraftStream:
             end = len(rest)
         self._said_upto += end
         for piece in pieces:
-            sentence = plain_words(OutputGuardrail.validate(piece))
+            # A link is never said (1.0.3): a sentence that was only a link says nothing.
+            sentence = plain_words(without_links(OutputGuardrail.validate(piece)))
             if sentence:
                 self.said.append(sentence)
                 await self._publish("answer.speak", {"text": sentence, "index": len(self.said) - 1})
