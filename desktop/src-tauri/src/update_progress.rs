@@ -1,0 +1,309 @@
+//! @file desktop/src-tauri/src/update_progress.rs
+//! @description What the update window shows while an update downloads and installs.
+//!
+//! After the owner presses *Install*, main.rs opens a small window
+//! (`ui/update.html`) and feeds it the progress of the download: how much
+//! has arrived, out of how much, as a percentage when the server says the
+//! size, as a moving bar when it does not. Once the download is complete
+//! and its signature checked, the window says the update is installing, and
+//! the app installs it and restarts by itself.
+//!
+//! This file holds the decisions only, with no Tauri in it, so it can be
+//! built and tested on its own (`rustc --test`, tests/desktop/
+//! test_desktop_update_progress.py) on Windows and Linux:
+//!
+//! - the percentage (unknown size, a size of zero, more bytes than announced);
+//! - when the window is worth updating (not on every chunk of a few KB);
+//! - when a download has stalled (no byte for `STALL_LIMIT_MS`): a cable
+//!   pulled or Wi-Fi lost mid-download otherwise hangs forever, since the
+//!   updater sets no timeout of its own;
+//! - the message the owner reads when the download fails, by cause.
+
+#![allow(dead_code)]
+
+/// No byte for this long and the download is given up.
+pub const STALL_LIMIT_MS: u64 = 60_000;
+/// The window is updated at most this often, unless the percentage moved.
+pub const REFRESH_MS: u64 = 250;
+
+/// Whole percent downloaded; `None` when the size is unknown (or zero).
+pub fn percent(downloaded: u64, total: Option<u64>) -> Option<u8> {
+    match total {
+        Some(total) if total > 0 => Some((u128::from(downloaded) * 100 / u128::from(total)).min(100) as u8),
+        _ => None,
+    }
+}
+
+/// A string as a JSON (and JavaScript) literal. U+2028 and U+2029 are
+/// escaped too: valid in JSON, a line break inside a JavaScript string.
+pub fn json_string(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '<' => out.push_str("\\u003c"),
+            '\u{2028}' => out.push_str("\\u2028"),
+            '\u{2029}' => out.push_str("\\u2029"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// What the window shows while bytes arrive.
+pub fn downloading(version: &str, downloaded: u64, total: Option<u64>) -> String {
+    let total_json = match total {
+        Some(total) if total > 0 => total.to_string(),
+        _ => "null".into(),
+    };
+    let percent_json = percent(downloaded, total).map_or("null".into(), |p| p.to_string());
+    format!(
+        "{{\"stage\":\"downloading\",\"version\":{},\"downloaded\":{},\"total\":{},\"percent\":{}}}",
+        json_string(version),
+        downloaded,
+        total_json,
+        percent_json
+    )
+}
+
+/// What the window shows once the download is complete and verified. On
+/// Linux the system asks for the password (pkexec), so the window says so.
+pub fn installing(version: &str, asks_password: bool) -> String {
+    format!(
+        "{{\"stage\":\"installing\",\"version\":{},\"asksPassword\":{}}}",
+        json_string(version),
+        asks_password
+    )
+}
+
+/// The script main.rs runs in the update window: the page may still be
+/// loading, so it does nothing rather than fail when `aehubUpdate` is missing.
+pub fn script(payload: &str) -> String {
+    format!("window.aehubUpdate && window.aehubUpdate.show({payload});")
+}
+
+/// Follows one download: its bytes, when to refresh the window, when it stalls.
+/// Times are milliseconds since the download started.
+#[derive(Debug, Default)]
+pub struct Tracker {
+    pub downloaded: u64,
+    pub total: Option<u64>,
+    last_byte_ms: u64,
+    last_shown_ms: Option<u64>,
+    last_percent: Option<u8>,
+}
+
+impl Tracker {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// A chunk arrived. Returns true when the window should be refreshed:
+    /// the first chunk, a new whole percent, the end, or `REFRESH_MS` since
+    /// the last refresh (for a download of unknown size).
+    pub fn chunk(&mut self, len: u64, total: Option<u64>, now_ms: u64) -> bool {
+        self.downloaded = self.downloaded.saturating_add(len);
+        if total.is_some() {
+            self.total = total;
+        }
+        if len > 0 {
+            self.last_byte_ms = now_ms;
+        }
+
+        let percent = percent(self.downloaded, self.total);
+        let finished = self.total.is_some_and(|total| self.downloaded >= total);
+        let due = match self.last_shown_ms {
+            None => true,
+            Some(shown) => {
+                percent != self.last_percent || finished || now_ms.saturating_sub(shown) >= REFRESH_MS
+            }
+        };
+        if due {
+            self.last_shown_ms = Some(now_ms);
+            self.last_percent = percent;
+        }
+        due
+    }
+
+    /// No byte for `STALL_LIMIT_MS` (counted from the start before the first one).
+    pub fn stalled(&self, now_ms: u64) -> bool {
+        now_ms.saturating_sub(self.last_byte_ms) >= STALL_LIMIT_MS
+    }
+}
+
+/// Why a download failed, as the owner should read it.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Failure {
+    /// No connection: the network is off, or GitHub cannot be reached.
+    NoConnection,
+    /// The connection dropped while the update was arriving.
+    Interrupted,
+    /// Nothing arrived for `STALL_LIMIT_MS`.
+    Stalled,
+    /// GitHub answered with an error (a status code).
+    Refused(String),
+    /// The file is not the one ÆHub signed: never installed.
+    BadSignature,
+    /// The app is closing.
+    Cancelled,
+    /// Anything else, with the updater's words.
+    Other(String),
+}
+
+impl Failure {
+    pub fn message(&self) -> String {
+        let nothing = "Nothing was installed: ÆHub keeps working as it is, and offers the update again at the next start.";
+        match self {
+            Failure::NoConnection => format!(
+                "The update could not be downloaded: there is no connection to the internet, or GitHub cannot be reached.\n\n{nothing}"
+            ),
+            Failure::Interrupted => format!(
+                "The download of the update was interrupted: the connection dropped.\n\n{nothing}"
+            ),
+            Failure::Stalled => format!(
+                "The download of the update stopped: nothing arrived for {} seconds.\n\n{nothing}",
+                STALL_LIMIT_MS / 1000
+            ),
+            Failure::Refused(details) => format!(
+                "GitHub did not send the update ({details}).\n\n{nothing}"
+            ),
+            Failure::BadSignature => format!(
+                "The downloaded update is not signed by ÆHub, so it was not installed. It may have been damaged or changed on the way.\n\n{nothing}"
+            ),
+            Failure::Cancelled => "The update was cancelled.".into(),
+            Failure::Other(details) => format!(
+                "The update could not be downloaded or verified: {details}\n\n{nothing}"
+            ),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_percentage_with_a_known_size() {
+        assert_eq!(percent(0, Some(200)), Some(0));
+        assert_eq!(percent(1, Some(200)), Some(0));
+        assert_eq!(percent(100, Some(200)), Some(50));
+        assert_eq!(percent(199, Some(200)), Some(99));
+        assert_eq!(percent(200, Some(200)), Some(100));
+    }
+
+    #[test]
+    fn the_percentage_with_an_unknown_or_wrong_size() {
+        // No Content-Length: a moving bar, not 0% forever.
+        assert_eq!(percent(5_000, None), None);
+        // A size of zero: never a division by zero.
+        assert_eq!(percent(5_000, Some(0)), None);
+        // More bytes than announced: never past 100%.
+        assert_eq!(percent(300, Some(200)), Some(100));
+        // A huge installer: no overflow.
+        assert_eq!(percent(u64::MAX, Some(u64::MAX)), Some(100));
+    }
+
+    #[test]
+    fn the_payloads_are_json() {
+        assert_eq!(
+            downloading("1.0.3", 50, Some(200)),
+            r#"{"stage":"downloading","version":"1.0.3","downloaded":50,"total":200,"percent":25}"#
+        );
+        assert_eq!(
+            downloading("1.0.3", 50, None),
+            r#"{"stage":"downloading","version":"1.0.3","downloaded":50,"total":null,"percent":null}"#
+        );
+        assert_eq!(
+            downloading("1.0.3", 50, Some(0)),
+            r#"{"stage":"downloading","version":"1.0.3","downloaded":50,"total":null,"percent":null}"#
+        );
+        assert_eq!(installing("1.0.3", true), r#"{"stage":"installing","version":"1.0.3","asksPassword":true}"#);
+        assert_eq!(installing("1.0.3", false), r#"{"stage":"installing","version":"1.0.3","asksPassword":false}"#);
+    }
+
+    #[test]
+    fn a_version_from_the_manifest_cannot_break_out_of_the_script() {
+        // latest.json is signed only through its packages: treat its text as data.
+        let hostile = "1\");alert(1);//</script>\u{2028}\n\\";
+        let payload = downloading(hostile, 0, None);
+        assert!(payload.contains(r#""version":"1\");alert(1);//\u003c/script>\u2028\n\\","#), "{payload}");
+        assert!(!payload.contains("</script>"), "{payload}");
+        assert!(!payload.contains('\u{2028}'), "{payload}");
+        assert!(!payload.contains('\n'), "{payload}");
+        assert_eq!(json_string("\u{1}é Æ"), "\"\\u0001é Æ\"");
+        assert_eq!(script("{}"), "window.aehubUpdate && window.aehubUpdate.show({});");
+    }
+
+    #[test]
+    fn the_window_is_refreshed_on_each_percent_not_each_chunk() {
+        let mut tracker = Tracker::new();
+        let total = Some(10_000);
+        // The first chunk always shows.
+        assert!(tracker.chunk(10, total, 0));
+        // Same percent, soon after: not shown.
+        assert!(!tracker.chunk(10, total, 10));
+        assert!(!tracker.chunk(10, total, 20));
+        // A new whole percent: shown at once.
+        assert!(tracker.chunk(100, total, 30));
+        // Same percent but REFRESH_MS later: shown (the MB count moved).
+        assert!(tracker.chunk(1, total, 30 + REFRESH_MS));
+        // The last byte: always shown.
+        let rest = 10_000 - tracker.downloaded;
+        assert!(tracker.chunk(rest, total, 31 + REFRESH_MS));
+        assert_eq!(tracker.downloaded, 10_000);
+    }
+
+    #[test]
+    fn a_download_of_unknown_size_is_refreshed_by_time() {
+        let mut tracker = Tracker::new();
+        assert!(tracker.chunk(1_000, None, 0));
+        assert!(!tracker.chunk(1_000, None, REFRESH_MS - 1));
+        assert!(tracker.chunk(1_000, None, REFRESH_MS));
+        assert_eq!(tracker.downloaded, 3_000);
+        assert_eq!(tracker.total, None);
+    }
+
+    #[test]
+    fn a_download_that_stops_is_noticed() {
+        let mut tracker = Tracker::new();
+        // Before the first byte (a connection that never answers).
+        assert!(!tracker.stalled(STALL_LIMIT_MS - 1));
+        assert!(tracker.stalled(STALL_LIMIT_MS));
+        // Bytes keep it alive.
+        tracker.chunk(1, Some(100), 50_000);
+        assert!(!tracker.stalled(50_000 + STALL_LIMIT_MS - 1));
+        assert!(tracker.stalled(50_000 + STALL_LIMIT_MS));
+        // An empty chunk is not progress.
+        tracker.chunk(0, Some(100), 100_000);
+        assert!(tracker.stalled(50_000 + STALL_LIMIT_MS));
+        // A clock that goes back does not panic.
+        assert!(!tracker.stalled(0));
+    }
+
+    #[test]
+    fn every_failure_says_nothing_was_installed() {
+        for failure in [
+            Failure::NoConnection,
+            Failure::Interrupted,
+            Failure::Stalled,
+            Failure::Refused("404 Not Found".into()),
+            Failure::BadSignature,
+            Failure::Other("disk full".into()),
+        ] {
+            let message = failure.message();
+            assert!(message.contains("Nothing was installed"), "{failure:?}: {message}");
+        }
+        assert!(Failure::NoConnection.message().contains("no connection"));
+        assert!(Failure::Interrupted.message().contains("interrupted"));
+        assert!(Failure::Stalled.message().contains("60 seconds"));
+        assert!(Failure::Refused("404 Not Found".into()).message().contains("404 Not Found"));
+        assert!(Failure::BadSignature.message().contains("not signed by ÆHub"));
+    }
+}

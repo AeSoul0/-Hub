@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ÆHub update</title>
+    <!-- Shown from the moment the owner presses Install until ÆHub restarts
+         (main.rs, update_progress.rs): the download, then the installation. -->
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; flex-direction: column; justify-content: center;
+        gap: 14px; padding: 0 32px; box-sizing: border-box;
+        background: #0b0f14; color: #cbd5e1;
+        font-family: system-ui, sans-serif; user-select: none; cursor: default;
+      }
+      h1 { margin: 0; font-size: 1.15rem; font-weight: 600; color: #e2e8f0; }
+      p { margin: 0; font-size: 0.95rem; min-height: 1.2em; }
+      #note { color: #94a3b8; font-size: 0.85rem; }
+      .track {
+        position: relative; height: 10px; border-radius: 5px; overflow: hidden;
+        background: #1e293b;
+      }
+      #bar {
+        position: absolute; inset: 0 auto 0 0; width: 0%; border-radius: 5px;
+        background: #38bdf8; transition: width 0.2s ease-out;
+      }
+      /* Size unknown, or installing: a bar that moves, not one stuck at 0%. */
+      .track.busy #bar {
+        width: 30%; transition: none;
+        animation: busy 1.4s ease-in-out infinite;
+      }
+      @keyframes busy { from { left: -30%; } to { left: 100%; } }
+      @media (prefers-reduced-motion: reduce) {
+        .track.busy #bar { animation: none; width: 100%; opacity: 0.5; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">ÆHub update</h1>
+    <div class="track busy" id="track" role="progressbar" aria-labelledby="title" aria-valuemin="0" aria-valuemax="100">
+      <div id="bar"></div>
+    </div>
+    <p id="status" aria-live="polite">Preparing the download…</p>
+    <p id="note">Do not turn off the computer. ÆHub restarts by itself when it is done.</p>
+    <script src="update.js"></script>
+  </body>
+</html>

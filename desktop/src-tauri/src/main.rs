@@ -19,25 +19,31 @@
 //!
 //! Updates are signed (the updater's key pair, ADR-021): on start the app
 //! looks for one on GitHub Releases and installs it only if the owner says
-//! yes, after stopping the engine so no file is in use.
+//! yes, after stopping the engine so no file is in use. From the yes on, a
+//! small window shows the download's progress, then the installation, and
+//! the app restarts by itself (update_progress.rs, ui/update.html).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod update_progress;
 
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
-use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 #[cfg(target_os = "linux")]
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
+use update_progress::{Failure, Tracker};
 
 const STOP_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -49,6 +55,8 @@ const NO_BROWSER_MENU: &str = include_str!("no_browser_menu.js");
 static ENGINE_ORIGIN: OnceLock<String> = OnceLock::new();
 /// Set when the app is closing, so the engine's exit is not an error.
 static STOPPING: AtomicBool = AtomicBool::new(false);
+/// Label of the window that shows an update's progress.
+const UPDATE_WINDOW: &str = "update";
 
 #[derive(Deserialize)]
 struct EngineEvent {
@@ -343,6 +351,145 @@ fn install_downloaded_update(
     update.install(bytes).map_err(|error| error.to_string())
 }
 
+/// On Linux the system asks for the owner's password (pkexec) before it
+/// installs the package; the update window says so.
+fn asks_password() -> bool {
+    cfg!(target_os = "linux")
+        && matches!(
+            tauri::utils::platform::bundle_type(),
+            Some(tauri::utils::config::BundleType::Rpm | tauri::utils::config::BundleType::Deb)
+        )
+}
+
+/// The small window that shows the update's progress (ui/update.html). It
+/// goes nowhere and opens nothing: no link, no IPC, no browser menu. It
+/// cannot be closed while the update runs; closing ÆHub's own window still
+/// stops everything. `None` if it cannot be made: the update goes on anyway.
+fn open_update_window(app: &AppHandle) -> Option<WebviewWindow> {
+    let loaded = Arc::new(AtomicBool::new(false));
+    let builder = WebviewWindowBuilder::new(app, UPDATE_WINDOW, WebviewUrl::App("update.html".into()))
+        .title("ÆHub update")
+        .inner_size(480.0, 200.0)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .closable(false)
+        .always_on_top(true)
+        .center()
+        .focused(true)
+        .initialization_script_for_all_frames(NO_BROWSER_MENU)
+        .browser_accelerator_keys(false)
+        .on_navigation(|url| url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost"))
+        .on_new_window(|_url, _features| NewWindowResponse::Deny)
+        .on_page_load({
+            let loaded = loaded.clone();
+            move |_window, payload| {
+                if payload.event() == PageLoadEvent::Finished {
+                    loaded.store(true, Ordering::SeqCst);
+                }
+            }
+        });
+    let window = match builder.build() {
+        Ok(window) => window,
+        Err(error) => {
+            eprintln!("Cannot open the update window: {error}");
+            return None;
+        }
+    };
+
+    // The progress is shown by the page's script: wait for it (briefly).
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !loaded.load(Ordering::SeqCst) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    Some(window)
+}
+
+fn show_update(window: &WebviewWindow, payload: &str) {
+    let _ = window.eval(update_progress::script(payload));
+}
+
+/// The owner's words for what went wrong in the updater.
+fn failure_of(error: &tauri_plugin_updater::Error) -> Failure {
+    use tauri_plugin_updater::Error;
+    match error {
+        Error::Reqwest(error) if error.is_connect() || error.is_timeout() => Failure::NoConnection,
+        Error::Reqwest(error) if error.is_status() => {
+            Failure::Refused(error.status().map(|status| status.to_string()).unwrap_or_default())
+        }
+        Error::Reqwest(_) => Failure::Interrupted,
+        Error::Network(details) => Failure::Refused(details.trim_matches('`').to_string()),
+        Error::Minisign(_)
+        | Error::Base64(_)
+        | Error::SignatureUtf8(_)
+        | Error::SignedVersionMismatch { .. } => Failure::BadSignature,
+        other => Failure::Other(other.to_string()),
+    }
+}
+
+enum DownloadEvent {
+    Chunk(u64, Option<u64>),
+    Done(Result<Vec<u8>, Failure>),
+}
+
+/// Download (and verify) the update, showing its progress. Gives up when
+/// nothing arrives for a minute, or when the app is closing.
+fn download_with_progress(
+    update: &tauri_plugin_updater::Update,
+    window: Option<&WebviewWindow>,
+) -> Result<Vec<u8>, Failure> {
+    let (events, received) = mpsc::channel::<DownloadEvent>();
+    let task = {
+        let update = update.clone();
+        let chunks = events.clone();
+        tauri::async_runtime::spawn(async move {
+            let result = update
+                .download(
+                    move |len, total| {
+                        let _ = chunks.send(DownloadEvent::Chunk(len as u64, total));
+                    },
+                    || {},
+                )
+                .await
+                .map_err(|error| failure_of(&error));
+            let _ = events.send(DownloadEvent::Done(result));
+        })
+    };
+
+    let started = Instant::now();
+    let now = || started.elapsed().as_millis() as u64;
+    let mut tracker = Tracker::new();
+    if let Some(window) = window {
+        show_update(window, &update_progress::downloading(&update.version, 0, None));
+    }
+
+    loop {
+        match received.recv_timeout(Duration::from_millis(250)) {
+            Ok(DownloadEvent::Chunk(len, total)) => {
+                if tracker.chunk(len, total, now()) {
+                    if let Some(window) = window {
+                        let payload = update_progress::downloading(&update.version, tracker.downloaded, tracker.total);
+                        show_update(window, &payload);
+                    }
+                }
+            }
+            Ok(DownloadEvent::Done(result)) => return result,
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(Failure::Other("the download stopped unexpectedly".into()));
+            }
+        }
+        if STOPPING.load(Ordering::SeqCst) {
+            task.abort();
+            return Err(Failure::Cancelled);
+        }
+        if tracker.stalled(now()) {
+            task.abort();
+            return Err(Failure::Stalled);
+        }
+    }
+}
+
 /// Offer a signed update, if there is one; never install without a yes.
 fn offer_update(app: AppHandle) {
     std::thread::spawn(move || {
@@ -380,12 +527,16 @@ fn offer_update(app: AppHandle) {
             return;
         }
 
-        let bytes = match tauri::async_runtime::block_on(update.download(|_, _| {}, || {})) {
+        let window = open_update_window(&app);
+        let bytes = match download_with_progress(&update, window.as_ref()) {
             Ok(bytes) => bytes,
-            Err(error) => {
-                if !STOPPING.load(Ordering::SeqCst) {
+            Err(failure) => {
+                if let Some(window) = &window {
+                    let _ = window.destroy();
+                }
+                if failure != Failure::Cancelled && !STOPPING.load(Ordering::SeqCst) {
                     app.dialog()
-                        .message(format!("The update could not be downloaded or verified: {error}"))
+                        .message(failure.message())
                         .title("ÆHub update")
                         .kind(MessageDialogKind::Error)
                         .blocking_show();
@@ -397,11 +548,22 @@ fn offer_update(app: AppHandle) {
         if STOPPING.swap(true, Ordering::SeqCst) {
             return;
         }
+        // From here ÆHub itself is gone (the engine stops): only the update
+        // window stays, saying the update is installing.
+        if let Some(window) = &window {
+            show_update(window, &update_progress::installing(&update.version, asks_password()));
+        }
+        if let Some(main) = app.get_webview_window("main") {
+            let _ = main.hide();
+        }
         stop_engine(&app);
 
         match install_downloaded_update(&update, bytes) {
             Ok(()) => app.restart(),
             Err(error) => {
+                if let Some(window) = &window {
+                    let _ = window.destroy();
+                }
                 app.dialog()
                     .message(format!(
                         "The update could not be installed.\n\n{error}\n\nYou can install it from the ÆHub GitHub Releases page."
@@ -525,6 +687,12 @@ fn main() {
                     });
                 }
             }
+            // The update window stays until ÆHub restarts (or the update fails).
+            RunEvent::WindowEvent {
+                label,
+                event: WindowEvent::CloseRequested { api, .. },
+                ..
+            } if label == UPDATE_WINDOW => api.prevent_close(),
             RunEvent::Exit => stop_engine(app),
             _ => {}
         });
