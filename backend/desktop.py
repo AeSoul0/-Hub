@@ -202,7 +202,7 @@ def watch_stdin(on_close: Callable[[], None]) -> threading.Thread:
     return thread
 
 
-def serve(api_port: int, token_url: str, frontend_ready: bool) -> None:
+def serve(api_port: int, token_url: str, frontend_ready: bool, data_dir: Optional[Path] = None) -> None:
     import uvicorn
 
     sys.path.insert(0, str(BACKEND_DIR))
@@ -228,13 +228,24 @@ def serve(api_port: int, token_url: str, frontend_ready: bool) -> None:
             if server.should_exit:
                 return
             await asyncio.sleep(0.05)
+        if data_dir is not None:
+            # Where editors find this engine (ACP, ADR-098): the port changes at every start.
+            from app.acp.credentials import write_discovery
+
+            write_discovery(data_dir, api_port)
         emit("ready", url=token_url, port=api_port, frontend=frontend_ready)
 
     async def main() -> None:
         watch_stdin(stop)
         announcer = asyncio.create_task(announce())
-        await server.serve()
-        announcer.cancel()
+        try:
+            await server.serve()
+        finally:
+            announcer.cancel()
+            if data_dir is not None:
+                from app.acp.credentials import remove_discovery
+
+                remove_discovery(data_dir)
 
     asyncio.run(main())
 
@@ -300,7 +311,7 @@ def run(args: argparse.Namespace) -> int:
 
         enable(store)
         token = issue_launch_token()
-        serve(api_port, f"http://127.0.0.1:{api_port}/desktop/launch/{token}", frontend_ready)
+        serve(api_port, f"http://127.0.0.1:{api_port}/desktop/launch/{token}", frontend_ready, data_dir)
     finally:
         postgres.stop()
         engine_lock.close()

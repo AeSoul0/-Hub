@@ -222,6 +222,34 @@ SETTINGS also has the checks: what blocks the runs and how to fix it, for exampl
 
 A device can do what you do, except add devices, rotate the access key and export or restore backups. Reminders and approvals reach every device; one that was offline finds them in its inbox until they expire.
 
+### Aurora in your editor (ACP)
+
+Editors that speak the Agent Client Protocol, such as Zed, JetBrains IDEs and Neovim with an ACP plugin, can use Aurora as their agent ([ADR-098](../adr/ADR-098-Agent-Client-Protocol.md)). ÆHub must be running.
+
+1. In the editor, add a custom agent. Its command is the Python that comes with ÆHub, and its argument is `acp.py`. Both are in the `resources` folder of the installed app. In Zed, for example:
+
+   ```json
+   "agent_servers": {
+     "Aurora": {
+       "command": "<ÆHub>\\resources\\python\\python.exe",
+       "args": ["<ÆHub>\\resources\\backend\\acp.py"]
+     }
+   }
+   ```
+
+   On Linux the command is `/usr/bin/python3.12`, and the arguments are `<resources>/backend/acp.py --python-packages <resources>/python-packages`. With Docker, run `backend/acp.py` from the repository with a Python that has `httpx`.
+2. The first time, the editor asks you to sign in and opens a terminal. You can also run the same command with `--login` yourself. On the computer where ÆHub runs, answer **s** to connect the editors: ÆHub adds a device called **Editor (ACP)**. On another computer, paste a device key from SYSTEM → **Add device**.
+3. Ask Aurora from the editor's agent panel. The conversation also shows up among the Nucleo's conversations.
+
+| In the editor | In ÆHub |
+|---|---|
+| A permission request with **Allow once** / **Reject** | The same approval as the button in the Nucleo. The request shows the exact tool and all of its arguments. Nothing is ever remembered: the next action asks again |
+| A request that only says to decide in ÆHub | ÆHub could not show the exact call in the editor: approve or reject it in the Nucleo |
+| Stop | The run stops. A pending approval is rejected |
+| MCP servers set in the editor | They are not started. Connect services from TOOLS → Connections |
+
+To disconnect the editors, revoke **Editor (ACP)** in SYSTEM, or run `acp.py --logout` to forget the key on that computer. Without a system keyring, put the device key in the editor's settings as the `AEHUB_ACP_KEY` variable. If ÆHub runs somewhere else, set `AEHUB_URL` too.
+
 ## 10. When something goes wrong
 
 | What happens | What to do |

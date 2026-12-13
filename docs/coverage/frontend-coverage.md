@@ -404,6 +404,9 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_GOOGLE_REDIRECT_URI` | The return address from Google, when it is not the API's own (behind a proxy) | 64 |
 | `AEHUB_APP_VERSION` | The version passed by the desktop app, shown in STATE | 43 |
 | `AEHUB_LAUNCHER` | The desktop launcher's internal signal | S1 |
+| `AEHUB_URL` | Where the editors' agent (`backend/acp.py`) finds ÆHub, set in the editor's settings; without it the desktop engine's `desktop-api.json`, then Docker's address (ADR-098) | S1 |
+| `AEHUB_ACP_KEY` | The editors' agent's device key, set in the editor's settings when there is no keyring; the device is revoked from SYSTEM (ADR-098) | 47 |
+| `AEHUB_ACP_LANGUAGE` | The language of the editors' agent's own messages and permission buttons, `it` or `en`, set in the editor's settings (ADR-098) | S1 |
 | `AEHUB_DESKTOP_DB_PASSWORD` | The desktop PostgreSQL password in the OS keyring | S1 |
 | `AEHUB_DESKTOP_PORT` | Optional fixed loopback port for forwarding the desktop engine through Tailcat | S1 |
 | `XDG_DATA_HOME` | Linux desktop data directory root | S1 |
