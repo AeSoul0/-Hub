@@ -14,6 +14,8 @@
 from __future__ import annotations
 
 import base64
+import io
+import wave
 from types import SimpleNamespace
 from typing import Any, Dict, List, Self, Tuple
 from unittest.mock import patch
@@ -174,6 +176,23 @@ async def test_transcript_and_size_limit(voice_on):
 
     with pytest.raises(AudioTooLarge):
         await transcribe_audio(b"x" * (MAX_AUDIO_BYTES + 1))
+
+
+def test_faster_whisper_decodes_the_recording_before_transcription():
+    from faster_whisper.audio import decode_audio
+
+    recording = io.BytesIO()
+    with wave.open(recording, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(8_000)
+        writer.writeframes(b"\x00\x01" * 3_200)
+    recording.seek(0)
+
+    samples = decode_audio(recording, sampling_rate=16_000)
+
+    assert samples.shape == (6_400,)
+    assert samples.max() > 0
 
 
 async def test_speech_is_best_effort(voice_on, monkeypatch):

@@ -349,7 +349,7 @@ def _abandon(flow: Flow) -> None:
 def _expire() -> None:
     now = time.monotonic()
     for state, flow in list(_flows.items()):
-        if now - flow.created > FLOW_SECONDS:
+        if now - flow.created >= FLOW_SECONDS:
             _flows.pop(state, None)
             _abandon(flow)
 

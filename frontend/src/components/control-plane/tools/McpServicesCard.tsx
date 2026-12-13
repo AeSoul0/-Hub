@@ -14,7 +14,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import forms from "@/components/control-plane/forms.module.css";
@@ -59,10 +59,17 @@ export default function McpServicesCard({ onChange }: Props) {
     const [busy, setBusy] = useState(false);
     const [note, setNote] = useState<string | null>(null);
     const [waiting, setWaiting] = useState<Waiting | null>(null);
+    const activeSignIn = useRef<Waiting | null>(null);
     // The Google service waiting for the owner's client, shown with the guide.
     const [googleFor, setGoogleFor] = useState<Service | null>(null);
     const [googleOpen, setGoogleOpen] = useState(false);
     const [custom, setCustom] = useState("");
+
+    const updateWaiting = useCallback((value: Waiting | null) => {
+        // The system browser can return focus before React renders the waiting panel.
+        activeSignIn.current = value;
+        setWaiting(value);
+    }, []);
 
     const refresh = useCallback(async () => {
         try {
@@ -77,17 +84,18 @@ export default function McpServicesCard({ onChange }: Props) {
     }, []);
 
     const back = useCallback(async () => {
+        const attempt = activeSignIn.current;
         const next = await refresh();
         onChange?.();
-        if (!next || !waiting) {
+        if (!next || !attempt || activeSignIn.current !== attempt) {
             return;
         }
-        const now = next.services.find((service) => service.url === waiting.url);
+        const now = next.services.find((service) => service.url === attempt.url);
         if (now && now.status !== "pending") {
-            setWaiting(null);
-            setNote(now.status === "connected" ? t.connectedNote(waiting.name) : null);
+            updateWaiting(null);
+            setNote(now.status === "connected" ? t.connectedNote(attempt.name) : null);
         }
-    }, [refresh, onChange, waiting, t]);
+    }, [refresh, onChange, updateWaiting, t]);
 
     const signInLeft = useSignInReturn(
         useCallback(() => {
@@ -111,7 +119,7 @@ export default function McpServicesCard({ onChange }: Props) {
                     : { url: service.url, origin: window.location.origin }
             );
             if (started.sign_in) {
-                setWaiting({ url: started.url, name: service.name, link: started.sign_in });
+                updateWaiting({ url: started.url, name: service.name, link: started.sign_in });
                 signInLeft();
                 // A new window: the system browser in the desktop app, a tab
                 // in a browser. The card keeps the link if none opened.
@@ -144,7 +152,7 @@ export default function McpServicesCard({ onChange }: Props) {
         setBusy(true);
         try {
             await postJson("/api/tools/mcp/services/cancel", { url: waiting.url });
-            setWaiting(null);
+            updateWaiting(null);
             setNote(t.cancelled);
             await refresh();
         } catch (err) {

@@ -153,6 +153,34 @@ describe("Collegamenti", () => {
         expect(onChange).toHaveBeenCalled();
     });
 
+    it("completes sign-in when focus returns before the waiting panel renders", async () => {
+        let current = view([service("Notion", NOTION)]);
+        vi.spyOn(window, "open").mockImplementation(() => {
+            current = view([service("Notion", NOTION, { status: "connected", signed_in: true })]);
+            window.dispatchEvent(new Event("focus"));
+            return null;
+        });
+        stubFetch({
+            "GET /api/tools/mcp/services": () => ({ status: 200, body: current }),
+            "POST /api/tools/mcp/services/connect": () => ({
+                status: 200,
+                body: {
+                    url: NOTION,
+                    sign_in: "https://mcp.notion.com/authorize?state=s2",
+                    status: "pending",
+                },
+            }),
+        });
+
+        render(<McpServicesCard />);
+        fireEvent.click(await screen.findByRole("button", { name: "Collega Notion" }));
+
+        expect(await screen.findByText("Notion è collegato.")).toBeInTheDocument();
+        expect(
+            screen.queryByRole("group", { name: "Accedi a Notion nel browser" })
+        ).not.toBeInTheDocument();
+    });
+
     it("offers Reconnect for an expired or revoked access, and Disconnect", async () => {
         let current = view([
             service("Notion", NOTION, { status: "expired", signed_in: true }),
