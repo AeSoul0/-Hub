@@ -728,7 +728,8 @@ of the sentence to the first word read back. Kept with the timings.
 
 ### `POST /api/system/updates/check`
 
-Check Updates
+The latest published version. In the desktop app, a newer one also
+opens the app's own update dialog, the one shown at start (shell.py).
 
 **Answers** 200: [UpdateCheck](#updatecheck)
 
