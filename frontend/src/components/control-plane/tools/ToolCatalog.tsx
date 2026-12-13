@@ -140,8 +140,10 @@ export function SandboxCard({ view }: { view: ToolsView }) {
                 <dt>{t.wasi}</dt>
                 <dd>
                     <Badge tone={wasi.available ? "ok" : undefined}>
-                        {wasi.available ? (wasi.downloaded ? t.wasiOn : t.wasiFirstUse) : t.wasiOff}
+                        {wasi.available ? t.wasiOn : t.wasiOff}
                     </Badge>
+                    {/* Outside the badge: a badge does not wrap, and a phone is 375 px wide. */}
+                    {wasi.available && !wasi.downloaded && <span> {t.wasiFirstUse}</span>}
                 </dd>
             </dl>
             {help && (

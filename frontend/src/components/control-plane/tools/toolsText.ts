@@ -148,7 +148,7 @@ export const TEXT = catalog("toolsText.TEXT", {
         netOff: "off: the code does not reach the internet",
         wasi: "Python without Docker",
         wasiOn: "on",
-        wasiFirstUse: "on (downloaded at first use)",
+        wasiFirstUse: "(downloaded at first use)",
         wasiOff: "off",
         wasiHelp: {
             not_running:
@@ -277,7 +277,7 @@ export const TEXT = catalog("toolsText.TEXT", {
         netOff: "spenta: il codice non esce su internet",
         wasi: "Python senza Docker",
         wasiOn: "acceso",
-        wasiFirstUse: "acceso (scaricato al primo uso)",
+        wasiFirstUse: "(scaricato al primo uso)",
         wasiOff: "spento",
         wasiHelp: {
             not_running:

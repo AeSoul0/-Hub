@@ -319,7 +319,10 @@ describe("Strumenti, Python senza Docker (ADR-095)", () => {
 
         render(<ToolsPage />);
 
-        expect(await screen.findByText("acceso (scaricato al primo uso)")).toBeInTheDocument();
+        const sandbox = await screen.findByRole("region", { name: "Sandbox Docker" });
+        expect(
+            within(sandbox).getByText("Python senza Docker").nextElementSibling
+        ).toHaveTextContent("acceso (scaricato al primo uso)");
         const note = screen.getByRole("note");
         expect(note).toHaveTextContent(/WebAssembly/);
         expect(note).toHaveTextContent(/senza rete/);

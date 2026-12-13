@@ -1322,7 +1322,7 @@
   "toolsText.TEXT.netOff": "off: the code does not reach the internet",
   "toolsText.TEXT.wasi": "Python without Docker",
   "toolsText.TEXT.wasiOn": "on",
-  "toolsText.TEXT.wasiFirstUse": "on (downloaded at first use)",
+  "toolsText.TEXT.wasiFirstUse": "(downloaded at first use)",
   "toolsText.TEXT.wasiOff": "off",
   "toolsText.TEXT.wasiHelp.not_running": "Until Docker Desktop starts, Python runs without Docker: in WebAssembly, with the standard library only, no network and no file of this computer. The shell waits for Docker.",
   "toolsText.TEXT.wasiHelp.not_installed": "Python runs without Docker: in WebAssembly, with the standard library only, no network and no file of this computer. The shell needs Docker Desktop. ÆHub never runs code on this computer outside a sandbox.",
