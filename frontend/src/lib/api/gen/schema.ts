@@ -785,6 +785,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/provider-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Provider Limits */
+        get: operations["list_provider_limits_api_settings_provider_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/provider-models/{provider}": {
         parameters: {
             query?: never;
@@ -2629,6 +2646,38 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** LimitBalance */
+        LimitBalance: {
+            /** Currency */
+            currency: string;
+            /** Limit */
+            limit: number | null;
+            /** Remaining */
+            remaining: number | null;
+            /** Resets */
+            resets: string | null;
+            /** Used */
+            used: number | null;
+            /** Used Month */
+            used_month: number | null;
+        };
+        /** LimitWindow */
+        LimitWindow: {
+            /** Limit */
+            limit: number | null;
+            /** Name */
+            name: string;
+            /** Remaining */
+            remaining: number | null;
+            /** Resets At */
+            resets_at: string | null;
+            /** Resets In Seconds */
+            resets_in_seconds: number | null;
+            /** Used Percent */
+            used_percent: number | null;
+            /** Window Minutes */
+            window_minutes: number | null;
+        };
         /** LiveRun */
         LiveRun: {
             /** Cancelling */
@@ -3171,6 +3220,34 @@ export interface components {
             total: number | null;
             /** Visible */
             visible: number | null;
+        };
+        /**
+         * ProviderLimit
+         * @description What can be known of one provider's limits (ADR-098).
+         */
+        ProviderLimit: {
+            /** At */
+            at: number | null;
+            balance: components["schemas"]["LimitBalance"] | null;
+            /** Kind */
+            kind: string;
+            /** Manage Url */
+            manage_url: string | null;
+            /** Provider */
+            provider: string;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+            /** State */
+            state: string;
+            /** Windows */
+            windows: components["schemas"]["LimitWindow"][];
+        };
+        /** ProviderLimits */
+        ProviderLimits: {
+            /** Providers */
+            providers: components["schemas"]["ProviderLimit"][];
         };
         /**
          * ProviderModel
@@ -5437,6 +5514,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    list_provider_limits_api_settings_provider_limits_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderLimits"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

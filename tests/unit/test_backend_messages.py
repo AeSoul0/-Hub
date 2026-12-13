@@ -173,6 +173,13 @@ def user_messages() -> Iterator[Tuple[str, str]]:
                 found += _template(node.args[0])
             if _in(relative, REASON_MODULES):
                 for keyword in node.keywords:
+                    # The Settings card translates this API code into display text.
+                    if (
+                        relative == "llm_config/provider_limits.py"
+                        and name == "ProviderLimit"
+                        and keyword.arg == "reason"
+                    ):
+                        continue
                     if keyword.arg in REASON_NAMES:
                         found += _template(keyword.value)
                 if name == "_audit_and_fail" and len(node.args) > 1:

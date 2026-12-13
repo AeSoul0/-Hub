@@ -14,6 +14,11 @@ GET  /api/settings/provider-models/{provider}
                                the models openai, openrouter or local offer,
                                for the role editor (F4); OpenRouter with
                                prices. Suggestions: nothing is saved.
+GET  /api/settings/provider-limits
+                               what is left of each provider in use: the
+                               ChatGPT plan's windows, OpenRouter's key
+                               credit, Anthropic's rate limits, or "not
+                               available" (ADR-098). ?refresh=true asks again.
 
 Secrets are not editable here: the launcher keeps them in the OS keyring.
 """
@@ -165,6 +170,45 @@ class ProviderModel(Shape):
 class ProviderModels(Shape):
     provider: str
     models: List[ProviderModel]
+
+
+class LimitWindow(Shape):
+    name: str
+    used_percent: Optional[float]
+    limit: Optional[float]
+    remaining: Optional[float]
+    window_minutes: Optional[int]
+    resets_in_seconds: Optional[int]
+    resets_at: Optional[str]
+
+
+class LimitBalance(Shape):
+    currency: str
+    remaining: Optional[float]
+    limit: Optional[float]
+    used: Optional[float]
+    used_month: Optional[float]
+    resets: Optional[str]
+
+
+class ProviderLimit(Shape):
+    """What can be known of one provider's limits (ADR-098)."""
+
+    provider: str
+    # plan | credit
+    kind: str
+    # ok | unavailable | offline | unauthorized | signed_out | limited | unexpected
+    state: str
+    reason: str
+    balance: Optional[LimitBalance]
+    windows: List[LimitWindow]
+    at: Optional[float]
+    source: str
+    manage_url: Optional[str]
+
+
+class ProviderLimits(Shape):
+    providers: List[ProviderLimit]
 
 
 def _require_admin(principal: Principal) -> None:
@@ -338,6 +382,17 @@ async def list_provider_models(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return {"provider": provider, "models": models}
+
+
+@router.get("/provider-limits", response_model=ProviderLimits)
+async def list_provider_limits(
+    refresh: bool = False,
+    principal: Principal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    from app.llm_config import provider_limits
+
+    del principal
+    return {"providers": await provider_limits.limits(refresh=refresh)}
 
 
 @router.post("/onboarding", response_model=SettingsView)
