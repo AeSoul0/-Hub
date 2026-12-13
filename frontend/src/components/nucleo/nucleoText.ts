@@ -26,6 +26,19 @@ export function isDraftState(value: unknown): value is DraftState {
     return DRAFT_STATES.includes(value as DraftState);
 }
 
+/**
+ * Whether a draft has its own line. Voice off (written): as soon as it has
+ * text. Voice on (spoken): only while it is refining, with or without text
+ * (the Critic may have sent it back), and then the line shows no text.
+ */
+export function showsDraft(
+    text: string | undefined,
+    state: DraftState | undefined,
+    written: boolean
+): boolean {
+    return written ? Boolean(text) : state === "refining";
+}
+
 /** A command as announced by answer.class (Z1-B). */
 export interface Announced {
     guess: "simple" | "long";

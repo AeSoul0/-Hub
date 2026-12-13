@@ -8,6 +8,11 @@
  * With the voice off (ADR-087) an answer is written, not said: it shows as
  * the model formatted it (Markdown), and its draft grows a few characters
  * at a time with a cursor, as it is written.
+ *
+ * With the voice on the draft's text never shows: Aurora says the answer,
+ * and the text arrives with it. While the Critic checks an answer
+ * (`refining`, ADR-079) the Nucleo shows only that word; otherwise the
+ * "working" line of the command stays.
  */
 "use client";
 
@@ -15,13 +20,13 @@ import React, { Suspense, lazy } from "react";
 
 import Link from "next/link";
 
-import CitedText from "@/components/control-plane/CitedText";
 import { seconds } from "@/lib/duration";
 import type { ChatLine } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
 import { runHref } from "@/lib/routes";
 
-import { TEXT, type Announced, type DraftState } from "./nucleoText";
+import LinkedText from "./LinkedText";
+import { TEXT, showsDraft, type Announced, type DraftState } from "./nucleoText";
 import { useSmoothText } from "./useSmoothText";
 import { useStickToBottom } from "./useStickToBottom";
 import styles from "./stream.module.css";
@@ -64,8 +69,13 @@ export default function ChatStream({
     written = false,
 }: Props) {
     const t = useText(TEXT);
+    // The drafts with a line of their own, by command id; spoken, a refining
+    // command may have a state and no text yet.
+    const shown = [...new Set([...Object.keys(drafts), ...Object.keys(states)])]
+        .filter((id) => showsDraft(drafts[id], states[id], written))
+        .map((id) => [id, drafts[id] ?? ""] as const);
     const draftLength = Object.values(drafts).reduce((total, text) => total + text.length, 0);
-    const list = useStickToBottom(`${chat.length}:${draftLength}`);
+    const list = useStickToBottom(`${chat.length}:${draftLength}:${shown.length}`);
     // A screen reader hears each answer once, when it is complete: the drafts
     // and the "working" line change every second and would be read over and over.
     const lastAnswer = [...chat].reverse().find((line) => line.who !== "me");
@@ -75,7 +85,7 @@ export default function ChatStream({
                 {lastAnswer ? `ÆHub: ${lastAnswer.text}` : ""}
             </p>
             <ol className={styles.stream} ref={list}>
-                {chat.length === 0 && draftLength === 0 ? (
+                {chat.length === 0 && shown.length === 0 ? (
                     <li className={styles.empty}>{t.emptyChat}</li>
                 ) : (
                     chat.map((line) => (
@@ -97,7 +107,7 @@ export default function ChatStream({
                             ) : (
                                 <p>
                                     {line.who === "aehub" ? (
-                                        <CitedText text={line.text} />
+                                        <LinkedText text={line.text} />
                                     ) : (
                                         line.text
                                     )}
@@ -112,7 +122,7 @@ export default function ChatStream({
                     ))
                 )}
                 {Object.entries(announced)
-                    .filter(([id]) => !drafts[id])
+                    .filter(([id]) => !showsDraft(drafts[id], states[id], written))
                     .map(([id, item]) => (
                         <li
                             key={`class-${id}`}
@@ -135,21 +145,30 @@ export default function ChatStream({
                             </p>
                         </li>
                     ))}
-                {Object.entries(drafts)
-                    .filter(([, text]) => text)
-                    .map(([id, text]) => (
-                        <li
-                            key={id}
-                            className={`${styles.msg} ${styles.draft}`}
-                            data-testid="answer-draft"
-                        >
+                {shown.map(([id, text]) => (
+                    <li
+                        key={id}
+                        className={`${styles.msg} ${styles.draft}`}
+                        data-testid="answer-draft"
+                    >
+                        {written ? (
+                            <>
+                                <span className={styles.who}>
+                                    ÆHub · {t.draft} ·{" "}
+                                    <span data-testid="draft-state">
+                                        {states[id] ?? "processing"}
+                                    </span>
+                                </span>
+                                <WrittenDraft text={text} />
+                            </>
+                        ) : (
+                            // Spoken: only the word (refining), never the draft.
                             <span className={styles.who}>
-                                ÆHub · {t.draft} ·{" "}
-                                <span data-testid="draft-state">{states[id] ?? "processing"}</span>
+                                ÆHub · <span data-testid="draft-state">{states[id]}</span>
                             </span>
-                            {written ? <WrittenDraft text={text} /> : <p>{text}</p>}
-                        </li>
-                    ))}
+                        )}
+                    </li>
+                ))}
             </ol>
         </>
     );
