@@ -25,6 +25,10 @@ pages show and act on requests such as “retry the last run” or “use Lessac
 - The Nucleo's attachment picker sends bounded images or documents with their message. Documents
   are extracted locally. The model receives attachment content as untrusted reference data, and the
   run stores it for approval resume and explicit retry.
+- Requests to create or edit files scope the corresponding tools to that operation in the current
+  run. The file policy checks the target directory and the owner approves any replacement.
+- A Pomodoro uses ordinary reminders for both phase endings. The backend schedules the alerts
+  together, including for the instant command that starts the default 25-minute and 5-minute phases.
 
 ## Consequences
 

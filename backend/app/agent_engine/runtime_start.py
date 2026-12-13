@@ -187,6 +187,7 @@ class StartMixin(RuntimeHost):
                 select_tools(skill_registry, validated_description),
                 skill_registry.get_registered_tool_names(),
                 subagent=parent_run_id is not None or capabilities is not None,
+                file_writes=skill_registry.get_skill("files") is not None,
             ),
         }
         if parent_run_id is None and capabilities is None and (task.get("retry_of") or wants_run_status(validated_description)):
@@ -343,6 +344,7 @@ class StartMixin(RuntimeHost):
             loop.worker_context.get("exposed_tools"),
             skill_registry.get_registered_tool_names(),
             subagent=loop.agent_run.parent_run_id is not None or bool(loop.worker_context.get("subagent_capabilities")),
+            file_writes=skill_registry.get_skill("files") is not None,
         )
 
         _ACTIVE_SEGMENTS[run_id] = (

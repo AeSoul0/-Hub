@@ -75,6 +75,7 @@ Simple commands: they start in a moment, and the answer says "instant".
 | "Volume up", "pause", "next song" | The computer's media keys |
 | "Lock the screen", "take a screenshot" | Locks the PC, saves a screenshot in the working folder |
 | "5-minute timer", "remind me at 6 pm to call Marco" | When it is due, the Nucleo rings and, if you are in another window, a notification arrives |
+| "Start a Pomodoro", "Avvia un pomodoro" | Start 25 minutes of focus followed by a 5-minute break. ÆHub alerts you at the end of each phase. Include both durations in your request if you want to customize them. |
 | "Turn on the kitchen light" | The home devices set up in HOME |
 
 In the Codespace the computer's commands (apps, volume, screen) are not there, because ÆHub is not on your PC.
@@ -86,6 +87,7 @@ Everything else goes to the engine: the model answers, and a second model, the C
 - **Questions and searches:** "What's the weather in Lisbon this weekend?", "find the latest news about…".
 - **Your documents:** "What does the contract say about the rent?". It answers with its sources cited; click a citation to read the passage.
 - **Your files:** "Find October's invoices", "summarise the meeting PDF", "move the old photos to Archive".
+- **Writing files:** Ask Aurora to create a named text file in the working folder or another allowed folder. Ask to edit an existing file, then approve the proposed replacement. The permission applies to the request that names the action.
 - **Calendar and mail**, if you connected Google (section 7): "What do I have tomorrow?", "add dentist on Thursday at 3 pm", "is there an email from Anna?".
 - **Long tasks:** "Find the invoices, summarise them and write a report". Aurora first writes a **plan** in steps. In the RUNS pane you see each step: to do, in progress, done. If the plan's estimate is over the limits you chose, it asks before starting.
 

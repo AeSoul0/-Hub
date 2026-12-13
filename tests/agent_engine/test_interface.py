@@ -173,6 +173,14 @@ def test_app_access_is_derived_from_each_user_request():
     assert not wants_run_status("Translate this text")
 
 
+def test_filenames_and_how_to_questions_do_not_grant_mutation_tools():
+    from app.agent_engine.app_access import scope_app_tools
+
+    tools = ["read_file", "write_file", "replace_file", "start_pomodoro"]
+    for text in ("Read create.txt", "Tell me how to update a file", "Explain how to start a Pomodoro"):
+        assert scope_app_tools(text, None, tools, subagent=False, file_writes=True) == ["read_file"]
+
+
 async def test_aurora_changes_the_language_in_a_run(agent_infrastructure, fake_model, db_session_factory):
     agent_infrastructure.use_skills(interface_skill.get_skill())
 
