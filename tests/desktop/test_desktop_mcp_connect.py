@@ -297,12 +297,14 @@ async def test_a_login_closed_without_an_answer_can_be_cancelled(desktop, monkey
 
 async def test_a_login_never_finished_expires_and_leaves_nothing(desktop, monkeypatch):
     with mcp_server() as server:
+        now = 100.0
+        monkeypatch.setattr(mcp_oauth, "time", SimpleNamespace(monotonic=lambda: now, time=time.time))
         service = _catalog(monkeypatch, server.url)
         await _connect(service)
         assert _service(server.url)["status"] == "pending"
 
-        # Ten minutes later the page is read again: the sign-in is over.
-        monkeypatch.setattr(mcp_oauth, "FLOW_SECONDS", 0)
+        # The sign-in expires at the deadline, even when both clock reads land on the same tick.
+        now += mcp_oauth.FLOW_SECONDS
         assert _service(server.url)["status"] != "pending"
         await _cleanups()
         assert _allowlist() == []
