@@ -182,6 +182,7 @@ async def process_orchestration_text(
     image: Optional[UploadFile] = File(default=None),
     attachments: Annotated[list[UploadFile] | None, File()] = None,
     document_paths: Annotated[list[str] | None, Form()] = None,
+    file_paths: Annotated[list[str] | None, Form()] = None,
     x_session_id: str = Header(
         default="default-session"
     ),
@@ -214,7 +215,11 @@ async def process_orchestration_text(
             )
 
         uploads = [*(attachments or []), *([image] if image is not None else [])]
-        sources = await read_attachments(uploads, document_paths or (), principal) if uploads or document_paths else []
+        sources = (
+            await read_attachments(uploads, document_paths or (), principal, file_paths or ())
+            if uploads or document_paths or file_paths
+            else []
+        )
         if text.strip().startswith("/") and not sources:
             return await execute_slash_command(
                 text,

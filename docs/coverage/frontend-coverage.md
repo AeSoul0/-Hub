@@ -106,7 +106,7 @@ pie title Rows by area
 |---|---|---|---|---|
 | 35 | Memory: list, search, add, edit, "I trust this", delete | Control Plane → MEMORY | ✓ | M11, F6 |
 | 36 | Memory on or off, embedder, similarity threshold; recomputing the vectors | MEMORY → How it remembers | ✓ | F6 |
-| 37 | Document index, background indexing with progress (Z7), upload, search; citations in the answers | Control Plane → DOCUMENTS; citation chips in the Nucleo and the run's view | ✓ | F6 |
+| 37 | Document index, background indexing with progress (Z7), upload, search; citations in the answers; the Nucleo's own file picker (indexed search and the allowed folders) | Control Plane → DOCUMENTS; citation chips in the Nucleo and the run's view; the + of the Nucleo's dock | ✓ | F6 |
 | 38 | Maximum document size; OCR of scanned PDFs, with the notice when Tesseract is missing (Z7, ADR-071) | DOCUMENTS → Working folder | ✓ | F6, Z7 |
 
 ## Home
@@ -192,6 +192,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GET /api/conversations` | 63 |
 | `GET /api/conversations/{conversation_id}` | 63 |
 | `GET /api/documents` | 37 |
+| `GET /api/documents/browse` | 37 |
 | `GET /api/google` | 64 |
 | `DELETE /api/google` | 64 |
 | `GET /api/google/callback` | 64 |

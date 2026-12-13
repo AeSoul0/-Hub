@@ -14,6 +14,9 @@ POST /api/documents/upload    put a file in the working folder (admin), then
 GET  /api/documents/search    search the index, for the DOCUMENTI page
 GET  /api/documents/passage   the text a citation [doc: path#location]
                               points to, for the answers that cite it
+GET  /api/documents/browse    a folder inside the allowed folders, for the
+                              Nucleo's own file picker: sub-folders and the
+                              files a command can attach
 
 The agent searches through its `search_documents` tool; what these routes
 return goes to the user's screen only, never to a model. They read file
@@ -32,8 +35,10 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app.api.shapes import Shape
+from app.core.guardrails import GuardrailException
 from app.core.security import ROLE_PERMISSIONS, Permission, Principal, resolve_principal
 from app.documents import background, ocr
+from app.documents.browse import browse
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, max_file_bytes
 from app.domain.models.identity import RoleEnum
 
@@ -137,6 +142,23 @@ class Passage(Shape):
     path: str
     locator: str
     content: str
+
+
+class BrowseEntry(Shape):
+    name: str
+    path: str
+    # None for a folder.
+    size: Optional[int]
+
+
+class BrowseView(Shape):
+    """One folder for the Nucleo's file picker; without `path`, the allowed folders."""
+
+    path: Optional[str]
+    parent: Optional[str]
+    folders: List[BrowseEntry]
+    files: List[BrowseEntry]
+    truncated: bool
 
 
 def _index(principal: Principal) -> DocumentIndex:
@@ -287,3 +309,22 @@ async def citation_passage(
         raise HTTPException(status_code=404, detail="This citation is not in the document index.")
 
     return {"path": path, "locator": locator, "content": content}
+
+
+@router.get("/browse", response_model=BrowseView)
+async def browse_folder(
+    path: str = Query(default="", max_length=1024),
+    principal: Principal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """
+    A folder for the Nucleo's file picker (the + of the dock): the same
+    folders and refusals as the file tools (validate_path), only the files a
+    command can attach. Names and sizes only, for the user's screen.
+    """
+    _index(principal)
+    try:
+        return await asyncio.to_thread(browse, path)
+    except GuardrailException as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        raise HTTPException(status_code=404, detail="This folder does not exist.") from exc

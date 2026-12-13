@@ -164,9 +164,67 @@
     font-size: 13px;
     text-align: start;
 }
-.ask .picker .browse,
 .picker button:hover:not(:disabled) {
     background: var(--accent);
+}
+.ask .picker .browse {
+    justify-content: center;
+    padding: 6px 8px;
+    color: var(--dim);
+    font-size: 12px;
+}
+.views {
+    display: flex;
+    gap: 4px;
+    padding: 2px;
+    border: 1px solid var(--faint);
+    border-radius: 8px;
+}
+.ask .picker .views button {
+    justify-content: center;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+.ask .picker .views button[aria-pressed="true"] {
+    background: var(--accent);
+}
+.folders {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+}
+.crumb {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    color: var(--dim);
+    font-size: 12px;
+}
+.ask .picker .crumb button {
+    flex: none;
+    width: 26px;
+    padding: 4px;
+}
+.crumb span {
+    overflow: hidden;
+    direction: rtl;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.folders svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+}
+.folders li span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 .picker button span {
     overflow: hidden;

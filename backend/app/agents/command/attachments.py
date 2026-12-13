@@ -1,20 +1,22 @@
 """
 @file backend/app/agents/command/attachments.py
-@description Reads uploads and selected indexed documents into bounded
-image or text attachments for a conversation.
+@description Reads uploads, selected indexed documents and files chosen in
+the Nucleo's own picker (inside the allowed folders) into bounded image or
+text attachments for a conversation.
 """
 
 from __future__ import annotations
 
 import asyncio
 import base64
-from collections.abc import Iterable, Sequence
-from pathlib import PurePosixPath
+from collections.abc import AsyncIterator, Iterable, Sequence
+from pathlib import Path, PurePosixPath
 
 from fastapi import HTTPException, UploadFile
 
 from app.contracts.attachments import Attachment
 from app.core.attachment_limits import MEGABYTE, attachment_limits
+from app.core.guardrails import GuardrailException, validate_path
 from app.core.security import ROLE_PERMISSIONS, Permission, Principal
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, extract_chunks
 
@@ -47,13 +49,35 @@ def _format_parts(chunks: Iterable[tuple[str, str]]) -> str:
     return "\n".join(parts)
 
 
+def _disk_file(raw_path: str, limit: int) -> tuple[str, bytes]:
+    """A file chosen in the Nucleo's picker: inside the allowed folders, read up to limit + 1 bytes."""
+    try:
+        path = validate_path(raw_path)
+    except GuardrailException as exc:
+        raise HTTPException(403, str(exc)) from exc
+    if not path.is_file():
+        raise HTTPException(404, "This file does not exist.")
+    _check_name(path.name)
+    with Path(path).open("rb") as handle:
+        return path.name, handle.read(limit + 1)
+
+
+def _check_name(name: str) -> None:
+    if not name or len(name) > 160 or not name.isprintable():
+        raise HTTPException(422, "An attachment has an invalid filename.")
+    suffix = PurePosixPath(name).suffix.lower()
+    if suffix not in _IMAGE_TYPES and suffix not in _TEXT_SUFFIXES:
+        raise HTTPException(422, f"Unsupported attachment type for {name}.")
+
+
 async def read_attachments(
     uploads: list[UploadFile],
     document_paths: Sequence[str] = (),
     principal: Principal | None = None,
+    file_paths: Sequence[str] = (),
 ) -> list[Attachment]:
     limits = attachment_limits()
-    if len(uploads) + len(document_paths) > limits["max_files"]:
+    if len(uploads) + len(document_paths) + len(file_paths) > limits["max_files"]:
         raise HTTPException(422, f"Attach up to {limits['max_files']} files per message.")
 
     attachments: list[Attachment] = []
@@ -62,9 +86,12 @@ async def read_attachments(
     remaining = int(max_total_mb * MEGABYTE)
     size_error = f"Attachments can be up to {max_file_mb:g} MB each and {max_total_mb:g} MB in total."
 
-    if document_paths:
-        if principal is None or Permission.FILESYSTEM_ACCESS not in ROLE_PERMISSIONS.get(principal.role, []):
-            raise HTTPException(403, "Reading the working folder needs file access.")
+    if (document_paths or file_paths) and (
+        principal is None or Permission.FILESYSTEM_ACCESS not in ROLE_PERMISSIONS.get(principal.role, [])
+    ):
+        raise HTTPException(403, "Reading the working folder needs file access.")
+
+    if document_paths and principal is not None:
         index = DocumentIndex(principal.workspace_id)
         for path in document_paths:
             document = await asyncio.to_thread(index.attachment, path)
@@ -76,19 +103,22 @@ async def read_attachments(
             remaining -= size
             attachments.append({"name": PurePosixPath(path).name, "media_type": "text/plain", "text": _format_parts(parts)})
 
-    for upload in uploads:
-        name = PurePosixPath((upload.filename or "").replace("\\", "/")).name
-        if not name or len(name) > 160 or not name.isprintable():
-            raise HTTPException(422, "An attachment has an invalid filename.")
+    # The name and the bytes (at most one past the limit) of uploads and picked files alike.
+    async def contents() -> AsyncIterator[tuple[str, bytes]]:
+        for upload in uploads:
+            name = PurePosixPath((upload.filename or "").replace("\\", "/")).name
+            limit = min(max_file_bytes, remaining)
+            if upload.size is not None and upload.size > limit:
+                raise HTTPException(413, size_error)
+            yield name, await upload.read(limit + 1)
+        for raw_path in file_paths:
+            yield await asyncio.to_thread(_disk_file, raw_path, min(max_file_bytes, remaining))
+
+    async for name, data in contents():
+        _check_name(name)
         suffix = PurePosixPath(name).suffix.lower()
         media_type = _IMAGE_TYPES.get(suffix)
-        if not media_type and suffix not in _TEXT_SUFFIXES:
-            raise HTTPException(422, f"Unsupported attachment type for {name}.")
-
         limit = min(max_file_bytes, remaining)
-        if upload.size is not None and upload.size > limit:
-            raise HTTPException(413, size_error)
-        data = await upload.read(limit + 1)
         if len(data) > limit:
             raise HTTPException(413, size_error)
         if not data:

@@ -205,6 +205,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse Folder
+         * @description A folder for the Nucleo's file picker (the + of the dock): the same
+         *     folders and refusals as the file tools (validate_path), only the files a
+         *     command can attach. Names and sizes only, for the user's screen.
+         */
+        get: operations["browse_folder_api_documents_browse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/index": {
         parameters: {
             query?: never;
@@ -1710,6 +1732,8 @@ export interface components {
             delivery: string;
             /** Document Paths */
             document_paths?: string[] | null;
+            /** File Paths */
+            file_paths?: string[] | null;
             /** Image */
             image?: string | null;
             /**
@@ -1806,6 +1830,31 @@ export interface components {
             error: string | null;
             /** Ok */
             ok: boolean;
+        };
+        /** BrowseEntry */
+        BrowseEntry: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Size */
+            size: number | null;
+        };
+        /**
+         * BrowseView
+         * @description One folder for the Nucleo's file picker; without `path`, the allowed folders.
+         */
+        BrowseView: {
+            /** Files */
+            files: components["schemas"]["BrowseEntry"][];
+            /** Folders */
+            folders: components["schemas"]["BrowseEntry"][];
+            /** Parent */
+            parent: string | null;
+            /** Path */
+            path: string | null;
+            /** Truncated */
+            truncated: boolean;
         };
         /** Budget */
         Budget: {
@@ -4423,6 +4472,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentsView"];
+                };
+            };
+        };
+    };
+    browse_folder_api_documents_browse_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

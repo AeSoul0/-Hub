@@ -11,7 +11,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [conversations](#conversations) (2)
 - [desktop](#desktop) (2)
 - [device access](#device access) (3)
-- [documents](#documents) (8)
+- [documents](#documents) (9)
 - [google](#google) (4)
 - [home](#home) (5)
 - [interface](#interface) (1)
@@ -163,6 +163,18 @@ Revoke Device
 List Documents
 
 **Answers** 200: [DocumentsView](#documentsview)
+
+### `GET /api/documents/browse`
+
+A folder for the Nucleo's file picker (the + of the dock): the same
+folders and refusals as the file tools (validate_path), only the files a
+command can attach. Names and sizes only, for the user's screen.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `path` | query | `string` | no |
+
+**Answers** 200: [BrowseView](#browseview)
 
 ### `GET /api/documents/index`
 
@@ -1059,6 +1071,7 @@ Logged in or out; the session itself is only in the cookie.
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
 | `document_paths` | list of `string` or `null` | no |
+| `file_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |
@@ -1115,6 +1128,26 @@ The MQTT broker; its password only as set or not.
 | --- | --- | --- |
 | `error` | `string` or `null` | yes |
 | `ok` | `boolean` | yes |
+
+### BrowseEntry
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `name` | `string` | yes |
+| `path` | `string` | yes |
+| `size` | `integer` or `null` | yes |
+
+### BrowseView
+
+One folder for the Nucleo's file picker; without `path`, the allowed folders.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `files` | list of [BrowseEntry](#browseentry) | yes |
+| `folders` | list of [BrowseEntry](#browseentry) | yes |
+| `parent` | `string` or `null` | yes |
+| `path` | `string` or `null` | yes |
+| `truncated` | `boolean` | yes |
 
 ### Budget
 

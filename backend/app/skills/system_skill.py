@@ -49,7 +49,7 @@ _DONE = {
 }
 
 EXAMPLES = {
-    "media_control": ["volume", "alza", "abbassa", "muto", "pausa", "play", "canzone", "louder", "mute", "pause", "next song"],
+    "media_control": ["volume", "audio", "suono", "alza", "abbassa", "muto", "silenzia", "pausa", "play", "canzone", "louder", "quieter", "mute", "sound", "pause", "next song", "track"],
     "lock_screen": ["blocca lo schermo", "blocca il pc", "lock the screen", "lock my computer"],
     "take_screenshot": ["screenshot", "cattura lo schermo", "foto dello schermo", "take a screenshot"],
     "set_timer": ["timer", "conto alla rovescia", "countdown"],

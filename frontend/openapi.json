@@ -692,6 +692,20 @@
             ],
             "title": "Document Paths"
           },
+          "file_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Paths"
+          },
           "image": {
             "anyOf": [
               {
@@ -901,6 +915,92 @@
           "error"
         ],
         "title": "BrokerCheck",
+        "type": "object"
+      },
+      "BrowseEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "size"
+        ],
+        "title": "BrowseEntry",
+        "type": "object"
+      },
+      "BrowseView": {
+        "additionalProperties": false,
+        "description": "One folder for the Nucleo's file picker; without `path`, the allowed folders.",
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/BrowseEntry"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/BrowseEntry"
+            },
+            "title": "Folders",
+            "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "parent",
+          "folders",
+          "files",
+          "truncated"
+        ],
+        "title": "BrowseView",
         "type": "object"
       },
       "Budget": {
@@ -8335,6 +8435,51 @@
           }
         },
         "summary": "List Documents",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/browse": {
+      "get": {
+        "description": "A folder for the Nucleo's file picker (the + of the dock): the same\nfolders and refusals as the file tools (validate_path), only the files a\ncommand can attach. Names and sizes only, for the user's screen.",
+        "operationId": "browse_folder_api_documents_browse_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1024,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowseView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Browse Folder",
         "tags": [
           "documents"
         ]
