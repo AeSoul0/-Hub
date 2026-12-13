@@ -358,7 +358,7 @@ class AgentEngine:
         # resumed run goes back to the same role.
         chosen = command_role(input_state.get("role"))
 
-        task = {
+        task: Dict[str, Any] = {
             "description": str(
                 intent
             ),
@@ -367,6 +367,10 @@ class AgentEngine:
 
         if chosen is not None:
             task["role"] = chosen.value
+        if retry_of := input_state.get("retry_of"):
+            task["retry_of"] = str(retry_of)
+        if attachments := input_state.get("attachments"):
+            task["attachments"] = attachments
 
         result = await self.runtime.execute_task(
             task=task,

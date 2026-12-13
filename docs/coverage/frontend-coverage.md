@@ -28,7 +28,7 @@ pie title Rows by area
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 1 | Typed command (`POST /api/orchestrator/ask`) | Nucleo, command field | ✓ | F1 |
+| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |

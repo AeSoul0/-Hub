@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
+from app.agent_engine.app_access import APP_ACCESS_TOOLS
 from app.agent_engine.control import (
     RunLimits,
     run_interruptible,
@@ -118,6 +119,8 @@ class CriticMixin(RuntimeHost):
             [
                 {
                     "tool_call_id": observation.tool_call_id,
+                    "tool_name": observation.tool_name,
+                    "succeeded": observation.succeeded,
                     "content": observation.content,
                 }
                 for observation in loop.worker_context.get(
@@ -225,16 +228,19 @@ class CriticMixin(RuntimeHost):
             loop.agent_run.result = guarded_result
             loop.agent_run.error = None
 
-            await self._index_episode(
-                workspace_id=workspace_id,
-                principal_id=principal.id,
-                session_id=session_id,
-                run_id=run_id,
-                goal=str(loop.task.get("description", loop.task)),
-                result=guarded_result,
-                trusted=not loop.worker_context.get("untrusted_context"),
-                context_fill=float(loop.agent_run.usage.get("peak_context_fill", 0.0)),
-            )
+            if not loop.worker_context.get("previous_run_summary") and APP_ACCESS_TOOLS.isdisjoint(
+                loop.worker_context.get("tools_used") or [],
+            ):
+                await self._index_episode(
+                    workspace_id=workspace_id,
+                    principal_id=principal.id,
+                    session_id=session_id,
+                    run_id=run_id,
+                    goal=str(loop.task.get("description", loop.task)),
+                    result=guarded_result,
+                    trusted=not loop.worker_context.get("untrusted_context"),
+                    context_fill=float(loop.agent_run.usage.get("peak_context_fill", 0.0)),
+                )
 
             # The Critic's verdicts in the timeline (F8): which attempt
             # out of how many.
@@ -273,11 +279,13 @@ class CriticMixin(RuntimeHost):
         if draft is not None:
             await draft.reset()
 
-        if checker_decision.status == CheckerDecisionEnum.FAIL:
+        retry = checker_decision.status == CheckerDecisionEnum.RETRY
+        if not retry or loop.current_attempt >= max_attempts:
             loop.agent_run.status = AgentRunStatus.FAILED
+            loop.agent_run.metadata["checker_failed"] = True
             loop.agent_run.error = (
                 checker_decision.retry_instruction
-                or "Checker rejected the result as unrecoverable."
+                or ("The checker rejected the final attempt." if retry else "Checker rejected the result as unrecoverable.")
             )
 
             loop.agent_run.errors.append(
@@ -304,6 +312,8 @@ class CriticMixin(RuntimeHost):
                 loop.last_feedback,
             )
 
+            if retry:
+                raise MaxTurnsReachedError(f"Task {run_id} failed after {max_attempts} attempts. {loop.agent_run.error[:VERDICT_CHARS]}")
             return _Ended(None)
 
         loop.last_feedback = (

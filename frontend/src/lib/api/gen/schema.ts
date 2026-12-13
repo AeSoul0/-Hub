@@ -571,7 +571,7 @@ export interface paths {
         put?: never;
         /**
          * Process Orchestration Text
-         * @description Authenticate the request and execute a text command (an image is refused).
+         * @description Authenticate the request and execute a text command with optional attachments.
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
@@ -1600,6 +1600,8 @@ export interface components {
         };
         /** Body_process_orchestration_text_api_orchestrator_ask_post */
         Body_process_orchestration_text_api_orchestrator_ask_post: {
+            /** Attachments */
+            attachments?: string[] | null;
             /**
              * Command Id
              * @default

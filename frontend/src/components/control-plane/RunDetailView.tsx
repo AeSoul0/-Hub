@@ -319,9 +319,15 @@ export default function RunDetailView({
                                         <td className={styles.mono}>{entry.risk.toUpperCase()}</td>
                                         <td className={styles.mono}>{entry.decision ?? "-"}</td>
                                         <td>
-                                            <Badge tone={entry.success ? "ok" : "bad"}>
-                                                {entry.success ? "ok" : (entry.error ?? t.failed)}
-                                            </Badge>
+                                            {entry.decision === "EXECUTING" ? (
+                                                <Badge>{t.toolStarted}</Badge>
+                                            ) : (
+                                                <Badge tone={entry.success ? "ok" : "bad"}>
+                                                    {entry.success
+                                                        ? "ok"
+                                                        : (entry.error ?? t.failed)}
+                                                </Badge>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

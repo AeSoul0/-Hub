@@ -39,6 +39,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from app.agent_engine.model_input import observation_to_input
 from app.agent_engine.planning.plan_view import render as render_plan
 from app.agent_engine.render import UNTRUSTED_MEMORY_NOTICE, render_block
+from app.contracts.attachments import Attachment
 from app.contracts.models import Observation
 from app.core.output_compactor import compact_output
 from app.core.runtime_config import config_value
@@ -109,6 +110,15 @@ def truncate_to_tokens(text: str, max_tokens: int) -> str:
         + TRUNCATION_MARKER.format(omitted=omitted)
         + (text[len(text) - tail:] if tail else "")
     )
+
+
+def fit_attachments(attachments: list[Attachment], max_tokens: int) -> list[Attachment]:
+    allowance = max_tokens // max(1, len(attachments))
+    return [
+        {**file, "text": truncate_to_tokens(file["text"], max(1, allowance - 50))}
+        if "text" in file else file
+        for file in attachments
+    ]
 
 
 def _env_int(name: str, default: int) -> int:
@@ -403,6 +413,13 @@ class ContextManager:
         task = worker_context.get("task") or {}
         goal = str(task.get("description", task) if isinstance(task, dict) else task)
         l1_cap = budget.cap("L1")
+        attachments = task.get("attachments") if isinstance(task, dict) else None
+        attachment_tokens = 0
+        if attachments:
+            fitted = fit_attachments(attachments, l1_cap // 2)
+            attachment_tokens = sum(estimate_tokens(file.get("text", "")) + 50 for file in fitted)
+            l1_cap = max(l1_cap // 2, l1_cap - attachment_tokens)
+            task = {**task, "attachments": fitted}
         bounded_goal = truncate_to_tokens(goal, (l1_cap * 2) // 3)
         feedback = worker_context.get("feedback")
         bounded_feedback = (
@@ -417,7 +434,7 @@ class ContextManager:
             model_context["task"] = bounded_goal
 
         model_context["feedback"] = bounded_feedback
-        report.tokens["L1"] = estimate_tokens(bounded_goal) + estimate_tokens(
+        report.tokens["L1"] = attachment_tokens + estimate_tokens(bounded_goal) + estimate_tokens(
             str(bounded_feedback or "")
         )
 
@@ -561,14 +578,25 @@ class ContextManager:
         report.observations_in_window = len(kept)
         report.observations_compacted = len(compacted)
 
-        # L3: State Snapshot of everything that left the window.
+        # L3: backend run status and the working set that left the window.
+        previous_run = worker_context.get("previous_run_summary")
+        if previous_run:
+            block = {
+                "level": "L3",
+                "title": "ÆHub run status from the backend",
+                "content": previous_run,
+                "trusted": True,
+            }
+            blocks.append(block)
+            report.tokens["L3"] = estimate_tokens(render_block(block))
+
         if compacted:
             snapshot = build_state_snapshot(
                 goal=goal,
                 compacted=compacted,
                 total_calls=len(observations),
                 feedback=str(feedback) if feedback else None,
-                max_tokens=l3_reserve - 30,
+                max_tokens=l3_reserve - report.tokens["L3"] - 30,
             )
             block = {
                 "level": "L3",
@@ -577,7 +605,7 @@ class ContextManager:
                 "trusted": True,
             }
             blocks.append(block)
-            report.tokens["L3"] = estimate_tokens(render_block(block))
+            report.tokens["L3"] += estimate_tokens(render_block(block))
 
         order = {"L1": 0, "L2": 1, "L5": 2, "L3": 3}
         model_context["context_blocks"] = sorted(

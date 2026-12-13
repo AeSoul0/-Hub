@@ -10,6 +10,7 @@ import logging
 import time
 from typing import Any, Dict, Optional, Tuple
 
+from app.agent_engine.app_access import scope_app_tools, wants_run_status
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.runtime_limits import (
     _ACTIVE_SEGMENTS,
@@ -20,6 +21,7 @@ from app.agent_engine.runtime_limits import (
 )
 from app.agent_engine.runtime_loop import _Ended, _RunLoop
 from app.agent_engine.state.manager import AgentStateManager
+from app.agent_engine.state.recent import previous_run_summary
 from app.agent_engine.tool_selection import select_tools
 from app.contracts.errors import MaxTurnsReachedError
 from app.contracts.models import (
@@ -175,16 +177,21 @@ class StartMixin(RuntimeHost):
             # untrusted content, and so does a run that recalls an
             # untrusted memory: an injection read in an earlier session
             # (a web page, a document) is back in the prompt.
-            "untrusted_context": bool(inherit_untrusted)
+            "untrusted_context": bool(inherit_untrusted or task.get("attachments"))
             or any(not item.get("trusted", False) for item in recalled),
             # The tools this run may see and call, picked from the
             # user's task alone (never from content read later); None
             # means all of them (M15, ADR-021).
-            "exposed_tools": select_tools(
-                skill_registry,
+            "exposed_tools": scope_app_tools(
                 validated_description,
+                select_tools(skill_registry, validated_description),
+                skill_registry.get_registered_tool_names(),
+                subagent=parent_run_id is not None or capabilities is not None,
             ),
         }
+        if parent_run_id is None and capabilities is None and (task.get("retry_of") or wants_run_status(validated_description)):
+            if summary := previous_run_summary(principal.id, workspace_id):
+                worker_context["previous_run_summary"] = summary
 
         last_feedback: Optional[str] = None
 
@@ -331,6 +338,12 @@ class StartMixin(RuntimeHost):
         # The persisted task is authoritative on resume: callers that
         # resume after an approval do not resend the original task.
         loop.task = loop.worker_context.get("task") or loop.task
+        loop.worker_context["exposed_tools"] = scope_app_tools(
+            str(loop.task.get("description", "")),
+            loop.worker_context.get("exposed_tools"),
+            skill_registry.get_registered_tool_names(),
+            subagent=loop.agent_run.parent_run_id is not None or bool(loop.worker_context.get("subagent_capabilities")),
+        )
 
         _ACTIVE_SEGMENTS[run_id] = (
             float(loop.agent_run.usage.get("active_seconds", 0.0)),
@@ -372,8 +385,8 @@ class StartMixin(RuntimeHost):
     ) -> Dict[str, Any]:
         """
         The worker context of the next attempt after a Critic rejection:
-        no observations, the Critic's feedback, and what the run keeps
-        (preferences, recalled memories, limits, taint, exposed tools).
+        the Critic's feedback, earlier tool evidence and the run's retained
+        preferences, memories, limits, taint and exposed tools.
         """
         return {
             "run_id": run_id,
@@ -383,10 +396,12 @@ class StartMixin(RuntimeHost):
             "principal_role": principal.role.value,
             "task": task,
             "feedback": last_feedback,
-            "observations": [],
+            "observations": worker_context.get("observations") or [],
+            "tools_used": worker_context.get("tools_used") or [],
             "resuming": False,
             "preferences": worker_context.get("preferences") or [],
             "recalled": worker_context.get("recalled") or [],
+            "previous_run_summary": worker_context.get("previous_run_summary"),
             "subagent_capabilities": worker_context.get(
                 "subagent_capabilities"
             ),
