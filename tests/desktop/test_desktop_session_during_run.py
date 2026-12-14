@@ -17,7 +17,8 @@ covered here, on the system the app is installed on (Windows and Linux):
   engine's other requests;
 - real engine, real PostgreSQL, static export in Chromium: in and out of the
   Control Plane during a run, the answer goes on and is in the conversation
-  on the way back;
+  on the way back, once; also when the request's reply reaches the page
+  before the command's end event, as on Windows, where it was lost;
 - static export in Chromium, backend played by the test: a session check
   the engine never answers ends in a message and Retry (in Italian and
   English), and Retry works; a narrow window too.
@@ -134,9 +135,30 @@ class ThinkingModel(FakeModelServer):
         return reply
 
 
+# On Windows (WebView2 and Chromium alike) the reply of the request often
+# reaches the page before the command's end event: then it went to the
+# Nucleo that was left, and was lost once the Nucleo was back on screen
+# (CI, PR #289). Holding the end events back makes that order certain here.
+REPLY_FIRST = """
+(() => {
+    const Native = window.EventSource;
+    window.EventSource = class extends Native {
+        set onmessage(handler) {
+            super.onmessage = (message) => {
+                const late = /"type":\\s*"answer\\.(final|failed)"/.test(message.data);
+                if (late) setTimeout(() => handler(message), 4000);
+                else handler(message);
+            };
+        }
+    };
+})();
+"""
+
+
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
-def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path):
+@pytest.mark.parametrize("order", ["as it comes", "reply first"])
+def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
     from playwright.sync_api import expect, sync_playwright
 
     with ThinkingModel() as model:
@@ -145,6 +167,8 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path):
         with running_engine(engine), sync_playwright() as playwright:
             browser = _launch(playwright)
             context = browser.new_context(viewport={"width": 1280, "height": 860})
+            if order == "reply first":
+                context.add_init_script(REPLY_FIRST)
             page = context.new_page()
             errors: List[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -182,6 +206,10 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path):
                 page.get_by_role("link", name="← Nucleo").click()
                 conversation = page.get_by_role("complementary", name="Conversation")
                 expect(conversation.get_by_text(THINKING_ANSWER).first).to_be_visible(timeout=90_000)
+                # Once: the end event that follows the reply repeats nothing.
+                page.wait_for_timeout(5_000 if order == "reply first" else 500)
+                shown = conversation.get_by_text(THINKING_ANSWER, exact=True)
+                assert shown.count() == 1, shown.count()
                 # The command was not sent again by the visit, and the sphere is no longer thinking.
                 assert len(sent) == 1, sent
                 expect(page.get_by_text("THINKING")).to_have_count(0, timeout=10_000)
