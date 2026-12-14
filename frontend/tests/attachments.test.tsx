@@ -242,6 +242,12 @@ describe("the dock", () => {
             expect.stringMatching(/^data:image\/png;base64,/)
         );
 
+        // Above the field where the text is typed, refusals included.
+        const above = (node: Element) =>
+            Boolean(node.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(above(screen.getByRole("list", { name: "Allegati" }))).toBe(true);
+        expect(above(screen.getByRole("alert"))).toBe(true);
+
         fireEvent.click(screen.getByRole("button", { name: "Nascondi questi messaggi" }));
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });

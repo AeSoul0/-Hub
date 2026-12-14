@@ -129,6 +129,7 @@ TEXT = {
             ("Browse allowed folders", "Pick a file from the folders ÆHub may open"),
         ],
         "command": "Command",
+        "strip": "Attachments",
         "send": "SEND",
         "drop": "Drop files here to attach them",
         "type": "«setup.exe»: ÆHub cannot read this type of file.",
@@ -145,6 +146,7 @@ TEXT = {
             ("Sfoglia le cartelle consentite", "Scegli un file dalle cartelle che ÆHub può aprire"),
         ],
         "command": "Comando",
+        "strip": "Allegati",
         "send": "INVIA",
         "drop": "Rilascia qui i file per allegarli",
         "type": "«setup.exe»: ÆHub non sa leggere questo tipo di file.",
@@ -341,6 +343,9 @@ def test_files_chosen_dropped_and_pasted_reach_the_command(browser, tmp_path, la
         expect(page.get_by_text(text["drop"])).to_have_count(0)
         expect(page.get_by_text("notes.md", exact=True)).to_be_visible()
         expect(page.get_by_role("alert").filter(has_text="huge.pdf")).to_contain_text(text["size"])
+        # A refusal shows above the field where the text is typed.
+        refusal, field = page.get_by_role("alert").filter(has_text="huge.pdf").bounding_box(), command.bounding_box()
+        assert refusal["y"] + refusal["height"] <= field["y"], (refusal, field)
 
         # A short paste stays typed; a long one becomes a file.
         assert page.evaluate(PASTE, ["input[autocomplete=off]:not([type])", "ciao"]) is False
@@ -349,6 +354,14 @@ def test_files_chosen_dropped_and_pasted_reach_the_command(browser, tmp_path, la
         assert page.evaluate(PASTE, [selector, long_text]) is True
         expect(page.get_by_text("pasted-text.txt", exact=True)).to_be_visible()
         expect(page.get_by_text(text["pasted"])).to_be_visible()
+
+        # The attached files, their refusals and the paste note sit above the
+        # field where the text is typed, all inside the window.
+        field = command.bounding_box()
+        for shown in (page.get_by_role("list", name=text["strip"]), page.get_by_text(text["pasted"])):
+            box = shown.bounding_box()
+            assert box is not None and box["y"] >= 0, box
+            assert box["y"] + box["height"] <= field["y"], (box, field)
 
         # Nothing overflows the phone's width.
         overflow = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")

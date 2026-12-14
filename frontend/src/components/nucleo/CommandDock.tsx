@@ -5,7 +5,7 @@
  * the microphone, the "+" menu, the command field, and the wake word (N2).
  * Files also arrive by a drag onto the dock or a paste in the field, and a
  * long pasted text becomes a text file (roadmap point 4): each refused file
- * says why.
+ * says why. The attached files show above the field, where the text is typed.
  */
 "use client";
 
@@ -159,6 +159,27 @@ export default function CommandDock(props: Props) {
             className={`${styles.dock} ${dragging ? attach.dropping : ""}`}
             data-dragging={dragging || undefined}
         >
+            {dragging && (
+                <p className={attach.dropHint} role="status">
+                    {a.drop}
+                </p>
+            )}
+            <AttachmentStrip
+                attachments={attachments}
+                refused={refused}
+                onRemove={(index) => {
+                    setAttachments(attachments.filter((_, position) => position !== index));
+                    setRefused([]);
+                    setPasted(null);
+                }}
+                onDismiss={() => setRefused([])}
+            />
+            {pasted && (
+                <p className={attach.note} role="status">
+                    {a.pasted(pasted)}
+                </p>
+            )}
+            {upload && upload.total > 0 && <UploadBar upload={upload} label={a.uploading} />}
             <div className={styles.bar}>
                 <button
                     type="button"
@@ -270,27 +291,6 @@ export default function CommandDock(props: Props) {
                     </button>
                 </form>
             </div>
-            {dragging && (
-                <p className={attach.dropHint} role="status">
-                    {a.drop}
-                </p>
-            )}
-            <AttachmentStrip
-                attachments={attachments}
-                refused={refused}
-                onRemove={(index) => {
-                    setAttachments(attachments.filter((_, position) => position !== index));
-                    setRefused([]);
-                    setPasted(null);
-                }}
-                onDismiss={() => setRefused([])}
-            />
-            {pasted && (
-                <p className={attach.note} role="status">
-                    {a.pasted(pasted)}
-                </p>
-            )}
-            {upload && upload.total > 0 && <UploadBar upload={upload} label={a.uploading} />}
             {wake && wakeStatus && (
                 <div
                     className={styles.wake}
