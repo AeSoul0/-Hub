@@ -22,7 +22,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchApi } from "@/lib/api/client";
 import { attachmentName, isDiskAttachment, type CommandAttachment } from "@/lib/nucleo/attachments";
-import { keepLine, liveCommands, newCommandId, rememberConversation } from "@/lib/nucleo/keep";
+import {
+    commandEnded,
+    keepLine,
+    liveCommands,
+    newCommandId,
+    onCommandEnded,
+    rememberConversation,
+} from "@/lib/nucleo/keep";
 import { askNotifyPermissionOnce } from "@/lib/notify";
 import { useText } from "@/lib/i18n";
 
@@ -77,15 +84,25 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         };
     }, []);
 
+    // A command ended, here or in the Nucleo that was left: its draft goes,
+    // and the sphere stops thinking when it was the last.
+    useEffect(
+        () =>
+            onCommandEnded((id) => {
+                setInFlight(liveCommands.size);
+                setDrafts((current) => without(current, id));
+                setDraftStates((current) => without(current, id));
+                setAnnounced((current) => without(current, id));
+            }),
+        []
+    );
+
     /** A command answered (or failed): false when its end was already shown. */
     const finish = useCallback((id: string) => {
         if (!liveCommands.delete(id)) {
             return false;
         }
-        setInFlight(liveCommands.size);
-        setDrafts((current) => without(current, id));
-        setDraftStates((current) => without(current, id));
-        setAnnounced((current) => without(current, id));
+        commandEnded(id);
         return true;
     }, []);
 
