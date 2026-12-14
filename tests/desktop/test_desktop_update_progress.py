@@ -410,8 +410,8 @@ def test_the_shell_uses_the_progress_module_and_page():
 def test_a_failed_download_closes_the_window_and_keeps_aehub_running():
     offer = _function(_main(), "offer_update")
     failed = offer[offer.index("Err(failure) =>") : offer.index("if STOPPING.swap(true")]
-    assert "window.destroy()" in failed
-    assert "failure.message()" in failed
+    # The reason in the same window, then the window goes and ÆHub stays.
+    assert failed.index("failure.message()") < failed.index("window.destroy()")
     assert "return;" in failed
     # Nothing stops the engine before the download is complete and verified.
     assert offer.index("download_with_progress") < offer.index("stop_engine(&app)")
@@ -452,8 +452,10 @@ def test_the_update_window_goes_nowhere_and_cannot_be_closed_mid_update():
     assert ".browser_accelerator_keys(false)" in window
     assert "NewWindowResponse::Deny" in window
     assert 'url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost")' in window
-    # The close button (Alt+F4 on Linux included) is refused too.
-    assert re.search(r"if label == UPDATE_WINDOW => api\.prevent_close\(\)", _main())
+    # The close button (Alt+F4 on Linux included) is refused too: while the
+    # window asks, closing it is the answer "close" (Later, OK).
+    closing = _main()[_main().index("if label == UPDATE_WINDOW => {") :]
+    assert closing.index("api.prevent_close();") < closing.index("UPDATE_ASKING.load")
     # Still no IPC for any page.
     assert json.loads(CONF.read_text(encoding="utf-8"))["app"]["security"]["capabilities"] == []
 
@@ -463,9 +465,9 @@ def test_installing_is_shown_before_aehub_goes_away():
     shown = offer.index("update_progress::installing(")
     assert shown < offer.index("main.hide()") < offer.index("stop_engine(&app)")
     assert offer.index("stop_engine(&app)") < offer.index("install_downloaded_update(")
-    # A failed installation closes the window before its message.
+    # A failed installation says so in the same window, then closes it.
     failed = offer[offer.index("install_downloaded_update(") :]
-    assert failed.index("window.destroy()") < failed.index("The update could not be installed.")
+    assert failed.index("The update could not be installed.") < failed.index("window.destroy()")
 
 
 def test_linux_packages_say_the_password_is_asked():

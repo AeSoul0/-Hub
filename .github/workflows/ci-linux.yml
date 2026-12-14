@@ -316,6 +316,8 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           pytest ../tests/desktop/test_desktop_sidecar.py -k browser_smoke -v -rs --import-mode=importlib
+          # The shell's questions in ÆHub's own window, not the system's message boxes (point 2b).
+          pytest ../tests/desktop/test_desktop_shell_dialogs.py -v -rs --import-mode=importlib
           # Asked for agents, Aurora uses them or says why not (real engine).
           pytest ../tests/desktop/test_desktop_agents_request.py -v -rs --import-mode=importlib
           # The "+" menu and attachments (roadmap point 4), the real engine included.
