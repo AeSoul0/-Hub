@@ -527,4 +527,70 @@ describe("the draft in the Nucleo", () => {
         expect(screen.getAllByText(/qwen2.5:3b/).length).toBeGreaterThan(0);
         expect(screen.queryByTestId("answer-draft")).not.toBeInTheDocument();
     });
+
+    it("shows an answer that reaches the page that was left after coming back (Windows timing)", async () => {
+        installEventSource();
+        const answers = new Map<string, (body: unknown) => void>();
+        const ids: string[] = [];
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+                const url = new URL(String(input));
+                const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+                if (url.pathname === "/api/orchestrator/ask") {
+                    const id = String((init?.body as FormData).get("command_id"));
+                    ids.push(id);
+                    return new Promise<Response>((resolve) =>
+                        answers.set(id, (body) => resolve(json(body)))
+                    );
+                }
+                if (url.pathname === "/api/runs/live") {
+                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
+                }
+                if (url.pathname === "/api/runs/stats") {
+                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
+                }
+                return json([]);
+            })
+        );
+
+        const first = render(<Nucleo />);
+        act(() => (FakeEventSource.instances.at(-1) as FakeEventSource).open());
+        fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
+            target: { value: "Perché il cielo è blu?" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
+        await waitFor(() => expect(ids).toHaveLength(1));
+
+        // To the Control Plane and back while the model thinks.
+        first.unmount();
+        const second = render(<Nucleo />);
+        const stream = FakeEventSource.instances.at(-1) as FakeEventSource;
+        act(() => stream.open());
+        expect(screen.getByText("Perché il cielo è blu?")).toBeInTheDocument();
+        expect(screen.getByText("STA RAGIONANDO")).toBeInTheDocument();
+
+        // The answer reaches the request of the page that was left, now that
+        // this one is on screen: it shows here, once, and the end event that
+        // follows repeats nothing.
+        await act(async () =>
+            answers.get(ids[0])?.({ transcription: "Per la diffusione di Rayleigh." })
+        );
+        expect(await screen.findByText("Per la diffusione di Rayleigh.")).toBeInTheDocument();
+        act(() =>
+            stream.emit("answer.final", {
+                command_id: ids[0],
+                transcription: "Per la diffusione di Rayleigh.",
+            })
+        );
+        expect(screen.getAllByText("Per la diffusione di Rayleigh.")).toHaveLength(1);
+        // The sphere stops thinking: the command ended, whichever page heard it.
+        expect(screen.queryByText("STA RAGIONANDO")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "INVIA" })).toBeInTheDocument();
+
+        // And it is kept for the next visit too.
+        second.unmount();
+        render(<Nucleo />);
+        expect(screen.getByText("Per la diffusione di Rayleigh.")).toBeInTheDocument();
+    });
 });

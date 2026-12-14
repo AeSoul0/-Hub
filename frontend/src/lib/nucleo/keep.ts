@@ -68,6 +68,25 @@ let conversation: string | null = null;
 /** The commands sent and not answered yet, by id. */
 export const liveCommands = new Map<string, LiveCommand>();
 
+const endListeners = new Set<(id: string) => void>();
+
+/**
+ * A command ended: every Nucleo on screen hears it, whichever one's request
+ * or stream brought the end (the page that sent it may have been left).
+ */
+export function commandEnded(id: string): void {
+    for (const listener of endListeners) {
+        listener(id);
+    }
+}
+
+export function onCommandEnded(listener: (id: string) => void): () => void {
+    endListeners.add(listener);
+    return () => {
+        endListeners.delete(listener);
+    };
+}
+
 // The id of the start of the backend the event stream last named (Z4).
 let boot: string | null = null;
 
@@ -93,8 +112,33 @@ export function keepNucleo(next: NucleoSnapshot): void {
     snapshot = next;
 }
 
-/** A line that came while the Nucleo was not on screen: it is there on return. */
+// The conversation on screen now, if any: a Nucleo mounted again.
+let receiver: ((line: Omit<ChatLine, "id">) => void) | null = null;
+
+/**
+ * The conversation on screen takes the lines that arrive for a Nucleo no
+ * longer there: a command sent before going to another page may answer
+ * after coming back, to the request of the page that was left. Returns the
+ * way to stop.
+ */
+export function receiveLines(listener: (line: Omit<ChatLine, "id">) => void): () => void {
+    receiver = listener;
+    return () => {
+        if (receiver === listener) {
+            receiver = null;
+        }
+    };
+}
+
+/**
+ * A line that came while the Nucleo was not on screen: it is there on
+ * return, or on screen at once when the Nucleo is back already.
+ */
 export function keepLine(line: Omit<ChatLine, "id">): void {
+    if (receiver) {
+        receiver(line);
+        return;
+    }
     if (!snapshot) {
         return;
     }

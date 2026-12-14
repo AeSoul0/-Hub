@@ -53,6 +53,7 @@
   "AuthGate.TEXT.signingIn": "Signing in…",
   "AuthGate.TEXT.checking": "Checking the session…",
   "AuthGate.TEXT.unreachable": "The backend is not reachable.",
+  "AuthGate.TEXT.timeout": "ÆHub did not answer within {0} seconds: it may still be busy starting a model.",
   "AuthGate.TEXT.retry": "Retry",
   "Backup.TEXT.makeTitle": "Make a backup",
   "Backup.TEXT.makeHelp": "One file with all of ÆHub's data, encrypted with a passphrase you choose. Without it nobody can read the file, not even you: write it down somewhere safe.",
