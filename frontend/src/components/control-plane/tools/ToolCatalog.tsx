@@ -8,13 +8,14 @@
  */
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import type { SettingChanges } from "@/lib/api/settings";
 import {
     disabledValue,
@@ -23,7 +24,7 @@ import {
     type ToolInfo,
     type ToolsView,
 } from "@/lib/api/tools";
-import { useLanguage, useText } from "@/lib/i18n";
+import { useText } from "@/lib/i18n";
 
 import SkillCard from "./SkillCard";
 import { SANDBOX_TONES, TEXT } from "./toolsText";
@@ -38,7 +39,8 @@ interface Props {
 
 export default function ToolCatalog({ view, busy, errors, apply }: Props) {
     const t = useText(TEXT);
-    const language = useLanguage();
+    // A lower risk waiting for the owner's yes, in the app's own dialog.
+    const [lowering, setLowering] = useState<{ tool: ToolInfo; risk: Risk } | null>(null);
     const known = new Set(view.skills.flatMap((skill) => skill.tools).map((tool) => tool.name));
     const stale = view.disabled.filter((name) => !known.has(name));
 
@@ -48,23 +50,20 @@ export default function ToolCatalog({ view, busy, errors, apply }: Props) {
             enabled ? t.toolOn(tool.name) : t.toolOff(tool.name)
         );
 
-    const setRisk = (tool: ToolInfo, risk: Risk) => {
-        const order: Record<Risk, number> = { low: 0, medium: 1, high: 2 };
-        const lower = order[risk] < order[tool.risk];
-        if (
-            lower &&
-            !window.confirm(
-                language === "it"
-                    ? `Abbassare il rischio di ${tool.name}? Potrà essere eseguito senza la tua approvazione.`
-                    : `Lower the risk of ${tool.name}? It may run without your approval.`
-            )
-        )
-            return;
+    const saveRisk = (tool: ToolInfo, risk: Risk, lower: boolean) =>
         apply(
             { AEHUB_MCP_TOOL_RISK: riskValue(view.mcp.risk, tool.name, risk) },
             risk === "high" ? t.riskHigh(tool.name) : t.riskLowered(tool.name, risk),
             lower
         );
+
+    const setRisk = (tool: ToolInfo, risk: Risk) => {
+        const order: Record<Risk, number> = { low: 0, medium: 1, high: 2 };
+        if (order[risk] < order[tool.risk]) {
+            setLowering({ tool, risk });
+            return;
+        }
+        saveRisk(tool, risk, false);
     };
 
     return (
@@ -85,6 +84,20 @@ export default function ToolCatalog({ view, busy, errors, apply }: Props) {
                     />
                 ))}
             </div>
+            {lowering && (
+                <ConfirmDialog
+                    title={t.lowerTitle(lowering.tool.name)}
+                    confirm={t.lowerConfirm}
+                    tone="danger"
+                    onCancel={() => setLowering(null)}
+                    onConfirm={() => {
+                        setLowering(null);
+                        saveRisk(lowering.tool, lowering.risk, true);
+                    }}
+                >
+                    <p>{t.lowerBody}</p>
+                </ConfirmDialog>
+            )}
             {stale.length > 0 && (
                 <div className={styles.issue} data-tone="warn">
                     <span>

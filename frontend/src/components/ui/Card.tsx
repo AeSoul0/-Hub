@@ -17,8 +17,14 @@ type Props = React.HTMLAttributes<HTMLElement> &
     React.FormHTMLAttributes<HTMLFormElement> & {
         as?: CardElement;
         amber?: boolean;
+        ref?: React.Ref<HTMLElement>;
     };
 
 export default function Card({ as: Element = "div", amber = false, className, ...rest }: Props) {
-    return <Element className={cx(styles.card, amber && styles.amber, className)} {...rest} />;
+    return (
+        <Element
+            className={cx(styles.card, amber && styles.amber, className)}
+            {...(rest as React.HTMLAttributes<HTMLElement>)}
+        />
+    );
 }

@@ -9,10 +9,12 @@ export const TEXT = catalog("uiText.TEXT", {
         loading: "Loading…",
         retry: "Try again",
         empty: "Nothing here yet.",
+        cancel: "Cancel",
     },
     it: {
         loading: "Caricamento…",
         retry: "Riprova",
         empty: "Ancora niente qui.",
+        cancel: "Annulla",
     },
 });
