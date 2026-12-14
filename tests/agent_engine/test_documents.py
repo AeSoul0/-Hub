@@ -15,11 +15,13 @@ import os
 import threading
 from pathlib import Path
 from typing import List
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.agents import orchestrator
 from app.api import documents as documents_api
 from app.core.security import Principal, resolve_principal
 from app.core.stopping import run_stoppable
@@ -385,6 +387,39 @@ def test_documents_api(folder, db_session_factory, monkeypatch):
     member = client(MEMBER)
     assert member.get("/api/documents").status_code == 403
     assert member.post("/api/documents/sync").status_code == 403
+
+
+def test_indexed_attachment_uses_only_the_selected_workspace_file(folder, index, db_session_factory, monkeypatch):
+    write(folder, "notes/report.txt", "Selected text.")
+    write(folder, "notes/report.txt#other.txt", "Other text.")
+    index.sync()
+    monkeypatch.setattr("app.core.db.SessionLocal", db_session_factory)
+    answer = AsyncMock(return_value={"transcription": "Done.", "audio_base64": ""})
+    monkeypatch.setattr(orchestrator, "generate_ai_response", answer)
+    app = FastAPI()
+    app.include_router(orchestrator.router)
+    principal = ADMIN
+    monkeypatch.setattr("app.core.security.resolve_principal", lambda request, db: principal)
+
+    with TestClient(app) as api:
+        response = api.post(
+            "/api/orchestrator/ask",
+            data={"text": "Summarize", "document_paths": ["notes/report.txt"]},
+            files={"attachments": ("extra.txt", b"More context.", "text/plain")},
+        )
+        assert response.status_code == 200
+        assert answer.await_args.kwargs["attachments"] == [
+            {"name": "report.txt", "media_type": "text/plain", "text": "[L1-1] Selected text."},
+            {"name": "extra.txt", "media_type": "text/plain", "text": "[L1-1] More context."},
+        ]
+        answer.reset_mock()
+
+        principal = Principal(id="other", role=RoleEnum.ADMIN, workspace_id="other-workspace")
+        form = {"text": "Summarize", "document_paths": ["notes/report.txt"]}
+        assert api.post("/api/orchestrator/ask", data=form).status_code == 404
+        principal = MEMBER
+        assert api.post("/api/orchestrator/ask", data=form).status_code == 403
+        answer.assert_not_awaited()
 
 
 # ==============================================================================

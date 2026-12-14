@@ -14,6 +14,7 @@ export const TEXT = catalog("runDetailText.TEXT", {
         stop: "Stop the run",
         created: "Created",
         attempts: "Attempts / turn",
+        sourceRun: "Original run",
         parent: "Parent run",
         role: "Role",
         chosenBy: (role: string, byParent: boolean) =>
@@ -48,6 +49,7 @@ export const TEXT = catalog("runDetailText.TEXT", {
         outcome: "Outcome",
         toolResults: "Tool results",
         noResults: "No tool has answered yet.",
+        toolStarted: "started",
         failed: "failed",
         wrote: (file: string) => `wrote ${file}`,
         audit: "Audit",
@@ -68,6 +70,7 @@ export const TEXT = catalog("runDetailText.TEXT", {
         stop: "Ferma la run",
         created: "Creata",
         attempts: "Tentativi / turno",
+        sourceRun: "Esecuzione originale",
         parent: "Run padre",
         role: "Ruolo",
         chosenBy: (role: string, byParent: boolean) =>
@@ -102,6 +105,7 @@ export const TEXT = catalog("runDetailText.TEXT", {
         outcome: "Esito",
         toolResults: "Risultati dei tool",
         noResults: "Nessun tool ha ancora risposto.",
+        toolStarted: "avviato",
         failed: "fallito",
         wrote: (file: string) => `ha scritto ${file}`,
         audit: "Audit",

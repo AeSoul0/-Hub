@@ -9,25 +9,17 @@ from __future__ import annotations
 import re
 
 from app.agents.command.channels import _live
+from app.voice.links import URL
 from app.voice.pipeline import speak
 
+# [label](address), the address kept for the conversation.
+_MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\(\s*<?((?:https?|ftp)://[^)\s>]+|mailto:[^)\s>]+)>?\s*\)", re.IGNORECASE)
 
-def clean_text_for_speech(
-    text: str,
-) -> str:
-    """
-    Remove formatting characters and normalize whitespace for TTS output.
-    """
-    if not text:
-        return ""
 
-    text = re.sub(
-        r"\\",
-        "",
-        text,
-    )
-
-    text = (
+def _clean_words(text: str) -> str:
+    """Formatting characters out of plain words (never out of an address)."""
+    text = re.sub(r"\\", "", text)
+    return (
         text.replace("*", "")
         .replace("#", "")
         .replace("_", "")
@@ -35,6 +27,38 @@ def clean_text_for_speech(
         .replace("]", "")
         .replace("`", "")
     )
+
+
+def clean_text_for_speech(
+    text: str,
+) -> str:
+    """
+    Remove formatting characters and normalize whitespace for TTS output.
+
+    This is also the line the conversation shows, so links stay there whole
+    and clickable: a Markdown link becomes "label (address)", and an address
+    keeps its _, # and the rest. The voice never says them (app.voice.links).
+    """
+    if not text:
+        return ""
+
+    text = _MARKDOWN_LINK.sub(
+        lambda match: (
+            f"{match.group(1).strip()} ({match.group(2)})"
+            if match.group(1).strip() and match.group(1).strip() != match.group(2)
+            else match.group(2)
+        ),
+        text,
+    )
+    pieces = []
+    last = 0
+    for match in URL.finditer(text):
+        address = match.group(0).rstrip(".,;:!?…»”’")
+        pieces.append(_clean_words(text[last : match.start()]))
+        pieces.append(address)
+        last = match.start() + len(address)
+    pieces.append(_clean_words(text[last:]))
+    text = "".join(pieces)
 
     text = text.replace(
         "\n",

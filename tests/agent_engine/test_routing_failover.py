@@ -12,10 +12,14 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 from typing import Any, Dict, List
+from unittest.mock import AsyncMock, Mock
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletion
+from pydantic_ai.models.function import FunctionModel
 
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.application import AgentEngine
@@ -33,6 +37,8 @@ from app.agent_engine.routing import (
     triage_role,
 )
 from app.agent_engine.runtime import AgentRuntime
+from app.agents import orchestrator
+from app.agents.command import respond
 from app.contracts.errors import MaxTurnsReachedError
 from app.core.security import Principal, RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
@@ -446,3 +452,46 @@ async def test_engine_routes_simple_tasks_to_the_triage_chain(pinger, user, fake
     assert result["messages"][0].content == "Noon."
     assert len(triage._client.responses.requests) == 1
     assert architect._client.responses.requests == []
+
+
+def test_voice_transcript_reaches_the_automatically_selected_model_and_critic(pinger, user, fake_model, monkeypatch):
+    transcript = "Confronta i due rapporti."
+    final = "I due rapporti concordano."
+    prompts = []
+
+    async def stream(messages, info):
+        prompts.extend(messages)
+        yield final
+
+    research = fake_model.adapter([], model_name="research-model")
+    research._model = FunctionModel(stream_function=stream)
+    research._model_client = research._client
+    critic = fake_model.checker([fake_model.accept()])
+    models = {"local:research-model": research, "local:fake-critic": critic}
+    router = ModelRouter(
+        routing(research=["local:research-model"], critic=["local:fake-critic"]),
+        factory=lambda target: models[target.label],
+    )
+    engine = AgentEngine(router=router, runtime=AgentRuntime())
+    transcribe = Mock(return_value=transcript)
+    monkeypatch.delenv("AEHUB_FORCE_ROLE", raising=False)
+    monkeypatch.setattr("app.core.security.resolve_principal", lambda request, db: user)
+    monkeypatch.setattr("app.voice.pipeline.speech_to_text", lambda: SimpleNamespace(transcribe=transcribe))
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
+    monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
+    monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
+    app = FastAPI()
+    app.include_router(orchestrator.router)
+    with TestClient(app) as api:
+        response = api.post(
+            "/api/orchestrator/listen",
+            files={"file": ("voice.webm", b"recorded audio", "audio/webm")},
+            data={"delivery": "live", "command_id": "voice-routing"},
+        )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["heard"] == transcript
+    assert response.json()["transcription"] == final
+    transcribe.assert_called_once_with(b"recorded audio")
+    assert transcript in str(prompts)
+    assert len(critic._client.responses.requests) == 1

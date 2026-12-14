@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchApi } from "@/lib/api/client";
+import { attachmentName, isDiskAttachment, type CommandAttachment } from "@/lib/nucleo/attachments";
 import { keepLine, liveCommands, newCommandId, rememberConversation } from "@/lib/nucleo/keep";
 import { askNotifyPermissionOnce } from "@/lib/notify";
 import { useText } from "@/lib/i18n";
@@ -39,8 +40,6 @@ interface Options {
     say: Say;
     /** The conversation the command goes on in (N6). */
     conversation: string;
-    /** The worker role; "" lets triage pick (F8). */
-    role: string;
     /** The answers are also spoken; false: written only (ADR-087). */
     voiceOn: boolean;
     playAudio: (audioBase64: string) => Promise<void>;
@@ -53,7 +52,7 @@ const without = <T>(current: Record<string, T>, id: string) => {
     return next;
 };
 
-export function useCommands({ say, conversation, role, voiceOn, playAudio, speakText }: Options) {
+export function useCommands({ say, conversation, voiceOn, playAudio, speakText }: Options) {
     const t = useText(TEXT);
     // Commands sent and not answered yet: more can be sent meanwhile.
     const [inFlight, setInFlight] = useState(() => liveCommands.size);
@@ -264,15 +263,17 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
         return response.json();
     };
 
-    const send = async (command: string) => {
+    const send = async (command: string, attachments: CommandAttachment[] = []) => {
         // The first command is a click: the moment to ask for notifications (ADR-037).
         askNotifyPermissionOnce();
-        say("me", command, "text");
+        say("me", command, "text", attachments.map(attachmentName).join(", ") || undefined);
         const id = startCommand();
         const form = commandForm(id);
         form.append("text", command);
-        if (role) {
-            form.append("role", role);
+        for (const file of attachments) {
+            if (file instanceof File) form.append("attachments", file);
+            else if (isDiskAttachment(file)) form.append("file_paths", file.path);
+            else form.append("document_paths", file.path);
         }
         if (!voiceOn) {
             form.append("output", "text");

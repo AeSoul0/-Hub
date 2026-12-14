@@ -9,6 +9,7 @@ export const WAKE_LABELS: Record<string, string> = {
     hey_jarvis: "Hey Jarvis",
     alexa: "Alexa",
     hey_mycroft: "Hey Mycroft",
+    aurora_gen2: "Aurora Gen 2",
 };
 
 export function message(err: unknown): string {

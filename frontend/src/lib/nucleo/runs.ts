@@ -86,6 +86,7 @@ function statusAfter(event: EngineEvent, current: RunStatus): RunStatus {
             return "cancelled";
         case "run.limit_exceeded":
         case "budget.exceeded":
+        case "checker.failed":
             return "failed";
         case "tool.approval_required":
             return "waiting";

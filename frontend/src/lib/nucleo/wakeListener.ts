@@ -28,7 +28,7 @@ export interface WakeListener {
 }
 
 export interface WakeOptions {
-    /** The word's model name (hey_jarvis, alexa, hey_mycroft, aurora). */
+    /** The word's model name (including the bundled Aurora Gen 2). */
     word: string;
     threshold: number;
     onWake: () => void;

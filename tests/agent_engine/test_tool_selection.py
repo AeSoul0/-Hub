@@ -262,3 +262,28 @@ async def test_pick_survives_a_retry(agent_infrastructure, selection_on, fake_mo
     requests = worker._client.responses.requests
     assert len(requests) == 2
     assert all(_tool_names(request) == ["get_weather"] for request in requests)
+
+
+def test_hybrid_tool_selection_finds_synonyms_when_lexical_misses(selection_on, monkeypatch):
+    from app.memory import embeddings
+
+    class FakeDenseEmbedder:
+        name = "fake-dense-tools"
+
+        def embed(self, text: str) -> List[float]:
+            low = text.lower()
+            if "weather" in low or "meteo" in low or "forecast" in low:
+                return [1.0, 0.0, 0.0, 0.0]
+            if "email" in low or "mail" in low or "messaggio" in low:
+                return [0.0, 1.0, 0.0, 0.0]
+            if "ciao" in low:
+                return [0.0, 0.0, 0.0, 1.0]
+            return [0.0, 0.0, 1.0, 0.0]
+
+    monkeypatch.setattr(embeddings, "get_embedder", lambda: FakeDenseEmbedder())
+    registry = _registry(CatalogSkill())
+
+    # No lexical match ("forecast"), semantic fallback picks get_weather.
+    assert select_tools(registry, "Give me the forecast") == ["get_weather"]
+    # Partial lexical match ("meteo") + semantic synonym ("messaggio") picks both.
+    assert select_tools(registry, "Controlla il meteo e manda un messaggio") == ["get_weather", "send_email"]

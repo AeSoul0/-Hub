@@ -16,9 +16,7 @@ from typing import Dict
 ITALIAN: Dict[str, str] = {
     # --- Runs: stops, limits, budget --------------------------------------
     "Run cancelled.": "Run annullata.",
-    "Images are not supported yet: send the command as text.": (
-        "Le immagini non sono ancora supportate: manda il comando come testo."
-    ),
+    "This setting is not available through Aurora.": "Questa impostazione non si può cambiare tramite Aurora.",
     "Cancelled by user.": "Annullata dall'utente.",
     "Cancelled by {id}.": "Annullata da {id}.",
     "Stopped by the global kill switch.": "Fermata da FERMA TUTTO.",
@@ -159,6 +157,7 @@ ITALIAN: Dict[str, str] = {
     "The Aurora model is not there: put your openWakeWord model in {path}, or choose a ready-made word.": (
         "Il modello Aurora non c'è: metti il tuo modello openWakeWord in {path}, oppure scegli una parola pronta."
     ),
+    "The bundled Aurora Gen 2 model is missing or damaged.": "Il modello Aurora Gen 2 incluso è mancante o danneggiato.",
     "{path} is too large to be a wake word model.": "{path} è troppo grande per essere un modello d'attivazione.",
     "Wake model {file} has SHA-256 {actual}, expected {sha256}. The file was not used.": (
         "Il modello d'attivazione {file} ha SHA-256 {actual}, atteso {sha256}. Il file non è stato usato."
@@ -226,6 +225,26 @@ ITALIAN: Dict[str, str] = {
     "This server already has a fixed token (AEHUB_MCP_TOKENS).": "Questo server ha già un token fisso (AEHUB_MCP_TOKENS).",
     "The server's sign-in did not start: {exc}": "L'accesso al server non è partito: {exc}",
     "Not signed in to that server.": "Non c'è un accesso a quel server.",
+    "Only the owner can connect MCP services.": "Solo il proprietario può collegare i servizi MCP.",
+    "Unknown MCP service.": "Servizio MCP sconosciuto.",
+    "Write the server's address, starting with https://.": "Scrivi l'indirizzo del server, che inizia con https://.",
+    "That address cannot be used for an MCP server.": "Quell'indirizzo non si può usare per un server MCP.",
+    "Google needs your OAuth client first: Tools → Connections → Google.": (
+        "Google vuole prima il tuo client OAuth: Strumenti → Collegamenti → Google."
+    ),
+    "The service's sign-in did not start: {exc}": "L'accesso al servizio non è partito: {exc}",
+    "That service is not connected.": "Quel servizio non è collegato.",
+    (
+        "The MCP tool '{remote_name}' asks for more input (a form or a page) that ÆHub "
+        "cannot show during a run: do it on the service's site, then try again."
+    ): (
+        "Lo strumento MCP '{remote_name}' chiede altri dati (un modulo o una pagina) che ÆHub "
+        "non può mostrare durante un'esecuzione: fallo sul sito del servizio, poi riprova."
+    ),
+    "That is not a Google OAuth client id (…apps.googleusercontent.com).": (
+        "Questo non è un ID client OAuth di Google (…apps.googleusercontent.com)."
+    ),
+    "The Google client could not be kept ({kind}).": "Non riesco a conservare il client Google ({kind}).",
     "Only the owner can connect the ChatGPT plan.": "Solo il proprietario può collegare il piano ChatGPT.",
     "The ChatGPT plan is not connected.": "Il piano ChatGPT non è collegato.",
     (
@@ -277,6 +296,8 @@ ITALIAN: Dict[str, str] = {
     "Reading the working folder needs file access.": "Serve il permesso di accesso ai file.",
     "The file is larger than the document size limit.": "Il file supera la dimensione massima dei documenti.",
     "This citation is not in the document index.": "Questa citazione non è nell'indice dei documenti.",
+    "This file is not in the document index.": "Questo file non è nell'indice dei documenti.",
+    "This folder does not exist.": "Questa cartella non esiste.",
     "A file with this name is already in the working folder.": (
         "C'è già un file con questo nome: spunta «sostituisci se esiste» per rimpiazzarlo."
     ),

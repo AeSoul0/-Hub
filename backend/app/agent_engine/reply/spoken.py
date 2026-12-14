@@ -68,8 +68,14 @@ def split_spoken(text: str) -> Tuple[str, Optional[str]]:
 
 
 def readable_aloud(text: str) -> bool:
-    """Plain words, with no code, formulas, tables or lists, whatever the length."""
-    return _NOT_SPEAKABLE.search(text) is None
+    """Plain words, with no code, formulas, tables or lists, whatever the length.
+
+    Links are not looked at: they are never said (1.0.3), so a "=" in an
+    address does not make a plain answer unspeakable.
+    """
+    from app.voice.links import without_links
+
+    return _NOT_SPEAKABLE.search(without_links(text)) is None
 
 
 def spoken_by_rule(text: str) -> bool:

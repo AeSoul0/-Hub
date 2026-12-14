@@ -63,6 +63,7 @@ export function useMicrophone({
 
     // `byWord`: started by the wake word, so it ends by itself when the speaker stops.
     const toggleMic = async (byWord = false) => {
+        if (!voiceOn && !listening) return;
         if (!listening) {
             askNotifyPermissionOnce();
             try {

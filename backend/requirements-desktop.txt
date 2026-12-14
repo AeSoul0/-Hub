@@ -20,6 +20,8 @@ openai>=3.50,<4
 httpx>=0.25.0
 
 faster-whisper>=1.2.0
+# Faster Whisper 1.2.1 passes metadata_errors to av.open. PyAV 19 removes it.
+av>=18.1.1,<19
 piper-tts>=1.9.0
 
 # Local embedder of the long-term memory (O1): ONNX Runtime, no torch.
@@ -27,6 +29,10 @@ onnxruntime>=1.20
 tokenizers>=0.20
 huggingface-hub>=0.25
 numpy>=1.26
+
+# Python without Docker (ADR-095): CPython for WebAssembly runs on wasmtime.
+# Pinned: the runner compiles and caches modules for this exact version.
+wasmtime==51.0.0
 
 paho-mqtt>=2.2.0
 

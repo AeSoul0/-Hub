@@ -26,6 +26,19 @@ export function isDraftState(value: unknown): value is DraftState {
     return DRAFT_STATES.includes(value as DraftState);
 }
 
+/**
+ * Whether a draft has its own line. Voice off (written): as soon as it has
+ * text. Voice on (spoken): only while it is refining, with or without text
+ * (the Critic may have sent it back), and then the line shows no text.
+ */
+export function showsDraft(
+    text: string | undefined,
+    state: DraftState | undefined,
+    written: boolean
+): boolean {
+    return written ? Boolean(text) : state === "refining";
+}
+
 /** A command as announced by answer.class (Z1-B). */
 export interface Announced {
     guess: "simple" | "long";
@@ -99,11 +112,30 @@ export const TEXT = catalog("nucleoText.TEXT", {
         voiceOn: "Voice on: answers are also spoken. Click for written answers only",
         voiceOff: "Voice off: answers are written only. Click to hear them too",
         micOff: "The voice is off",
-        roleLabel: "Role of the command",
-        roleTitle: "Who works on the command: auto lets the triage choose",
         command: "Command",
         placeholder: "Type a command…",
         send: "SEND",
+        attach: "Attach images or files",
+        browseFiles: "Upload from this device…",
+        searchTab: "Search",
+        browseTab: "Folders",
+        pickerViews: "Where to choose files",
+        folderUp: "Up one folder",
+        allowedFolders: "Allowed folders",
+        loadingFolder: "Opening the folder…",
+        emptyFolder: "No files to attach here.",
+        folderFailed: "Could not open this folder.",
+        folderTruncated: "Only the first files are shown.",
+        searchIndexedFiles: "Search indexed files",
+        searchingFiles: "Searching files…",
+        noMatchingFiles: "No matching files.",
+        noIndexedFiles: "No indexed files yet.",
+        fileSearchFailed: "Could not search indexed files.",
+        attachments: "Attachments",
+        removeAttachment: (name: string) => `Remove ${name}`,
+        attachmentPrompt: "Review the attached files.",
+        attachmentLimit: (count: number, file: number, total: number) =>
+            `Attach up to ${count} files, ${file} MB each and ${total} MB in total.`,
         hint: "SPACE to speak · drag the edge of the panels to make them taller",
         wake: {
             loading: (word: string) => `Wake word: loading «${word}»…`,
@@ -175,11 +207,30 @@ export const TEXT = catalog("nucleoText.TEXT", {
         voiceOn: "Voce attiva: le risposte sono anche lette. Clicca per averle solo scritte",
         voiceOff: "Voce spenta: le risposte sono solo scritte. Clicca per sentirle anche",
         micOff: "La voce è spenta",
-        roleLabel: "Ruolo del comando",
-        roleTitle: "Chi lavora sul comando: automatico lascia scegliere il triage",
         command: "Comando",
         placeholder: "Scrivi un comando…",
         send: "INVIA",
+        attach: "Allega immagini o file",
+        browseFiles: "Carica da questo dispositivo…",
+        searchTab: "Cerca",
+        browseTab: "Cartelle",
+        pickerViews: "Dove scegliere i file",
+        folderUp: "Cartella superiore",
+        allowedFolders: "Cartelle consentite",
+        loadingFolder: "Apro la cartella…",
+        emptyFolder: "Nessun file allegabile qui.",
+        folderFailed: "Impossibile aprire questa cartella.",
+        folderTruncated: "Mostro solo i primi file.",
+        searchIndexedFiles: "Cerca nei file indicizzati",
+        searchingFiles: "Cerco i file…",
+        noMatchingFiles: "Nessun file corrispondente.",
+        noIndexedFiles: "Nessun file indicizzato.",
+        fileSearchFailed: "Impossibile cercare nei file indicizzati.",
+        attachments: "Allegati",
+        removeAttachment: (name: string) => `Rimuovi ${name}`,
+        attachmentPrompt: "Esamina i file allegati.",
+        attachmentLimit: (count: number, file: number, total: number) =>
+            `Allega fino a ${count} file, ${file} MB ciascuno e ${total} MB in totale.`,
         hint: "SPAZIO per parlare · trascina il bordo dei pannelli per allungarli",
         wake: {
             loading: (word: string) => `Parola di attivazione: carico «${word}»…`,

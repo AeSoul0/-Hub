@@ -8,8 +8,9 @@ Output, in desktop/src-tauri/resources/ (gitignored):
 
     python/     the CPython interpreter running this script, with a clean
                 site-packages holding only backend/requirements-desktop.txt
-    backend/    app/, alembic/ and alembic.ini, main.py, desktop.py and the keyring code of
-                scripts/aehub.py (as aehub_launcher.py)
+    backend/    app/, alembic/ and alembic.ini, main.py, desktop.py, acp.py (the
+                editors' agent, ADR-098) with the app's version.json, and the
+                keyring code of scripts/aehub.py (as aehub_launcher.py)
     frontend/   the static export (frontend/out, AEHUB_STATIC_EXPORT=1)
     postgres/   bin/, lib/, share/ of the PostgreSQL install, which must
                 already hold pgvector (vector.control)
@@ -23,6 +24,7 @@ Only the standard library is used.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess  # nosec B404 - runs the bundled interpreter only
 import sys
@@ -91,8 +93,12 @@ def bundle_backend(out: Path) -> Path:
     # start, so an update keeps the user's data (D1, ADR-031).
     shutil.copytree(ROOT / "backend" / "alembic", target / "alembic", ignore=ignore(set()))
 
-    for name in ("main.py", "desktop.py", "requirements-desktop.txt", "alembic.ini"):
+    for name in ("main.py", "desktop.py", "acp.py", "requirements-desktop.txt", "alembic.ini"):
         shutil.copy2(ROOT / "backend" / name, target / name)
+
+    # The version acp.py tells an editor (agentInfo): tauri.conf.json is not shipped.
+    conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    (target / "version.json").write_text(json.dumps({"version": conf["version"]}), encoding="utf-8")
 
     shutil.copy2(ROOT / "scripts" / "aehub.py", target / "aehub_launcher.py")
     return target

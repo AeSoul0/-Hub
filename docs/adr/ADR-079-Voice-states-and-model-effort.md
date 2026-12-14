@@ -81,6 +81,11 @@ The accepted values match those of the installed SDKs, which derive them from th
 - **A sentence can be heard twice:** if an answer read live turns into code or a list after its first sentence, the voice stops and at the end the spoken version is heard, which may repeat that sentence.
 - **Tests:** `tests/agent_engine/test_voice_states.py` (states, voice sentence by sentence, output filter, stopping, spoken version, "Done: …", time to the first sentence); `tests/unit/test_model_effort.py` (the setting and each provider's HTTP body); `frontend/tests/voiceStates.test.tsx` (the state label, the live voice in the right order, no repetition, stopping).
 
+## Amendment (1.0.3): the spoken Nucleo shows no draft, and no link is said
+- **With the voice on** the draft's text never shows in the conversation, in any state: Aurora says the answer and the text arrives with it. While the Critic checks an answer (`refining`) the Nucleo shows only "ÆHub · refining"; otherwise the command's "working" line stays. With the voice off (written answers, ADR-087) the draft and its state tag show as before.
+- **Links are never read aloud.** The voice keeps the label of a Markdown link and drops every address (`backend/app/voice/links.py`, applied in `speak()` and to each live sentence; `frontend/src/lib/nucleo/links.ts` before the reply is split into pieces). A sentence that was only a link says nothing, and an address with `=` no longer makes a plain answer "not speakable". The conversation keeps each address whole and shows it as a link that opens in the system browser.
+- **Tests:** `tests/desktop/test_desktop_spoken_refining.py` (the static export in Chromium), `tests/agent_engine/test_voice_links.py`, `frontend/tests/links.test.tsx`, `frontend/tests/voiceStates.test.tsx`, `frontend/tests/streaming.test.tsx`.
+
 ## Alternatives considered
 
 | Alternative | Why not |

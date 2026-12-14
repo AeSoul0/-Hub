@@ -124,6 +124,7 @@ def sandbox_status(fresh: bool = False) -> Dict[str, Any]:
     The sandbox as it is now (ADR-094). Blocking: it may ask Docker, so the
     route calls it in a thread.
     """
+    from app.workers import wasi_python
     from app.workers.sandbox import READY, SERVICE, sandbox_manager, sandbox_state
 
     # In Docker the sandbox service runs the containers (ADR-062).
@@ -134,6 +135,7 @@ def sandbox_status(fresh: bool = False) -> Dict[str, Any]:
         "image": sandbox_manager.image,
         "memory_limit": sandbox_manager.memory_limit,
         "network": not sandbox_manager.network_disabled,
+        "python_without_docker": wasi_python.status(),
     }
 
 
@@ -228,7 +230,6 @@ async def list_installed_apps(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
     import asyncio
-    from dataclasses import asdict
 
     from app.instant import installed_apps
     from app.instant.apps import in_container
@@ -237,7 +238,7 @@ async def list_installed_apps(
     if in_container():
         return {"available": False, "apps": []}
     apps = await asyncio.to_thread(installed_apps.installed, None, fresh)
-    return {"available": True, "apps": [asdict(app) for app in apps]}
+    return {"available": True, "apps": [{"name": app.name, "target": app.target} for app in apps]}
 
 
 @router.post("/trash/{item_id}/restore", response_model=Restored)

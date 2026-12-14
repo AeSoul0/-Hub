@@ -51,6 +51,7 @@ SHIPPED = (
     "backend/alembic/",
     "backend/main.py",
     "backend/desktop.py",
+    "backend/acp.py",
     "backend/requirements",
     "backend/dockerfile",
     "backend/sandbox.dockerfile",

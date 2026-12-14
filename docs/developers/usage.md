@@ -5,7 +5,7 @@ Requests to the agent for developers: text, documents, a Python client, voice, h
 | Route | What it does |
 |---|---|
 | `POST /api/auth/login` | Signs in with the access key or a device key; sets the session cookie |
-| `POST /api/orchestrator/ask` | A text command (multipart form) |
+| `POST /api/orchestrator/ask` | A text command with optional image and document attachments (multipart form) |
 | `POST /api/orchestrator/listen` | A voice command (audio file) |
 | `GET /api/documents`, `POST /api/documents/sync` | The indexed documents, and re-indexing |
 | `GET /api/events` | The workspace's live events (SSE) |
@@ -41,6 +41,7 @@ Optional form fields:
 
 | Field | Values | Effect |
 |---|---|---|
+| `attachments` | Repeated file fields | Add images or documents. The defaults are four files, 5 MB per file and 10 MB total. The limits are editable in Settings and readable via `GET /api/interface`. |
 | `role` | `architect`, `research`, `fast_worker`, … | The worker role for this command; empty lets triage pick |
 | `delivery` | `full` (default), `live` | `live` publishes the draft as `answer.delta` events and leaves the voice to the Nucleo |
 | `command_id` | letters, digits, hyphens (≤ 64) | The id the live events carry |

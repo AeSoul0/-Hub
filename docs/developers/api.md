@@ -11,7 +11,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [conversations](#conversations) (2)
 - [desktop](#desktop) (2)
 - [device access](#device access) (3)
-- [documents](#documents) (8)
+- [documents](#documents) (9)
 - [google](#google) (4)
 - [home](#home) (5)
 - [interface](#interface) (1)
@@ -21,10 +21,10 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (7)
+- [settings](#settings) (8)
 - [skills](#skills) (5)
 - [system](#system) (12)
-- [tools](#tools) (10)
+- [tools](#tools) (16)
 - [voice](#voice) (4)
 
 ## approvals
@@ -163,6 +163,18 @@ Revoke Device
 List Documents
 
 **Answers** 200: [DocumentsView](#documentsview)
+
+### `GET /api/documents/browse`
+
+A folder for the Nucleo's file picker (the + of the dock): the same
+folders and refusals as the file tools (validate_path), only the files a
+command can attach. Names and sizes only, for the user's screen.
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `path` | query | `string` | no |
+
+**Answers** 200: [BrowseView](#browseview)
 
 ### `GET /api/documents/index`
 
@@ -391,7 +403,7 @@ Acknowledge
 
 ### `POST /api/orchestrator/ask`
 
-Authenticate the request and execute a text command (an image is refused).
+Authenticate the request and execute a text command with uploaded or indexed attachments.
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
@@ -566,6 +578,16 @@ Finish Onboarding
 
 **Answers** 200: [SettingsView](#settingsview)
 
+### `GET /api/settings/provider-limits`
+
+List Provider Limits
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `refresh` | query | `boolean` | no |
+
+**Answers** 200: [ProviderLimits](#providerlimits)
+
 ### `GET /api/settings/provider-models/{provider}`
 
 List Provider Models
@@ -728,7 +750,8 @@ of the sentence to the first word read back. Kept with the timings.
 
 ### `POST /api/system/updates/check`
 
-Check Updates
+The latest published version. In the desktop app, a newer one also
+opens the app's own update dialog, the one shown at start (shell.py).
 
 **Answers** 200: [UpdateCheck](#updatecheck)
 
@@ -786,6 +809,52 @@ Mcp Sign In
 Refresh Mcp
 
 **Answers** 200: [McpRefreshed](#mcprefreshed)
+
+### `GET /api/tools/mcp/services`
+
+List Services
+
+**Answers** 200: [McpServices](#mcpservices)
+
+### `DELETE /api/tools/mcp/services`
+
+Disconnect Service
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `url` | query | `string` | yes |
+
+**Answers** 200: [McpDisconnected](#mcpdisconnected)
+
+### `POST /api/tools/mcp/services/cancel`
+
+Cancel Service
+
+**Takes** (application/json): [McpServiceRequest](#mcpservicerequest)
+
+**Answers** 200: [McpCancelled](#mcpcancelled)
+
+### `POST /api/tools/mcp/services/connect`
+
+Connect Service
+
+**Takes** (application/json): [McpConnectRequest](#mcpconnectrequest)
+
+**Answers** 200: [McpConnect](#mcpconnect)
+
+### `PUT /api/tools/mcp/services/google-client`
+
+Set Google Client
+
+**Takes** (application/json): [McpGoogleClientRequest](#mcpgoogleclientrequest)
+
+**Answers** 200: [McpGoogleClient](#mcpgoogleclient)
+
+### `DELETE /api/tools/mcp/services/google-client`
+
+Forget Google Client
+
+**Answers** 200: [McpGoogleClient](#mcpgoogleclient)
 
 ### `GET /api/tools/trash`
 
@@ -997,9 +1066,12 @@ Logged in or out; the session itself is only in the cookie.
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `attachments` | list of `string` or `null` | no |
 | `command_id` | `string` | no |
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
+| `document_paths` | list of `string` or `null` | no |
+| `file_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |
@@ -1056,6 +1128,26 @@ The MQTT broker; its password only as set or not.
 | --- | --- | --- |
 | `error` | `string` or `null` | yes |
 | `ok` | `boolean` | yes |
+
+### BrowseEntry
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `name` | `string` | yes |
+| `path` | `string` | yes |
+| `size` | `integer` or `null` | yes |
+
+### BrowseView
+
+One folder for the Nucleo's file picker; without `path`, the allowed folders.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `files` | list of [BrowseEntry](#browseentry) | yes |
+| `folders` | list of [BrowseEntry](#browseentry) | yes |
+| `parent` | `string` or `null` | yes |
+| `path` | `string` or `null` | yes |
+| `truncated` | `boolean` | yes |
 
 ### Budget
 
@@ -1650,10 +1742,19 @@ The command ran at once, without the engine (ADR-035).
 | `success` | `boolean` | yes |
 | `tool` | `string` | yes |
 
+### InterfaceAttachments
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `max_file_mb` | `number` | yes |
+| `max_files` | `integer` | yes |
+| `max_total_mb` | `number` | yes |
+
 ### InterfaceState
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `attachments` | [InterfaceAttachments](#interfaceattachments) or `null` | no |
 | `language` | `en` | `it` | yes |
 | `languages` | list of `en` | `it` | yes |
 | `voice` | [InterfaceVoice](#interfacevoice) | yes |
@@ -1669,6 +1770,29 @@ The command ran at once, without the engine (ADR-035).
 | `engine` | `string` | yes |
 | `language` | `string` or `null` | yes |
 | `name` | `string` | yes |
+
+### LimitBalance
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `currency` | `string` | yes |
+| `limit` | `number` or `null` | yes |
+| `remaining` | `number` or `null` | yes |
+| `resets` | `string` or `null` | yes |
+| `used` | `number` or `null` | yes |
+| `used_month` | `number` or `null` | yes |
+
+### LimitWindow
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `limit` | `number` or `null` | yes |
+| `name` | `string` | yes |
+| `remaining` | `number` or `null` | yes |
+| `resets_at` | `string` or `null` | yes |
+| `resets_in_seconds` | `integer` or `null` | yes |
+| `used_percent` | `number` or `null` | yes |
+| `window_minutes` | `integer` or `null` | yes |
 
 ### LiveRun
 
@@ -1736,6 +1860,47 @@ A local model in memory: voice (F9) or the embedder (O1).
 | `available_bytes` | `integer` | yes |
 | `total_bytes` | `integer` | yes |
 
+### McpCancelled
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `cancelled` | `boolean` | yes |
+
+### McpConnect
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `sign_in` | `string` or `null` | yes |
+| `status` | `off` | `waiting` | `pending` | `login` | `expired` | `connected` | `error` | yes |
+| `url` | `string` | yes |
+
+### McpConnectRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `id` | `string` | no |
+| `origin` | `string` | no |
+| `url` | `string` | no |
+
+### McpDisconnected
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `disconnected` | `boolean` | yes |
+
+### McpGoogleClient
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `google_client` | `stored` | `keys` | `none` | yes |
+
+### McpGoogleClientRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `client_id` | `string` | yes |
+| `client_secret` | `string` | yes |
+
 ### McpRefreshed
 
 | Field | Type | Required |
@@ -1751,11 +1916,46 @@ What the last connection to an allowed MCP server found.
 | `checked_at` | `string` or `null` | yes |
 | `error` | `string` or `null` | yes |
 | `name` | `string` | yes |
+| `protocol` | `string` or `null` | no |
 | `signed_in` | `boolean` | yes |
 | `state` | `waiting` | `connected` | `login` | `error` | yes |
 | `token` | `boolean` | yes |
 | `tools` | list of `string` | yes |
 | `url` | `string` | yes |
+
+### McpService
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `client` | `string` | yes |
+| `error` | `string` or `null` | yes |
+| `expires_at` | `number` or `null` | yes |
+| `id` | `string` or `null` | yes |
+| `name` | `string` | yes |
+| `protocol` | `string` or `null` | yes |
+| `renews` | `boolean` | yes |
+| `signed_in` | `boolean` | yes |
+| `signed_in_at` | `number` or `null` | yes |
+| `status` | `off` | `waiting` | `pending` | `login` | `expired` | `connected` | `error` | yes |
+| `token` | `boolean` | yes |
+| `tools` | `integer` | yes |
+| `url` | `string` | yes |
+
+### McpServiceRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `url` | `string` | yes |
+
+### McpServices
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `google_client` | `stored` | `keys` | `none` | yes |
+| `google_setup` | `string` | yes |
+| `redirect_uri` | `string` | yes |
+| `services` | list of [McpService](#mcpservice) | yes |
+| `storage` | `keyring` | `vault` | `memory` | yes |
 
 ### McpSignIn
 
@@ -2002,6 +2202,28 @@ How soon something shows and how long the whole command may take; None: it depen
 | `total` | `number` or `null` | yes |
 | `visible` | `number` or `null` | yes |
 
+### ProviderLimit
+
+What can be known of one provider's limits (ADR-098).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `number` or `null` | yes |
+| `balance` | [LimitBalance](#limitbalance) or `null` | yes |
+| `kind` | `string` | yes |
+| `manage_url` | `string` or `null` | yes |
+| `provider` | `string` | yes |
+| `reason` | `string` | yes |
+| `source` | `string` | yes |
+| `state` | `string` | yes |
+| `windows` | list of [LimitWindow](#limitwindow) | yes |
+
+### ProviderLimits
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `providers` | list of [ProviderLimit](#providerlimit) | yes |
+
 ### ProviderModel
 
 One model a provider offers, for the role editor (F4).
@@ -2038,6 +2260,15 @@ One model a provider offers, for the role editor (F4).
 | `local` | [LocalProviderState](#localproviderstate) | yes |
 | `openai` | [ProviderState](#providerstate) | yes |
 | `openrouter` | [ProviderState](#providerstate) | yes |
+
+### PythonWithoutDocker
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `downloaded` | `boolean` | yes |
+| `memory_mb` | `integer` | yes |
+| `python` | `string` | yes |
 
 ### RecorderResult
 
@@ -2217,6 +2448,7 @@ The run totals the per-run limits apply to (F2).
 | `image` | `string` | yes |
 | `memory_limit` | `string` | yes |
 | `network` | `boolean` | yes |
+| `python_without_docker` | [PythonWithoutDocker](#pythonwithoutdocker) | yes |
 | `state` | `service` | `ready` | `not_running` | `not_installed` | yes |
 
 ### SavedSecrets

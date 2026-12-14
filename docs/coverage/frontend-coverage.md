@@ -11,7 +11,7 @@ The `v1.0.0` tag (2026-12-09) came when this table was at **100%** (end of F10) 
 | ⏸ | **Waiting**: it can only be checked on the real desktop app (Tauri). It counts neither as covered nor as missing |
 
 **Last update:** ADR-092 (2026-12-09): row 70, the owner's ChatGPT plan as a model provider. Before it, Phase 1.5 (ADR-089): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
-**Coverage:** 71 rows of 71, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
+**Coverage:** 72 rows of 72, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
 ```mermaid
 pie title Rows by area
@@ -28,7 +28,7 @@ pie title Rows by area
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 1 | Typed command (`POST /api/orchestrator/ask`) | Nucleo, command field | ✓ | F1 |
+| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
@@ -62,10 +62,11 @@ pie title Rows by area
 | 20 | The Critic's model | SETTINGS → Models per role and Default models | ✓ | M12, F4 |
 | 20b | Model effort (`AEHUB_MODEL_EFFORT`: auto · low · medium · high · xhigh · max) | SETTINGS → Default models | ✓ | ADR-079, ADR-087 |
 | 21 | Model prices | SETTINGS → Prices, also from OpenRouter's price list | ✓ | M12, F4 |
-| 22 | Monthly budget, warning threshold, per-run limits, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
+| 22 | Monthly budget, warning threshold, limits for runs and message attachments, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
 | 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
 | 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
 | 70 | The owner's ChatGPT plan as a provider (`chatgpt`), instead of a key: Continue with ChatGPT, the account, plan use, the last limit the plan reported and the usage windows when OpenAI sends them, Manage usage, Disconnect (`GET`, `DELETE /api/models/chatgpt`, `POST /api/models/chatgpt/connect`, `GET /auth/callback`); the plan's models in the role editor | SETTINGS → ChatGPT plan; Models per role | ✓ | ADR-092 |
+| 70b | What is left of each provider in use: the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, OpenRouter's key credit (`GET /api/v1/key`), Anthropic's rate limits from the official SDK's answers, "not available" where a provider has no official endpoint (`GET /api/settings/provider-limits`) | SETTINGS → Limits per provider | ✓ | ADR-098 |
 | 25 | The providers' circuit breaker | SETTINGS → Engine | ✓ | F4 |
 | 26 | How long approvals last | SETTINGS → Budget and limits | ✓ | F4 |
 | 27 | Context budget and snapshots; conversation compaction at the model window's threshold, prompt cache, short writing, context windows (ADR-087) | SETTINGS → Engine | ✓ | F4, ADR-087 |
@@ -81,6 +82,7 @@ pie title Rows by area
 | 32 | Tool selection (the skill index) | TOOLS → Skill index; the chosen tools in the run's view | ✓ | F5 |
 | 33 | Folders allowed to the tools: the working folder (`AEHUB_ALLOWED_DIRS`, a start-up parameter) and the folders chosen for the agents (`AEHUB_AGENT_FOLDERS`) | TOOLS → Boundaries: the working folder read-only, the others added and removed | ✓ | F5, F11 |
 | 52 | MCP client: each allowed server's state (connected and with how many tools, or the error; token yes or no) and the button to reconnect (`POST /api/tools/mcp/refresh`); OAuth sign-in to the servers that ask for it, Sign in and Sign out (`POST /api/tools/mcp/oauth/connect`, `GET /api/tools/mcp/oauth/callback`, `DELETE /api/tools/mcp/oauth`) | TOOLS → MCP servers | ✓ | ADR-033, ADR-086 |
+| 72 | Connections: the MCP services ÆHub connects with one click (Notion, Linear, Atlassian, Sentry, Canva, Miro, Vercel, Supabase, Stripe, Hugging Face; Gmail, Drive, Calendar, Docs, Sheets and Tasks with the owner's Google client) and any server by address: Connect (adds it to the allowlist and opens the service's sign-in page), the link to open again or copy when no browser opened, Cancel, Reconnect after an expired or revoked access, Disconnect; each state, its tools, whether the access renews by itself or when it ends; the Google client guide (`GET /api/tools/mcp/services`, `POST /api/tools/mcp/services/connect`, `POST /api/tools/mcp/services/cancel`, `DELETE /api/tools/mcp/services`, `PUT /api/tools/mcp/services/google-client`, `DELETE /api/tools/mcp/services/google-client`) | TOOLS → Connections | ✓ | ADR-097 |
 | 53 | MCP tools' risk: high (approval at every call) until lowered, tool by tool (`AEHUB_MCP_TOOL_RISK`) | TOOLS → the catalogue's MCP servers card, a menu per tool | ✓ | ADR-033 |
 | 54 | Interface language: English (default) or Italian (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); Aurora changes it too | SETTINGS → Language; every page changes at once | ✓ | ADR-034 |
 | 55 | A notice when the chosen voice speaks another language than the interface, with "don't show again" (`AEHUB_VOICE_LANGUAGE_WARNING`); SETTINGS or Aurora turn it back on | A notice on every page; SETTINGS → Language | ✓ | ADR-034 |
@@ -104,7 +106,7 @@ pie title Rows by area
 |---|---|---|---|---|
 | 35 | Memory: list, search, add, edit, "I trust this", delete | Control Plane → MEMORY | ✓ | M11, F6 |
 | 36 | Memory on or off, embedder, similarity threshold; recomputing the vectors | MEMORY → How it remembers | ✓ | F6 |
-| 37 | Document index, background indexing with progress (Z7), upload, search; citations in the answers | Control Plane → DOCUMENTS; citation chips in the Nucleo and the run's view | ✓ | F6 |
+| 37 | Document index, background indexing with progress (Z7), upload, search; citations in the answers; the Nucleo's own file picker (indexed search and the allowed folders) | Control Plane → DOCUMENTS; citation chips in the Nucleo and the run's view; the + of the Nucleo's dock | ✓ | F6 |
 | 38 | Maximum document size; OCR of scanned PDFs, with the notice when Tesseract is missing (Z7, ADR-071) | DOCUMENTS → Working folder | ✓ | F6, Z7 |
 
 ## Home
@@ -190,6 +192,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GET /api/conversations` | 63 |
 | `GET /api/conversations/{conversation_id}` | 63 |
 | `GET /api/documents` | 37 |
+| `GET /api/documents/browse` | 37 |
 | `GET /api/google` | 64 |
 | `DELETE /api/google` | 64 |
 | `GET /api/google/callback` | 64 |
@@ -232,6 +235,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `PUT /api/settings` | 18–27, 29, 31–32, 36, 38, 49 (vedi le impostazioni) |
 | `POST /api/settings/onboarding` | 42 |
 | `GET /api/settings/provider-models/{provider}` | 19 |
+| `GET /api/settings/provider-limits` | 70b |
 | `GET /api/skills` | 30 |
 | `POST /api/skills/import` | 30 |
 | `DELETE /api/skills/{skill_id}` | 30 |
@@ -257,6 +261,12 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `DELETE /api/tools/mcp/oauth` | 52 |
 | `GET /api/tools/mcp/oauth/callback` | 52 |
 | `POST /api/tools/mcp/oauth/connect` | 52 |
+| `GET /api/tools/mcp/services` | 72 |
+| `POST /api/tools/mcp/services/connect` | 72 |
+| `POST /api/tools/mcp/services/cancel` | 72 |
+| `DELETE /api/tools/mcp/services` | 72 |
+| `PUT /api/tools/mcp/services/google-client` | 72 |
+| `DELETE /api/tools/mcp/services/google-client` | 72 |
 | `GET /api/tools/trash` | 62 |
 | `DELETE /api/tools/trash` | 62 |
 | `DELETE /api/tools/trash/{item_id}` | 62 |
@@ -282,6 +292,9 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_APPROVAL_TTL_SECONDS` | 26 |
 | `AEHUB_AGENT_FOLDERS` | 33, 58 |
 | `AEHUB_APPS` | 57 |
+| `AEHUB_ATTACHMENTS_MAX_FILES` | 1, 22 |
+| `AEHUB_ATTACHMENTS_MAX_FILE_MB` | 1, 22 |
+| `AEHUB_ATTACHMENTS_MAX_TOTAL_MB` | 1, 22 |
 | `AEHUB_BREAKER_COOLDOWN_SECONDS` | 25 |
 | `AEHUB_BREAKER_THRESHOLD` | 25 |
 | `AEHUB_BUDGET_WARNING_RATIO` | 22 |
@@ -374,6 +387,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Docker sandbox, the state is "available (sandbox service)" with the service; without it, available, installed but not running, or not installed, with what to do (ADR-094) | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
+| `AEHUB_PYTHON_WASI` | `0` turns Python without Docker off (ADR-095): without Docker, `execute_python_code` runs in WebAssembly when wasmtime is installed (the desktop app). In TOOLS → Docker sandbox, the line "Python without Docker" says on, on (downloaded at first use) or off, and the note says what it cannot do | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` makes the Critic check simple requests with no writing tools too (by default `skip`: skipped; `checker.skipped` in the timeline) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` removes the "yes, delete" by voice or in writing to delete and overwrite (on by default) | 62 |
 | `AEHUB_TRASH_DAYS` | Days the trash keeps what was deleted (30 by default) | 62 |
@@ -383,12 +397,18 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long a Nucleo command's request waits; then the run goes on to its limit and the answer arrives as an event (900 in the Codespace with Ollama, from the script) | 24 |
 | `AEHUB_MQTT_PASSWORD` | The broker's password, in the keyring | 40 |
 | `AEHUB_MCP_TOKENS` | Fixed tokens of MCP servers with a login (`host=token`, or JSON `{"host": "token"}`), in the keyring | 52 |
+| `GOOGLE_CLIENT_ID` | The Google OAuth client's id, in the keyring: Google sign-in (ADR-046) and the Google MCP services when no client was pasted in Connections (ADR-097) | 64, 72 |
+| `GOOGLE_CLIENT_SECRET` | The Google OAuth client's secret, in the keyring (ADR-046, ADR-097) | 64, 72 |
+| `AEHUB_MCP_CLIENT_METADATA_URL` | Where ÆHub's OAuth Client ID Metadata Document is published, for MCP sign-ins (ADR-097); set by whoever publishes it | 72 |
 | `AEHUB_MCP_REDIRECT_URI` | The return address of an MCP sign-in, when it is not the API's own (behind a proxy) (ADR-086) | 52 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google's OAuth client made by the owner, in the keyring or as a Codespace secret | 64 |
 | `GOOGLE_REFRESH_TOKEN` | The linked Google account: in the keyring from the desktop app, otherwise shown once on TOOLS to save as a secret | 64 |
 | `AEHUB_GOOGLE_REDIRECT_URI` | The return address from Google, when it is not the API's own (behind a proxy) | 64 |
 | `AEHUB_APP_VERSION` | The version passed by the desktop app, shown in STATE | 43 |
 | `AEHUB_LAUNCHER` | The desktop launcher's internal signal | S1 |
+| `AEHUB_URL` | Where the editors' agent (`backend/acp.py`) finds ÆHub, set in the editor's settings; without it the desktop engine's `desktop-api.json`, then Docker's address (ADR-098) | S1 |
+| `AEHUB_ACP_KEY` | The editors' agent's device key, set in the editor's settings when there is no keyring; the device is revoked from SYSTEM (ADR-098) | 47 |
+| `AEHUB_ACP_LANGUAGE` | The language of the editors' agent's own messages and permission buttons, `it` or `en`, set in the editor's settings (ADR-098) | S1 |
 | `AEHUB_DESKTOP_DB_PASSWORD` | The desktop PostgreSQL password in the OS keyring | S1 |
 | `AEHUB_DESKTOP_PORT` | Optional fixed loopback port for forwarding the desktop engine through Tailcat | S1 |
 | `XDG_DATA_HOME` | Linux desktop data directory root | S1 |

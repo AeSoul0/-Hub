@@ -26,7 +26,7 @@ export const TEXT = catalog("systemText.TEXT", {
         busMemory: "In memory, inside the backend.",
         busRedis: "Redis: events go through the Redis server.",
         updatesDesktop:
-            "The app looks for a signed update at every start and installs it only if you say yes.",
+            "The app looks for a signed update at every start and installs it only if you say yes. Check now opens the same window when there is one.",
         updatesServer:
             "Automatic updates belong to the desktop app; here you only see the latest published version.",
         checking: "Checking…",
@@ -34,6 +34,8 @@ export const TEXT = catalog("systemText.TEXT", {
         checkFailed: "Check failed:",
         newer: (latest: string | null, current: string | null) =>
             `ÆHub ${latest} is available (this is ${current}): restart the app to install it.`,
+        newerDesktop: (latest: string | null, current: string | null) =>
+            `ÆHub ${latest} is available (this is ${current}): answer the app's update window to install it.`,
         latest: (latest: string | null) => `You have the latest version (${latest}).`,
         published: (latest: string | null) => `The latest published version is ${latest}.`,
         processMemory: "Process memory",
@@ -133,7 +135,7 @@ export const TEXT = catalog("systemText.TEXT", {
         busMemory: "In memoria, dentro il backend.",
         busRedis: "Redis: gli eventi passano dal server Redis.",
         updatesDesktop:
-            "L'app cerca un aggiornamento firmato a ogni avvio e lo installa solo se rispondi di sì.",
+            "L'app cerca un aggiornamento firmato a ogni avvio e lo installa solo se rispondi di sì. Controlla adesso apre la stessa finestra quando ce n'è uno.",
         updatesServer:
             "Gli aggiornamenti automatici sono dell'app desktop; qui si vede solo l'ultima versione pubblicata.",
         checking: "Controllo…",
@@ -141,6 +143,8 @@ export const TEXT = catalog("systemText.TEXT", {
         checkFailed: "Controllo non riuscito:",
         newer: (latest: string | null, current: string | null) =>
             `È disponibile ÆHub ${latest} (questa è la ${current}): riavvia l'app per installarla.`,
+        newerDesktop: (latest: string | null, current: string | null) =>
+            `È disponibile ÆHub ${latest} (questa è la ${current}): rispondi alla finestra di aggiornamento dell'app per installarla.`,
         latest: (latest: string | null) => `Sei all'ultima versione (${latest}).`,
         published: (latest: string | null) => `L'ultima versione pubblicata è la ${latest}.`,
         processMemory: "Memoria dei processi",

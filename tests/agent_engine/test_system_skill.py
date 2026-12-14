@@ -54,10 +54,16 @@ def isolated_reminders(db_session_factory, monkeypatch):
         ("metti un timer di 5 minuti", "set_timer", {"minutes": 5.0}, "it"),
         ("timer di dieci minuti", "set_timer", {"minutes": 10}, "it"),
         ("set a timer for 90 seconds", "set_timer", {"minutes": 1.5}, "en"),
+        ("Aurora, avvia un pomodoro", "start_pomodoro", {"language": "it"}, "it"),
+        ("start a pomodoro timer please", "start_pomodoro", {"language": "en"}, "en"),
         ("Ricordami tra 10 minuti di chiamare Marco", "set_reminder", {"text": "chiamare Marco", "minutes": 10.0}, "it"),
         ("ricordami fra mezz'ora di uscire", "set_reminder", {"text": "uscire", "minutes": 30.0}, "it"),
         ("ricordami alle 18:30 di comprare il pane e il latte", "set_reminder", {"text": "comprare il pane e il latte", "at": "18:30"}, "it"),
         ("remind me at 7 to water the plants", "set_reminder", {"text": "water the plants", "at": "07:00"}, "en"),
+        ("alza un po' il volume", "media_control", {"action": "volume_up"}, "it"),
+        ("metti il volume più alto", "media_control", {"action": "volume_up"}, "it"),
+        ("togli il suono", "media_control", {"action": "mute"}, "it"),
+        ("fai una cattura dello schermo", "take_screenshot", {}, "it"),
     ],
 )
 def test_the_computer_controls_and_reminders_are_instant(sentence, tool, arguments, language):
@@ -70,11 +76,14 @@ def test_the_computer_controls_and_reminders_are_instant(sentence, tool, argumen
     "sentence",
     [
         "alza il volume e apri spotify",
+        "cambia il volume",  # ambiguous between up and down: do not guess
         "metti un timer",
         "ricordami di chiamare Marco",
         "ricordami tra 8 giorni di pagare",
         "ricordami alle 25 di dormire",
         "che volume c'è?",
+        "che volume c'e",
+        "come funziona il timer pomodoro?",
     ],
 )
 def test_the_rest_goes_to_the_engine(sentence):
@@ -130,11 +139,12 @@ def test_each_system_runs_its_own_fixed_commands(monkeypatch, tmp_path):
 
 def test_in_a_container_only_timers_and_reminders(monkeypatch):
     monkeypatch.setattr(system_skill, "in_container", lambda: True)
-    assert sorted(SystemSkill().get_tool_metadata()) == ["list_reminders", "set_reminder", "set_timer"]
+    assert sorted(SystemSkill().get_tool_metadata()) == ["list_reminders", "set_reminder", "set_timer", "start_pomodoro"]
     monkeypatch.setattr(system_skill, "in_container", lambda: False)
     tools = SystemSkill().get_tool_metadata()
     assert {name: meta.risk_level.value for name, meta in tools.items()} == {
         "set_timer": "low",
+        "start_pomodoro": "low",
         "set_reminder": "low",
         "list_reminders": "low",
         "media_control": "low",
@@ -198,3 +208,34 @@ def test_a_timer_answers_at_once_through_the_gateway(agent_infrastructure, monke
     assert reply["instant"]["tool"] == "set_timer" and reply["instant"]["success"] is True
     assert waiting == ["Timer of 1 minutes: time is up."]
     engine.assert_not_awaited()
+
+
+async def test_pomodoro_schedules_both_alerts_through_the_gateway(agent_infrastructure, monkeypatch):
+    registry = agent_infrastructure.use_skills(SystemSkill())
+    monkeypatch.setattr("app.skills.registry.skill_registry", registry)
+    now = datetime.now().astimezone()
+
+    reply = await orchestrator.generate_ai_response("Avvia un pomodoro", "", "", OWNER.id, OWNER, output="text")
+
+    focus, pause = reminders.pending(OWNER.workspace_id)
+    assert reply["instant"]["tool"] == "start_pomodoro" and reply["instant"]["success"] is True
+    assert focus.text == "Pomodoro: inizia la pausa."
+    assert pause.text == "Pomodoro: pausa finita."
+    assert focus.due >= now + timedelta(minutes=25)
+    assert pause.due - focus.due == timedelta(minutes=5)
+
+
+async def test_pomodoro_with_custom_phases_and_a_full_queue(monkeypatch):
+    monkeypatch.setattr(reminders, "MAX_PENDING", 3)
+    set_memory_context(session_id=OWNER.id, workspace_id=OWNER.workspace_id, principal_id=OWNER.id)
+    try:
+        await system_skill.start_pomodoro(focus_minutes=40, break_minutes=8, language="en")
+        before = reminders.pending(OWNER.workspace_id)
+        assert before[1].due - before[0].due == timedelta(minutes=8)
+
+        with pytest.raises(ValueError, match="only 1 are available"):
+            await system_skill.start_pomodoro()
+
+        assert reminders.pending(OWNER.workspace_id) == before
+    finally:
+        clear_memory_context()

@@ -1,10 +1,18 @@
 # ==============================================================================
-# THE FEDORA INSTALLER of ci.yml (called from there, never alone).
+# THE LINUX INSTALLERS of ci.yml (called from there, never alone).
 #
-# Builds the RPM, upgrades to it through DNF from the newest older release
-# on Fedora 43 and 45, launches it, and uploads it as an artifact. ci.yml
-# decides when (by hand, the `desktop-build` label, a version tag) and
-# passes the signing secret; a pull request never gets it.
+# Builds the RPM (Fedora) and the .deb (Ubuntu 24.04 LTS and its family,
+# ADR-095), upgrades to each through the system's package manager from the
+# newest older release (DNF on Fedora 43 and 45, apt on Ubuntu 24.04),
+# launches it, and uploads both, flat, as one artifact. ci.yml decides when
+# (by hand, the `desktop-build` label, a version tag) and passes the signing
+# secrets; a pull request never gets them.
+#
+# Signatures, each only when its secret exists:
+# - TAURI_SIGNING_PRIVATE_KEY: the updater's minisign key (.sig per package);
+# - LINUX_GPG_PRIVATE_KEY (+ _PASSPHRASE): a detached OpenPGP signature of
+#   SHA256SUMS-linux.txt, so a person can check both packages by hand
+#   (docs/user/install.md).
 # ==============================================================================
 
 name: Desktop · Fedora installer
@@ -17,7 +25,7 @@ permissions:
 
 jobs:
   linux-installer:
-    name: fedora
+    name: linux
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -40,7 +48,7 @@ jobs:
       - name: Install Linux desktop build dependencies
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev patchelf rpm
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev patchelf rpm dpkg-dev
 
       - name: Static frontend for the desktop app
         uses: ./.github/actions/static-frontend
@@ -48,11 +56,13 @@ jobs:
       - name: Assemble the Linux desktop resources
         run: python desktop/scripts/bundle.py
 
-      - name: Build the Fedora RPM
+      - name: Build the Linux packages
         working-directory: desktop
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          LINUX_GPG_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_PRIVATE_KEY || '' }}
+          LINUX_GPG_PASSPHRASE: ${{ github.event_name != 'pull_request' && secrets.LINUX_GPG_PASSPHRASE || '' }}
         run: |
           version=$(python -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')
           signed=false
@@ -62,17 +72,40 @@ jobs:
             : "${TAURI_SIGNING_PRIVATE_KEY:?The updater signing key is required for releases}"
             signed=true
           fi
-          config="$RUNNER_TEMP/tauri.fedora.json"
+          config="$RUNNER_TEMP/tauri.linux.json"
           printf '{"version":"%s","bundle":{"createUpdaterArtifacts":%s}}\n' "$version" "$signed" > "$config"
           npm ci
-          npx tauri build --bundles rpm --config "$config"
-          cd src-tauri/target/release/bundle/rpm
+          # One build, both packages: the same app, engine and resources.
+          npx tauri build --bundles rpm,deb --config "$config"
+          cd src-tauri/target/release/bundle
           shopt -s nullglob
-          packages=(*.rpm)
-          test "${#packages[@]}" -eq 1
-          test "$(rpm --query --queryformat '%{VERSION}' --package "${packages[0]}")" = "$version"
-          if [[ "$signed" == true ]]; then test -s "${packages[0]}.sig"; fi
-          sha256sum "${packages[0]}" > SHA256SUMS-linux.txt
+          rpms=(rpm/*.rpm)
+          debs=(deb/*.deb)
+          test "${#rpms[@]}" -eq 1
+          test "${#debs[@]}" -eq 1
+          test "$(rpm --query --queryformat '%{VERSION}' --package "${rpms[0]}")" = "$version"
+          test "$(dpkg-deb --field "${debs[0]}" Version)" = "$version"
+          dpkg-deb --field "${debs[0]}" Depends | grep -F "postgresql-16-pgvector"
+          if [[ "$signed" == true ]]; then test -s "${rpms[0]}.sig" && test -s "${debs[0]}.sig"; fi
+          # One flat folder, as the release and latest.json expect.
+          dist="$GITHUB_WORKSPACE/dist-linux"
+          mkdir -p "$dist"
+          cp "${rpms[0]}" "${debs[0]}" "$dist"/
+          for sig in rpm/*.rpm.sig deb/*.deb.sig; do cp "$sig" "$dist"/; done
+          cd "$dist"
+          sha256sum -- *.rpm *.deb > SHA256SUMS-linux.txt
+          if [[ -n "$LINUX_GPG_PRIVATE_KEY" ]]; then
+            export GNUPGHOME="$RUNNER_TEMP/gnupg"
+            install -d -m 700 "$GNUPGHOME"
+            printf '%s' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --import
+            printf '%s' "$LINUX_GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --armor --detach-sign --output SHA256SUMS-linux.txt.asc SHA256SUMS-linux.txt
+            gpg --batch --verify SHA256SUMS-linux.txt.asc SHA256SUMS-linux.txt
+            rm -rf "$GNUPGHOME"
+            echo "OpenPGP signature of SHA256SUMS-linux.txt: on"
+          else
+            echo "OpenPGP signature of SHA256SUMS-linux.txt: off (no LINUX_GPG_PRIVATE_KEY secret)"
+          fi
 
       # The upgrade starts from the newest published release older than this
       # package, checked against that release's own SHA256SUMS-linux.txt. With
@@ -82,7 +115,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bundle="$PWD/desktop/src-tauri/target/release/bundle/rpm"
+          bundle="$PWD/dist-linux"
           version=$(rpm -qp --queryformat '%{VERSION}' "$bundle"/*.rpm)
           previous="$RUNNER_TEMP/previous"
           mkdir -p "$previous"
@@ -92,7 +125,8 @@ jobs:
             && [ "$(printf '%s\n%s\n' "${latest#v}" "$version" | sort -V | head -n 1)" = "${latest#v}" ]; then
             gh release download "$latest" --repo "$GITHUB_REPOSITORY" --dir "$previous" \
               --pattern '*.rpm' --pattern 'SHA256SUMS-linux.txt'
-            (cd "$previous" && sha256sum --check SHA256SUMS-linux.txt)
+            # --ignore-missing: since 1.0.2 the list names the .deb too.
+            (cd "$previous" && sha256sum --check --ignore-missing SHA256SUMS-linux.txt)
             previous_version="${latest#v}"
             echo "Upgrading from $latest to $version."
           else
@@ -128,12 +162,63 @@ jobs:
             echo "::endgroup::"
           done
 
+      # The same for the .deb, on Ubuntu 24.04 LTS through apt: from the
+      # newest older release that published one (1.0.2 is the first, so it
+      # installs fresh), then launched in a desktop session as on Fedora.
+      - name: Upgrade through apt and launch the deb on Ubuntu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bundle="$PWD/dist-linux"
+          version=$(dpkg-deb --field "$bundle"/*.deb Version)
+          previous="$RUNNER_TEMP/previous-deb"
+          mkdir -p "$previous"
+          previous_version=""
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [ -n "$latest" ] && [ "${latest#v}" != "$version" ] \
+            && [ "$(printf '%s\n%s\n' "${latest#v}" "$version" | sort -V | head -n 1)" = "${latest#v}" ] \
+            && gh release download "$latest" --repo "$GITHUB_REPOSITORY" --dir "$previous" \
+              --pattern '*.deb' --pattern 'SHA256SUMS-linux.txt' 2>/dev/null \
+            && ls "$previous"/*.deb >/dev/null 2>&1; then
+            (cd "$previous" && sha256sum --check --ignore-missing SHA256SUMS-linux.txt)
+            previous_version="${latest#v}"
+            echo "Upgrading from $latest to $version."
+          else
+            echo "No published .deb older than $version: installing it fresh."
+          fi
+          for ubuntu in 24.04; do
+            echo "::group::Ubuntu $ubuntu deb install"
+            docker run --rm -e DEBIAN_FRONTEND=noninteractive -e PREVIOUS_VERSION="$previous_version" -v "$bundle:/packages:ro" -v "$previous:/previous:ro" -v "$PWD/desktop/scripts/smoke_fedora.sh:/smoke.sh:ro" "ubuntu:$ubuntu" bash -euc '
+              apt-get update -q
+              apt-get install -y --no-install-recommends dbus dbus-x11 xvfb x11-utils xdotool openbox wmctrl curl ca-certificates
+              package_name=$(dpkg-deb --field /packages/*.deb Package)
+              package_version=$(dpkg-deb --field /packages/*.deb Version)
+              if [ -n "$PREVIOUS_VERSION" ]; then
+                apt-get install -y /previous/*.deb
+                test "$(dpkg-query --show --showformat "\${Version}" "$package_name")" = "$PREVIOUS_VERSION"
+              fi
+              # apt resolves the dependencies: Python 3.12, PostgreSQL 16 and pgvector.
+              apt-get install -y /packages/*.deb
+              test "$(dpkg-query --show --showformat "\${Version}" "$package_name")" = "$package_version"
+              test -x /usr/lib/postgresql/16/bin/initdb
+              test -f /usr/share/postgresql/16/extension/vector.control
+              grep -Fx "Name=ÆHub" /usr/share/applications/AEHub.desktop
+              useradd --create-home aehub-smoke
+              runuser --user aehub-smoke -- dbus-run-session -- bash /smoke.sh
+              # Removed cleanly: nothing of the app left in /usr.
+              apt-get remove -y "$package_name"
+              test ! -e /usr/share/applications/AEHub.desktop
+            '
+            echo "::endgroup::"
+          done
+
       - name: Upload Linux installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aehub-linux-installer
           path: |
-            desktop/src-tauri/target/release/bundle/rpm/*.rpm
-            desktop/src-tauri/target/release/bundle/rpm/*.sig
-            desktop/src-tauri/target/release/bundle/rpm/SHA256SUMS-linux.txt
+            dist-linux/*.rpm
+            dist-linux/*.deb
+            dist-linux/*.sig
+            dist-linux/SHA256SUMS-linux.txt*
           if-no-files-found: error

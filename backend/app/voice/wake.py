@@ -11,6 +11,7 @@ backend. The backend only hands out the models:
   speech embedding) and one model per ready-made word (hey_jarvis, alexa,
   hey_mycroft), downloaded once from the openWakeWord release v0.5.1 and
   checked against their SHA-256 before they are used or served;
+- "aurora_gen2": the project's bundled Aurora Gen 2 model (ADR-067);
 - "aurora": a model of your own (an openWakeWord .onnx, for example trained
   with its notebook), put in <AEHUB_VOICE_MODELS_DIR>/wake/aurora.onnx.
 
@@ -53,9 +54,17 @@ PINNED: Dict[str, Dict[str, str]] = {
     },
 }
 
-WORDS = ("hey_jarvis", "alexa", "hey_mycroft", "aurora")
-LABELS = {"hey_jarvis": "Hey Jarvis", "alexa": "Alexa", "hey_mycroft": "Hey Mycroft", "aurora": "Aurora"}
+WORDS = ("hey_jarvis", "alexa", "hey_mycroft", "aurora_gen2", "aurora")
+LABELS = {
+    "hey_jarvis": "Hey Jarvis",
+    "alexa": "Alexa",
+    "hey_mycroft": "Hey Mycroft",
+    "aurora_gen2": "Aurora",
+    "aurora": "Aurora",
+}
 OWN_MODEL = "aurora.onnx"
+AURORA_GEN2_MODEL = Path(__file__).with_name("assets") / "aurora-gen2.onnx"
+AURORA_GEN2_SHA256 = "1604005cdcae331b3a5c2fee5ff1b280eaa902d7637291136eab0d5309231ff7"
 
 # Score the word model must reach (0..1): lower hears the word more easily,
 # and other words by mistake more often.
@@ -134,8 +143,13 @@ def _fetch(url: str) -> bytes:
 def model_path(name: str) -> Path:
     """
     The file of one model, downloaded and checked first if needed.
-    `name` is one of PINNED or "aurora".
+    `name` is a feature model or a wake word.
     """
+    if name == "aurora_gen2":
+        if not AURORA_GEN2_MODEL.is_file() or _sha256(AURORA_GEN2_MODEL) != AURORA_GEN2_SHA256:
+            raise WakeModelUnavailable("The bundled Aurora Gen 2 model is missing or damaged.")
+        return AURORA_GEN2_MODEL
+
     if name == "aurora":
         path = own_model_path()
         if not path.is_file():
@@ -174,6 +188,7 @@ def downloaded() -> Dict[str, bool]:
     """Which models are on disk (not checked again here)."""
     folder = wake_dir()
     present = {name: (folder / pinned["file"]).is_file() for name, pinned in PINNED.items()}
+    present["aurora_gen2"] = AURORA_GEN2_MODEL.is_file()
     present["aurora"] = own_model_path().is_file()
     return present
 

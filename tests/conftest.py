@@ -104,10 +104,14 @@ def _docker_as_on_ci(monkeypatch):
     Whether the sandbox tools are offered follows Docker (ADR-094). A test
     sees Docker installed and answering, as on CI, so no test depends on
     whether this machine has it; the tests of a PC without Docker
-    (tests/desktop/test_desktop_without_docker.py) set their own.
+    (tests/desktop/test_desktop_without_docker.py) set their own. Python
+    without Docker (ADR-095) is off unless a test turns it on
+    (tests/desktop/test_desktop_python_without_docker.py), so no test
+    depends on whether wasmtime is installed here.
     """
-    from app.workers import sandbox
+    from app.workers import sandbox, wasi_python
 
+    monkeypatch.setattr(wasi_python, "enabled", lambda: False)
     monkeypatch.setattr(sandbox, "docker_cli", lambda: "docker")
     monkeypatch.setattr(sandbox, "_probe_daemon", lambda: True)
     sandbox.forget_docker_probe()

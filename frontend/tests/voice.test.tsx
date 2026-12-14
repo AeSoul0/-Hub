@@ -426,12 +426,17 @@ describe("VoicePage", () => {
             "Hey Jarvis",
             "Alexa",
             "Hey Mycroft",
+            "Aurora Gen 2",
             "Aurora · il tuo modello",
         ]);
         const sensitivity = screen.getByRole("combobox", { name: "Sensibilità" });
         // Nothing to tune while the word is off.
         expect(sensitivity).toBeDisabled();
         expect(screen.getByText(/nessun audio viene registrato né inviato/)).toBeInTheDocument();
+
+        fireEvent.change(word, { target: { value: "aurora_gen2" } });
+        expect(sensitivity).toBeEnabled();
+        expect(screen.queryByText(/Aurora richiede un tuo modello/)).not.toBeInTheDocument();
 
         fireEvent.change(word, { target: { value: "aurora" } });
         expect(

@@ -383,7 +383,7 @@ def test_sidecar_environment(tmp_path):
     assert env["OPENAI_API_KEY"] == "sk-from-keyring"
     assert "GROQ_API_KEY" not in env
     assert env["AEHUB_ALLOWED_DIRS"] == "/mine"
-    assert env["AEHUB_EMBEDDER"] == "hash"
+    assert env["AEHUB_EMBEDDER"] == "sentence-transformers"
     assert env["REDIS_URL"] == "memory://" and env["AEHUB_EVENT_BUS"] == "memory"
     assert env["FRONTEND_URL"] == "http://127.0.0.1:6000"
     assert env["AEHUB_FRONTEND_DIR"] == str(tmp_path)
@@ -425,9 +425,16 @@ def test_desktop_requirements_follow_the_backend_ones():
     # desktop app always has it: the backend's set is both files.
     backend = {**_requirements("requirements.txt"), **_requirements("requirements-browser.txt")}
     desktop = _requirements("requirements-desktop.txt")
-    # The same packages since O1 (no torch anywhere). Test tools live in
-    # requirements-dev.txt.
-    assert set(desktop) == set(backend)
+    # The same packages since O1 (no torch anywhere), plus what only the
+    # desktop needs: wasmtime, for Python without Docker (ADR-095), which the
+    # server image never uses (its sandbox is the Docker service). Test tools
+    # live in requirements-dev.txt.
+    desktop_only = {"wasmtime"}
+    assert set(desktop) - desktop_only == set(backend)
+    assert desktop_only <= set(_requirements("requirements-dev.txt")), "the desktop-only packages are tested on CI"
+    for name in desktop_only:
+        assert _requirements("requirements-dev.txt")[name] == desktop.pop(name), f"{name}: one pin for tests and app"
+
     # Same constraint on every shared package, so both stay in step.
     assert {name: backend[name] for name in desktop} == desktop
 

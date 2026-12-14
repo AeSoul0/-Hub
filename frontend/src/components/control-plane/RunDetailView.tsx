@@ -103,6 +103,13 @@ export default function RunDetailView({
     const usage = toUsage(run.usage) ?? EMPTY_USAGE;
     const status = savedStatus(run.status, lang);
     const role = chosenRole(run.task);
+    const sourceRun =
+        run.task &&
+        typeof run.task === "object" &&
+        "retry_of" in run.task &&
+        typeof run.task.retry_of === "string"
+            ? run.task.retry_of
+            : null;
     const subagents = run.subagents ?? [];
     const plan = toPlan(run.plan) ?? [];
     const tracked: TrackedRun = {
@@ -137,6 +144,19 @@ export default function RunDetailView({
                         <dd className={styles.mono}>
                             {run.attempts} / {run.turn ?? "-"}
                         </dd>
+                        {sourceRun && (
+                            <>
+                                <dt>{t.sourceRun}</dt>
+                                <dd>
+                                    <Link
+                                        href={runHref(sourceRun)}
+                                        className={`${styles.link} ${styles.mono}`}
+                                    >
+                                        {sourceRun}
+                                    </Link>
+                                </dd>
+                            </>
+                        )}
                         {run.parent_run_id && (
                             <>
                                 <dt>{t.parent}</dt>
@@ -319,9 +339,15 @@ export default function RunDetailView({
                                         <td className={styles.mono}>{entry.risk.toUpperCase()}</td>
                                         <td className={styles.mono}>{entry.decision ?? "-"}</td>
                                         <td>
-                                            <Badge tone={entry.success ? "ok" : "bad"}>
-                                                {entry.success ? "ok" : (entry.error ?? t.failed)}
-                                            </Badge>
+                                            {entry.decision === "EXECUTING" ? (
+                                                <Badge>{t.toolStarted}</Badge>
+                                            ) : (
+                                                <Badge tone={entry.success ? "ok" : "bad"}>
+                                                    {entry.success
+                                                        ? "ok"
+                                                        : (entry.error ?? t.failed)}
+                                                </Badge>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

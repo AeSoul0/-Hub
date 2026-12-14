@@ -110,7 +110,8 @@ describe("the states of the answer and the live voice (ADR-079)", () => {
         resetInterface();
     });
 
-    it("shows the state of the draft as a tag", async () => {
+    it("written (voice off): shows the draft with its state as a tag", async () => {
+        window.localStorage.setItem("aehub.nucleo.voice", "off");
         const { stream, asked } = nucleo();
         const id = await send(asked, "fai un piano");
 
@@ -130,6 +131,60 @@ describe("the states of the answer and the live voice (ADR-079)", () => {
         // A state that is not one of the three is ignored.
         act(() => stream.emit("answer.state", { state: "other", command_id: id }));
         expect(screen.getByTestId("draft-state")).toHaveTextContent("final");
+        expect(screen.getByTestId("answer-draft")).toHaveTextContent("Penso");
+    });
+
+    it("spoken (voice on): never shows the draft, only refining while the Critic checks", async () => {
+        voiceOn();
+        const { stream, asked } = nucleo();
+        const id = await send(asked, "fai un piano");
+
+        // processing: no draft, the text nowhere.
+        act(() =>
+            stream.emit("answer.delta", { text: "Penso", command_id: id, state: "processing" })
+        );
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(screen.queryByTestId("answer-draft")).not.toBeInTheDocument();
+        expect(screen.queryByText(/Penso/)).not.toBeInTheDocument();
+
+        // refining: only the word.
+        act(() => stream.emit("answer.state", { state: "refining", command_id: id }));
+        const line = await screen.findByTestId("answer-draft");
+        expect(line).toHaveTextContent("ÆHub · refining");
+        expect(line).not.toHaveTextContent("Penso");
+        expect(line).not.toHaveTextContent("bozza");
+        // More text while refining: still only the word.
+        act(() =>
+            stream.emit("answer.delta", {
+                text: "Penso a un piano",
+                command_id: id,
+                state: "refining",
+            })
+        );
+        expect(screen.queryByText(/Penso/)).not.toBeInTheDocument();
+        // A state that is not one of the three leaves "refining" where it is.
+        act(() => stream.emit("answer.state", { state: "other", command_id: id }));
+        expect(screen.getByTestId("draft-state")).toHaveTextContent("refining");
+
+        // final: Aurora says it; no draft line, no text.
+        act(() => stream.emit("answer.state", { state: "final", command_id: id }));
+        await waitFor(() => expect(screen.queryByTestId("answer-draft")).not.toBeInTheDocument());
+        expect(screen.queryByText(/Penso/)).not.toBeInTheDocument();
+    });
+
+    it("spoken: refining shows even before any text, and leaves with a reset", async () => {
+        voiceOn();
+        const { stream, asked } = nucleo();
+        const id = await send(asked, "fai un piano");
+
+        act(() => stream.emit("answer.state", { state: "refining", command_id: id }));
+        expect(await screen.findByTestId("answer-draft")).toHaveTextContent("refining");
+        // Another page's command shows nothing here.
+        act(() => stream.emit("answer.state", { state: "refining", command_id: "other" }));
+        expect(screen.getAllByTestId("answer-draft")).toHaveLength(1);
+
+        act(() => stream.emit("answer.reset", { command_id: id }));
+        await waitFor(() => expect(screen.queryByTestId("answer-draft")).not.toBeInTheDocument());
     });
 
     it("says each final sentence as it comes, in order, and not again at the end", async () => {
