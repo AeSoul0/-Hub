@@ -60,6 +60,10 @@ def isolated_reminders(db_session_factory, monkeypatch):
         ("ricordami fra mezz'ora di uscire", "set_reminder", {"text": "uscire", "minutes": 30.0}, "it"),
         ("ricordami alle 18:30 di comprare il pane e il latte", "set_reminder", {"text": "comprare il pane e il latte", "at": "18:30"}, "it"),
         ("remind me at 7 to water the plants", "set_reminder", {"text": "water the plants", "at": "07:00"}, "en"),
+        ("alza un po' il volume", "media_control", {"action": "volume_up"}, "it"),
+        ("metti il volume più alto", "media_control", {"action": "volume_up"}, "it"),
+        ("togli il suono", "media_control", {"action": "mute"}, "it"),
+        ("fai una cattura dello schermo", "take_screenshot", {}, "it"),
     ],
 )
 def test_the_computer_controls_and_reminders_are_instant(sentence, tool, arguments, language):
@@ -72,11 +76,13 @@ def test_the_computer_controls_and_reminders_are_instant(sentence, tool, argumen
     "sentence",
     [
         "alza il volume e apri spotify",
+        "cambia il volume",  # ambiguous between up and down: do not guess
         "metti un timer",
         "ricordami di chiamare Marco",
         "ricordami tra 8 giorni di pagare",
         "ricordami alle 25 di dormire",
         "che volume c'è?",
+        "che volume c'e",
         "come funziona il timer pomodoro?",
     ],
 )

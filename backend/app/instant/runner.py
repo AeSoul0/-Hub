@@ -25,12 +25,13 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from threading import Lock
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.core.runtime_config import config_value
 from app.instant import installed_apps
 from app.instant.apps import configured_apps, in_container
-from app.instant.matcher import InstantCommand, match
+from app.instant.matcher import InstantCommand, match, normalize
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,8 @@ SETTING = "AEHUB_INSTANT_COMMANDS"
 REPLIES: Dict[str, Dict[str, str]] = {
     "it": {
         "open_app": "Apro {name}.",
+        "clarify_app": "Ho trovato più app che potrebbero corrispondere: {name}. Quale vuoi aprire?",
+        "clarify_app_one": "Non sono sicura: intendi {name}?",
         "open_folder": "Apro la cartella {name}.",
         "light_on": "{name}: luce accesa.",
         "light_off": "{name}: luce spenta.",
@@ -59,6 +62,8 @@ REPLIES: Dict[str, Dict[str, str]] = {
     },
     "en": {
         "open_app": "Opening {name}.",
+        "clarify_app": "I found multiple apps that might match: {name}. Which one should I open?",
+        "clarify_app_one": "I'm not sure: did you mean {name}?",
         "open_folder": "Opening the {name} folder.",
         "light_on": "{name}: light on.",
         "light_off": "{name}: light off.",
@@ -98,9 +103,71 @@ def _home_devices() -> Tuple[List[Tuple[str, str]], List[Tuple[str, str]]]:
     return lights, locks
 
 
-def _installed_name(words: str) -> Optional[str]:
-    app = installed_apps.find(words)
-    return app.name if app else None
+_CLARIFICATION_TTL_SECONDS = 120.0
+_MAX_CLARIFICATIONS = 64
+_CLARIFICATIONS: Dict[Tuple[str, str], Tuple[float, List[str], str]] = {}
+_CLARIFICATIONS_LOCK = Lock()
+
+_ORDINALS: Dict[str, int] = {
+    "1": 0, "uno": 0, "una": 0, "primo": 0, "prima": 0, "one": 0, "first": 0,
+    "2": 1, "due": 1, "secondo": 1, "seconda": 1, "two": 1, "second": 1,
+    "3": 2, "tre": 2, "terzo": 2, "terza": 2, "three": 2, "third": 2,
+    "4": 3, "quattro": 3, "quarto": 3, "quarta": 3, "four": 3, "fourth": 3,
+}
+_CONFIRM_WORDS = frozenset({"si", "yes", "ok", "okay", "esatto", "confermo", "apri", "open", "certo", "sure"})
+
+
+def _clarification_key(principal: Any, session_id: str) -> Tuple[str, str]:
+    principal_id = str(getattr(principal, "id", "") or "")
+    return (principal_id, session_id)
+
+
+def _save_clarification(principal: Any, session_id: str, choices: Sequence[str], language: str) -> None:
+    key = _clarification_key(principal, session_id)
+    now = time.monotonic()
+    with _CLARIFICATIONS_LOCK:
+        expired = [k for k, (ts, _, _) in _CLARIFICATIONS.items() if now - ts > _CLARIFICATION_TTL_SECONDS]
+        for k in expired:
+            del _CLARIFICATIONS[k]
+        if len(_CLARIFICATIONS) >= _MAX_CLARIFICATIONS:
+            oldest = min(_CLARIFICATIONS, key=lambda k: _CLARIFICATIONS[k][0])
+            del _CLARIFICATIONS[oldest]
+        _CLARIFICATIONS[key] = (now, list(choices), language)
+
+
+def _pop_clarification(principal: Any, session_id: str) -> Optional[Tuple[List[str], str]]:
+    key = _clarification_key(principal, session_id)
+    now = time.monotonic()
+    with _CLARIFICATIONS_LOCK:
+        entry = _CLARIFICATIONS.pop(key, None)
+    if entry is None or now - entry[0] > _CLARIFICATION_TTL_SECONDS:
+        return None
+    return entry[1], entry[2]
+
+
+def _resolve_clarification(text: str, choices: Sequence[str], language: str) -> Optional[InstantCommand]:
+    words = [word for word in normalize(text).split() if word not in {"il", "lo", "la", "l'", "the", "apri", "open"}]
+    if not words:
+        return None
+    if len(choices) == 1 and len(words) == 1 and words[0] in _CONFIRM_WORDS:
+        chosen = choices[0]
+        return InstantCommand("open_installed_app", {"app": chosen}, "open_app", chosen, language)
+    if len(words) == 1 and words[0] in _ORDINALS:
+        index = _ORDINALS[words[0]]
+        if 0 <= index < len(choices):
+            chosen = choices[index]
+            return InstantCommand("open_installed_app", {"app": chosen}, "open_app", chosen, language)
+    said = " ".join(words)
+    exact = [choice for choice in choices if installed_apps.spoken(choice) == said]
+    if len(exact) == 1:
+        return InstantCommand("open_installed_app", {"app": exact[0]}, "open_app", exact[0], language)
+    partial = [
+        choice for choice in choices
+        if said in installed_apps.spoken(choice) or installed_apps.spoken(choice).startswith(said)
+    ]
+    if len(partial) == 1:
+        return InstantCommand("open_installed_app", {"app": partial[0]}, "open_app", partial[0], language)
+    return None
 
 
 def recognize(text: str) -> Optional[InstantCommand]:
@@ -108,8 +175,32 @@ def recognize(text: str) -> Optional[InstantCommand]:
     if not enabled():
         return None
     lights, locks = _home_devices()
-    installed = None if in_container() else _installed_name
-    return match(text, apps=configured_apps(), lights=lights, locks=locks, installed=installed)
+    if in_container():
+        return match(text, apps=configured_apps(), lights=lights, locks=locks, installed=None)
+
+    resolved: Dict[str, installed_apps.AppMatch] = {}
+
+    def _lookup(words: str) -> installed_apps.AppMatch:
+        if words not in resolved:
+            resolved[words] = installed_apps.resolve(words)
+        return resolved[words]
+
+    def _installed_name(words: str) -> Optional[str]:
+        found = _lookup(words).app
+        return found.name if found else None
+
+    def _installed_choices(words: str) -> Sequence[str]:
+        result = _lookup(words)
+        return [candidate.name for candidate in result.candidates] if result.ambiguous else ()
+
+    return match(
+        text,
+        apps=configured_apps(),
+        lights=lights,
+        locks=locks,
+        installed=_installed_name,
+        installed_choices=_installed_choices,
+    )
 
 
 def installed_app_spec() -> Any:
@@ -160,9 +251,30 @@ async def try_instant(
     from app.runtime.direct_tool import needs_approval, run_action, run_tool, tool_spec
 
     started = time.perf_counter()
-    command = recognize(text)
+    command: Optional[InstantCommand] = None
+    pending = _pop_clarification(principal, session_id)
+    if pending is not None and enabled():
+        command = _resolve_clarification(text, pending[0], pending[1])
+    if command is None:
+        command = recognize(text)
     if command is None:
         return None
+
+    if command.tool == "clarify_installed_app":
+        raw_apps = command.arguments.get("apps")
+        apps_list = [str(item) for item in raw_apps] if isinstance(raw_apps, list) else []
+        if not apps_list:
+            return None
+        _save_clarification(principal, session_id, apps_list, command.language)
+        reply_text = REPLIES[command.language][command.reply].format(name=command.name)
+        return {
+            "text": reply_text,
+            "tool": command.tool,
+            "arguments": command.arguments,
+            "success": True,
+            "audit_id": None,
+            "ms": round((time.perf_counter() - started) * 1000),
+        }
 
     installed = command.tool == "open_installed_app"
     try:

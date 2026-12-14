@@ -45,7 +45,7 @@ it("opens the picker before choosing local files and sends the remaining attachm
     fireEvent.click(screen.getByRole("button", { name: "Allega immagini o file" }));
     expect(screen.getByRole("dialog", { name: "Allega immagini o file" })).toBeVisible();
     expect(open).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Scegli file da questo dispositivo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Carica da questo dispositivo…" }));
     expect(open).toHaveBeenCalledOnce();
 
     const image = new File(["screenshot"], "screen.webp", { type: "image/webp" });
@@ -422,5 +422,63 @@ describe("sending a command with automatic routing", () => {
                 ([url]) => new URL(String(url)).searchParams.get("q") === "contratto"
             )
         ).toBe(true);
+    });
+
+    it("browses the allowed folders in the popup and sends the chosen file by path", async () => {
+        installEventSource();
+        const fetch = stubFetch({
+            "GET /api/approvals": () => ({ status: 200, body: [] }),
+            "GET /api/runs/stats": () => ({
+                status: 200,
+                body: { budget: { month_spent: 0, monthly_budget: 2 } },
+            }),
+            "GET /api/runs/live": () => ({
+                status: 200,
+                body: { halted: false, halt_reason: null, limits: LIMITS, runs: [] },
+            }),
+            "GET /api/documents": () => ({ status: 200, body: { files: [] } }),
+            "GET /api/documents/browse": (url: URL) => ({
+                status: 200,
+                body: url.searchParams.get("path")
+                    ? {
+                          path: "/home/me/Documents",
+                          parent: null,
+                          folders: [],
+                          files: [
+                              { name: "plan.md", path: "/home/me/Documents/plan.md", size: 2048 },
+                          ],
+                          truncated: false,
+                      }
+                    : {
+                          path: null,
+                          parent: null,
+                          folders: [{ name: "Documents", path: "/home/me/Documents", size: null }],
+                          files: [],
+                          truncated: false,
+                      },
+            }),
+            "POST /api/orchestrator/ask": () => ({
+                status: 200,
+                body: { transcription: "Letto.", audio_base64: "" },
+            }),
+        });
+
+        render(<Nucleo />);
+        const plus = screen.getByRole("button", { name: "Allega immagini o file" });
+        fireEvent.click(plus);
+        fireEvent.click(screen.getByRole("button", { name: "Cartelle" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Documents" }));
+        fireEvent.click(await screen.findByRole("button", { name: /plan\.md/ }));
+        expect(plus).toHaveFocus();
+        expect(screen.getByText("plan.md")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
+        await screen.findByText("Letto.");
+
+        const form = fetch.mock.calls.find(([url]) =>
+            String(url).endsWith("/api/orchestrator/ask")
+        )?.[1]?.body as FormData;
+        expect(form.getAll("file_paths")).toEqual(["/home/me/Documents/plan.md"]);
+        expect(form.getAll("document_paths")).toEqual([]);
     });
 });

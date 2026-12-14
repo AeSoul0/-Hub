@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchApi } from "@/lib/api/client";
-import { attachmentName, type CommandAttachment } from "@/lib/nucleo/attachments";
+import { attachmentName, isDiskAttachment, type CommandAttachment } from "@/lib/nucleo/attachments";
 import { keepLine, liveCommands, newCommandId, rememberConversation } from "@/lib/nucleo/keep";
 import { askNotifyPermissionOnce } from "@/lib/notify";
 import { useText } from "@/lib/i18n";
@@ -272,6 +272,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         form.append("text", command);
         for (const file of attachments) {
             if (file instanceof File) form.append("attachments", file);
+            else if (isDiskAttachment(file)) form.append("file_paths", file.path);
             else form.append("document_paths", file.path);
         }
         if (!voiceOn) {

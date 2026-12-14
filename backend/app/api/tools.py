@@ -230,7 +230,6 @@ async def list_installed_apps(
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
     import asyncio
-    from dataclasses import asdict
 
     from app.instant import installed_apps
     from app.instant.apps import in_container
@@ -239,7 +238,7 @@ async def list_installed_apps(
     if in_container():
         return {"available": False, "apps": []}
     apps = await asyncio.to_thread(installed_apps.installed, None, fresh)
-    return {"available": True, "apps": [asdict(app) for app in apps]}
+    return {"available": True, "apps": [{"name": app.name, "target": app.target} for app in apps]}
 
 
 @router.post("/trash/{item_id}/restore", response_model=Restored)

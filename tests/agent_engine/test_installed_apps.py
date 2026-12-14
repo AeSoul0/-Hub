@@ -265,3 +265,110 @@ def test_the_menus_of_this_very_system_are_read_quickly_and_whole(tmp_path):
         assert app.name.strip() and Path(app.target).is_file(), app
         assert not installed_apps._NOT_APPS.search(app.name)
     assert len({spoken(app.name) for app in apps}) == len(apps)
+
+
+def test_desktop_metadata_finds_alternative_clients_like_materialgram(tmp_path, monkeypatch):
+    user = tmp_path / "user"
+    _desktop(
+        user,
+        "io.github.kukuruzka165.materialgram.desktop",
+        "Type=Application\n"
+        "Name=materialgram\n"
+        "Comment=Unofficial Telegram Desktop with Material Design\n"
+        "Keywords=tg;chat;im;messaging;telegram;materialgram;\n"
+        "Categories=Chat;Network;InstantMessaging;\n",
+    )
+    _desktop(
+        user,
+        "com.spotify.Client.desktop",
+        "Type=Application\nName=Spotify\nGenericName=Music Player\nExec=spotify\n",
+    )
+    monkeypatch.setattr(installed_apps, "_linux_menus", lambda: [user])
+    monkeypatch.setattr(installed_apps.sys, "platform", "linux")
+    index = tmp_path / "index" / installed_apps.INDEX_FILE
+
+    assert installed_apps.find("telegram", index).name == "materialgram"
+    command = match("open telegram", installed=lambda words: (installed_apps.find(words, index) or InstalledApp("", "")).name or None)
+    assert command is not None and command.tool == "open_installed_app" and command.arguments == {"app": "materialgram"}
+
+
+def test_ambiguous_app_match_asks_and_opens_the_reply(agent_infrastructure, tmp_path, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from app.agents import orchestrator
+    from app.agents.command import respond, speech
+    from app.core.security import Principal, RoleEnum
+    from app.instant import apps as apps_module
+    from app.skills.apps_skill import AppsSkill
+
+    owner = Principal(id="owner-clarify", role=RoleEnum.ADMIN, workspace_id="ws-clarify")
+    user = tmp_path / "user"
+    _desktop(
+        user,
+        "io.github.kukuruzka165.materialgram.desktop",
+        "Type=Application\nName=materialgram\nComment=Unofficial Telegram Desktop\nKeywords=telegram;\n",
+    )
+    _desktop(
+        user,
+        "io.github.kotatogram.desktop",
+        "Type=Application\nName=Kotatogram\nComment=Experimental Telegram Desktop\nKeywords=telegram;\n",
+    )
+    monkeypatch.setattr(apps_module, "in_container", lambda: False)
+    monkeypatch.setattr(installed_apps, "in_container", lambda: False)
+    monkeypatch.setattr("app.skills.apps_skill.in_container", lambda: False)
+    monkeypatch.setattr("app.instant.runner.in_container", lambda: False)
+    monkeypatch.setattr(installed_apps, "_linux_menus", lambda: [user])
+    monkeypatch.setattr(installed_apps.sys, "platform", "linux")
+    monkeypatch.setattr(installed_apps, "index_path", lambda: tmp_path / "index" / installed_apps.INDEX_FILE)
+    opened: List[str] = []
+    monkeypatch.setattr(installed_apps, "open_installed", lambda app: opened.append(app.name))
+
+    registry = agent_infrastructure.use_skills(AppsSkill())
+    monkeypatch.setattr("app.skills.registry.skill_registry", registry)
+    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
+    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
+
+    ask = asyncio.run(orchestrator.generate_ai_response("apri telegram", "", "", owner.id, owner))
+    assert ask["instant"]["tool"] == "clarify_installed_app"
+    assert "Kotatogram" in ask["transcription"] and "materialgram" in ask["transcription"]
+    assert opened == []
+
+    follow = asyncio.run(orchestrator.generate_ai_response("la seconda", "", "", owner.id, owner))
+    assert follow["instant"]["tool"] == "open_installed_app" and follow["instant"]["success"] is True
+    assert opened == ["materialgram"]
+    engine.assert_not_awaited()
+
+
+def test_semantic_only_app_match_launches_when_clear_and_confirms_when_unsure(tmp_path, monkeypatch):
+    from app.memory import embeddings
+
+    user = tmp_path / "user"
+    _desktop(user, "firefox.desktop", "Type=Application\nName=Firefox\nExec=firefox\n")
+    _desktop(user, "spotify.desktop", "Type=Application\nName=Spotify\nExec=spotify\n")
+    monkeypatch.setattr(installed_apps, "_linux_menus", lambda: [user])
+    monkeypatch.setattr(installed_apps.sys, "platform", "linux")
+    index = tmp_path / "index" / installed_apps.INDEX_FILE
+
+    class FakeDenseEmbedder:
+        name = "fake-dense-apps"
+
+        def embed(self, text: str) -> List[float]:
+            low = text.lower()
+            if "browser" in low or "firefox" in low:
+                return [1.0, 0.0, 0.0]
+            if "music" in low or "spotify" in low:
+                return [0.0, 1.0, 0.0]
+            if "something uncertain" in low:
+                return [0.42, 0.0, 0.907]  # ~0.42 similarity: unsure, asks confirmation
+            return [0.0, 0.0, 1.0]
+
+    monkeypatch.setattr(embeddings, "get_embedder", lambda: FakeDenseEmbedder())
+
+    confident = installed_apps.resolve("web browser", index)
+    assert confident.app is not None and confident.app.name == "Firefox"
+
+    uncertain = installed_apps.resolve("something uncertain", index)
+    assert uncertain.app is None and uncertain.ambiguous is True and uncertain.candidates

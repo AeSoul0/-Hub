@@ -297,6 +297,7 @@ ITALIAN: Dict[str, str] = {
     "The file is larger than the document size limit.": "Il file supera la dimensione massima dei documenti.",
     "This citation is not in the document index.": "Questa citazione non è nell'indice dei documenti.",
     "This file is not in the document index.": "Questo file non è nell'indice dei documenti.",
+    "This folder does not exist.": "Questa cartella non esiste.",
     "A file with this name is already in the working folder.": (
         "C'è già un file con questo nome: spunta «sostituisci se esiste» per rimpiazzarlo."
     ),

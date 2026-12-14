@@ -74,6 +74,9 @@ MANAGEMENT = {
     ("POST", "/api/documents/upload"),
     ("GET", "/api/documents/search"),
     ("GET", "/api/documents/passage"),
+    # The Nucleo's own file picker: names and sizes in the allowed folders,
+    # with the file tools' refusals, for the user's screen only.
+    ("GET", "/api/documents/browse"),
     # N6: the Nucleo's past conversations (the caller's own runs), read only.
     ("GET", "/api/conversations"),
     ("GET", "/api/conversations/{conversation_id}"),

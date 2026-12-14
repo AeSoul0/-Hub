@@ -10,7 +10,7 @@ import type { SettingsView } from "@/lib/api/settings";
  * Stub global fetch with one handler per "METHOD path"; anything else is a
  * test failure. Returns the mock to inspect the calls.
  */
-export function stubFetch(routes: Record<string, () => { status: number; body: unknown }>) {
+export function stubFetch(routes: Record<string, (url: URL) => { status: number; body: unknown }>) {
     const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = new URL(String(input));
         const key = `${init?.method ?? "GET"} ${url.pathname}`;
@@ -20,7 +20,7 @@ export function stubFetch(routes: Record<string, () => { status: number; body: u
             throw new Error(`Unexpected request: ${key}`);
         }
 
-        const { status, body } = route();
+        const { status, body } = route(url);
 
         return new Response(JSON.stringify(body), {
             status,
