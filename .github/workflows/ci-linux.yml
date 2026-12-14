@@ -316,6 +316,8 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           pytest ../tests/desktop/test_desktop_sidecar.py -k browser_smoke -v -rs --import-mode=importlib
+          # The Nucleo's header and hint (roadmap point 3).
+          pytest ../tests/desktop/test_desktop_engine_header.py -v -rs --import-mode=importlib
           # The Control Plane opened while Aurora is thinking (roadmap point 1).
           pytest ../tests/desktop/test_desktop_session_during_run.py -v -rs --import-mode=importlib
           # No grey pop-up of the browser: the app's own dialogs (roadmap point 2).
