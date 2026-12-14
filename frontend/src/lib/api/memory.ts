@@ -27,6 +27,10 @@ export type DocumentFileInfo = Schemas["DocumentFileInfo"];
 
 export type DocumentsView = Schemas["DocumentsView"];
 
+export type BrowseView = Schemas["BrowseView"];
+
+export type BrowseEntry = Schemas["BrowseEntry"];
+
 export type SyncReport = Schemas["SyncReport"];
 
 export type DocumentHit = Schemas["DocumentHit"];

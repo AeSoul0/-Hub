@@ -570,7 +570,7 @@ def test_tool_catalog(monkeypatch, tmp_path):
     assert view["boundaries"]["directories"] == [{"path": str(workspace.resolve()), "exists": True, "kind": "working"}]
     assert view["boundaries"]["mcp_servers"] == ["https://mcp.example.com/sse"]
     assert "testserver" in view["boundaries"]["api_hosts"]
-    assert set(view["sandbox"]) == {"docker", "state", "image", "memory_limit", "network"}
+    assert set(view["sandbox"]) == {"docker", "state", "image", "memory_limit", "network", "python_without_docker"}
     assert view["sandbox"]["state"] == "ready" and view["sandbox"]["docker"] is True
     assert view["sources"]["AEHUB_DISABLED_TOOLS"] == "database"
 

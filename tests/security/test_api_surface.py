@@ -51,6 +51,8 @@ MANAGEMENT = {
     ("POST", "/api/settings/onboarding"),
     # F4: the models a provider offers, for the role editor; read only.
     ("GET", "/api/settings/provider-models/{provider}"),
+    # ADR-098: what is left of each provider in use; read only.
+    ("GET", "/api/settings/provider-limits"),
     ("GET", "/api/memory"),
     ("DELETE", "/api/memory/{memory_id}"),
     # F6: the user writes, edits, vouches for and forgets memories; vectors
@@ -72,6 +74,9 @@ MANAGEMENT = {
     ("POST", "/api/documents/upload"),
     ("GET", "/api/documents/search"),
     ("GET", "/api/documents/passage"),
+    # The Nucleo's own file picker: names and sizes in the allowed folders,
+    # with the file tools' refusals, for the user's screen only.
+    ("GET", "/api/documents/browse"),
     # N6: the Nucleo's past conversations (the caller's own runs), read only.
     ("GET", "/api/conversations"),
     ("GET", "/api/conversations/{conversation_id}"),
@@ -85,6 +90,14 @@ MANAGEMENT = {
     ("POST", "/api/tools/mcp/oauth/connect"),
     ("GET", "/api/tools/mcp/oauth/callback"),
     ("DELETE", "/api/tools/mcp/oauth"),
+    # ADR-097: connect an MCP service in one step: the allowlist (audited as a
+    # setting) and the ADR-086 sign-in; no tool runs.
+    ("GET", "/api/tools/mcp/services"),
+    ("POST", "/api/tools/mcp/services/connect"),
+    ("POST", "/api/tools/mcp/services/cancel"),
+    ("DELETE", "/api/tools/mcp/services"),
+    ("PUT", "/api/tools/mcp/services/google-client"),
+    ("DELETE", "/api/tools/mcp/services/google-client"),
     # The ChatGPT plan as a model provider (ADR-092): OpenAI's callback is
     # fixed at /auth/callback on 127.0.0.1.
     ("GET", "/api/models/chatgpt"),

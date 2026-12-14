@@ -56,7 +56,11 @@ async def speak(text: str, local: bool = False) -> Tuple[str, str]:
     (base64 audio, MIME type) of the reply, or ("", "") when it cannot be spoken.
     local: Piper speaks even with a cloud voice chosen (a sentence of a reply
     too long for the cloud, N1).
+    Links are never said (1.0.3): the conversation shows them, clickable.
     """
+    from app.voice.links import without_links
+
+    text = without_links(text)
     if not text.strip():
         return "", ""
 

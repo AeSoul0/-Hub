@@ -12,8 +12,7 @@
  * A command ends with the reply of its request, or with its answer.final
  * (or answer.failed) event when the request no longer brings it: a proxy
  * cut it (502/504), it took longer than the request waits (Z1), or the page
- * was left (the reply then goes to the Nucleo on screen if you came back
- * meanwhile, else to the memory, for when you come back).
+ * was left (the reply then goes to the memory, for when you come back).
  * While it runs, its draft (answer.delta) and what it looks like
  * (answer.class, Z1-B) show in the conversation. A request lost on the
  * network waits for the stream to come back: after a restart of ÆHub the
@@ -22,6 +21,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchApi } from "@/lib/api/client";
+import { attachmentName, isDiskAttachment, type CommandAttachment } from "@/lib/nucleo/attachments";
 import { keepLine, liveCommands, newCommandId, rememberConversation } from "@/lib/nucleo/keep";
 import { askNotifyPermissionOnce } from "@/lib/notify";
 import { useText } from "@/lib/i18n";
@@ -40,28 +40,11 @@ interface Options {
     say: Say;
     /** The conversation the command goes on in (N6). */
     conversation: string;
-    /** The worker role; "" lets triage pick (F8). */
-    role: string;
     /** The answers are also spoken; false: written only (ADR-087). */
     voiceOn: boolean;
     playAudio: (audioBase64: string) => Promise<void>;
     speakText: (reply: string) => Promise<void>;
 }
-
-/**
- * The ends of commands, as the Nucleo on screen shows them. A command keeps
- * the page that sent it; when that page was left and another Nucleo is on
- * screen (you went to the Control Plane and came back while Aurora was
- * thinking), its reply goes there instead of a memory that page already
- * read: before, the answer was lost and the sphere stayed on "thinking".
- */
-interface CommandEnds {
-    deliver: (id: string, reply: Reply, heard?: string) => Promise<void>;
-    failed: (id: string, line: string) => void;
-    note: (line: string) => void;
-}
-
-let onScreen: CommandEnds | null = null;
 
 const without = <T>(current: Record<string, T>, id: string) => {
     const next = { ...current };
@@ -69,7 +52,7 @@ const without = <T>(current: Record<string, T>, id: string) => {
     return next;
 };
 
-export function useCommands({ say, conversation, role, voiceOn, playAudio, speakText }: Options) {
+export function useCommands({ say, conversation, voiceOn, playAudio, speakText }: Options) {
     const t = useText(TEXT);
     // Commands sent and not answered yet: more can be sent meanwhile.
     const [inFlight, setInFlight] = useState(() => liveCommands.size);
@@ -90,23 +73,6 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
             // Their requests answer to a page that is gone: the ends come as events.
             for (const command of liveCommands.values()) {
                 command.adrift = true;
-            }
-        };
-    }, []);
-
-    // This page's ends, for commands sent by a page that was left (point 1).
-    const ends = useRef<CommandEnds | null>(null);
-    useEffect(() => {
-        const handle: CommandEnds = {
-            deliver: (id, reply, heard) =>
-                ends.current?.deliver(id, reply, heard) ?? Promise.resolve(),
-            failed: (id, line) => ends.current?.failed(id, line),
-            note: (line) => ends.current?.note(line),
-        };
-        onScreen = handle;
-        return () => {
-            if (onScreen === handle) {
-                onScreen = null;
             }
         };
     }, []);
@@ -190,13 +156,7 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
         const command = liveCommands.get(id);
         if (command) {
             command.adrift = true;
-            if (mounted.current) {
-                say("system", line);
-            } else if (onScreen) {
-                onScreen.note(line);
-            } else {
-                keepLine({ who: "system", text: line });
-            }
+            say("system", line);
         }
     };
 
@@ -210,11 +170,7 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
     };
 
     /** The reply of a command, here or, when the page was left, in the memory. */
-    const deliver = async (id: string, reply: Reply, heard?: string): Promise<void> => {
-        if (!mounted.current && onScreen) {
-            // Another Nucleo is on screen: it shows the answer and ends the command.
-            return onScreen.deliver(id, reply, heard);
-        }
+    const deliver = async (id: string, reply: Reply, heard?: string) => {
         if (!finish(id)) {
             return;
         }
@@ -275,10 +231,6 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
     );
 
     const failed = (id: string, line: string) => {
-        if (!mounted.current && onScreen) {
-            onScreen.failed(id, line);
-            return;
-        }
         if (!finish(id)) {
             return;
         }
@@ -288,10 +240,6 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
             keepLine({ who: "system", text: line });
         }
     };
-
-    useEffect(() => {
-        ends.current = { deliver, failed, note: (line) => say("system", line) };
-    });
 
     /** The form of a command, on its conversation. */
     const commandForm = (id: string) => {
@@ -315,15 +263,17 @@ export function useCommands({ say, conversation, role, voiceOn, playAudio, speak
         return response.json();
     };
 
-    const send = async (command: string) => {
+    const send = async (command: string, attachments: CommandAttachment[] = []) => {
         // The first command is a click: the moment to ask for notifications (ADR-037).
         askNotifyPermissionOnce();
-        say("me", command, "text");
+        say("me", command, "text", attachments.map(attachmentName).join(", ") || undefined);
         const id = startCommand();
         const form = commandForm(id);
         form.append("text", command);
-        if (role) {
-            form.append("role", role);
+        for (const file of attachments) {
+            if (file instanceof File) form.append("attachments", file);
+            else if (isDiskAttachment(file)) form.append("file_paths", file.path);
+            else form.append("document_paths", file.path);
         }
         if (!voiceOn) {
             form.append("output", "text");

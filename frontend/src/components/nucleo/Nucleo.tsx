@@ -79,8 +79,6 @@ export default function Nucleo() {
     );
     const [showChat, setShowChat] = useState(true);
     const [showEvents, setShowEvents] = useState(true);
-    // The worker role for the next commands; "" lets triage pick (F8).
-    const [role, setRole] = useState("");
     // The voice switch (ADR-087), remembered in this browser.
     const [voiceOn, setVoiceOn] = useState(readVoiceOn);
     const [now, setNow] = useState(() => Date.now());
@@ -104,7 +102,7 @@ export default function Nucleo() {
     } = useSpeech();
     const controls = useRunControls(say, dispatch);
     const { runs, runsDispatch } = controls;
-    const commands = useCommands({ say, conversation, role, voiceOn, playAudio, speakText });
+    const commands = useCommands({ say, conversation, voiceOn, playAudio, speakText });
     const { sending, drafts, draftStates, announced } = commands;
     const { connection, spark } = useNucleoStream({
         say,
@@ -313,8 +311,6 @@ export default function Nucleo() {
             <CommandDock
                 listening={listening}
                 busy={busy}
-                role={role}
-                onRole={setRole}
                 onMic={() => void toggleMic()}
                 voiceOn={voiceOn}
                 onVoice={(on) => {
@@ -325,7 +321,7 @@ export default function Nucleo() {
                         interrupt();
                     }
                 }}
-                onSend={(command) => void commands.send(command)}
+                onSend={(command, attachments) => void commands.send(command, attachments)}
                 wake={wake}
                 wakeStatus={wakeStatus}
             />

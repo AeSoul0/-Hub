@@ -129,6 +129,31 @@ def test_aurora_is_your_own_model(models):
     assert "voice_wake_model_missing" not in {issue.code for issue in check_configuration()}
 
 
+def test_aurora_gen2_uses_the_bundled_artifact(models):
+    changes = {"AEHUB_WAKE_WORD": "aurora_gen2"}
+    assert validate_changes(changes) == changes
+    replace_stored(changes)
+
+    api = client()
+    response = api.get("/api/voice/wake/aurora_gen2")
+    assert response.status_code == 200
+    assert hashlib.sha256(response.content).hexdigest() == wake.AURORA_GEN2_SHA256
+    assert api.get("/api/voice/wake/aurora").status_code == 404
+    assert api.get("/api/voice").json()["wake"]["downloaded"]["aurora_gen2"] is True
+    assert interface_state()["wake"] == {"word": "aurora_gen2", "label": "Aurora", "threshold": 0.5}
+    assert models == []
+
+
+def test_a_damaged_aurora_gen2_model_is_refused(models, monkeypatch, tmp_path):
+    damaged = tmp_path / "aurora-gen2.onnx"
+    damaged.write_bytes(b"not the bundled model")
+    monkeypatch.setattr(wake, "AURORA_GEN2_MODEL", damaged)
+    replace_stored({"AEHUB_WAKE_WORD": "aurora_gen2"})
+
+    assert client().get("/api/voice/wake/aurora_gen2").status_code == 503
+    assert models == []
+
+
 def test_every_page_knows_the_word(models):
     assert interface_state()["wake"] == {"word": "off", "label": "", "threshold": 0.5}
     replace_stored({"AEHUB_WAKE_WORD": "hey_jarvis", "AEHUB_WAKE_SENSITIVITY": "low"})

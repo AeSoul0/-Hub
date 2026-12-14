@@ -648,6 +648,21 @@
       },
       "Body_process_orchestration_text_api_orchestrator_ask_post": {
         "properties": {
+          "attachments": {
+            "anyOf": [
+              {
+                "items": {
+                  "contentMediaType": "application/octet-stream",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachments"
+          },
           "command_id": {
             "default": "",
             "title": "Command Id",
@@ -662,6 +677,34 @@
             "default": "full",
             "title": "Delivery",
             "type": "string"
+          },
+          "document_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Paths"
+          },
+          "file_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Paths"
           },
           "image": {
             "anyOf": [
@@ -872,6 +915,92 @@
           "error"
         ],
         "title": "BrokerCheck",
+        "type": "object"
+      },
+      "BrowseEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "size"
+        ],
+        "title": "BrowseEntry",
+        "type": "object"
+      },
+      "BrowseView": {
+        "additionalProperties": false,
+        "description": "One folder for the Nucleo's file picker; without `path`, the allowed folders.",
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/BrowseEntry"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/BrowseEntry"
+            },
+            "title": "Folders",
+            "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "parent",
+          "folders",
+          "files",
+          "truncated"
+        ],
+        "title": "BrowseView",
         "type": "object"
       },
       "Budget": {
@@ -3410,9 +3539,43 @@
         "title": "InstantReply",
         "type": "object"
       },
+      "InterfaceAttachments": {
+        "additionalProperties": false,
+        "properties": {
+          "max_file_mb": {
+            "title": "Max File Mb",
+            "type": "number"
+          },
+          "max_files": {
+            "title": "Max Files",
+            "type": "integer"
+          },
+          "max_total_mb": {
+            "title": "Max Total Mb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_files",
+          "max_file_mb",
+          "max_total_mb"
+        ],
+        "title": "InterfaceAttachments",
+        "type": "object"
+      },
       "InterfaceState": {
         "additionalProperties": false,
         "properties": {
+          "attachments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceAttachments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "language": {
             "enum": [
               "en",
@@ -3492,6 +3655,166 @@
           "language"
         ],
         "title": "InterfaceVoice",
+        "type": "object"
+      },
+      "LimitBalance": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "resets": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used"
+          },
+          "used_month": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Month"
+          }
+        },
+        "required": [
+          "currency",
+          "remaining",
+          "limit",
+          "used",
+          "used_month",
+          "resets"
+        ],
+        "title": "LimitBalance",
+        "type": "object"
+      },
+      "LimitWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "resets_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets At"
+          },
+          "resets_in_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets In Seconds"
+          },
+          "used_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Percent"
+          },
+          "window_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Minutes"
+          }
+        },
+        "required": [
+          "name",
+          "used_percent",
+          "limit",
+          "remaining",
+          "window_minutes",
+          "resets_in_seconds",
+          "resets_at"
+        ],
+        "title": "LimitWindow",
         "type": "object"
       },
       "LiveRun": {
@@ -3764,6 +4087,139 @@
         "title": "MachineMemory",
         "type": "object"
       },
+      "McpCancelled": {
+        "additionalProperties": false,
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cancelled"
+        ],
+        "title": "McpCancelled",
+        "type": "object"
+      },
+      "McpConnect": {
+        "additionalProperties": false,
+        "properties": {
+          "sign_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "waiting",
+              "pending",
+              "login",
+              "expired",
+              "connected",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "sign_in",
+          "status"
+        ],
+        "title": "McpConnect",
+        "type": "object"
+      },
+      "McpConnectRequest": {
+        "properties": {
+          "id": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Origin",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "McpConnectRequest",
+        "type": "object"
+      },
+      "McpDisconnected": {
+        "additionalProperties": false,
+        "properties": {
+          "disconnected": {
+            "title": "Disconnected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disconnected"
+        ],
+        "title": "McpDisconnected",
+        "type": "object"
+      },
+      "McpGoogleClient": {
+        "additionalProperties": false,
+        "properties": {
+          "google_client": {
+            "enum": [
+              "stored",
+              "keys",
+              "none"
+            ],
+            "title": "Google Client",
+            "type": "string"
+          }
+        },
+        "required": [
+          "google_client"
+        ],
+        "title": "McpGoogleClient",
+        "type": "object"
+      },
+      "McpGoogleClientRequest": {
+        "properties": {
+          "client_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Client Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_secret"
+        ],
+        "title": "McpGoogleClientRequest",
+        "type": "object"
+      },
       "McpRefreshed": {
         "additionalProperties": false,
         "properties": {
@@ -3811,6 +4267,17 @@
             "title": "Name",
             "type": "string"
           },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
           "signed_in": {
             "title": "Signed In",
             "type": "boolean"
@@ -3852,6 +4319,186 @@
           "signed_in"
         ],
         "title": "McpServerStatus",
+        "type": "object"
+      },
+      "McpService": {
+        "additionalProperties": false,
+        "properties": {
+          "client": {
+            "title": "Client",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
+          "renews": {
+            "title": "Renews",
+            "type": "boolean"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
+          "signed_in_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed In At"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "waiting",
+              "pending",
+              "login",
+              "expired",
+              "connected",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "boolean"
+          },
+          "tools": {
+            "title": "Tools",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "client",
+          "status",
+          "signed_in",
+          "token",
+          "tools",
+          "error",
+          "signed_in_at",
+          "renews",
+          "expires_at",
+          "protocol"
+        ],
+        "title": "McpService",
+        "type": "object"
+      },
+      "McpServiceRequest": {
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "McpServiceRequest",
+        "type": "object"
+      },
+      "McpServices": {
+        "additionalProperties": false,
+        "properties": {
+          "google_client": {
+            "enum": [
+              "stored",
+              "keys",
+              "none"
+            ],
+            "title": "Google Client",
+            "type": "string"
+          },
+          "google_setup": {
+            "title": "Google Setup",
+            "type": "string"
+          },
+          "redirect_uri": {
+            "title": "Redirect Uri",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/McpService"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "storage": {
+            "enum": [
+              "keyring",
+              "vault",
+              "memory"
+            ],
+            "title": "Storage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "storage",
+          "google_client",
+          "redirect_uri",
+          "google_setup",
+          "services"
+        ],
+        "title": "McpServices",
         "type": "object"
       },
       "McpSignIn": {
@@ -4790,6 +5437,101 @@
         "title": "Promise",
         "type": "object"
       },
+      "ProviderLimit": {
+        "additionalProperties": false,
+        "description": "What can be known of one provider's limits (ADR-098).",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimitBalance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "manage_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manage Url"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/LimitWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "provider",
+          "kind",
+          "state",
+          "reason",
+          "balance",
+          "windows",
+          "at",
+          "source",
+          "manage_url"
+        ],
+        "title": "ProviderLimit",
+        "type": "object"
+      },
+      "ProviderLimits": {
+        "additionalProperties": false,
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderLimit"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers"
+        ],
+        "title": "ProviderLimits",
+        "type": "object"
+      },
       "ProviderModel": {
         "additionalProperties": false,
         "description": "One model a provider offers, for the role editor (F4).",
@@ -4909,6 +5651,35 @@
           "chatgpt"
         ],
         "title": "ProviderStates",
+        "type": "object"
+      },
+      "PythonWithoutDocker": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "downloaded": {
+            "title": "Downloaded",
+            "type": "boolean"
+          },
+          "memory_mb": {
+            "title": "Memory Mb",
+            "type": "integer"
+          },
+          "python": {
+            "title": "Python",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "downloaded",
+          "python",
+          "memory_mb"
+        ],
+        "title": "PythonWithoutDocker",
         "type": "object"
       },
       "RecorderResult": {
@@ -5598,6 +6369,9 @@
             "title": "Network",
             "type": "boolean"
           },
+          "python_without_docker": {
+            "$ref": "#/components/schemas/PythonWithoutDocker"
+          },
           "state": {
             "enum": [
               "service",
@@ -5614,7 +6388,8 @@
           "state",
           "image",
           "memory_limit",
-          "network"
+          "network",
+          "python_without_docker"
         ],
         "title": "SandboxStatus",
         "type": "object"
@@ -7688,6 +8463,51 @@
         ]
       }
     },
+    "/api/documents/browse": {
+      "get": {
+        "description": "A folder for the Nucleo's file picker (the + of the dock): the same\nfolders and refusals as the file tools (validate_path), only the files a\ncommand can attach. Names and sizes only, for the user's screen.",
+        "operationId": "browse_folder_api_documents_browse_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1024,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowseView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Browse Folder",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/documents/index": {
       "delete": {
         "operationId": "stop_indexing_api_documents_index_delete",
@@ -8677,7 +9497,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute a text command (an image is refused).\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
+        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {
@@ -9206,6 +10026,49 @@
           }
         },
         "summary": "Finish Onboarding",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/provider-limits": {
+      "get": {
+        "operationId": "list_provider_limits_api_settings_provider_limits_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderLimits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Provider Limits",
         "tags": [
           "settings"
         ]
@@ -10117,6 +10980,7 @@
     },
     "/api/system/updates/check": {
       "post": {
+        "description": "The latest published version. In the desktop app, a newer one also\nopens the app's own update dialog, the one shown at start (shell.py).",
         "operationId": "check_updates_api_system_updates_check_post",
         "responses": {
           "200": {
@@ -10376,6 +11240,211 @@
           }
         },
         "summary": "Refresh Mcp",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services": {
+      "delete": {
+        "operationId": "disconnect_service_api_tools_mcp_services_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpDisconnected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Service",
+        "tags": [
+          "tools"
+        ]
+      },
+      "get": {
+        "operationId": "list_services_api_tools_mcp_services_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpServices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Services",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services/cancel": {
+      "post": {
+        "operationId": "cancel_service_api_tools_mcp_services_cancel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpCancelled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Service",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services/connect": {
+      "post": {
+        "operationId": "connect_service_api_tools_mcp_services_connect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpConnect"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Service",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/mcp/services/google-client": {
+      "delete": {
+        "operationId": "forget_google_client_api_tools_mcp_services_google_client_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpGoogleClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Forget Google Client",
+        "tags": [
+          "tools"
+        ]
+      },
+      "put": {
+        "operationId": "set_google_client_api_tools_mcp_services_google_client_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpGoogleClientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpGoogleClient"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Google Client",
         "tags": [
           "tools"
         ]

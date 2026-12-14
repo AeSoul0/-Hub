@@ -34,7 +34,8 @@ jobs:
           name: aehub-linux-installer
           path: linux
       - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends minisign
-      - run: python desktop/scripts/release_manifest.py --tag "$GITHUB_REF_NAME" --bundle windows/target/release/bundle/nsis --linux-bundle linux --tauri-config desktop/src-tauri/tauri.conf.json
+      # The notes the app shows before installing: docs/releases/<version>.md, when there is one.
+      - run: python desktop/scripts/release_manifest.py --tag "$GITHUB_REF_NAME" --bundle windows/target/release/bundle/nsis --linux-bundle linux --tauri-config desktop/src-tauri/tauri.conf.json --notes "docs/releases/${GITHUB_REF_NAME#v}.md"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aehub-updater-manifest
@@ -85,8 +86,13 @@ jobs:
           # latest.json points at them); the release page shows them as ÆHub.
           setup=$(ls "$windows"/*-setup.exe)
           rpm=$(ls linux-release/*.rpm)
+          deb=$(ls linux-release/*.deb)
+          # The OpenPGP signature of the checksums, when the build had its key.
+          checksums=(linux-release/SHA256SUMS-linux.txt)
+          if [ -s linux-release/SHA256SUMS-linux.txt.asc ]; then checksums+=(linux-release/SHA256SUMS-linux.txt.asc); fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
             "$setup#ÆHub $TAG for Windows (installer, x64)" "$windows"/*-setup.exe.sig \
             "$rpm#ÆHub $TAG for Fedora (RPM, x86-64)" linux-release/*.rpm.sig \
-            linux-release/SHA256SUMS-linux.txt updater/latest.json
+            "$deb#ÆHub $TAG for Ubuntu and Debian (deb, x86-64)" linux-release/*.deb.sig \
+            "${checksums[@]}" updater/latest.json
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

@@ -73,6 +73,9 @@ class McpServerStatus(Shape):
     token: bool
     # Signed in with OAuth: its tokens are kept (ADR-086).
     signed_in: bool
+    # The MCP version agreed with the server: "2026-07-28" (stateless,
+    # discovered) or an older one after the initialize handshake (ADR-097).
+    protocol: Optional[str] = None
 
 
 class McpView(Shape):
@@ -85,6 +88,15 @@ class McpRefreshed(Shape):
     servers: List[McpServerStatus]
 
 
+class PythonWithoutDocker(Shape):
+    # ADR-095: Python in WebAssembly when Docker cannot run it (the desktop app).
+    available: bool
+    # The runtime is downloaded on the first call; False until then.
+    downloaded: bool
+    python: str
+    memory_mb: int
+
+
 class SandboxStatus(Shape):
     docker: bool
     # ADR-094: service (the Compose sandbox service), ready, not_running
@@ -93,6 +105,7 @@ class SandboxStatus(Shape):
     image: str
     memory_limit: str
     network: bool
+    python_without_docker: PythonWithoutDocker
 
 
 class ToolsView(Shape):

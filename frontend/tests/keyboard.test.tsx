@@ -38,6 +38,7 @@ const PENDING = [
 function routes(pending: () => unknown[]) {
     return stubFetch({
         "GET /api/approvals": () => ({ status: 200, body: pending() }),
+        "GET /api/documents": () => ({ status: 200, body: { files: [] } }),
         "GET /api/runs/stats": () => ({
             status: 200,
             body: { budget: { month_spent: 0, monthly_budget: 2 } },
@@ -95,7 +96,7 @@ describe("the Nucleo by keyboard", () => {
         for (const control of [
             "Comando",
             "Parla",
-            "Ruolo del comando",
+            "Allega immagini o file",
             "Consenti",
             "Nega",
             "Control Plane",
@@ -108,6 +109,13 @@ describe("the Nucleo by keyboard", () => {
         }
         // Both panes can be made taller from the keyboard (their edge is a separator).
         expect([...reached].filter((name) => name.startsWith("Altezza"))).toHaveLength(2);
+
+        const attach = screen.getByRole("button", { name: "Allega immagini o file" });
+        attach.focus();
+        await user.keyboard("{Enter}");
+        expect(screen.getByRole("searchbox", { name: "Cerca nei file indicizzati" })).toHaveFocus();
+        await user.keyboard("{Escape}");
+        expect(attach).toHaveFocus();
 
         // Back to «Consenti» and Enter: the call is allowed.
         while (focusedName() !== "Consenti") {

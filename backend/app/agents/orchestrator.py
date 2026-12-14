@@ -21,7 +21,7 @@ A run started from speech is marked input_channel="voice" (ADR-021).
 from __future__ import annotations
 
 from time import perf_counter
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
 from dotenv import load_dotenv
 from fastapi import (
@@ -35,6 +35,7 @@ from fastapi import (
     UploadFile,
 )
 
+from app.agents.command.attachments import read_attachments
 from app.agents.command.channels import (
     CONVERSATION_SEPARATOR,
     DELIVERIES,
@@ -179,12 +180,15 @@ async def process_orchestration_text(
     conversation: str = Form(default=""),
     output: str = Form(default="voice"),
     image: Optional[UploadFile] = File(default=None),
+    attachments: Annotated[list[UploadFile] | None, File()] = None,
+    document_paths: Annotated[list[str] | None, Form()] = None,
+    file_paths: Annotated[list[str] | None, Form()] = None,
     x_session_id: str = Header(
         default="default-session"
     ),
 ) -> dict[str, Any]:
     """
-    Authenticate the request and execute a text command (an image is refused).
+    Authenticate the request and execute a text command with uploaded or indexed attachments.
 
     The client-provided X-Session-ID header is intentionally ignored.
     `role` picks the worker role for this command (F8); empty lets triage
@@ -200,11 +204,6 @@ async def process_orchestration_text(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    if image is not None:
-        # The engine reads text only: an image would be dropped without a word,
-        # and its bytes read into memory with no limit.
-        raise HTTPException(status_code=422, detail="Images are not supported yet: send the command as text.")
-
     try:
         from app.core.db import SessionLocal
         from app.core.security import resolve_principal
@@ -215,7 +214,13 @@ async def process_orchestration_text(
                 db,
             )
 
-        if text.strip().startswith("/"):
+        uploads = [*(attachments or []), *([image] if image is not None else [])]
+        sources = (
+            await read_attachments(uploads, document_paths or (), principal, file_paths or ())
+            if uploads or document_paths or file_paths
+            else []
+        )
+        if text.strip().startswith("/") and not sources:
             return await execute_slash_command(
                 text,
                 principal.id,
@@ -231,8 +236,11 @@ async def process_orchestration_text(
             delivery=delivery if delivery in DELIVERIES else "full",
             command_id=command_id,
             output=output if output in OUTPUTS else "voice",
+            attachments=sources or None,
         )
 
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(
             status_code=500,

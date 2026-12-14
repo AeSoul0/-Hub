@@ -95,6 +95,8 @@ _ACTIONS: Dict[str, Dict[str, str]] = {
         "home_unlock": "aprire {name}",
         "execute_shell_script": "eseguire un comando nella sandbox",
         "execute_python_code": "eseguire del codice nella sandbox",
+        "set_piper_voice": "impostare la voce Piper su {name}",
+        "set_app_setting": "impostare {name}",
     },
     "en": {
         "delete_path": "delete {name}",
@@ -107,6 +109,8 @@ _ACTIONS: Dict[str, Dict[str, str]] = {
         "home_unlock": "unlock {name}",
         "execute_shell_script": "run a command in the sandbox",
         "execute_python_code": "run code in the sandbox",
+        "set_piper_voice": "set the Piper voice to {name}",
+        "set_app_setting": "set {name}",
     },
 }
 _QUESTION = {"it": "Posso {action}? Sì o no.", "en": "May I {action}? Yes or no."}
@@ -189,6 +193,13 @@ def recognize_decision(text: str, default_language: str = "it") -> Optional[Tupl
 
 def _short_name(tool: str, arguments: Dict[str, Any]) -> str:
     value = next((arguments[key] for key in _NAME_KEYS if isinstance(arguments.get(key), str) and arguments[key].strip()), "")
+    if tool == "set_piper_voice":
+        value = str(arguments.get("voice") or "")
+    if tool == "set_app_setting":
+        from app.core.runtime_config import SPEC_BY_NAME
+
+        spec = SPEC_BY_NAME.get(str(arguments.get("name") or ""))
+        value = f"{spec.label} → {arguments.get('value', '')}" if spec else ""
     if not value:
         return ""
     if tool == "home_unlock":

@@ -146,6 +146,16 @@ export const TEXT = catalog("toolsText.TEXT", {
         net: "Network",
         netOn: "on",
         netOff: "off: the code does not reach the internet",
+        wasi: "Python without Docker",
+        wasiOn: "on",
+        wasiFirstUse: "(downloaded at first use)",
+        wasiOff: "off",
+        wasiHelp: {
+            not_running:
+                "Until Docker Desktop starts, Python runs without Docker: in WebAssembly, with the standard library only, no network and no file of this computer. The shell waits for Docker.",
+            not_installed:
+                "Python runs without Docker: in WebAssembly, with the standard library only, no network and no file of this computer. The shell needs Docker Desktop. ÆHub never runs code on this computer outside a sandbox.",
+        } as Partial<Record<SandboxState, string>>,
     },
     it: {
         riskChoices: { high: "alto: chiede sempre", medium: "medio", low: "basso" } as Record<
@@ -265,6 +275,16 @@ export const TEXT = catalog("toolsText.TEXT", {
         net: "Rete",
         netOn: "accesa",
         netOff: "spenta: il codice non esce su internet",
+        wasi: "Python senza Docker",
+        wasiOn: "acceso",
+        wasiFirstUse: "(scaricato al primo uso)",
+        wasiOff: "spento",
+        wasiHelp: {
+            not_running:
+                "Finché Docker Desktop non parte, Python gira senza Docker: in WebAssembly, solo con la libreria standard, senza rete e senza i file di questo computer. La shell aspetta Docker.",
+            not_installed:
+                "Python gira senza Docker: in WebAssembly, solo con la libreria standard, senza rete e senza i file di questo computer. La shell richiede Docker Desktop. ÆHub non esegue mai codice su questo computer fuori da una sandbox.",
+        } as Partial<Record<SandboxState, string>>,
     },
 });
 

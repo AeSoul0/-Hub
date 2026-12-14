@@ -47,6 +47,18 @@
     "Find the file called report",
     "Where is my resume file?"
   ],
+  "get_app_state": [
+    "Che impostazioni ha l'app adesso?",
+    "Ci sono run in corso?",
+    "What are ÆHub's current settings?",
+    "Is any run active right now?"
+  ],
+  "get_voice_settings": [
+    "Che voce stai usando?",
+    "Quali voci Piper ho scaricato?",
+    "Which voice are you using?",
+    "Which Piper voices are downloaded?"
+  ],
   "gmail_read": [
     "Leggi la mail di Anna",
     "Apri la mail della banca",
@@ -185,11 +197,23 @@
     "Search inside my files for the text invoice 4411",
     "Which file contains the word warranty?"
   ],
+  "set_app_setting": [
+    "Cambia la lingua dell'interfaccia in inglese",
+    "Imposta l'impostazione dell'app sul tema scuro",
+    "Change the interface language setting to Italian",
+    "Set the app setting for the critic to check simple requests"
+  ],
   "set_interface_language": [
     "Cambia la lingua dell'app in inglese",
     "Metti l'interfaccia in italiano",
     "Change the language of the app interface to English",
     "Switch the app to Italian"
+  ],
+  "set_piper_voice": [
+    "Usa la voce Piper it_IT-paola-medium",
+    "Cambia la voce in Piper riccardo",
+    "Switch to the Piper voice en_US-amy-medium",
+    "Use the local Piper voice lessac"
   ],
   "set_reminder": [
     "Ricordami di chiamare la mamma alle 18",
@@ -208,6 +232,12 @@
     "Non mostrare più l'avviso della lingua della voce",
     "Show again the warning about the voice language",
     "Stop showing the voice language notice"
+  ],
+  "start_pomodoro": [
+    "Avvia un pomodoro di 25 minuti",
+    "Fammi un timer pomodoro con 5 minuti di pausa",
+    "Start a pomodoro",
+    "Start a 50 minute focus session with a 10 minute break"
   ],
   "take_screenshot": [
     "Fai uno screenshot",

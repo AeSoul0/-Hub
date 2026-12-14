@@ -45,7 +45,7 @@ async def _instant_reply(
         f"[System] Instant command {instant['tool']} in {instant['ms']} ms",
     )
     reply = clean_text_for_speech(instant["text"])
-    if instant["success"] and input_channel == "voice":
+    if instant["success"] and input_channel == "voice" and instant["tool"] != "clarify_installed_app":
         # ADR-079: a spoken command is answered "Fatto: ...", by the fast
         # worker when it answers in time, else with the command's own line.
         from app.agent_engine.reply.voice_version import done_line

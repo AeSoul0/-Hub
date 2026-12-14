@@ -9,7 +9,9 @@ reads the containers and the real commands' times.
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
+import sys
 from pathlib import Path
 
 from app.evaluation import perf
@@ -17,12 +19,32 @@ from app.evaluation import perf
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_a_short_measure_keeps_every_promise():
+def run_in_own_process(folder: Path, concurrent: int) -> dict:
+    """The measure as the CI gate runs it: `evals/run_perf.py` in a process of
+    its own. Inside pytest the memory would be the whole suite's (every module
+    the earlier tests imported), which grew past the ceiling with the suite
+    and not with ÆHub."""
+    report = folder / "perf.json"
+    finished = subprocess.run(
+        [sys.executable, str(ROOT / "evals" / "run_perf.py"), "--concurrent", str(concurrent), "--report", str(report)],
+        cwd=ROOT / "backend",
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=600,
+    )
+    assert report.is_file(), finished.stdout + finished.stderr
+    return json.loads(report.read_text(encoding="utf-8"))
+
+
+def test_a_short_measure_keeps_every_promise(tmp_path):
     # As many runs of each class as the CI gate (CI-002): with 2, the "95th
     # percentile" was the slower of two samples, and one slow moment of a
     # shared Windows runner (1.04 s against 1.0 s) failed the test. The
     # promise is unchanged; only the statistic is the gate's.
-    report = perf.run_bench(repeat=perf.REPEAT, concurrent=4)
+    report = run_in_own_process(tmp_path, concurrent=4)
 
     assert perf.verdict(report) == []
     assert set(report["times"]["alone"]) == {"instant", "simple", "tools", "agentic"}

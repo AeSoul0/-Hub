@@ -52,6 +52,7 @@ from app.api import chatgpt_plan as chatgpt_plan_api
 from app.api import google as google_api
 from app.api import home as home_api
 from app.api import interface as interface_api
+from app.api import mcp_connect as mcp_connect_api
 from app.api import mcp_oauth as mcp_oauth_api
 from app.api import settings as settings_api
 from app.api import skills as skills_api
@@ -231,6 +232,12 @@ async def lifespan(
 
     mcp_refresh = asyncio.create_task(refresh_mcp_servers()) if configured_mcp_servers() else None
 
+    # Memories embedded by another embedder catch up in the background
+    # (ADR-095): the desktop's move from "hash" to MiniLM in 1.0.2.
+    from app.memory.catch_up import catch_up_vectors
+
+    vectors = asyncio.create_task(catch_up_vectors())
+
     from app.instant.reminders import run_scheduler
 
     scheduler = asyncio.create_task(run_scheduler())
@@ -242,6 +249,7 @@ async def lifespan(
         scheduler.cancel()
         await asyncio.gather(scheduler, return_exceptions=True)
         voice_sweeper.cancel()
+        vectors.cancel()
         if mcp_refresh is not None:
             mcp_refresh.cancel()
         shutdown_telemetry()
@@ -558,6 +566,11 @@ app.include_router(
 
 app.include_router(
     mcp_oauth_api.router
+)
+
+# ADR-097: "Connect" an MCP service in one step (allowlist + sign-in).
+app.include_router(
+    mcp_connect_api.router
 )
 
 # The ChatGPT plan as a model provider (ADR-092); OpenAI's callback is

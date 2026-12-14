@@ -10,15 +10,19 @@ the content hash and the line of a session summary. MemoryStore
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from threading import Lock
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from app.core.runtime_config import config_value
+
+logger = logging.getLogger(__name__)
 
 RRF_K = 60
 DEFAULT_CANDIDATES = 20
@@ -303,17 +307,167 @@ def content_hash(kind: str, content: str) -> str:
     return hashlib.sha256(f"{kind}\n{content}".encode("utf-8")).hexdigest()
 
 
+@dataclass(frozen=True)
+class HybridHit:
+    """One ranked document from in-memory hybrid (BM25 + semantic) retrieval."""
+
+    id: str
+    score: float
+    lexical_score: float
+    semantic_score: float
+
+
+def search_terms(
+    text: str,
+    *,
+    min_length: int = 3,
+    stopwords: frozenset[str] = STOPWORDS,
+    deduplicate: bool = True,
+) -> List[str]:
+    """
+    Stemmed lexical tokens for short queries and small catalogs, keeping
+    tokens of at least `min_length` characters outside `stopwords`.
+    """
+    terms: List[str] = []
+    seen: set[str] = set()
+
+    for token in _QUERY_TERM_PATTERN.findall(text.lower()):
+        if len(token) < min_length or token in stopwords:
+            continue
+        stemmed = stem(token)
+        if deduplicate:
+            if stemmed in seen:
+                continue
+            seen.add(stemmed)
+        terms.append(stemmed)
+        if deduplicate and len(terms) >= MAX_QUERY_TERMS:
+            break
+
+    return terms
+
+
+class VectorCache:
+    """Thread-safe in-memory cache of document embeddings keyed by (embedder, signature)."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._key: Optional[Tuple[str, str]] = None
+        self._vectors: Dict[str, List[float]] = {}
+
+    def vectors(
+        self,
+        documents: Mapping[str, str],
+        signature: str,
+        embedder: Any,
+    ) -> Dict[str, List[float]]:
+        name = str(getattr(embedder, "name", "unknown"))
+        cache_key = (name, signature)
+        with self._lock:
+            if self._key == cache_key:
+                return dict(self._vectors)
+        computed = {doc_id: list(embedder.embed(body)) for doc_id, body in documents.items()}
+        with self._lock:
+            self._key = cache_key
+            self._vectors = computed
+        return dict(computed)
+
+
+def hybrid_rank(
+    query: str,
+    documents: Mapping[str, str],
+    *,
+    min_term_length: int = 3,
+    min_similarity: float = DEFAULT_MIN_SIMILARITY,
+    hash_min_similarity: Optional[float] = None,
+    vectors: Optional[Mapping[str, Sequence[float]]] = None,
+    cache: Optional[VectorCache] = None,
+    cache_signature: str = "",
+    embedder: Optional[Any] = None,
+    use_embeddings: bool = True,
+    stopwords: frozenset[str] = STOPWORDS,
+) -> List[HybridHit]:
+    """
+    Rank an in-memory catalog by Okapi BM25 and semantic cosine similarity
+    fused with Reciprocal Rank Fusion (RRF). Falls back to lexical ranking
+    when the embedder is unavailable.
+    """
+    if not query or not query.strip() or not documents:
+        return []
+
+    q_terms = search_terms(
+        query,
+        min_length=min_term_length,
+        stopwords=stopwords,
+        deduplicate=True,
+    )
+    doc_tokens = {
+        doc_id: search_terms(
+            body,
+            min_length=min_term_length,
+            stopwords=stopwords,
+            deduplicate=False,
+        )
+        for doc_id, body in documents.items()
+    }
+    lex_scores = bm25_scores(q_terms, doc_tokens)
+    lexical = sorted(lex_scores, key=lambda key: lex_scores[key], reverse=True)
+
+    sem_scores: Dict[str, float] = {}
+    semantic: List[str] = []
+    if use_embeddings:
+        try:
+            from app.memory.embeddings import cosine_similarity, get_embedder
+
+            active_embedder = embedder if embedder is not None else get_embedder()
+            threshold = (
+                hash_min_similarity
+                if hash_min_similarity is not None and str(getattr(active_embedder, "name", "")) == "hash-v1"
+                else min_similarity
+            )
+            doc_vectors: Optional[Mapping[str, Sequence[float]]] = vectors
+            if doc_vectors is None and cache is not None:
+                sig = cache_signature or hashlib.sha256(
+                    "|".join(f"{k}={v}" for k, v in sorted(documents.items())).encode("utf-8")
+                ).hexdigest()
+                doc_vectors = cache.vectors(documents, sig, active_embedder)
+            query_vector = active_embedder.embed(query)
+            for doc_id, body in documents.items():
+                cached = doc_vectors.get(doc_id) if doc_vectors is not None else None
+                doc_vector = list(cached) if cached is not None else active_embedder.embed(body)
+                similarity = cosine_similarity(query_vector, doc_vector)
+                if similarity >= threshold:
+                    sem_scores[doc_id] = similarity
+            semantic = sorted(sem_scores, key=lambda key: sem_scores[key], reverse=True)
+        except Exception as exc:  # noqa: BLE001 - offline or missing model falls back to lexical BM25
+            logger.warning("Hybrid semantic ranking unavailable, using lexical only: %s", exc)
+
+    fused = rrf_fuse([lexical, semantic])
+    return [
+        HybridHit(
+            id=doc_id,
+            score=score,
+            lexical_score=lex_scores.get(doc_id, 0.0),
+            semantic_score=sem_scores.get(doc_id, 0.0),
+        )
+        for doc_id, score in fused
+    ]
+
+
 __all__ = [
     "DIRECTIVE_KINDS",
+    "HybridHit",
     "MemoryHit",
     "MemoryKind",
+    "VectorCache",
     "bm25_scores",
     "chunk_text",
     "content_hash",
+    "hybrid_rank",
     "memory_enabled",
     "min_similarity",
     "query_terms",
     "rrf_fuse",
+    "search_terms",
     "stem",
     "stemmed_terms",
     "ts_query_text",

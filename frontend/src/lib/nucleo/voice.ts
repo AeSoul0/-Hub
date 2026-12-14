@@ -13,8 +13,15 @@ import { catalog, type Lang } from "@/lib/i18n";
 export type VoiceStatus = Schemas["VoiceStatus"];
 export type DownloadedModel = Schemas["DownloadedModel"];
 
-/** The wake words: three ready-made, and your own "aurora" model. */
-export const WAKE_WORDS = ["off", "hey_jarvis", "alexa", "hey_mycroft", "aurora"] as const;
+/** The wake words, including the bundled Aurora Gen 2 and a custom Aurora model. */
+export const WAKE_WORDS = [
+    "off",
+    "hey_jarvis",
+    "alexa",
+    "hey_mycroft",
+    "aurora_gen2",
+    "aurora",
+] as const;
 export const WAKE_SENSITIVITIES = ["low", "medium", "high"] as const;
 
 export type CloudVoice = Schemas["CloudVoice"];

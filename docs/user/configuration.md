@@ -43,7 +43,8 @@ app, never in a file. The backend reads them from its environment.
 | `AEHUB_VAULT_KEY` | Encrypts the keys changed from the Control Plane (Docker, ADR-059) and signs the audit chain's checkpoints (ADR-064); created by `scripts/aehub.py setup` and `up` |
 | `AEHUB_AUDIT_KEY` | Signs the audit chain's checkpoints in the desktop app, where there is no vault key; created in the keyring on first use (ADR-064) |
 | `AEHUB_DESKTOP_DB_PASSWORD` | Password of the desktop app's embedded PostgreSQL; created in the keyring on first start |
-| `AEHUB_MCP_OAUTH_<id>` | One per MCP server signed in with OAuth: its tokens, client registration and return address; written by TOOLS → MCP sign-in, removed on sign-out (ADR-086) |
+| `AEHUB_MCP_OAUTH_<id>` | One per MCP server signed in with OAuth: its tokens, client registration and return address; written by TOOLS → MCP sign-in, removed on sign-out (ADR-086); also written by TOOLS → Connections, with the time of the sign-in and when the access token ends (ADR-097) |
+| `AEHUB_MCP_GOOGLE_CLIENT` | The owner's Google OAuth client (id and secret) for the Google MCP services, pasted once in TOOLS → Connections → Google; without it, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` serve (ADR-097) |
 | `AEHUB_SANDBOX_TOKEN` | Shared by the backend and the sandbox service; the launcher writes it to the root `.env`, and the service refuses every run without it (ADR-062) |
 
 ## Infrastructure
@@ -63,6 +64,7 @@ Environment only (`backend/.env`, the root `.env` for Compose).
 | `ENVIRONMENT` | `production` marks the session cookie `Secure` (HTTPS only) | `development` |
 | `AEHUB_TELEMETRY_CONSOLE` | `0` stops printing OpenTelemetry spans to the backend log | `1` |
 | `AEHUB_FLIGHT_RECORDER_PATH` | The flight recorder's JSONL file, the engine events of every run | `flight_recorder.jsonl` in the working folder; in the desktop app, next to the database |
+| `AEHUB_PYTHON_WASI` | `0` turns off Python without Docker (ADR-095). When Docker cannot run code, the desktop app runs Python in WebAssembly: standard library only, no network, no file of the computer, 512 MB; the runtime (CPython for WASI, pinned and checked) is downloaded on the first call. The shell still needs Docker | `1` |
 | `AEHUB_IN_CONTAINER` | Set to `1` by the backend's Docker image: the PC's apps and folders do not open from there (ADR-035); not to set by hand | none |
 | `AEHUB_APP_VERSION` | Passed by the desktop app: its version, shown in STATE and used for the update check; not to set by hand | none |
 | `AEHUB_LAUNCHER` | The desktop app's own path to the launcher script, tried before the bundled ones; not to set by hand | none |
@@ -79,6 +81,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_MODEL_EFFORT` | How hard the models think: `auto` (the lowest that does each step well, per role, higher when a step comes back), `low`, `medium`, `high`, `xhigh`, `max`; empty keeps each model's own default. Quick calls always use `low` (ADR-079, ADR-087; also in Settings) | empty |
 | `AEHUB_CRITIC_SIMPLE` | `skip`: a simple request (triage or fast-worker role) answered with no tool call, or only read-only ones (`search_documents`), on trusted context, is not sent to the Critic (the timeline shows `checker.skipped`). `check`: the Critic checks these too | `skip` |
 | `AEHUB_GOOGLE_REDIRECT_URI` | Where Google sends the browser back after Connect, when it is not this API's own `…/api/google/callback` (behind a proxy); register the same address at Google (ADR-046) | the API's own address |
+| `AEHUB_MCP_CLIENT_METADATA_URL` | The https address where ÆHub's OAuth Client ID Metadata Document is published (`python scripts/mcp_client_metadata.py <url>` prints it): the registration the MCP specification of July 2026 prefers, used with the authorization servers that support it; the others keep dynamic registration (ADR-097) | none (dynamic registration) |
 | `AEHUB_MCP_REDIRECT_URI` | Where an MCP server's OAuth sign-in page sends the browser back, when it is not this API's own `…/api/tools/mcp/oauth/callback` (behind a proxy) (ADR-086) | the API's own address |
 | `AEHUB_TRASH_DAYS` | Days ÆHub's trash keeps what `delete_path` removed; it is restorable from TOOLS meanwhile (ADR-044) | `30` |
 | `AEHUB_CONFIRM_DELETIONS` | `on`: by voice or typed, deleting or overwriting needs "sì, elimina" / "sì, sovrascrivi", a plain yes is asked again; `off`: a plain yes is enough (ADR-044) | `on` |
@@ -91,6 +94,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_MODEL_PRICES` | Prices as JSON, USD per 1M tokens: `{"<model>": {"input": 1.0, "output": 4.0}}`. Unpriced models use a deliberately high fallback price and are flagged as estimated. | none |
 | `AEHUB_DEFAULT_MODEL_PRICE` | Fallback price `input,output` | `15,60` |
 | `AEHUB_RUN_MAX_COST` / `AEHUB_MONTHLY_BUDGET` | Per-run hard stop and monthly cap, in USD (warning at `AEHUB_BUDGET_WARNING_RATIO`). `AEHUB_RUN_MAX_COST=0` removes the per-run cap; the monthly budget still applies | `2` / `30` (`0.8`) |
+| `AEHUB_ATTACHMENTS_MAX_FILES` / `AEHUB_ATTACHMENTS_MAX_FILE_MB` / `AEHUB_ATTACHMENTS_MAX_TOTAL_MB` | Number of attachments per message, maximum size of one attachment in MB, and combined maximum size in MB. Editable in Settings → Message attachments. | `4` / `5` / `10` |
 | `AEHUB_RUN_TIMEOUT_SECONDS` | Limit on a run's active execution time; waiting for an approval does not count. `0` disables it | `900` |
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long the request of a Nucleo command waits for its answer. The run is not stopped then: it goes on up to `AEHUB_RUN_TIMEOUT_SECONDS`, and the answer arrives as an event (900 in a codespace with Ollama) | `45` |
 | `AEHUB_RUN_MAX_FAILED_TOOL_CALLS` | Failed tool calls after which a run stops (`LIMIT_EXCEEDED`), e.g. a loop on a failing tool or test. `0` disables it | `10` |
@@ -105,7 +109,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_TERSE_STYLE` | `on`: Aurora answers first, without filler, keeps code, numbers and errors exactly, and writes warnings, irreversible actions and questions in full sentences; `off` leaves the model's own way of writing (ADR-087; also in Settings) | `on` |
 | `AEHUB_SNAPSHOT_EVERY` | Tool calls between State Snapshots; older calls leave the recent window and are summarized (clamped to 10–20) | `15` |
 | `AEHUB_MEMORY_ENABLED` | Cross-session long-term memory: recall at run start, indexing of accepted runs (`on`/`off`; also on the MEMORY page) | `on` |
-| `AEHUB_EMBEDDER` / `AEHUB_EMBEDDING_MODEL` | Memory embedder: `sentence-transformers` (a local MiniLM model on ONNX Runtime, no torch, ADR-039; `all-MiniLM-L6-v2` (English) and `paraphrase-multilingual-MiniLM-L12-v2` (50+ languages, int8, better for Italian, ADR-042) are pinned and checked, another model is named with its commit, `owner/name@<commit>`, and must publish an ONNX export) or `hash` (no download, weaker recall); also on the MEMORY page | `sentence-transformers` / `all-MiniLM-L6-v2` (the desktop app starts with `hash`, ADR-020) |
+| `AEHUB_EMBEDDER` / `AEHUB_EMBEDDING_MODEL` | Memory embedder: `sentence-transformers` (a local MiniLM model on ONNX Runtime, no torch, ADR-039; `all-MiniLM-L6-v2` (English) and `paraphrase-multilingual-MiniLM-L12-v2` (50+ languages, int8, better for Italian, ADR-042) are pinned and checked, another model is named with its commit, `owner/name@<commit>`, and must publish an ONNX export) or `hash` (no download, weaker recall); also on the MEMORY page | `sentence-transformers` / `all-MiniLM-L6-v2` (the desktop app too since 1.0.2, ADR-095; vectors of another embedder are made again in the background) |
 | `AEHUB_MEMORY_MIN_SIMILARITY` | Minimum cosine similarity for a vector match in hybrid retrieval; also on the MEMORY page | `0.25` |
 | `AEHUB_ALLOWED_DIRS` | The working folders (`os.pathsep`-separated), set at start; the first one is the folder searched by `search_documents` | `./workspace` |
 | `AEHUB_AGENT_FOLDERS` | JSON list of folders the agents' file tools may use besides the working folders, e.g. `["C:\\Users\\me\\Documents"]`; each must exist. ÆHub's own code and data, the home device file, hidden files and folders, and AppData stay out of reach (ADR-036). Set from the TOOLS page | none |
@@ -127,13 +131,16 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_PG_BIN` | Directory with `initdb` and `pg_ctl` for development runs | Bundled on Windows and `/usr/bin` on Fedora |
 | `AEHUB_DESKTOP_PORT` | Fix the desktop engine's loopback port for Tailcat forwarding | `0` selects a free port |
 | `XDG_DATA_HOME` | Linux desktop data directory root | `~/.local/share` |
+| `AEHUB_URL` | Address of ÆHub for the editors' agent, `backend/acp.py` (ADR-098) | the desktop engine's `desktop-api.json`, otherwise `http://127.0.0.1:3002` |
+| `AEHUB_ACP_KEY` | Device key of the editors' agent, when there is no system keyring for `acp.py --login` | the key saved by `--login` |
+| `AEHUB_ACP_LANGUAGE` | Language of the agent's own messages and permission buttons in the editor: `it` or `en` | `it` |
 | `AEHUB_VOICE` | `local` (faster-whisper + Piper on this machine) or `off`; also on the VOICE page, no restart | `local` |
 | `AEHUB_VOICE_IDLE_MINUTES` | Whisper, Piper and the memory's embedding model leave memory after this long without use and load again when needed; `0` keeps them (also on the VOICE page) | `15` |
 | `AEHUB_STT_MODEL` / `AEHUB_STT_LANGUAGE` / `AEHUB_TTS_VOICE` | Whisper model, spoken language (`auto` to detect), Piper voice; also editable on the VOICE page | `base` / `it` / `it_IT-paola-medium` |
 | `AEHUB_TTS_ENGINE` | `piper` (on this machine), `elevenlabs` (the reply text goes to ElevenLabs, ADR-024) or `spacexai` (it goes to SpaceXAI, 15 $ per million characters, ADR-038); also editable on the VOICE page | `piper` |
 | `AEHUB_ELEVENLABS_VOICE` / `AEHUB_ELEVENLABS_MODEL` | ElevenLabs voice ID and model | none / `eleven_flash_v2_5` |
 | `AEHUB_SPACEXAI_VOICE` / `AEHUB_SPACEXAI_LANGUAGE` | SpaceXAI voice (`eve` or `altair`) and the language it reads in, always a code (`it`, `en`, `fr`; never `auto`) | `eve` / `it` |
-| `AEHUB_WAKE_WORD` / `AEHUB_WAKE_SENSITIVITY` | Wake word the Nucleo listens for, recognized in the page with openWakeWord on onnxruntime-web, no audio leaves the page before it (ADR-041): `off`, `hey_jarvis`, `alexa`, `hey_mycroft` (pinned release models, SHA-256 checked) or `aurora` (your own model in `<AEHUB_VOICE_MODELS_DIR>/wake/aurora.onnx`); sensitivity `low`, `medium` or `high` (threshold 0.7, 0.5, 0.35). Also on the VOICE page | `off` / `medium` |
+| `AEHUB_WAKE_WORD` / `AEHUB_WAKE_SENSITIVITY` | Wake word the Nucleo listens for, recognized in the page with openWakeWord on onnxruntime-web, no audio leaves the page before it (ADR-041). Choose `off`, `hey_jarvis`, `alexa`, `hey_mycroft`, `aurora_gen2` (bundled Aurora Gen 2) or `aurora` (your own model in `<AEHUB_VOICE_MODELS_DIR>/wake/aurora.onnx`). Sensitivity can be `low`, `medium` or `high` (threshold 0.7, 0.5, 0.35). Also on the VOICE page | `off` / `medium` |
 | `AEHUB_BARGE_IN` | Interrupt by speaking (Z6, ADR-066): while an answer is read aloud, speaking over it stops it and the Nucleo records the new command. The microphone is open only while the answer is read, with the browser's echo cancellation; only the level is read in the page. Also on the VOICE page | `on` |
 | `AEHUB_VOICE_MODELS_DIR` | Where the speech models are downloaded on first use | `~/.cache/aehub/voice` |
 | `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` / `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | The longest wait for the spoken version of a report that has none, and for the "Done: …" line of an instant voice command; after it, the first sentence or the command's fixed sentence is read (ADR-079) | `6` / `1.5` |

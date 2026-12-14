@@ -35,6 +35,7 @@ is the same. A provider that cannot stream is asked again without it.
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import os
 import time
@@ -295,8 +296,15 @@ class PydanticAIAdapter(ModelProvider):
 
             if self._client is not None:
                 return AnthropicModel(self.model_name, provider=AnthropicProvider(anthropic_client=self._client))
+            from app.llm_config.provider_limits import anthropic_http_client
+
+            # The official SDK's client, keeping the rate limits each answer
+            # reports for SETTINGS (ADR-098).
             return AnthropicModel(
-                self.model_name, provider=AnthropicProvider(api_key=self._require_key(), base_url=self._base_url)
+                self.model_name,
+                provider=AnthropicProvider(
+                    api_key=self._require_key(), base_url=self._base_url, http_client=anthropic_http_client()
+                ),
             )
 
         from pydantic_ai.models.google import GoogleModel
@@ -324,6 +332,7 @@ class PydanticAIAdapter(ModelProvider):
         in requests, the model's earlier tool calls in responses, in order.
         """
         from pydantic_ai.messages import (
+            BinaryContent,
             ModelRequest,
             ModelResponse,
             ToolCallPart,
@@ -363,6 +372,12 @@ class PydanticAIAdapter(ModelProvider):
                         tool_call_id=item["call_id"],
                     )
                 )
+            elif kind == "input_image":
+                flush_response()
+                request_parts.append(UserPromptPart(content=[
+                    str(item["content"]),
+                    BinaryContent(data=base64.b64decode(item["data"], validate=True), media_type=item["media_type"]),
+                ]))
             else:
                 flush_response()
                 request_parts.append(UserPromptPart(content=str(item.get("content", ""))))

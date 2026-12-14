@@ -39,8 +39,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.runtime_config import config_value
 from app.core.security import disabled_tools
+from app.memory.retrieval import VectorCache, rrf_fuse
 
 logger = logging.getLogger(__name__)
+
+_TOOL_VECTORS = VectorCache()
 
 DEFAULT_TOP_K = 6
 
@@ -208,6 +211,46 @@ def selection_status(registry: Any) -> Dict[str, Any]:
     }
 
 
+def _semantic_tools(
+    task: str,
+    documents: List[Tuple[str, str]],
+    limit: int,
+    *,
+    lexical_empty: bool,
+) -> List[str]:
+    """
+    Semantic ranking of registered tools over their descriptions and examples,
+    used when lexical BM25 finds nothing or misses phrasing/synonyms.
+    """
+    if not task or not task.strip() or not documents:
+        return []
+
+    doc_map = dict(documents)
+    signature = _signature(documents)
+    try:
+        from app.memory.embeddings import cosine_similarity, get_embedder
+
+        embedder = get_embedder()
+        is_hash = str(getattr(embedder, "name", "")) == "hash-v1"
+        if lexical_empty:
+            min_sim = 0.25 if is_hash else 0.35
+        else:
+            min_sim = 0.30 if is_hash else 0.42
+        vectors = _TOOL_VECTORS.vectors(doc_map, signature, embedder)
+        query_vector = embedder.embed(task)
+    except Exception as exc:  # noqa: BLE001 - offline or missing embedder falls back to lexical BM25
+        logger.warning("Tool semantic index unavailable, using lexical only: %s", exc)
+        return []
+
+    scores: Dict[str, float] = {}
+    for name, _ in documents:
+        similarity = cosine_similarity(query_vector, vectors[name])
+        if similarity >= min_sim:
+            scores[name] = similarity
+
+    return sorted(scores, key=lambda key: scores[key], reverse=True)[:limit]
+
+
 def select_tools(registry: Any, task: str) -> Optional[List[str]]:
     """
     The tools a run with this task is shown, or None for all of them.
@@ -224,17 +267,20 @@ def select_tools(registry: Any, task: str) -> Optional[List[str]]:
     try:
         index = _index()
         index.sync(documents)
-        selected = index.search(task, limit)
+        lexical = index.search(task, limit)
     except sqlite3.Error as exc:
         logger.warning("Skill index unavailable, exposing every tool: %s", exc)
         return None
 
-    if not selected:
+    semantic = _semantic_tools(task, documents, limit, lexical_empty=not lexical)
+    if not lexical and not semantic:
         return None
+
+    fused = [name for name, _ in rrf_fuse([lexical, semantic])[:limit]]
     present = set(registry.get_registered_tool_names())
     blocked = disabled_tools()
     always = {name for name in ALWAYS_TOOLS if name in present and name not in blocked}
-    return sorted(set(selected) | always)
+    return sorted(set(fused) | always)
 
 
 __all__ = [

@@ -205,6 +205,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse Folder
+         * @description A folder for the Nucleo's file picker (the + of the dock): the same
+         *     folders and refusals as the file tools (validate_path), only the files a
+         *     command can attach. Names and sizes only, for the user's screen.
+         */
+        get: operations["browse_folder_api_documents_browse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/index": {
         parameters: {
             query?: never;
@@ -571,7 +593,7 @@ export interface paths {
         put?: never;
         /**
          * Process Orchestration Text
-         * @description Authenticate the request and execute a text command (an image is refused).
+         * @description Authenticate the request and execute a text command with uploaded or indexed attachments.
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
@@ -779,6 +801,23 @@ export interface paths {
         put?: never;
         /** Finish Onboarding */
         post: operations["finish_onboarding_api_settings_onboarding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/provider-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Provider Limits */
+        get: operations["list_provider_limits_api_settings_provider_limits_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1083,7 +1122,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check Updates */
+        /**
+         * Check Updates
+         * @description The latest published version. In the desktop app, a newer one also
+         *     opens the app's own update dialog, the one shown at start (shell.py).
+         */
         post: operations["check_updates_api_system_updates_check_post"];
         delete?: never;
         options?: never;
@@ -1188,6 +1231,76 @@ export interface paths {
         /** Refresh Mcp */
         post: operations["refresh_mcp_api_tools_mcp_refresh_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Services */
+        get: operations["list_services_api_tools_mcp_services_get"];
+        put?: never;
+        post?: never;
+        /** Disconnect Service */
+        delete: operations["disconnect_service_api_tools_mcp_services_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Service */
+        post: operations["cancel_service_api_tools_mcp_services_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Service */
+        post: operations["connect_service_api_tools_mcp_services_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tools/mcp/services/google-client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Google Client */
+        put: operations["set_google_client_api_tools_mcp_services_google_client_put"];
+        post?: never;
+        /** Forget Google Client */
+        delete: operations["forget_google_client_api_tools_mcp_services_google_client_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1600,6 +1713,8 @@ export interface components {
         };
         /** Body_process_orchestration_text_api_orchestrator_ask_post */
         Body_process_orchestration_text_api_orchestrator_ask_post: {
+            /** Attachments */
+            attachments?: string[] | null;
             /**
              * Command Id
              * @default
@@ -1615,6 +1730,10 @@ export interface components {
              * @default full
              */
             delivery: string;
+            /** Document Paths */
+            document_paths?: string[] | null;
+            /** File Paths */
+            file_paths?: string[] | null;
             /** Image */
             image?: string | null;
             /**
@@ -1711,6 +1830,31 @@ export interface components {
             error: string | null;
             /** Ok */
             ok: boolean;
+        };
+        /** BrowseEntry */
+        BrowseEntry: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Size */
+            size: number | null;
+        };
+        /**
+         * BrowseView
+         * @description One folder for the Nucleo's file picker; without `path`, the allowed folders.
+         */
+        BrowseView: {
+            /** Files */
+            files: components["schemas"]["BrowseEntry"][];
+            /** Folders */
+            folders: components["schemas"]["BrowseEntry"][];
+            /** Parent */
+            parent: string | null;
+            /** Path */
+            path: string | null;
+            /** Truncated */
+            truncated: boolean;
         };
         /** Budget */
         Budget: {
@@ -2513,8 +2657,18 @@ export interface components {
             /** Tool */
             tool: string;
         };
+        /** InterfaceAttachments */
+        InterfaceAttachments: {
+            /** Max File Mb */
+            max_file_mb: number;
+            /** Max Files */
+            max_files: number;
+            /** Max Total Mb */
+            max_total_mb: number;
+        };
         /** InterfaceState */
         InterfaceState: {
+            attachments?: components["schemas"]["InterfaceAttachments"] | null;
             /**
              * Language
              * @enum {string}
@@ -2542,6 +2696,38 @@ export interface components {
             language: string | null;
             /** Name */
             name: string;
+        };
+        /** LimitBalance */
+        LimitBalance: {
+            /** Currency */
+            currency: string;
+            /** Limit */
+            limit: number | null;
+            /** Remaining */
+            remaining: number | null;
+            /** Resets */
+            resets: string | null;
+            /** Used */
+            used: number | null;
+            /** Used Month */
+            used_month: number | null;
+        };
+        /** LimitWindow */
+        LimitWindow: {
+            /** Limit */
+            limit: number | null;
+            /** Name */
+            name: string;
+            /** Remaining */
+            remaining: number | null;
+            /** Resets At */
+            resets_at: string | null;
+            /** Resets In Seconds */
+            resets_in_seconds: number | null;
+            /** Used Percent */
+            used_percent: number | null;
+            /** Window Minutes */
+            window_minutes: number | null;
         };
         /** LiveRun */
         LiveRun: {
@@ -2628,6 +2814,61 @@ export interface components {
             /** Total Bytes */
             total_bytes: number;
         };
+        /** McpCancelled */
+        McpCancelled: {
+            /** Cancelled */
+            cancelled: boolean;
+        };
+        /** McpConnect */
+        McpConnect: {
+            /** Sign In */
+            sign_in: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "off" | "waiting" | "pending" | "login" | "expired" | "connected" | "error";
+            /** Url */
+            url: string;
+        };
+        /** McpConnectRequest */
+        McpConnectRequest: {
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
+        /** McpDisconnected */
+        McpDisconnected: {
+            /** Disconnected */
+            disconnected: boolean;
+        };
+        /** McpGoogleClient */
+        McpGoogleClient: {
+            /**
+             * Google Client
+             * @enum {string}
+             */
+            google_client: "stored" | "keys" | "none";
+        };
+        /** McpGoogleClientRequest */
+        McpGoogleClientRequest: {
+            /** Client Id */
+            client_id: string;
+            /** Client Secret */
+            client_secret: string;
+        };
         /** McpRefreshed */
         McpRefreshed: {
             /** Servers */
@@ -2644,6 +2885,8 @@ export interface components {
             error: string | null;
             /** Name */
             name: string;
+            /** Protocol */
+            protocol?: string | null;
             /** Signed In */
             signed_in: boolean;
             /**
@@ -2657,6 +2900,62 @@ export interface components {
             tools: string[];
             /** Url */
             url: string;
+        };
+        /** McpService */
+        McpService: {
+            /** Client */
+            client: string;
+            /** Error */
+            error: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+            /** Protocol */
+            protocol: string | null;
+            /** Renews */
+            renews: boolean;
+            /** Signed In */
+            signed_in: boolean;
+            /** Signed In At */
+            signed_in_at: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "off" | "waiting" | "pending" | "login" | "expired" | "connected" | "error";
+            /** Token */
+            token: boolean;
+            /** Tools */
+            tools: number;
+            /** Url */
+            url: string;
+        };
+        /** McpServiceRequest */
+        McpServiceRequest: {
+            /** Url */
+            url: string;
+        };
+        /** McpServices */
+        McpServices: {
+            /**
+             * Google Client
+             * @enum {string}
+             */
+            google_client: "stored" | "keys" | "none";
+            /** Google Setup */
+            google_setup: string;
+            /** Redirect Uri */
+            redirect_uri: string;
+            /** Services */
+            services: components["schemas"]["McpService"][];
+            /**
+             * Storage
+             * @enum {string}
+             */
+            storage: "keyring" | "vault" | "memory";
         };
         /** McpSignIn */
         McpSignIn: {
@@ -2978,6 +3277,34 @@ export interface components {
             visible: number | null;
         };
         /**
+         * ProviderLimit
+         * @description What can be known of one provider's limits (ADR-098).
+         */
+        ProviderLimit: {
+            /** At */
+            at: number | null;
+            balance: components["schemas"]["LimitBalance"] | null;
+            /** Kind */
+            kind: string;
+            /** Manage Url */
+            manage_url: string | null;
+            /** Provider */
+            provider: string;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+            /** State */
+            state: string;
+            /** Windows */
+            windows: components["schemas"]["LimitWindow"][];
+        };
+        /** ProviderLimits */
+        ProviderLimits: {
+            /** Providers */
+            providers: components["schemas"]["ProviderLimit"][];
+        };
+        /**
          * ProviderModel
          * @description One model a provider offers, for the role editor (F4).
          */
@@ -3013,6 +3340,17 @@ export interface components {
             local: components["schemas"]["LocalProviderState"];
             openai: components["schemas"]["ProviderState"];
             openrouter: components["schemas"]["ProviderState"];
+        };
+        /** PythonWithoutDocker */
+        PythonWithoutDocker: {
+            /** Available */
+            available: boolean;
+            /** Downloaded */
+            downloaded: boolean;
+            /** Memory Mb */
+            memory_mb: number;
+            /** Python */
+            python: string;
         };
         /** RecorderResult */
         RecorderResult: {
@@ -3258,6 +3596,7 @@ export interface components {
             memory_limit: string;
             /** Network */
             network: boolean;
+            python_without_docker: components["schemas"]["PythonWithoutDocker"];
             /**
              * State
              * @enum {string}
@@ -4137,6 +4476,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentsView"];
+                };
+            };
+        };
+    };
+    browse_folder_api_documents_browse_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5234,6 +5604,37 @@ export interface operations {
             };
         };
     };
+    list_provider_limits_api_settings_provider_limits_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderLimits"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_provider_models_api_settings_provider_models__provider__get: {
         parameters: {
             query?: never;
@@ -6000,6 +6401,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["McpRefreshed"];
+                };
+            };
+        };
+    };
+    list_services_api_tools_mcp_services_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpServices"];
+                };
+            };
+        };
+    };
+    disconnect_service_api_tools_mcp_services_delete: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpDisconnected"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_service_api_tools_mcp_services_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpCancelled"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_service_api_tools_mcp_services_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpConnect"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_google_client_api_tools_mcp_services_google_client_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpGoogleClientRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpGoogleClient"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_google_client_api_tools_mcp_services_google_client_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpGoogleClient"];
                 };
             };
         };
