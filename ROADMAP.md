@@ -32,12 +32,10 @@ not merged yet is opened on top of its branch and says so.
 - **Files**: `frontend/src/components/control-plane/AuthGate.tsx`,
   `frontend/src/lib/session.ts` (new), `frontend/src/app/control-plane/layout.tsx`,
   `backend/app/agent_engine/adapters/pydantic_ai_adapter.py`,
-  `frontend/src/components/nucleo/useCommands.ts`,
   `tests/desktop/test_desktop_session_during_run.py` (new), frontend unit tests.
 - **Cause found**: the first request of a provider built its model (the SDK
-  import) on the engine's event loop, freezing every other request; each page
-  checked the session from scratch with no limit; and coming back to the
-  Nucleo before the answer lost it, the sphere stuck on "thinking".
+  import) on the engine's event loop, freezing every other request; and each
+  page checked the session from scratch with no limit.
 - **Depends on**: nothing.
 - **Risks**: a session that expires while a page is open must still lead to
   the login form; the shared check must not let a logged-out tab through.
