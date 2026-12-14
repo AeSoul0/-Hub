@@ -13,6 +13,7 @@ import time
 from typing import Any, Dict, Optional, Tuple
 
 from app.agent_engine.app_access import scope_app_tools, wants_run_status
+from app.agent_engine.delegation_request import asks_for_subagents, with_delegation
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.runtime_limits import (
     _ACTIVE_SEGMENTS,
@@ -206,6 +207,13 @@ class StartMixin(RuntimeHost):
                 file_writes=skill_registry.get_skill("files") is not None,
             ),
         }
+        # Asked for subagents in the owner's own words: the run may delegate
+        # whatever the index picked, and must say so if it does not.
+        requested = parent_run_id is None and capabilities is None and asks_for_subagents(validated_description)
+        worker_context["subagents_requested"] = requested
+        worker_context["exposed_tools"] = with_delegation(
+            worker_context["exposed_tools"], skill_registry.get_registered_tool_names(), requested=requested,
+        )
         recovery_mode = (task.get("recovery") or {}).get("mode")
         if recovery_mode == "analyze":
             worker_context["exposed_tools"] = []
@@ -368,12 +376,16 @@ class StartMixin(RuntimeHost):
         # The persisted task is authoritative on resume: callers that
         # resume after an approval do not resend the original task.
         loop.task = loop.worker_context.get("task") or loop.task
-        loop.worker_context["exposed_tools"] = scope_app_tools(
-            str(loop.task.get("description", "")),
-            loop.worker_context.get("exposed_tools"),
+        loop.worker_context["exposed_tools"] = with_delegation(
+            scope_app_tools(
+                str(loop.task.get("description", "")),
+                loop.worker_context.get("exposed_tools"),
+                skill_registry.get_registered_tool_names(),
+                subagent=loop.agent_run.parent_run_id is not None or bool(loop.worker_context.get("subagent_capabilities")),
+                file_writes=skill_registry.get_skill("files") is not None,
+            ),
             skill_registry.get_registered_tool_names(),
-            subagent=loop.agent_run.parent_run_id is not None or bool(loop.worker_context.get("subagent_capabilities")),
-            file_writes=skill_registry.get_skill("files") is not None,
+            requested=bool(loop.worker_context.get("subagents_requested")),
         )
         if (loop.task.get("recovery") or {}).get("mode") == "analyze":
             loop.worker_context["exposed_tools"] = []

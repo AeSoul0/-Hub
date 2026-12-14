@@ -113,6 +113,11 @@ describe("the Nucleo by keyboard", () => {
         const attach = screen.getByRole("button", { name: "Allega immagini o file" });
         attach.focus();
         await user.keyboard("{Enter}");
+        // The "+" menu: the first item has the focus, the arrows move it.
+        expect(
+            screen.getByRole("menuitem", { name: /Carica da questo dispositivo/ })
+        ).toHaveFocus();
+        await user.keyboard("{ArrowDown}{Enter}");
         expect(screen.getByRole("searchbox", { name: "Cerca nei file indicizzati" })).toHaveFocus();
         await user.keyboard("{Escape}");
         expect(attach).toHaveFocus();

@@ -698,6 +698,9 @@ fn main() {
                 .initialization_script_for_all_frames(NO_BROWSER_MENU)
                 // WebView2's F5, Ctrl+R, Ctrl+P, Alt+Left...; copy and paste stay.
                 .browser_accelerator_keys(false)
+                // The page gets dragged files itself (the Nucleo attaches
+                // them): with Tauri's handler on, WebView2 never sees a drop.
+                .disable_drag_drop_handler()
                 .on_navigation({
                     let app = app.handle().clone();
                     move |url| {

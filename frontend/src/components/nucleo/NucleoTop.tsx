@@ -1,7 +1,8 @@
 /**
  * @file frontend/src/components/nucleo/NucleoTop.tsx
  * @description The top bar of the Nucleo: the panels shown, the engine's
- * connection, the active runs and their stop (after a second click) or the
+ * state ("Engine Online" while its event stream is open, "Engine Offline"
+ * when it drops), the active runs and their stop (after a second click) or the
  * restart of a stopped engine, the month's spending against the budget, and
  * the way to the Control Plane.
  */
@@ -61,15 +62,14 @@ const NucleoTop = forwardRef<HTMLElement, Props>(function NucleoTop(props, ref) 
                 </button>
             </div>
             <div className={styles.chips}>
-                <span className={styles.chip}>
+                <span className={styles.chip} role="status" data-testid="engine-state">
                     <span className={styles.dot} data-state={connection} aria-hidden="true" />
-                    {t.engineChip}{" "}
                     <b>
                         {connection === "live"
-                            ? t.online
+                            ? t.engineOnline
                             : connection === "offline"
-                              ? t.offline
-                              : "…"}
+                              ? t.engineOffline
+                              : t.engineConnecting}
                     </b>
                 </span>
                 <span className={styles.chip}>

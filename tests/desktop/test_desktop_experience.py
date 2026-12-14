@@ -286,7 +286,7 @@ def test_browser_every_page_opens_quickly_and_a_command_gets_its_answer(tmp_path
 
                 # A command typed in the Nucleo, allowed there, answered.
                 page.goto(f"{engine.origin}/")
-                expect(page.get_by_text("online", exact=True)).to_be_visible(timeout=30_000)
+                expect(page.get_by_text("Engine Online", exact=True)).to_be_visible(timeout=30_000)
                 started = time.perf_counter()
                 command = page.get_by_role("textbox", name="Command")
                 command.fill("Run echo hello in the sandbox shell.")

@@ -106,6 +106,12 @@ class NativeAgentWorker:
         worker_context["system_prompt"] = (
             self.full_system_prompt()
         )
+        if worker_context.get("subagents_requested"):
+            # The owner asked for subagents: the same text on every turn
+            # of the run, so the provider still caches it.
+            from app.agent_engine.delegation_request import WORKER_INSTRUCTION
+
+            worker_context["system_prompt"] += "\n\n" + WORKER_INSTRUCTION
 
         worker_context.setdefault(
             "role",

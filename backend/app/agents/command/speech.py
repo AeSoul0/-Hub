@@ -60,9 +60,12 @@ def clean_text_for_speech(
     pieces.append(_clean_words(text[last:]))
     text = "".join(pieces)
 
-    text = text.replace(
-        "\n",
-        ". ",
+    # A line break is a pause: a full stop where the line has none, and
+    # never two (a paragraph's "Done.\n\nNext" is "Done. Next").
+    text = re.sub(
+        r"([.!?…:;])?[ \t]*\n+\s*",
+        lambda match: (match.group(1) or ".") + " ",
+        text,
     )
 
     return re.sub(

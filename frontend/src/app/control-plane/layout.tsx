@@ -16,6 +16,7 @@ import styles from "@/components/control-plane/shell.module.css";
 import { getJson, postJson } from "@/lib/api/client";
 import type { SettingsView } from "@/lib/api/settings";
 import { catalog, useText } from "@/lib/i18n";
+import { forgetSession } from "@/lib/session";
 
 const PATHS = [
     "approvals",
@@ -117,6 +118,7 @@ export default function ControlPlaneLayout({ children }: { children: React.React
         try {
             await postJson("/api/auth/logout", {});
         } finally {
+            forgetSession();
             window.location.reload();
         }
     };
