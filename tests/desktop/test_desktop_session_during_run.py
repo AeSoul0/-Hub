@@ -184,7 +184,7 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
                 )
 
                 page.goto(f"{engine.origin}/")
-                expect(page.get_by_text("online", exact=True)).to_be_visible(timeout=30_000)
+                expect(page.get_by_text("Engine Online")).to_be_visible(timeout=30_000)
                 # Each answer of the model takes seconds: Aurora is thinking.
                 model.delay = 6
                 command = page.get_by_role("textbox", name="Command")
