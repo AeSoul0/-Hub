@@ -318,6 +318,8 @@ jobs:
           pytest ../tests/desktop/test_desktop_sidecar.py -k browser_smoke -v -rs --import-mode=importlib
           # The "+" menu and attachments (roadmap point 4), the real engine included.
           pytest ../tests/desktop/test_desktop_attachments.py -v -rs --import-mode=importlib
+          # No grey pop-up of the browser: the app's own dialogs (roadmap point 2).
+          pytest ../tests/desktop/test_desktop_native_popups.py -v -rs --import-mode=importlib
           # The desktop experience in a real Chromium: every page's time.
           AEHUB_EXPERIENCE_REPORT=$GITHUB_WORKSPACE/experience-linux-browser.json \
             pytest ../tests/desktop/test_desktop_experience.py -k browser -v -rs -s --import-mode=importlib
