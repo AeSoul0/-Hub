@@ -269,4 +269,4 @@ def test_local_catalog_uses_the_configured_server(monkeypatch):
     assert response.status_code == 503
     assert seen == ["http://127.0.0.1:1234/v1/models"]
     # Anthropic is a provider since P1 (ADR-032); an unknown one is refused.
-    assert client().get("/api/settings/provider-models/mistral").status_code == 422
+    assert client().get("/api/settings/provider-models/cohere").status_code == 422

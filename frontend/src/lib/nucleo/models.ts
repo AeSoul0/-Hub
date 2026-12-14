@@ -24,7 +24,9 @@ export const PROVIDERS: ProviderName[] = [
     "groq",
     "anthropic",
     "google",
+    "mistral",
     "chatgpt",
+    "claude_code",
 ];
 /** Always offered in the role editor. */
 export const BASE_PROVIDERS: ProviderName[] = ["openai", "openrouter", "local"];
@@ -81,7 +83,9 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         groq: "Groq",
         anthropic: "Anthropic",
         google: "Google Gemini",
+        mistral: "Mistral",
         chatgpt: "ChatGPT plan",
+        claude_code: "Claude plan (Claude Code)",
     },
     it: {
         openai: "OpenAI",
@@ -90,14 +94,17 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         groq: "Groq",
         anthropic: "Anthropic",
         google: "Google Gemini",
+        mistral: "Mistral",
         chatgpt: "Piano ChatGPT",
+        claude_code: "Piano Claude (Claude Code)",
     },
 });
 
 /**
  * The providers the role editor offers (P1, ADR-032): the base ones always,
- * a newer one (Groq, Anthropic, Gemini) once its key is set, the ChatGPT plan
- * once it is connected (ADR-092), or when a saved
+ * a newer one (Groq, Anthropic, Gemini, Mistral) once its key is set, the
+ * ChatGPT plan once it is connected (ADR-092), the Claude plan once Claude
+ * Code is signed in with it (ADR-100), or when a saved
  * chain already uses it, so an existing routing never disappears.
  */
 export function offeredProviders(
@@ -195,6 +202,10 @@ export const SECRET_TEXT = catalog<Record<string, { label: string; use: string }
                 label: "Google Gemini",
                 use: "models of the google provider (optional)",
             },
+            MISTRAL_API_KEY: {
+                label: "Mistral",
+                use: "models of the mistral provider (optional)",
+            },
             AEHUB_LOCAL_API_KEY: {
                 label: "Local server",
                 use: "local provider, if the server asks for one (optional)",
@@ -230,6 +241,10 @@ export const SECRET_TEXT = catalog<Record<string, { label: string; use: string }
             GEMINI_API_KEY: {
                 label: "Google Gemini",
                 use: "modelli del provider google (facoltativa)",
+            },
+            MISTRAL_API_KEY: {
+                label: "Mistral",
+                use: "modelli del provider mistral (facoltativa)",
             },
             AEHUB_LOCAL_API_KEY: {
                 label: "Server locale",
@@ -268,6 +283,10 @@ const ISSUE_TEXT: Partial<Record<string, (p: IssueParams) => string>> = {
     routing_invalid: (p) => `I modelli per ruolo non sono validi: ${p.error}`,
     chatgpt_signed_out: (p) =>
         `Il piano ChatGPT serve a ${p.roles}, ma non è collegato: IMPOSTAZIONI → Continua con ChatGPT.`,
+    claude_code_missing: (p) =>
+        `Il piano Claude serve a ${p.roles}, ma il programma Claude Code non c'è su questo computer: installalo, poi IMPOSTAZIONI → Piano Claude → Ricontrolla.`,
+    claude_code_signed_out: (p) =>
+        `Il piano Claude serve a ${p.roles}, ma Claude Code non ha fatto l'accesso con un piano Claude: IMPOSTAZIONI → Piano Claude → Accedi.`,
     provider_key_missing: (p) =>
         `Il provider ${p.provider} serve a ${p.roles}, ma manca la chiave ${p.key}. ${SETUP}`,
     price_missing: (p) =>

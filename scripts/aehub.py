@@ -54,6 +54,7 @@ SECRETS: Dict[str, str] = {
     "GROQ_API_KEY": "Groq models (optional, ADR-032)",
     "ANTHROPIC_API_KEY": "Anthropic models (optional, ADR-032)",
     "GEMINI_API_KEY": "Google Gemini models (optional, ADR-032)",
+    "MISTRAL_API_KEY": "Mistral models (optional, ADR-100)",
     "AEHUB_MQTT_PASSWORD": "MQTT broker of the home devices (optional)",
     "AEHUB_LOCAL_API_KEY": "local OpenAI-compatible server (optional)",
     "ELEVENLABS_API_KEY": "ElevenLabs cloud voice (optional, ADR-024)",
@@ -70,7 +71,14 @@ SECRETS: Dict[str, str] = {
 RETIRED: Tuple[str, ...] = ()
 
 # Any of these lets the agent run.
-MODEL_KEYS = ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+MODEL_KEYS = (
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "GROQ_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+    "MISTRAL_API_KEY",
+)
 
 # Values older `make demo` runs wrote as placeholders: not real keys.
 PLACEHOLDERS = {"", "not-configured", "changeme", "your-key-here"}

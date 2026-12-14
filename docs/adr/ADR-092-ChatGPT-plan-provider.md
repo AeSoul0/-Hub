@@ -1,7 +1,7 @@
 # ADR-092: The owner's ChatGPT plan as a model provider
 
 ## Status
-**Accepted** (2026-12-09). Requested by the owner: use the ChatGPT subscription instead of an API key, with the five-hour and weekly limits shown, as the Solomon project does.
+**Accepted** (2026-12-09). Requested by the owner: use the ChatGPT subscription instead of an API key, with the five-hour and weekly limits shown, as the Solomon project does. The Claude part is replaced by ADR-100: the owner's Claude plan through the Claude Code program they installed and signed in.
 
 ## Context
 - **Two subscriptions, two answers.** The owner asked for ChatGPT and Claude subscriptions.

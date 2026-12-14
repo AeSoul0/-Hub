@@ -1,6 +1,6 @@
 """
 @file tests/desktop/test_desktop_provider_limits.py
-@description What is left of each provider (ADR-098), on the system the
+@description What is left of each provider (ADR-099), on the system the
 desktop app runs on (Windows and Linux), where it goes wrong:
 
 - **offline**: OpenRouter unreachable (a closed port on this machine, a
