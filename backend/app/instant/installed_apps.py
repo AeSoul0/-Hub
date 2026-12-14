@@ -22,6 +22,7 @@ and the .desktop files: well under a second.
 from __future__ import annotations
 
 import configparser
+import hashlib
 import json
 import os
 import re
@@ -30,13 +31,22 @@ import time
 import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from app.instant.apps import LaunchError, in_container, launch_desktop_entry
+from app.memory.retrieval import VectorCache, hybrid_rank
 
 INDEX_FILE = "installed_apps.json"
+INDEX_VERSION = 2
 MAX_AGE_SECONDS = 24 * 3600
 MAX_APPS = 2000
+MAX_DETAILS_CHARS = 500
+MAX_AMBIGUOUS_CANDIDATES = 4
+
+# Categories that describe toolkit/packaging rather than what the app does.
+_IGNORED_CATEGORIES = frozenset({"application", "gtk", "qt", "gnome", "kde", "xfce", "utility", "x-gnome-networksettings"})
+_IGNORED_ID_PARTS = frozenset({"app", "com", "desktop", "github", "io", "net", "org"})
+_VECTOR_CACHE = VectorCache()
 
 # Start menu entries that are not apps to open.
 _NOT_APPS = re.compile(
@@ -50,6 +60,16 @@ _NOT_APPS = re.compile(
 class InstalledApp:
     name: str  # as the menu shows it: "Spotify", "Visual Studio Code"
     target: str  # the shortcut or .desktop file that opens it
+    details: str = ""  # GenericName, Comment, Keywords, Categories for hybrid lookup
+
+
+@dataclass(frozen=True)
+class AppMatch:
+    """Outcome of looking up an installed app: exact/clear match, doubt, or none."""
+
+    app: Optional[InstalledApp] = None
+    candidates: Tuple[InstalledApp, ...] = ()
+    ambiguous: bool = False
 
 
 def spoken(name: str) -> str:
@@ -90,8 +110,32 @@ def _linux_menus() -> List[Path]:
     return unique
 
 
-def _desktop_entry(path: Path) -> Optional[str]:
-    """The name a .desktop file shows, or None when it is not an app to list."""
+def _split_camel(text: str) -> str:
+    return re.sub(r"([a-z])([A-Z])", r"\1 \2", text)
+
+
+def _merge_details(parts: Iterable[str]) -> str:
+    """Deduplicated metadata string for hybrid search, capped in size."""
+    seen: set[str] = set()
+    kept: List[str] = []
+    total = 0
+    for raw in parts:
+        cleaned = " ".join(raw.split()).strip()
+        if not cleaned:
+            continue
+        key = spoken(cleaned)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        if total + len(cleaned) + 1 > MAX_DETAILS_CHARS:
+            break
+        kept.append(cleaned)
+        total += len(cleaned) + 1
+    return " ".join(kept)
+
+
+def _desktop_entry_info(path: Path) -> Optional[Tuple[str, str]]:
+    """The display name and searchable metadata of a .desktop file, or None."""
     parser = configparser.RawConfigParser(interpolation=None, strict=False)
     try:
         parser.read(path, encoding="utf-8")
@@ -105,7 +149,37 @@ def _desktop_entry(path: Path) -> Optional[str]:
     if entry.get("NoDisplay", "false").lower() == "true" or entry.get("Hidden", "false").lower() == "true":
         return None
     name = entry.get("Name", "").strip()
-    return name or None
+    if not name:
+        return None
+
+    parts: List[str] = []
+    for key, value in entry.items():
+        lowered = key.lower()
+        if lowered == "genericname" or lowered.startswith("genericname["):
+            parts.append(value)
+        elif lowered == "comment" or lowered.startswith("comment["):
+            parts.append(value)
+        elif lowered == "keywords" or lowered.startswith("keywords["):
+            parts.extend(item for item in value.split(";") if item.strip())
+        elif lowered == "categories":
+            for category in value.split(";"):
+                cat = category.strip()
+                if cat and cat.lower() not in _IGNORED_CATEGORIES:
+                    parts.append(_split_camel(cat))
+        elif lowered == "startupwmclass":
+            parts.append(value)
+
+    for segment in re.split(r"[._-]+", path.stem):
+        if len(segment) >= 3 and segment.lower() not in _IGNORED_ID_PARTS:
+            parts.append(segment)
+
+    return name, _merge_details(parts)
+
+
+def _desktop_entry(path: Path) -> Optional[str]:
+    """The name a .desktop file shows, or None when it is not an app to list."""
+    info = _desktop_entry_info(path)
+    return info[0] if info else None
 
 
 def scan(menus: Optional[Iterable[Path]] = None, platform: Optional[str] = None) -> List[InstalledApp]:
@@ -126,13 +200,24 @@ def scan(menus: Optional[Iterable[Path]] = None, platform: Optional[str] = None)
         for path in entries:
             if not path.is_file():  # a broken link left by an uninstaller
                 continue
-            name = path.stem if windows else _desktop_entry(path)
+            if windows:
+                name = path.stem
+                try:
+                    parent_parts = path.relative_to(folder).parts[:-1]
+                except ValueError:
+                    parent_parts = ()
+                details = _merge_details(parent_parts)
+            else:
+                info = _desktop_entry_info(path)
+                if info is None:
+                    continue
+                name, details = info
             if not name or _NOT_APPS.search(name):
                 continue
             key = spoken(name)
             # The user's own entry wins: its folder comes first.
             if key and key not in found:
-                found[key] = InstalledApp(name=name, target=str(path))
+                found[key] = InstalledApp(name=name, target=str(path), details=details)
             if len(found) >= MAX_APPS:
                 break
 
@@ -153,7 +238,16 @@ def index_path() -> Path:
 def _read(path: Path) -> Optional[List[InstalledApp]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return [InstalledApp(name=str(item["name"]), target=str(item["target"])) for item in data["apps"]]
+        if data.get("version") != INDEX_VERSION:
+            return None
+        return [
+            InstalledApp(
+                name=str(item["name"]),
+                target=str(item["target"]),
+                details=str(item.get("details", "")),
+            )
+            for item in data["apps"]
+        ]
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -166,7 +260,10 @@ def rebuild(path: Optional[Path] = None) -> List[InstalledApp]:
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
         temporary.write_text(
-            json.dumps({"built": time.time(), "apps": [asdict(app) for app in apps]}, ensure_ascii=False),
+            json.dumps(
+                {"version": INDEX_VERSION, "built": time.time(), "apps": [asdict(app) for app in apps]},
+                ensure_ascii=False,
+            ),
             encoding="utf-8",
         )
         temporary.replace(path)
@@ -214,23 +311,122 @@ def _best(apps: List[InstalledApp], words: str) -> Optional[InstalledApp]:
     return None
 
 
+def _direct_candidates(apps: List[InstalledApp], words: str) -> List[InstalledApp]:
+    """Candidates when multiple app names share the spoken words as prefix or whole words."""
+    if not words:
+        return []
+    for test in (
+        lambda name: name.startswith(words + " "),
+        lambda name: f" {words} " in f" {name} ",
+    ):
+        candidates = [app for app in apps if test(spoken(app.name))]
+        if len(candidates) > 1:
+            return candidates
+    return []
+
+
+def _app_document(app: InstalledApp) -> str:
+    return f"{app.name}. {app.details}".strip() if app.details else app.name
+
+
+def _hybrid_resolve(apps: List[InstalledApp], words: str) -> AppMatch:
+    """
+    Hybrid BM25 + semantic lookup over app names and desktop metadata.
+    Runs only when the fast name check did not find a single match.
+    """
+    if not apps or len(words) < 2:
+        return AppMatch()
+
+    documents = {str(index): _app_document(app) for index, app in enumerate(apps)}
+    signature = hashlib.sha256(json.dumps(documents, sort_keys=True).encode("utf-8")).hexdigest()
+    hits = hybrid_rank(
+        words,
+        documents,
+        min_term_length=2,
+        min_similarity=0.36,
+        hash_min_similarity=0.25,
+        cache=_VECTOR_CACHE,
+        cache_signature=signature,
+    )
+    if not hits:
+        return AppMatch()
+
+    top = hits[0]
+    runner_up = hits[1] if len(hits) > 1 else None
+
+    if top.lexical_score > 0:
+        if (
+            runner_up is None
+            or runner_up.lexical_score == 0.0
+            or top.lexical_score >= runner_up.lexical_score * 1.4
+        ):
+            return AppMatch(app=apps[int(top.id)])
+        close = [
+            apps[int(hit.id)]
+            for hit in hits[:MAX_AMBIGUOUS_CANDIDATES]
+            if hit.lexical_score >= top.lexical_score * 0.7
+        ]
+        if len(close) > 1:
+            return AppMatch(candidates=tuple(close), ambiguous=True)
+        return AppMatch(app=apps[int(top.id)])
+
+    # Semantic-only match (no exact keyword/comment overlap).
+    if top.semantic_score >= 0.50 and (
+        runner_up is None or top.semantic_score - runner_up.semantic_score >= 0.08
+    ):
+        return AppMatch(app=apps[int(top.id)])
+    if top.semantic_score >= 0.38:
+        close = [
+            apps[int(hit.id)]
+            for hit in hits[:MAX_AMBIGUOUS_CANDIDATES]
+            if hit.semantic_score >= max(0.36, top.semantic_score - 0.08)
+        ]
+        if close:
+            return AppMatch(candidates=tuple(close), ambiguous=True)
+    return AppMatch()
+
+
 # When a name was last missed and the menus scanned again: not more than
 # once a minute, so sentences that only start like a command stay quick.
 _last_rescan = 0.0
 RESCAN_SECONDS = 60
 
 
-def find(name: str, path: Optional[Path] = None) -> Optional[InstalledApp]:
-    """The installed app with this name, scanning again when it is not known (once a minute at most)."""
+def resolve(name: str, path: Optional[Path] = None) -> AppMatch:
+    """
+    Resolve an app by name, using exact/prefix/whole-word matching first and
+    hybrid metadata + semantic search when needed or ambiguous.
+    """
     global _last_rescan
     words = spoken(name)
     if not words:
-        return None
-    found = _best(installed(path), words)
-    if found is None and time.monotonic() - _last_rescan > RESCAN_SECONDS:
+        return AppMatch()
+
+    current = installed(path)
+    found = _best(current, words)
+    if found is not None:
+        return AppMatch(app=found)
+
+    direct = _direct_candidates(current, words)
+    if len(direct) > 1:
+        return AppMatch(candidates=tuple(direct[:MAX_AMBIGUOUS_CANDIDATES]), ambiguous=True)
+
+    if time.monotonic() - _last_rescan > RESCAN_SECONDS:
         _last_rescan = time.monotonic()
-        found = _best(installed(path, fresh=True), words)
-    return found
+        current = installed(path, fresh=True)
+        found = _best(current, words)
+        if found is not None:
+            return AppMatch(app=found)
+        direct = _direct_candidates(current, words)
+        if len(direct) > 1:
+            return AppMatch(candidates=tuple(direct[:MAX_AMBIGUOUS_CANDIDATES]), ambiguous=True)
+
+    return _hybrid_resolve(current, words)
+
+
+def find(name: str, path: Optional[Path] = None) -> Optional[InstalledApp]:
+    """The installed app with this name, scanning again when it is not known (once a minute at most)."""
+    return resolve(name, path).app
 
 
 # ==============================================================================
@@ -254,4 +450,15 @@ def open_installed(app: InstalledApp) -> None:
         raise LaunchError(f"{app.name} could not start: {exc.strerror or exc}.") from exc
 
 
-__all__ = ["InstalledApp", "find", "installed", "index_path", "open_installed", "rebuild", "scan", "spoken"]
+__all__ = [
+    "AppMatch",
+    "InstalledApp",
+    "find",
+    "index_path",
+    "installed",
+    "open_installed",
+    "rebuild",
+    "resolve",
+    "scan",
+    "spoken",
+]

@@ -52,7 +52,8 @@ export default function CommandDock(props: Props) {
         files.reduce((total, file) => total + file.size, 0) > limits.max_total_mb * MEGABYTE;
     const invalidSelection = exceedsLimits(attachments);
     const canSend = !busy && !invalidSelection && (text.trim() || attachments.length > 0);
-    const indexedPaths = new Set(
+    // Indexed and picked files alike, so the popup greys out what is already attached.
+    const chosenPaths = new Set(
         attachments.flatMap((file) => (file instanceof File ? [] : [file.path]))
     );
 
@@ -168,7 +169,7 @@ export default function CommandDock(props: Props) {
                         {pickerOpen && !busy && (
                             <AttachmentPicker
                                 id={pickerId}
-                                selected={indexedPaths}
+                                selected={chosenPaths}
                                 onBrowse={() => {
                                     closePicker();
                                     picker.current?.click();
