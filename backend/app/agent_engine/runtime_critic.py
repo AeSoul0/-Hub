@@ -222,6 +222,9 @@ class CriticMixin(RuntimeHost):
                 str(loop.worker_result)
             )
 
+            # Asked for subagents and none started: the answer says why.
+            guarded_result = _with_delegation_notice(loop, guarded_result)
+
             # Z2b: the full answer is the run's result, the spoken one goes
             # to the conversation and the voice.
             guarded_result = self._keep_spoken(loop, run_id, guarded_result)
@@ -394,3 +397,20 @@ class CriticMixin(RuntimeHost):
 
         return full
 
+
+def _with_delegation_notice(loop: _RunLoop, answer: str) -> str:
+    """The accepted answer, and why no subagent ran when the owner asked for one."""
+    if not loop.worker_context.get("subagents_requested"):
+        return answer
+
+    from app.agent_engine.control import RunLimits
+    from app.agent_engine.delegation_request import with_delegation_notice
+    from app.core.interface import interface_language
+
+    return with_delegation_notice(
+        answer,
+        loop.worker_context,
+        loop.agent_run.usage,
+        max_subagents=RunLimits.from_env().max_subagents,
+        language=interface_language(),
+    )
