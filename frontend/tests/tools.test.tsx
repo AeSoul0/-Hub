@@ -424,10 +424,7 @@ describe("Strumenti, cartelle degli agenti (F11)", () => {
 
 describe("Strumenti, server MCP", () => {
     it("shows each server, lowers a tool's risk and reconnects", async () => {
-        const confirmation = vi
-            .spyOn(window, "confirm")
-            .mockReturnValueOnce(false)
-            .mockReturnValueOnce(true);
+        const confirmation = vi.spyOn(window, "confirm");
         let current = mcpView();
         let refreshed = 0;
         const fetchMock = stubFetch({
@@ -454,14 +451,23 @@ describe("Strumenti, server MCP", () => {
         expect(within(status).getByText("non risponde")).toBeInTheDocument();
         expect(within(status).getByText(/All connection attempts failed/)).toBeInTheDocument();
 
-        fireEvent.change(within(card).getByLabelText("Rischio di mcp_notion_search"), {
-            target: { value: "low" },
+        // The app's own dialog asks, never the browser's grey confirm (point 2).
+        const risk = within(card).getByLabelText("Rischio di mcp_notion_search");
+        fireEvent.change(risk, { target: { value: "low" } });
+        let dialog = screen.getByRole("dialog", {
+            name: "Abbassare il rischio di mcp_notion_search?",
         });
-        expect(confirmation).toHaveBeenCalledOnce();
+        expect(dialog).toHaveTextContent("Potrà essere eseguito senza la tua approvazione.");
+        // Cancel has the focus: Enter by mistake changes nothing. Esc closes.
+        expect(within(dialog).getByRole("button", { name: "Annulla" })).toHaveFocus();
+        fireEvent.keyDown(dialog, { key: "Escape" });
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(putBody(fetchMock, "/api/settings")).toBeUndefined();
-        fireEvent.change(within(card).getByLabelText("Rischio di mcp_notion_search"), {
-            target: { value: "low" },
-        });
+
+        fireEvent.change(risk, { target: { value: "low" } });
+        dialog = screen.getByRole("dialog", { name: "Abbassare il rischio di mcp_notion_search?" });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Abbassa il rischio" }));
+        expect(confirmation).not.toHaveBeenCalled();
         expect(
             await screen.findByText(
                 "mcp_notion_search ora è a rischio basso: non chiede più l'approvazione."
