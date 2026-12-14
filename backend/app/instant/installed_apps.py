@@ -42,6 +42,11 @@ MAX_AGE_SECONDS = 24 * 3600
 MAX_APPS = 2000
 MAX_DETAILS_CHARS = 500
 MAX_AMBIGUOUS_CANDIDATES = 4
+# The metadata and meaning search looks for an app the words describe ("the
+# messaging app", "photo editor"): a few words. A longer phrase after "run" or
+# "open" is a task ("run echo hello in the sandbox shell"), and the search
+# would find "shell" in a terminal's description and ask which app was meant.
+MAX_HYBRID_WORDS = 4
 
 # Categories that describe toolkit/packaging rather than what the app does.
 _IGNORED_CATEGORIES = frozenset({"application", "gtk", "qt", "gnome", "kde", "xfce", "utility", "x-gnome-networksettings"})
@@ -334,7 +339,7 @@ def _hybrid_resolve(apps: List[InstalledApp], words: str) -> AppMatch:
     Hybrid BM25 + semantic lookup over app names and desktop metadata.
     Runs only when the fast name check did not find a single match.
     """
-    if not apps or len(words) < 2:
+    if not apps or len(words) < 2 or len(words.split()) > MAX_HYBRID_WORDS:
         return AppMatch()
 
     documents = {str(index): _app_document(app) for index, app in enumerate(apps)}

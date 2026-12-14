@@ -28,7 +28,7 @@ def folder(tmp_path, monkeypatch) -> Path:
     root = tmp_path / "workspace"
     (root / "Reports").mkdir(parents=True)
     (root / ".secrets").mkdir()
-    (root / "notes.md").write_text("# Plan\nShip 1.1.0.\n", encoding="utf-8")
+    (root / "notes.md").write_bytes(b"# Plan\nShip 1.1.0.\n")
     (root / "photo.png").write_bytes(PNG)
     (root / "tool.exe").write_bytes(b"MZ")
     (root / ".env").write_text("KEY=1", encoding="utf-8")
