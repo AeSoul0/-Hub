@@ -13,7 +13,7 @@ import { formatSize, type BrowseView } from "@/lib/api/memory";
 import { useText } from "@/lib/i18n";
 import type { DiskAttachment } from "@/lib/nucleo/attachments";
 
-import styles from "./dock.module.css";
+import styles from "./attachments.module.css";
 import { TEXT } from "./nucleoText";
 
 interface Props {
