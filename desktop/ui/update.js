@@ -1,11 +1,16 @@
 // @file desktop/ui/update.js
-// @description The update window (update.html): the download's progress, then the installation.
+// @description The update window (update.html): the offer, the download's progress, the installation, a message.
 //
 // main.rs calls window.aehubUpdate.show(state) with what update_progress.rs
-// builds: {stage: "downloading", version, downloaded, total, percent} or
-// {stage: "installing", version, asksPassword}. total and percent are null
-// when the server does not say the size: the bar then moves instead of
-// staying at 0%. The page has no Tauri IPC: it only shows.
+// builds:
+// - {stage: "offer", version, current, notes}: the question, Install or Later;
+// - {stage: "downloading", version, downloaded, total, percent}: total and
+//   percent are null when the server does not say the size, and the bar
+//   then moves instead of staying at 0%;
+// - {stage: "installing", version, asksPassword};
+// - {stage: "message", kind, title, text}: the shell's own words, with OK.
+// The page has no Tauri IPC: a button sends it to update.html?choice=...,
+// a navigation main.rs reads and cancels. Esc answers Later, or OK.
 //
 // Italian when the system is in Italian, English otherwise.
 (function () {
@@ -20,6 +25,12 @@
       installing: "Installing the update…",
       password: "Installing the update… enter your password if the system asks for it.",
       note: "Do not turn off the computer. ÆHub restarts by itself when it is done.",
+      offerTitle: "ÆHub {v} is available",
+      offerText: "You have {c}. Install it now? ÆHub downloads it, installs it and restarts by itself.",
+      offerNotes: "What's new",
+      install: "Install",
+      later: "Later",
+      ok: "OK",
     },
     it: {
       title: "Aggiornamento di ÆHub alla {v}",
@@ -29,6 +40,12 @@
       installing: "Installazione dell'aggiornamento…",
       password: "Installazione dell'aggiornamento… inserisci la password se il sistema la chiede.",
       note: "Non spegnere il computer. ÆHub si riavvia da solo quando ha finito.",
+      offerTitle: "È disponibile ÆHub {v}",
+      offerText: "Hai la {c}. Installarla ora? ÆHub la scarica, la installa e si riavvia da solo.",
+      offerNotes: "Novità",
+      install: "Installa",
+      later: "Più tardi",
+      ok: "OK",
     },
   };
 
@@ -56,11 +73,88 @@
     return document.getElementById(id);
   }
 
+  // The parts of the page each stage shows.
+  var PARTS = {
+    offer: ["text", "notes", "actions"],
+    message: ["text", "actions"],
+    downloading: ["track", "status", "note"],
+    installing: ["track", "status", "note"],
+  };
+
+  function only(stage) {
+    ["track", "status", "note", "text", "notes", "actions"].forEach(function (id) {
+      element(id).hidden = PARTS[stage].indexOf(id) === -1;
+    });
+  }
+
+  // The answer goes back to main.rs as a navigation it cancels.
+  function answer(choice) {
+    window.location.assign("update.html?choice=" + choice);
+  }
+
+  var escape = null;
+
+  function buttons(list) {
+    var actions = element("actions");
+    actions.textContent = "";
+    list.forEach(function (item) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = item.label;
+      if (item.primary) button.className = "primary";
+      button.addEventListener("click", function () {
+        answer(item.choice);
+      });
+      actions.appendChild(button);
+    });
+    escape = list[list.length - 1].choice;
+    var first = actions.querySelector(".primary") || actions.firstChild;
+    if (first) first.focus();
+  }
+
+  function ask(state, lang, text) {
+    var version = typeof state.version === "string" ? state.version : "";
+    if (state.stage === "offer") {
+      element("title").textContent = fill(text.offerTitle, { v: version });
+      element("text").textContent = fill(text.offerText, {
+        c: typeof state.current === "string" ? state.current : "",
+      });
+      var notes = typeof state.notes === "string" ? state.notes : "";
+      element("notes").textContent = notes ? text.offerNotes + "\n" + notes : "";
+      only("offer");
+      element("notes").hidden = !notes;
+      buttons([
+        { label: text.install, choice: "install", primary: true },
+        { label: text.later, choice: "later" },
+      ]);
+    } else {
+      element("title").textContent = typeof state.title === "string" ? state.title : "ÆHub";
+      element("text").textContent = typeof state.text === "string" ? state.text : "";
+      document.body.className = state.kind === "error" ? "error" : "";
+      only("message");
+      buttons([{ label: text.ok, choice: "ok", primary: true }]);
+    }
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && escape && !element("actions").hidden) {
+      event.preventDefault();
+      answer(escape);
+    }
+  });
+
   function show(state) {
     if (!state || typeof state !== "object") return;
-    if (state.stage !== "downloading" && state.stage !== "installing") return;
     var lang = language();
     var text = TEXT[lang];
+    document.documentElement.lang = lang;
+    if (state.stage === "offer" || state.stage === "message") {
+      ask(state, lang, text);
+      return;
+    }
+    if (state.stage !== "downloading" && state.stage !== "installing") return;
+    escape = null;
+    only(state.stage);
     var track = element("track");
     var bar = element("bar");
     var status = element("status");

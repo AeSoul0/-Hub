@@ -114,11 +114,15 @@
     stroke: currentColor;
     stroke-width: 1.6;
 }
+/* Centred under the bar at every width, also when it wraps (roadmap point 3). */
 .hint {
     font-family: var(--font-code);
     font-size: 10px;
     color: var(--hint);
     letter-spacing: 0.1em;
+    width: min(560px, 100%);
+    text-align: center;
+    text-wrap: balance;
 }
 /* The wake word (N2): whether the page listens for it. */
 .wake {

@@ -210,9 +210,10 @@ def test_check_now_and_the_start_show_the_same_dialog_one_at_a_time():
     assert "UPDATE_BUSY.store(false" in source[source.index("impl Drop for UpdateTurn") :]
     # The start's call and the one from the engine use the same function.
     assert "offer_update(handle, Check::AtStart)" in source
-    # The question carries the release's notes.
-    assert "update_progress::offer_text(" in offer
+    # The question carries the release's notes, in ÆHub's own window.
+    assert "update_progress::offer(" in offer
     assert "update.body.as_deref()" in offer
+    assert "open_update_window(&app" in offer
 
 
 def test_check_now_is_never_answered_with_silence():

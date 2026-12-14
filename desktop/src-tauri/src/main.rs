@@ -41,7 +41,6 @@ use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 #[cfg(target_os = "linux")]
 use tauri::webview::{PermissionKind, PermissionResponse};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 use update_progress::{Failure, Tracker};
@@ -61,6 +60,11 @@ static STOPPING: AtomicBool = AtomicBool::new(false);
 static UPDATE_BUSY: AtomicBool = AtomicBool::new(false);
 /// Label of the window that shows an update's progress.
 const UPDATE_WINDOW: &str = "update";
+/// Where the answers given in that window arrive: a button's, or its close.
+static UPDATE_ANSWERS: Mutex<Option<std::sync::mpsc::Sender<&'static str>>> = Mutex::new(None);
+/// Set while the window asks a question (it may be closed for "Later" or
+/// "OK"); clear while an update downloads or installs (it may not).
+static UPDATE_ASKING: AtomicBool = AtomicBool::new(false);
 
 #[derive(Deserialize)]
 struct EngineEvent {
@@ -186,12 +190,19 @@ fn fail(app: &AppHandle, message: &str) {
     let log = log_file(app)
         .map(|path| path.display().to_string())
         .unwrap_or_default();
+    let text = format!("{message}\n\nDetails: {log}");
 
-    app.dialog()
-        .message(format!("{message}\n\nDetails: {log}"))
-        .title("ÆHub")
-        .kind(MessageDialogKind::Error)
-        .blocking_show();
+    // In ÆHub's own window, not the system's grey message box.
+    if let Some(app_window) = app.get_webview_window("main") {
+        let _ = app_window.hide();
+    }
+    match open_update_window(app, "ÆHub") {
+        Some((window, answers)) => {
+            ask(&window, &answers, &update_progress::message("error", "ÆHub", &text));
+            let _ = window.destroy();
+        }
+        None => eprintln!("{text}"),
+    }
 
     stop_engine(app);
     app.exit(1);
@@ -368,15 +379,21 @@ fn asks_password() -> bool {
         )
 }
 
-/// The small window that shows the update's progress (ui/update.html). It
-/// goes nowhere and opens nothing: no link, no IPC, no browser menu. It
-/// cannot be closed while the update runs; closing ÆHub's own window still
-/// stops everything. `None` if it cannot be made: the update goes on anyway.
-fn open_update_window(app: &AppHandle) -> Option<WebviewWindow> {
+/// The small window of ÆHub's updates and messages (ui/update.html): the
+/// offer with Install and Later, the progress, a failure. It goes nowhere
+/// and opens nothing: no link, no IPC, no browser menu. A button's answer
+/// arrives as a navigation to update.html?choice=..., read here and
+/// cancelled. It cannot be closed while an update runs; closing ÆHub's own
+/// window still stops everything. `None` if it cannot be made.
+fn open_update_window(app: &AppHandle, title: &str) -> Option<(WebviewWindow, std::sync::mpsc::Receiver<&'static str>)> {
+    let (answer, answers) = std::sync::mpsc::channel();
+    if let Ok(mut slot) = UPDATE_ANSWERS.lock() {
+        *slot = Some(answer.clone());
+    }
     let loaded = Arc::new(AtomicBool::new(false));
     let builder = WebviewWindowBuilder::new(app, UPDATE_WINDOW, WebviewUrl::App("update.html".into()))
-        .title("ÆHub update")
-        .inner_size(480.0, 200.0)
+        .title(title)
+        .inner_size(520.0, 320.0)
         .resizable(false)
         .maximizable(false)
         .minimizable(false)
@@ -386,7 +403,15 @@ fn open_update_window(app: &AppHandle) -> Option<WebviewWindow> {
         .focused(true)
         .initialization_script_for_all_frames(NO_BROWSER_MENU)
         .browser_accelerator_keys(false)
-        .on_navigation(|url| url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost"))
+        .on_navigation(move |url| {
+            if url.path().ends_with("/update.html") {
+                if let Some(choice) = update_progress::choice_of(url.query()) {
+                    let _ = answer.send(choice);
+                    return false;
+                }
+            }
+            url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost")
+        })
         .on_new_window(|_url, _features| NewWindowResponse::Deny)
         .on_page_load({
             let loaded = loaded.clone();
@@ -404,12 +429,30 @@ fn open_update_window(app: &AppHandle) -> Option<WebviewWindow> {
         }
     };
 
-    // The progress is shown by the page's script: wait for it (briefly).
+    // The page's script shows what main.rs sends: wait for it (briefly).
     let deadline = Instant::now() + Duration::from_secs(5);
     while !loaded.load(Ordering::SeqCst) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(50));
     }
-    Some(window)
+    Some((window, answers))
+}
+
+/// Show a question (the offer, a message) and wait for the owner's answer:
+/// "install", "later", "ok", or "close" when the window is closed.
+fn ask(window: &WebviewWindow, answers: &std::sync::mpsc::Receiver<&'static str>, payload: &str) -> &'static str {
+    while answers.try_recv().is_ok() {}
+    UPDATE_ASKING.store(true, Ordering::SeqCst);
+    show_update(window, payload);
+    let _ = window.set_focus();
+    let answer = loop {
+        match answers.recv_timeout(Duration::from_millis(250)) {
+            Ok(answer) => break answer,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break "close",
+        }
+    };
+    UPDATE_ASKING.store(false, Ordering::SeqCst);
+    answer
 }
 
 fn show_update(window: &WebviewWindow, payload: &str) {
@@ -514,8 +557,15 @@ impl Drop for UpdateTurn {
     }
 }
 
-fn tell(app: &AppHandle, message: String, kind: MessageDialogKind) {
-    app.dialog().message(message).title("ÆHub update").kind(kind).blocking_show();
+/// A message about an update, in the update window, until the owner closes it.
+fn tell(app: &AppHandle, message: String, kind: &str) {
+    match open_update_window(app, "ÆHub update") {
+        Some((window, answers)) => {
+            ask(&window, &answers, &update_progress::message(kind, "ÆHub update", &message));
+            let _ = window.destroy();
+        }
+        None => eprintln!("{message}"),
+    }
 }
 
 /// Offer a signed update, if there is one; never install without a yes.
@@ -538,7 +588,7 @@ fn offer_update(app: AppHandle, check: Check) {
                     tell(
                         &app,
                         "No update for this system is ready yet. ÆHub will offer it when it is.".into(),
-                        MessageDialogKind::Info,
+                        "info",
                     );
                 }
                 return;
@@ -546,7 +596,7 @@ fn offer_update(app: AppHandle, check: Check) {
             Err(error) => {
                 eprintln!("Update check failed: {error}");
                 if check == Check::Asked && !STOPPING.load(Ordering::SeqCst) {
-                    tell(&app, failure_of(&error).message(), MessageDialogKind::Error);
+                    tell(&app, failure_of(&error).message(), "error");
                 }
                 return;
             }
@@ -556,38 +606,31 @@ fn offer_update(app: AppHandle, check: Check) {
             return;
         }
 
-        let accepted = app
-            .dialog()
-            .message(update_progress::offer_text(
-                &update.version,
-                &update.current_version,
-                update.body.as_deref(),
-            ))
-            .title("ÆHub update")
-            .kind(MessageDialogKind::Info)
-            .buttons(MessageDialogButtons::OkCancelCustom(
-                "Install".into(),
-                "Later".into(),
-            ))
-            .blocking_show();
-
-        if !accepted || STOPPING.load(Ordering::SeqCst) {
+        // The question, in ÆHub's own window: Install or Later.
+        let Some((window, answers)) = open_update_window(&app, "ÆHub update") else {
+            return;
+        };
+        let answer = ask(
+            &window,
+            &answers,
+            &update_progress::offer(&update.version, &update.current_version, update.body.as_deref()),
+        );
+        if answer != "install" || STOPPING.load(Ordering::SeqCst) {
+            let _ = window.destroy();
             return;
         }
 
-        let window = open_update_window(&app);
+        // From the question to the progress: the bar moves until the size is known.
+        show_update(&window, &update_progress::downloading(&update.version, 0, None));
+        let window = Some(window);
         let bytes = match download_with_progress(&update, window.as_ref()) {
             Ok(bytes) => bytes,
             Err(failure) => {
                 if let Some(window) = &window {
+                    if failure != Failure::Cancelled && !STOPPING.load(Ordering::SeqCst) {
+                        ask(window, &answers, &update_progress::message("error", "ÆHub update", &failure.message()));
+                    }
                     let _ = window.destroy();
-                }
-                if failure != Failure::Cancelled && !STOPPING.load(Ordering::SeqCst) {
-                    app.dialog()
-                        .message(failure.message())
-                        .title("ÆHub update")
-                        .kind(MessageDialogKind::Error)
-                        .blocking_show();
                 }
                 return;
             }
@@ -609,16 +652,16 @@ fn offer_update(app: AppHandle, check: Check) {
         match install_downloaded_update(&update, bytes) {
             Ok(()) => app.restart(),
             Err(error) => {
-                if let Some(window) = &window {
-                    let _ = window.destroy();
+                let text = format!(
+                    "The update could not be installed.\n\n{error}\n\nYou can install it from the ÆHub GitHub Releases page."
+                );
+                match &window {
+                    Some(window) => {
+                        ask(window, &answers, &update_progress::message("error", "ÆHub update", &text));
+                        let _ = window.destroy();
+                    }
+                    None => eprintln!("{text}"),
                 }
-                app.dialog()
-                    .message(format!(
-                        "The update could not be installed.\n\n{error}\n\nYou can install it from the ÆHub GitHub Releases page."
-                    ))
-                    .title("ÆHub update")
-                    .kind(MessageDialogKind::Error)
-                    .blocking_show();
                 app.exit(1);
             }
         }
@@ -645,7 +688,6 @@ fn show_the_ae_name(app: &AppHandle) {
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
@@ -738,12 +780,20 @@ fn main() {
                     });
                 }
             }
-            // The update window stays until ÆHub restarts (or the update fails).
+            // The update window stays until ÆHub restarts (or the update
+            // fails). Closing it while it asks is the answer "close".
             RunEvent::WindowEvent {
                 label,
                 event: WindowEvent::CloseRequested { api, .. },
                 ..
-            } if label == UPDATE_WINDOW => api.prevent_close(),
+            } if label == UPDATE_WINDOW => {
+                api.prevent_close();
+                if UPDATE_ASKING.load(Ordering::SeqCst) {
+                    if let Some(answer) = UPDATE_ANSWERS.lock().ok().and_then(|slot| slot.clone()) {
+                        let _ = answer.send("close");
+                    }
+                }
+            }
             RunEvent::Exit => stop_engine(app),
             _ => {}
         });

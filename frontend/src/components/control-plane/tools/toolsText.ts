@@ -55,6 +55,9 @@ export const TEXT = catalog("toolsText.TEXT", {
         unavailable: "Tools not available:",
         loading: "Loading the tools…",
         riskHigh: (name: string) => `${name} asks for approval on every call again.`,
+        lowerTitle: (name: string) => `Lower the risk of ${name}?`,
+        lowerBody: "It may run without your approval.",
+        lowerConfirm: "Lower the risk",
         riskLowered: (name: string, risk: Risk) =>
             `${name} is now ${risk === "low" ? "low" : "medium"} risk: it no longer asks for approval.`,
         reconnected: "MCP servers checked again.",
@@ -184,6 +187,9 @@ export const TEXT = catalog("toolsText.TEXT", {
         unavailable: "Strumenti non disponibili:",
         loading: "Carico gli strumenti…",
         riskHigh: (name: string) => `${name} chiede di nuovo l'approvazione a ogni chiamata.`,
+        lowerTitle: (name: string) => `Abbassare il rischio di ${name}?`,
+        lowerBody: "Potrà essere eseguito senza la tua approvazione.",
+        lowerConfirm: "Abbassa il rischio",
         riskLowered: (name: string, risk: Risk) =>
             `${name} ora è a rischio ${risk === "low" ? "basso" : "medio"}: non chiede più l'approvazione.`,
         reconnected: "Server MCP ricontrollati.",

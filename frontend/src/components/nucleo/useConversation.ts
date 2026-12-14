@@ -5,13 +5,14 @@
  * tab on the left, the conversation or the past ones. A past conversation
  * opens with its turns back on screen; a new one starts empty.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getJson } from "@/lib/api/client";
 import {
     currentConversation,
     newCommandId,
     recallNucleo,
+    receiveLines,
     rememberConversation,
     type ChatLine,
 } from "@/lib/nucleo/keep";
@@ -36,6 +37,15 @@ export function useConversation() {
         const entry = { id: chatId.current, who, text: line, channel, note, runId, written };
         setChat((current) => [...current.slice(-(CHAT_LIMIT - 1)), entry]);
     }, []);
+
+    // An answer to the page that was left, arriving after coming back.
+    useEffect(
+        () =>
+            receiveLines((line) =>
+                say(line.who, line.text, line.channel, line.note, line.runId, line.written)
+            ),
+        [say]
+    );
 
     /** Go on in a past conversation: its turns come back on screen (N6). */
     const openConversation = async (id: string) => {
