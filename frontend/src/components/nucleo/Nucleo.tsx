@@ -324,6 +324,7 @@ export default function Nucleo() {
                 onSend={(command, attachments) => void commands.send(command, attachments)}
                 wake={wake}
                 wakeStatus={wakeStatus}
+                upload={commands.upload}
             />
         </div>
     );

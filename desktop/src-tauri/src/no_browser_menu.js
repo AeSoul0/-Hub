@@ -9,6 +9,10 @@
 // keys off; this covers WebKitGTK on Linux and anything WebView2 still lets
 // through.
 //
+// A file dropped where the page takes none is not opened in its place (with
+// main.rs's drag-and-drop handler off, the page gets the drop): the
+// Nucleo's own drop, which attaches it, still works.
+//
 // Editing stays as it is: Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Z, Ctrl+Y,
 // arrows, Tab and typing. Only the default is prevented: ÆHub's own handlers
 // still see every event.
@@ -54,6 +58,20 @@
     },
     true
   );
+  // A drag of files: the page's own handlers ran first (bubble phase) and
+  // prevented the default where they take it; anywhere else it is refused.
+  function carriesFiles(event) {
+    var types = (event.dataTransfer && event.dataTransfer.types) || [];
+    return Array.prototype.indexOf.call(types, "Files") !== -1;
+  }
+  window.addEventListener("dragover", function (event) {
+    if (!carriesFiles(event) || event.defaultPrevented) return;
+    stop(event);
+    event.dataTransfer.dropEffect = "none";
+  });
+  window.addEventListener("drop", function (event) {
+    if (carriesFiles(event)) stop(event);
+  });
   // The mouse's back (3) and forward (4) buttons.
   ["mousedown", "mouseup", "auxclick"].forEach(function (type) {
     window.addEventListener(

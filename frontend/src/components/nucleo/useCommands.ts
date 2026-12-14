@@ -16,13 +16,27 @@
  * While it runs, its draft (answer.delta) and what it looks like
  * (answer.class, Z1-B) show in the conversation. A request lost on the
  * network waits for the stream to come back: after a restart of ÆHub the
- * command ends saying so (Z4).
+ * command ends saying so (Z4). Files large enough to take a moment go up
+ * with their progress on show (roadmap point 4).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchApi } from "@/lib/api/client";
+import {
+    postWithProgress,
+    UPLOAD_PROGRESS_BYTES,
+    uploadBytes,
+    type UploadProgress,
+} from "@/lib/api/upload";
 import { attachmentName, isDiskAttachment, type CommandAttachment } from "@/lib/nucleo/attachments";
-import { keepLine, liveCommands, newCommandId, rememberConversation } from "@/lib/nucleo/keep";
+import {
+    commandEnded,
+    keepLine,
+    liveCommands,
+    newCommandId,
+    onCommandEnded,
+    rememberConversation,
+} from "@/lib/nucleo/keep";
 import { askNotifyPermissionOnce } from "@/lib/notify";
 import { useText } from "@/lib/i18n";
 
@@ -62,6 +76,8 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
     const [draftStates, setDraftStates] = useState<Record<string, DraftState>>({});
     // What each command looks like when it arrives, and how long such commands took (Z1-B).
     const [announced, setAnnounced] = useState<Record<string, Announced>>({});
+    // The uploads on their way, by command: what has gone of what there is.
+    const [uploads, setUploads] = useState<Record<string, UploadProgress>>({});
     // Whether this page is on screen: a reply that comes after it was left
     // goes to the memory, for when you come back.
     const mounted = useRef(false);
@@ -77,15 +93,25 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         };
     }, []);
 
+    // A command ended, here or in the Nucleo that was left: its draft goes,
+    // and the sphere stops thinking when it was the last.
+    useEffect(
+        () =>
+            onCommandEnded((id) => {
+                setInFlight(liveCommands.size);
+                setDrafts((current) => without(current, id));
+                setDraftStates((current) => without(current, id));
+                setAnnounced((current) => without(current, id));
+            }),
+        []
+    );
+
     /** A command answered (or failed): false when its end was already shown. */
     const finish = useCallback((id: string) => {
         if (!liveCommands.delete(id)) {
             return false;
         }
-        setInFlight(liveCommands.size);
-        setDrafts((current) => without(current, id));
-        setDraftStates((current) => without(current, id));
-        setAnnounced((current) => without(current, id));
+        commandEnded(id);
         return true;
     }, []);
 
@@ -251,9 +277,31 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         return form;
     };
 
+    /** POST the form, with its progress when its files are large. */
+    const upload = async (id: string, path: string, form: FormData): Promise<Response> => {
+        const total = uploadBytes(form);
+        if (total < UPLOAD_PROGRESS_BYTES || typeof XMLHttpRequest === "undefined") {
+            return fetchApi(path, { method: "POST", body: form });
+        }
+        setUploads((now) => ({ ...now, [id]: { loaded: 0, total } }));
+        try {
+            return await postWithProgress(path, form, (progress) => {
+                if (mounted.current) setUploads((now) => ({ ...now, [id]: progress }));
+            });
+        } finally {
+            if (mounted.current) {
+                setUploads((now) => {
+                    const rest = { ...now };
+                    delete rest[id];
+                    return rest;
+                });
+            }
+        }
+    };
+
     /** POST the form; null when a proxy cut the request. */
     const post = async (id: string, path: string, form: FormData): Promise<Reply | null> => {
-        const response = await fetchApi(path, { method: "POST", body: form });
+        const response = await upload(id, path, form);
         if (cutByProxy(id, response)) {
             return null;
         }
@@ -327,8 +375,15 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         }
     };
 
+    const going = Object.values(uploads);
     return {
         sending: inFlight > 0,
+        upload: going.length
+            ? going.reduce((sum, one) => ({
+                  loaded: sum.loaded + one.loaded,
+                  total: sum.total + one.total,
+              }))
+            : null,
         drafts,
         draftStates,
         draftState,

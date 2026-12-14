@@ -45,7 +45,7 @@ it("opens the picker before choosing local files and sends the remaining attachm
     fireEvent.click(screen.getByRole("button", { name: "Allega immagini o file" }));
     expect(screen.getByRole("dialog", { name: "Allega immagini o file" })).toBeVisible();
     expect(open).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Carica da questo dispositivo…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Carica da questo dispositivo/ }));
     expect(open).toHaveBeenCalledOnce();
 
     const image = new File(["screenshot"], "screen.webp", { type: "image/webp" });
@@ -394,6 +394,7 @@ describe("sending a command with automatic routing", () => {
         ).not.toBeInTheDocument();
         const plus = screen.getByRole("button", { name: "Allega immagini o file" });
         fireEvent.click(plus);
+        fireEvent.click(screen.getByRole("menuitem", { name: /Cerca nei documenti indicizzati/ }));
         const search = screen.getByRole("searchbox", { name: "Cerca nei file indicizzati" });
         expect(search).toHaveFocus();
         fireEvent.change(search, { target: { value: "contratto" } });
@@ -466,7 +467,7 @@ describe("sending a command with automatic routing", () => {
         render(<Nucleo />);
         const plus = screen.getByRole("button", { name: "Allega immagini o file" });
         fireEvent.click(plus);
-        fireEvent.click(screen.getByRole("button", { name: "Cartelle" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: /Sfoglia le cartelle consentite/ }));
         fireEvent.click(await screen.findByRole("button", { name: "Documents" }));
         fireEvent.click(await screen.findByRole("button", { name: /plan\.md/ }));
         expect(plus).toHaveFocus();

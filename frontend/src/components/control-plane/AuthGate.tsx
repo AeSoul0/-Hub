@@ -6,15 +6,26 @@
  * Without a session the pages would only show 401 errors, so the gate asks
  * for the access key (AEHUB_SECRET_KEY) and logs in with POST /api/auth/login.
  * The token never reaches page scripts: it lives in the cookie.
+ *
+ * The check is shared by the tab (lib/session.ts): once a session was seen
+ * valid, the next pages open at once and check it again in the background,
+ * and the first check gives up after a few seconds with a message and Retry
+ * instead of waiting for ever on a busy engine.
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import Button from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { ApiError, getJson, postJson } from "@/lib/api/client";
+import { ApiError, postJson } from "@/lib/api/client";
 import { catalog, refreshInterface, useText } from "@/lib/i18n";
+import {
+    SESSION_CHECK_TIMEOUT_MS,
+    checkSession,
+    rememberSession,
+    sessionKnown,
+} from "@/lib/session";
 
 import common from "./control.module.css";
 import styles from "./shell.module.css";
@@ -28,6 +39,8 @@ const TEXT = catalog("AuthGate.TEXT", {
         signingIn: "Signing in…",
         checking: "Checking the session…",
         unreachable: "The backend is not reachable.",
+        timeout: (seconds: number) =>
+            `ÆHub did not answer within ${seconds} seconds: it may still be busy starting a model.`,
         retry: "Retry",
     },
     it: {
@@ -38,11 +51,13 @@ const TEXT = catalog("AuthGate.TEXT", {
         signingIn: "Accesso in corso…",
         checking: "Controllo la sessione…",
         unreachable: "Il backend non risponde.",
+        timeout: (seconds: number) =>
+            `ÆHub non ha risposto entro ${seconds} secondi: forse sta ancora avviando un modello.`,
         retry: "Riprova",
     },
 });
 
-type SessionState = "checking" | "signed-in" | "signed-out" | "unreachable";
+type SessionState = "checking" | "signed-in" | "signed-out" | "unreachable" | "timeout";
 
 export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     const t = useText(TEXT);
@@ -58,6 +73,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
         try {
             await postJson("/api/auth/login", { key });
             setKey("");
+            rememberSession();
             refreshInterface();
             onSignedIn();
         } catch (err) {
@@ -114,20 +130,36 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
     const t = useText(TEXT);
-    const [state, setState] = useState<SessionState>("checking");
+    // A session this tab already saw valid: the page opens at once.
+    const [state, setState] = useState<SessionState>(() =>
+        sessionKnown() ? "signed-in" : "checking"
+    );
+    const mounted = useRef(true);
 
     const check = useCallback(async () => {
-        try {
-            await getJson("/api/auth/verify");
-            setState("signed-in");
-        } catch (err) {
-            setState(err instanceof ApiError && err.status === 401 ? "signed-out" : "unreachable");
+        const known = sessionKnown();
+        if (!known) {
+            setState("checking");
         }
+        const outcome = await checkSession();
+        if (!mounted.current) {
+            return;
+        }
+        if (known && outcome !== "signed-out") {
+            // Checked again in the background: only an expired session changes the page.
+            setState("signed-in");
+            return;
+        }
+        setState(outcome);
     }, []);
 
     useEffect(() => {
+        mounted.current = true;
         const first = setTimeout(check, 0);
-        return () => clearTimeout(first);
+        return () => {
+            mounted.current = false;
+            clearTimeout(first);
+        };
     }, [check]);
 
     if (state === "checking") {
@@ -140,12 +172,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         );
     }
 
-    if (state === "unreachable") {
+    if (state === "unreachable" || state === "timeout") {
         return (
             <main className={styles.gate}>
                 <div className={`surface rise ${styles.gateCard}`}>
                     <p role="alert" className={common.error}>
-                        {t.unreachable}
+                        {state === "timeout"
+                            ? t.timeout(Math.round(SESSION_CHECK_TIMEOUT_MS / 1000))
+                            : t.unreachable}
                     </p>
                     <Button onClick={check}>{t.retry}</Button>
                 </div>
