@@ -116,10 +116,6 @@ export const TEXT = catalog("nucleoText.TEXT", {
         placeholder: "Type a command…",
         send: "SEND",
         attach: "Attach images or files",
-        browseFiles: "Upload from this device…",
-        searchTab: "Search",
-        browseTab: "Folders",
-        pickerViews: "Where to choose files",
         folderUp: "Up one folder",
         allowedFolders: "Allowed folders",
         loadingFolder: "Opening the folder…",
@@ -134,8 +130,6 @@ export const TEXT = catalog("nucleoText.TEXT", {
         attachments: "Attachments",
         removeAttachment: (name: string) => `Remove ${name}`,
         attachmentPrompt: "Review the attached files.",
-        attachmentLimit: (count: number, file: number, total: number) =>
-            `Attach up to ${count} files, ${file} MB each and ${total} MB in total.`,
         hint: "SPACE to speak · drag the edge of the panels to make them taller",
         wake: {
             loading: (word: string) => `Wake word: loading «${word}»…`,
@@ -211,10 +205,6 @@ export const TEXT = catalog("nucleoText.TEXT", {
         placeholder: "Scrivi un comando…",
         send: "INVIA",
         attach: "Allega immagini o file",
-        browseFiles: "Carica da questo dispositivo…",
-        searchTab: "Cerca",
-        browseTab: "Cartelle",
-        pickerViews: "Dove scegliere i file",
         folderUp: "Cartella superiore",
         allowedFolders: "Cartelle consentite",
         loadingFolder: "Apro la cartella…",
@@ -229,8 +219,6 @@ export const TEXT = catalog("nucleoText.TEXT", {
         attachments: "Allegati",
         removeAttachment: (name: string) => `Rimuovi ${name}`,
         attachmentPrompt: "Esamina i file allegati.",
-        attachmentLimit: (count: number, file: number, total: number) =>
-            `Allega fino a ${count} file, ${file} MB ciascuno e ${total} MB in totale.`,
         hint: "SPAZIO per parlare · trascina il bordo dei pannelli per allungarli",
         wake: {
             loading: (word: string) => `Parola di attivazione: carico «${word}»…`,

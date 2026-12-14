@@ -2,17 +2,32 @@
  * @file frontend/src/components/nucleo/CommandDock.tsx
  * @description The dock at the bottom of the Nucleo: the voice switch
  * (ADR-087: off, the answers come written only and the microphone rests),
- * the microphone, file selection, the command field, and the wake word (N2).
+ * the microphone, the "+" menu, the command field, and the wake word (N2).
+ * Files also arrive by a drag onto the dock or a paste in the field, and a
+ * long pasted text becomes a text file (roadmap point 4): each refused file
+ * says why.
  */
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
-import { attachmentName, type CommandAttachment } from "@/lib/nucleo/attachments";
+import type { UploadProgress } from "@/lib/api/upload";
+import {
+    ACCEPTED_TYPES,
+    filesOf,
+    intake,
+    pastedTextBecomesFile,
+    pastedTextFile,
+    type Refusal,
+} from "@/lib/nucleo/attachmentIntake";
+import type { CommandAttachment } from "@/lib/nucleo/attachments";
 import type { ListenerStatus } from "@/lib/nucleo/wakeListener";
 import { useInterface, useText } from "@/lib/i18n";
 
 import AttachmentPicker from "./AttachmentPicker";
+import AttachmentStrip from "./AttachmentStrip";
+import { ATTACH_TEXT } from "./attachText";
+import attach from "./attachments.module.css";
 import { TEXT } from "./nucleoText";
 import styles from "./dock.module.css";
 
@@ -27,31 +42,29 @@ interface Props {
     onSend: (command: string, attachments: CommandAttachment[]) => void;
     wake: { label: string } | null;
     wakeStatus: { status: ListenerStatus; detail: string } | null;
+    /** The files of the commands on their way up, when they are large. */
+    upload?: UploadProgress | null;
 }
 
-const ATTACHMENT_TYPES =
-    ".png,.jpg,.jpeg,.webp,.txt,.md,.markdown,.pdf,.docx,.xlsx,.pptx,.csv,.tsv,.json,.log";
-const MEGABYTE = 1024 * 1024;
 const DEFAULT_LIMITS = { max_files: 4, max_file_mb: 5, max_total_mb: 10 };
 
 export default function CommandDock(props: Props) {
     const t = useText(TEXT);
+    const a = useText(ATTACH_TEXT);
     const [text, setText] = useState("");
     const [attachments, setAttachments] = useState<CommandAttachment[]>([]);
-    const [attachmentError, setAttachmentError] = useState(false);
+    const [refused, setRefused] = useState<Refusal[]>([]);
+    const [pasted, setPasted] = useState<string | null>(null);
     const [pickerOpen, setPickerOpen] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const dragDepth = useRef(0);
     const picker = useRef<HTMLInputElement>(null);
     const pickerGroup = useRef<HTMLDivElement>(null);
     const pickerButton = useRef<HTMLButtonElement>(null);
     const pickerId = useId();
-    const { listening, busy, wake, wakeStatus } = props;
+    const { listening, busy, wake, wakeStatus, upload } = props;
     const limits = useInterface()?.attachments ?? DEFAULT_LIMITS;
-    const exceedsLimits = (files: CommandAttachment[]) =>
-        files.length > limits.max_files ||
-        files.some((file) => file.size > limits.max_file_mb * MEGABYTE) ||
-        files.reduce((total, file) => total + file.size, 0) > limits.max_total_mb * MEGABYTE;
-    const invalidSelection = exceedsLimits(attachments);
-    const canSend = !busy && !invalidSelection && (text.trim() || attachments.length > 0);
+    const canSend = !busy && (text.trim() || attachments.length > 0);
     // Indexed and picked files alike, so the popup greys out what is already attached.
     const chosenPaths = new Set(
         attachments.flatMap((file) => (file instanceof File ? [] : [file.path]))
@@ -73,16 +86,79 @@ export default function CommandDock(props: Props) {
         pickerButton.current?.focus();
     };
 
+    /** Take what can be taken; say why for the rest. True when all went in. */
     const addAttachments = (added: CommandAttachment[]) => {
-        const next = [...attachments, ...added];
-        const tooLarge = exceedsLimits(next);
-        setAttachmentError(tooLarge);
-        if (!tooLarge) setAttachments(next);
-        return !tooLarge;
+        const { accepted, refused: no } = intake(attachments, added, limits);
+        setAttachments([...attachments, ...accepted]);
+        setRefused(no);
+        setPasted(null);
+        return no.length === 0;
+    };
+
+    // Files dragged anywhere on the page attach to the command: the dock
+    // shows where they go. An effect event, so a drop sees what is attached.
+    const dropFiles = useEffectEvent((files: File[]) => addAttachments(files));
+    useEffect(() => {
+        if (busy) return;
+        const files = (event: DragEvent) =>
+            Array.from(event.dataTransfer?.types ?? []).includes("Files");
+        const enter = (event: DragEvent) => {
+            if (!files(event)) return;
+            event.preventDefault();
+            dragDepth.current += 1;
+            setDragging(true);
+        };
+        const over = (event: DragEvent) => {
+            if (!files(event)) return;
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+        };
+        const leave = (event: DragEvent) => {
+            if (!files(event)) return;
+            dragDepth.current = Math.max(0, dragDepth.current - 1);
+            if (dragDepth.current === 0) setDragging(false);
+        };
+        const drop = (event: DragEvent) => {
+            if (!files(event)) return;
+            event.preventDefault();
+            dragDepth.current = 0;
+            setDragging(false);
+            dropFiles(filesOf(event.dataTransfer));
+        };
+        document.addEventListener("dragenter", enter);
+        document.addEventListener("dragover", over);
+        document.addEventListener("dragleave", leave);
+        document.addEventListener("drop", drop);
+        return () => {
+            document.removeEventListener("dragenter", enter);
+            document.removeEventListener("dragover", over);
+            document.removeEventListener("dragleave", leave);
+            document.removeEventListener("drop", drop);
+            dragDepth.current = 0;
+            setDragging(false);
+        };
+    }, [busy]);
+
+    const onPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+        const files = filesOf(event.clipboardData);
+        if (files.length > 0) {
+            event.preventDefault();
+            addAttachments(files);
+            return;
+        }
+        const pastedText = event.clipboardData.getData("text/plain");
+        if (pastedTextBecomesFile(pastedText)) {
+            event.preventDefault();
+            const file = pastedTextFile(pastedText, attachments);
+            if (addAttachments([file])) setPasted(file.name);
+        }
     };
 
     return (
-        <footer className={styles.dock}>
+        <footer
+            className={`${styles.dock} ${dragging ? attach.dropping : ""}`}
+            data-dragging={dragging || undefined}
+        >
             <div className={styles.bar}>
                 <button
                     type="button"
@@ -123,7 +199,8 @@ export default function CommandDock(props: Props) {
                             props.onSend(text.trim() || t.attachmentPrompt, attachments);
                             setText("");
                             setAttachments([]);
-                            setAttachmentError(false);
+                            setRefused([]);
+                            setPasted(null);
                             setPickerOpen(false);
                         }
                     }}
@@ -132,7 +209,7 @@ export default function CommandDock(props: Props) {
                         ref={picker}
                         type="file"
                         aria-label={t.attach}
-                        accept={ATTACHMENT_TYPES}
+                        accept={ACCEPTED_TYPES}
                         multiple
                         hidden
                         onChange={(event) => {
@@ -186,38 +263,34 @@ export default function CommandDock(props: Props) {
                         placeholder={t.placeholder}
                         value={text}
                         onChange={(event) => setText(event.target.value)}
+                        onPaste={onPaste}
                     />
                     <button type="submit" disabled={!canSend}>
                         {t.send}
                     </button>
                 </form>
             </div>
-            {attachments.length > 0 && (
-                <ul className={styles.attachments} aria-label={t.attachments}>
-                    {attachments.map((file, index) => (
-                        <li key={`${attachmentName(file)}:${index}`}>
-                            <span title={attachmentName(file)}>{attachmentName(file)}</span>
-                            <button
-                                type="button"
-                                aria-label={t.removeAttachment(attachmentName(file))}
-                                onClick={() => {
-                                    setAttachments(
-                                        attachments.filter((_, position) => position !== index)
-                                    );
-                                    setAttachmentError(false);
-                                }}
-                            >
-                                ×
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {(attachmentError || invalidSelection) && (
-                <p className={styles.attachmentError} role="alert">
-                    {t.attachmentLimit(limits.max_files, limits.max_file_mb, limits.max_total_mb)}
+            {dragging && (
+                <p className={attach.dropHint} role="status">
+                    {a.drop}
                 </p>
             )}
+            <AttachmentStrip
+                attachments={attachments}
+                refused={refused}
+                onRemove={(index) => {
+                    setAttachments(attachments.filter((_, position) => position !== index));
+                    setRefused([]);
+                    setPasted(null);
+                }}
+                onDismiss={() => setRefused([])}
+            />
+            {pasted && (
+                <p className={attach.note} role="status">
+                    {a.pasted(pasted)}
+                </p>
+            )}
+            {upload && upload.total > 0 && <UploadBar upload={upload} label={a.uploading} />}
             {wake && wakeStatus && (
                 <div
                     className={styles.wake}
@@ -233,5 +306,21 @@ export default function CommandDock(props: Props) {
             )}
             <div className={styles.hint}>{t.hint}</div>
         </footer>
+    );
+}
+
+function UploadBar({
+    upload,
+    label,
+}: {
+    upload: UploadProgress;
+    label: (percent: number) => string;
+}) {
+    const percent = Math.min(100, Math.round((upload.loaded / upload.total) * 100));
+    return (
+        <div className={attach.upload}>
+            <span id="nucleo-upload">{label(percent)}</span>
+            <progress aria-labelledby="nucleo-upload" max={100} value={percent} />
+        </div>
     );
 }
