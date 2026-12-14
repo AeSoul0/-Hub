@@ -279,10 +279,11 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
 
     parser = argparse.ArgumentParser(description="ÆHub performance: RAM, CPU and the times of Z1.")
     parser.add_argument("--repeat", type=int, default=REPEAT, help="runs of each class, one after the other")
+    parser.add_argument("--concurrent", type=int, default=CONCURRENT, help="commands at the same time under load")
     parser.add_argument("--report", type=Path, help="write the JSON report here")
     args = parser.parse_args(argv)
 
-    report = run_bench(repeat=args.repeat)
+    report = run_bench(repeat=args.repeat, concurrent=args.concurrent)
     print(format_report(report))
     if args.report:
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
