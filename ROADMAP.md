@@ -15,8 +15,8 @@ Status: ✅ done · 🔄 in review (PR open) · 🚧 in progress · ⏳ not star
 
 | Phase | Points | Status | Pull requests |
 |---|---|---|---|
-| 0. Roadmap | | 🔄 | this file |
-| 1. The "checking the session" bug | 1 | 🔄 | see phase 1 |
+| 0. Roadmap | | 🔄 | [#288](https://github.com/AeSoul0/-Hub/pull/288) |
+| 1. The "checking the session" bug | 1 | 🔄 | [#289](https://github.com/AeSoul0/-Hub/pull/289) (after #288) |
 | 2. Basic graphics | 2, 3, 4 | ⏳ | |
 | 3. Chat: queue and model switch | 5, 6 | ⏳ | |
 | 4. Providers: limits and prices | 7, 8 | ⏳ | |
@@ -32,7 +32,12 @@ not merged yet is opened on top of its branch and says so.
 - **Files**: `frontend/src/components/control-plane/AuthGate.tsx`,
   `frontend/src/lib/session.ts` (new), `frontend/src/app/control-plane/layout.tsx`,
   `backend/app/agent_engine/adapters/pydantic_ai_adapter.py`,
+  `frontend/src/components/nucleo/useCommands.ts`,
   `tests/desktop/test_desktop_session_during_run.py` (new), frontend unit tests.
+- **Cause found**: the first request of a provider built its model (the SDK
+  import) on the engine's event loop, freezing every other request; each page
+  checked the session from scratch with no limit; and coming back to the
+  Nucleo before the answer lost it, the sphere stuck on "thinking".
 - **Depends on**: nothing.
 - **Risks**: a session that expires while a page is open must still lead to
   the login form; the shared check must not let a logged-out tab through.
