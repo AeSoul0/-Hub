@@ -13,6 +13,8 @@ the routing is validated when it is saved.
 - anthropic: GET https://api.anthropic.com/v1/models, key in `x-api-key` (P1).
 - google: GET the Gemini API models, key in `x-goog-api-key`; only the
   models that generate content (P1).
+- mistral: GET https://api.mistral.ai/v1/models with the key (ADR-100).
+- claude_code: the models Claude Code takes by name (ADR-100), no request.
 
 Answers are cached for CACHE_SECONDS per provider and address. The key is
 sent only to its own provider and never returned.
@@ -34,6 +36,7 @@ LOCAL_BASE_URL = "http://localhost:11434/v1"
 GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 ANTHROPIC_MODELS_URL = "https://api.anthropic.com/v1/models?limit=1000"
 GOOGLE_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+MISTRAL_MODELS_URL = "https://api.mistral.ai/v1/models"
 ANTHROPIC_VERSION = "2023-06-01"
 
 # Provider -> the variable holding its key and how the key is sent.
@@ -45,6 +48,7 @@ _KEYED: Dict[str, Tuple[str, str, Callable[[str], Dict[str, str]]]] = {
         lambda key: {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION},
     ),
     "google": ("GEMINI_API_KEY", GOOGLE_MODELS_URL, lambda key: {"x-goog-api-key": key}),
+    "mistral": ("MISTRAL_API_KEY", MISTRAL_MODELS_URL, lambda key: {"Authorization": f"Bearer {key}"}),
 }
 
 TIMEOUT_SECONDS = 10.0
@@ -142,6 +146,34 @@ def _plain(payload: Any, prefixes: Tuple[str, ...] = ()) -> List[Dict[str, Any]]
     return models
 
 
+def _mistral(payload: Any) -> List[Dict[str, Any]]:
+    """Mistral's chat models that can call tools, with their window."""
+    models = []
+
+    for item in (payload or {}).get("data") or []:
+        if not isinstance(item, dict):
+            continue
+        capabilities = item.get("capabilities") or {}
+        if not capabilities.get("completion_chat") or not capabilities.get("function_calling"):
+            continue
+        model_id = str(item.get("id") or "")
+        if model_id:
+            context = item.get("max_context_length")
+            models.append({
+                "id": model_id[:200],
+                "name": str(item.get("name") or model_id)[:200],
+                "context": int(context) if isinstance(context, int) else None,
+                "price": None,
+            })
+
+    return models
+
+
+# Claude Code takes these names and resolves them to the current model of
+# each family; a full model id works too (ADR-100).
+CLAUDE_CODE_MODELS = ("haiku", "opus", "sonnet")
+
+
 def _google(payload: Any) -> List[Dict[str, Any]]:
     models = []
 
@@ -170,6 +202,8 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
     the provider cannot be asked (no key, unreachable, error).
     """
     headers: Optional[Dict[str, str]] = None
+    if provider == "claude_code":
+        return [{"id": name, "name": name, "context": None, "price": None} for name in CLAUDE_CODE_MODELS]
     if provider == "openrouter":
         url, key = OPENROUTER_MODELS_URL, os.getenv("OPENROUTER_API_KEY") or None
     elif provider == "openai":
@@ -205,6 +239,8 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
         models = _plain(payload, OPENAI_CHAT_PREFIXES)
     elif provider == "google":
         models = _google(payload)
+    elif provider == "mistral":
+        models = _mistral(payload)
     else:
         models = _plain(payload)
 
@@ -221,4 +257,4 @@ def clear_cache() -> None:
         _cache.clear()
 
 
-__all__ = ["CatalogUnavailable", "clear_cache", "provider_models"]
+__all__ = ["CLAUDE_CODE_MODELS", "CatalogUnavailable", "clear_cache", "provider_models"]

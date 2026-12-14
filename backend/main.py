@@ -49,6 +49,7 @@ from app.api import (
 )
 from app.api import backup as backup_api
 from app.api import chatgpt_plan as chatgpt_plan_api
+from app.api import claude_code as claude_code_api
 from app.api import google as google_api
 from app.api import home as home_api
 from app.api import interface as interface_api
@@ -577,6 +578,7 @@ app.include_router(
 # /auth/callback, outside /api/.
 app.include_router(chatgpt_plan_api.router)
 app.include_router(chatgpt_plan_api.callback_router)
+app.include_router(claude_code_api.router)
 
 app.include_router(
     audit.router

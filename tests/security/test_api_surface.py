@@ -51,7 +51,7 @@ MANAGEMENT = {
     ("POST", "/api/settings/onboarding"),
     # F4: the models a provider offers, for the role editor; read only.
     ("GET", "/api/settings/provider-models/{provider}"),
-    # ADR-098: what is left of each provider in use; read only.
+    # ADR-099: what is left of each provider in use; read only.
     ("GET", "/api/settings/provider-limits"),
     ("GET", "/api/memory"),
     ("DELETE", "/api/memory/{memory_id}"),
@@ -103,6 +103,9 @@ MANAGEMENT = {
     ("GET", "/api/models/chatgpt"),
     ("POST", "/api/models/chatgpt/connect"),
     ("DELETE", "/api/models/chatgpt"),
+    # The Claude plan (ADR-100): Claude Code's state; a terminal with its own sign-in.
+    ("GET", "/api/models/claude-code"),
+    ("POST", "/api/models/claude-code/login"),
     ("GET", "/auth/callback"),
     # M14: the desktop app's launch token and provider keys into the keyring.
     ("GET", "/desktop/launch/{token}"),

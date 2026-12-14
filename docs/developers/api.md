@@ -21,7 +21,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (8)
+- [settings](#settings) (10)
 - [skills](#skills) (5)
 - [system](#system) (12)
 - [tools](#tools) (16)
@@ -558,6 +558,22 @@ Chatgpt Connect
 
 **Answers** 200: [ChatGPTConnect](#chatgptconnect)
 
+### `GET /api/models/claude-code`
+
+Claude Code Status
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `refresh` | query | `boolean` | no |
+
+**Answers** 200: [ClaudeCodeStatus](#claudecodestatus)
+
+### `POST /api/models/claude-code/login`
+
+Claude Code Login
+
+**Answers** 200: [ClaudeCodeLogin](#claudecodelogin)
+
 ### `GET /api/settings`
 
 Get Settings
@@ -594,7 +610,7 @@ List Provider Models
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
-| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | `chatgpt` | yes |
+| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | `chatgpt` | `claude_code` | `mistral` | yes |
 
 **Answers** 200: [ProviderModels](#providermodels)
 
@@ -1238,6 +1254,54 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `instant` | [ClassTimings](#classtimings) | yes |
 | `simple` | [ClassTimings](#classtimings) | yes |
 | `tools` | [ClassTimings](#classtimings) | yes |
+
+### ClaudeCodeCheck
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `auth_method` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `installed` | `boolean` | yes |
+| `plan` | `boolean` | yes |
+| `signed_in` | `boolean` | yes |
+| `version` | `string` or `null` | yes |
+
+### ClaudeCodeLimit
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `number` | yes |
+| `code` | `string` | yes |
+| `kind` | `string` | yes |
+
+### ClaudeCodeLogin
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command` | `string` | yes |
+| `opened` | `boolean` | yes |
+
+### ClaudeCodeStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `check` | [ClaudeCodeCheck](#claudecodecheck) | yes |
+| `install_page` | `string` | yes |
+| `limit` | [ClaudeCodeLimit](#claudecodelimit) or `null` | yes |
+| `login_command` | `string` | yes |
+| `usage_page` | `string` | yes |
+| `windows` | list of [ClaudeCodeWindow](#claudecodewindow) | yes |
+| `windows_at` | `number` or `null` | yes |
+
+### ClaudeCodeWindow
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `name` | `string` | yes |
+| `resets_in_seconds` | `integer` or `null` | yes |
+| `status` | `string` | yes |
+| `used_percent` | `number` or `null` | yes |
+| `window_minutes` | `integer` or `null` | yes |
 
 ### ClientLogin
 
@@ -2204,7 +2268,7 @@ How soon something shows and how long the whole command may take; None: it depen
 
 ### ProviderLimit
 
-What can be known of one provider's limits (ADR-098).
+What can be known of one provider's limits (ADR-099).
 
 | Field | Type | Required |
 | --- | --- | --- |
@@ -2255,9 +2319,11 @@ One model a provider offers, for the role editor (F4).
 | --- | --- | --- |
 | `anthropic` | [ProviderState](#providerstate) | yes |
 | `chatgpt` | [ProviderState](#providerstate) | yes |
+| `claude_code` | [ProviderState](#providerstate) | yes |
 | `google` | [ProviderState](#providerstate) | yes |
 | `groq` | [ProviderState](#providerstate) | yes |
 | `local` | [LocalProviderState](#localproviderstate) | yes |
+| `mistral` | [ProviderState](#providerstate) | yes |
 | `openai` | [ProviderState](#providerstate) | yes |
 | `openrouter` | [ProviderState](#providerstate) | yes |
 

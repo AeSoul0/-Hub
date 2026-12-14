@@ -227,6 +227,9 @@ ITALIAN: Dict[str, str] = {
     "Not signed in to that server.": "Non c'è un accesso a quel server.",
     "Only the owner can connect MCP services.": "Solo il proprietario può collegare i servizi MCP.",
     "Unknown MCP service.": "Servizio MCP sconosciuto.",
+    "Unknown method {method}": "Metodo sconosciuto {method}",
+    "Only the owner can sign Claude Code in.": "Solo il proprietario può fare l'accesso a Claude Code.",
+    "Claude Code is not installed.": "Claude Code non è installato.",
     "Write the server's address, starting with https://.": "Scrivi l'indirizzo del server, che inizia con https://.",
     "That address cannot be used for an MCP server.": "Quell'indirizzo non si può usare per un server MCP.",
     "Google needs your OAuth client first: Tools → Connections → Google.": (

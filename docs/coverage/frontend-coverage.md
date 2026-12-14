@@ -66,7 +66,8 @@ pie title Rows by area
 | 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
 | 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
 | 70 | The owner's ChatGPT plan as a provider (`chatgpt`), instead of a key: Continue with ChatGPT, the account, plan use, the last limit the plan reported and the usage windows when OpenAI sends them, Manage usage, Disconnect (`GET`, `DELETE /api/models/chatgpt`, `POST /api/models/chatgpt/connect`, `GET /auth/callback`); the plan's models in the role editor | SETTINGS → ChatGPT plan; Models per role | ✓ | ADR-092 |
-| 70b | What is left of each provider in use: the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, OpenRouter's key credit (`GET /api/v1/key`), Anthropic's rate limits from the official SDK's answers, "not available" where a provider has no official endpoint (`GET /api/settings/provider-limits`) | SETTINGS → Limits per provider | ✓ | ADR-098 |
+| 70a | The owner's Claude plan through Claude Code (`claude_code`), instead of a key: whether Claude Code is installed and signed in with a Claude plan, Sign in (a terminal with `claude auth login`, or the command to type), Check again, the plan's windows as Claude Code reported them, the last limit, Manage usage (`GET /api/models/claude-code`, `POST /api/models/claude-code/login`); its models (`haiku`, `sonnet`, `opus`) in the role editor. Mistral (`mistral`) with its key | SETTINGS → Claude plan; Keys; Models per role | ✓ | ADR-100 |
+| 70b | What is left of each provider in use: the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's windows when Claude Code reports them, OpenRouter's key credit (`GET /api/v1/key`), Anthropic's rate limits from the official SDK's answers, "not available" where a provider has no official endpoint (`GET /api/settings/provider-limits`) | SETTINGS → Limits per provider | ✓ | ADR-099 |
 | 25 | The providers' circuit breaker | SETTINGS → Engine | ✓ | F4 |
 | 26 | How long approvals last | SETTINGS → Budget and limits | ✓ | F4 |
 | 27 | Context budget and snapshots; conversation compaction at the model window's threshold, prompt cache, short writing, context windows (ADR-087) | SETTINGS → Engine | ✓ | F4, ADR-087 |
@@ -220,6 +221,8 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GET /api/models/chatgpt` | 70 |
 | `DELETE /api/models/chatgpt` | 70 |
 | `POST /api/models/chatgpt/connect` | 70 |
+| `GET /api/models/claude-code` | 70a |
+| `POST /api/models/claude-code/login` | 70a |
 | `GET /auth/callback` | 70 |
 | `POST /api/orchestrator/ask` | 1 |
 | `POST /api/orchestrator/listen` | 2 |
@@ -372,6 +375,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `ENVIRONMENT` | 44 |
 | `OPENAI_BASE_URL` | 44 |
 | `OPENROUTER_BASE_URL` | 44 |
+| `MISTRAL_BASE_URL` | 70a |
 
 ### Secrets and internal variables
 
@@ -416,5 +420,9 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GROQ_API_KEY` | The groq provider's key, in the keyring (P1) | 23 |
 | `ANTHROPIC_API_KEY` | The anthropic provider's key, in the keyring (P1) | 23 |
 | `GEMINI_API_KEY` | The google (Gemini) provider's key, in the keyring (P1) | 23 |
+| `MISTRAL_API_KEY` | The mistral provider's key, in the keyring (ADR-100) | 70a |
+| `USERPROFILE` | Windows: the user's folder, where Claude Code's installer puts `claude` (ADR-100) | 70a |
+| `APPDATA` | Windows: where npm puts `claude` (ADR-100) | 70a |
+| `AEHUB_CLAUDE_CODE_PATH` | The Claude Code program, when it is neither on PATH nor in its installer's folder; read from the environment only (ADR-100) | 70a |
 | `AEHUB_IN_CONTAINER` | `1` in the backend's Docker image: the PC's apps and folders do not open from there (ADR-035) | 57 |
 | `AEHUB_BROWSER` | Chosen when the backend's Docker image is built: `1` with Chromium for the browser skill, `0` (default) without, and the skill offers no tool (ADR-039) | 57 |

@@ -3,8 +3,8 @@
  * @description Settings (M12, F4): the interface language and the voice
  * language notice (ADR-034), keys, the LLM of each role with its
  * fallbacks, default models and the local server, prices, budget and
- * limits, and the engine's tuning, in the Nucleo's style. The ChatGPT plan
- * can stand in for an API key (ADR-092). Changes apply
+ * limits, and the engine's tuning, in the Nucleo's style. The ChatGPT and
+ * Claude plans can stand in for an API key (ADR-092, ADR-100). Changes apply
  * without a restart: the next run uses them, a run already going keeps what
  * it started with. Keys are shown only as set or not set.
  */
@@ -15,6 +15,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import AppListEditor from "@/components/control-plane/AppListEditor";
 import ChatGPTPlanCard from "@/components/control-plane/ChatGPTPlanCard";
+import ClaudeCodeCard from "@/components/control-plane/ClaudeCodeCard";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
@@ -270,9 +271,8 @@ export default function SettingsPage() {
                 <SecretList secrets={view.secrets} desktop={desktop} />
                 {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
             </Card>
-
             <ChatGPTPlanCard onChange={refreshView} />
-
+            <ClaudeCodeCard onChange={refreshView} />
             <ProviderLimitsCard />
 
             <section className={styles.section}>

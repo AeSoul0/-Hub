@@ -16,7 +16,11 @@ Providers, each with its native Pydantic AI model:
 - groq, anthropic, google (Gemini);
 - chatgpt: the owner's ChatGPT plan, signed in from SETTINGS (ADR-092):
   OpenAI Responses API with the plan's OAuth token, always streamed and
-  with `store: false`; its usage costs 0 and is recorded as `chatgpt:<model>`.
+  with `store: false`; its usage costs 0 and is recorded as `chatgpt:<model>`;
+- claude_code: the owner's Claude plan through the Claude Code program they
+  installed and signed in (ADR-100, adapters/claude_code.py); its usage costs
+  0 and is recorded as `claude_code:<model>`;
+- mistral: Mistral's API with its key (ADR-100).
 
 Every request carries the effort chosen in the settings (AEHUB_MODEL_EFFORT:
 a level, or "auto" for one per role and step, ADR-087; or the one a quick
@@ -50,7 +54,9 @@ from app.llm_config.pricing import usage_from_response
 from app.llm_config.providers import (
     LOCAL_BASE_URL,
     LOCAL_KEY_VARIABLE,
+    MISTRAL_BASE_URL,
     OPENROUTER_BASE_URL,
+    PLAN_PROVIDERS,
     PROVIDER_KEYS,
     PROVIDERS,
 )
@@ -212,6 +218,8 @@ class PydanticAIAdapter(ModelProvider):
             kwargs.setdefault("base_url", os.getenv("OPENAI_BASE_URL") or None)
         elif provider == "openrouter":
             kwargs.setdefault("base_url", os.getenv("OPENROUTER_BASE_URL", OPENROUTER_BASE_URL))
+        elif provider == "mistral":
+            kwargs.setdefault("base_url", os.getenv("MISTRAL_BASE_URL") or MISTRAL_BASE_URL)
         elif provider == "local":
             kwargs.setdefault("base_url", config_value("AEHUB_LOCAL_BASE_URL") or LOCAL_BASE_URL)
             kwargs.setdefault("api_key", os.getenv(LOCAL_KEY_VARIABLE, "local"))
@@ -225,7 +233,7 @@ class PydanticAIAdapter(ModelProvider):
 
     @property
     def _on_plan(self) -> bool:
-        return self.provider == "chatgpt"
+        return self.provider in PLAN_PROVIDERS
 
     def _require_key(self) -> str:
         if not self._api_key:
@@ -265,6 +273,21 @@ class PydanticAIAdapter(ModelProvider):
                 return OpenAIResponsesModel(self.model_name, provider=OpenAIChatGPTProvider(openai_client=self._client))
             return OpenAIResponsesModel(self.model_name, provider=chatgpt_plan.provider())
 
+        if provider == "claude_code":
+            from app.agent_engine.adapters.claude_code import build_model
+
+            return build_model(self.model_name, self._timeout)
+
+        if provider == "mistral":
+            from pydantic_ai.models.mistral import MistralModel
+            from pydantic_ai.providers.mistral import MistralProvider
+
+            if self._client is not None:
+                return MistralModel(self.model_name, provider=MistralProvider(mistral_client=self._client))
+            return MistralModel(
+                self.model_name, provider=MistralProvider(api_key=self._require_key(), base_url=self._base_url)
+            )
+
         if provider == "openrouter" and "/" in self.model_name:
             # OpenRouter's own model: it sends the effort as OpenRouter
             # expects it (`reasoning: {effort}`), which plain Chat Completions
@@ -299,7 +322,7 @@ class PydanticAIAdapter(ModelProvider):
             from app.llm_config.provider_limits import anthropic_http_client
 
             # The official SDK's client, keeping the rate limits each answer
-            # reports for SETTINGS (ADR-098).
+            # reports for SETTINGS (ADR-099).
             return AnthropicModel(
                 self.model_name,
                 provider=AnthropicProvider(
@@ -473,12 +496,15 @@ class PydanticAIAdapter(ModelProvider):
                 try:
                     response = await self._streamed(draft, arguments)
                 except Exception as exc:  # noqa: BLE001 - the draft is optional: the answer comes unstreamed
+                    if self.provider == "claude_code":
+                        # Claude Code refused the turn itself: asking again would only repeat it.
+                        raise
                     logger.info("Streaming from %s failed, asking without it: %s", self.model_name, exc)
                     await draft.reset()
             if response is None:
                 response = await model_request(**arguments)
         except Exception as exc:
-            if self._on_plan:
+            if self.provider == "chatgpt":
                 # Limit reached, not eligible, unavailable: shown on SETTINGS;
                 # the chain's next model takes the run on (ADR-092).
                 from app.llm_config import chatgpt_plan
@@ -488,7 +514,7 @@ class PydanticAIAdapter(ModelProvider):
         finally:
             model_time(time.monotonic() - asked)
 
-        if self._on_plan:
+        if self.provider == "chatgpt":
             from app.llm_config import chatgpt_plan
 
             chatgpt_plan.note_success()
@@ -512,7 +538,7 @@ class PydanticAIAdapter(ModelProvider):
             "tool_proposals": tool_proposals(calls, run_id=run_id),
             "response_id": response.provider_response_id,
             "usage": usage_from_response(
-                f"chatgpt:{self.model_name}" if self._on_plan else self.model_name, response.usage
+                f"{self.provider}:{self.model_name}" if self._on_plan else self.model_name, response.usage
             ).to_dict(),
         }
 

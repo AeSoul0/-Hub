@@ -1,6 +1,6 @@
 /**
  * @file frontend/tests/providerLimits.test.tsx
- * @description Limits per provider on SETTINGS (ADR-098): the ChatGPT
+ * @description Limits per provider on SETTINGS (ADR-099): the ChatGPT
  * plan's windows, OpenRouter's credit, Anthropic's rate limits, "not
  * available" said plainly, refused keys, offline, unexpected answers, and
  * Check again.

@@ -1,4 +1,4 @@
-# ADR-098: Limits per provider
+# ADR-099: Limits per provider
 
 ## Status
 **Accepted** (2026-12-13). Requested by the owner: see, in the app, what is left of every provider in use. The ChatGPT plan's five-hour and weekly limits from OpenAI's endpoint, the credit left from each pay-as-you-go provider's endpoint, and the Claude subscription through Anthropic's official Python SDK.

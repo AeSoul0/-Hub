@@ -51,6 +51,10 @@ COMPACT_AT_RANGE = (0.30, 0.95)
 # Published windows, by the start of the model name; the longest match wins.
 KNOWN_WINDOWS: Tuple[Tuple[str, int], ...] = (
     ("claude-", 200_000),
+    # Claude Code's model aliases (provider claude_code, ADR-100).
+    ("haiku", 200_000),
+    ("opus", 200_000),
+    ("sonnet", 200_000),
     ("gpt-5", 400_000),
     ("gpt-4.1", 1_000_000),
     ("gpt-4o", 128_000),

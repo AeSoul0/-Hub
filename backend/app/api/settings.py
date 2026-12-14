@@ -18,7 +18,7 @@ GET  /api/settings/provider-limits
                                what is left of each provider in use: the
                                ChatGPT plan's windows, OpenRouter's key
                                credit, Anthropic's rate limits, or "not
-                               available" (ADR-098). ?refresh=true asks again.
+                               available" (ADR-099). ?refresh=true asks again.
 
 Secrets are not editable here: the launcher keeps them in the OS keyring.
 """
@@ -125,6 +125,8 @@ class ProviderStates(Shape):
     google: ProviderState
     local: LocalProviderState
     chatgpt: ProviderState
+    claude_code: ProviderState
+    mistral: ProviderState
 
 
 class Workspace(Shape):
@@ -192,7 +194,7 @@ class LimitBalance(Shape):
 
 
 class ProviderLimit(Shape):
-    """What can be known of one provider's limits (ADR-098)."""
+    """What can be known of one provider's limits (ADR-099)."""
 
     provider: str
     # plan | credit
@@ -355,7 +357,9 @@ def _apply_mcp_changes(changes: Dict[str, Any]) -> None:
 
 @router.get("/provider-models/{provider}", response_model=ProviderModels)
 async def list_provider_models(
-    provider: Literal["openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt"],
+    provider: Literal[
+        "openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt", "claude_code", "mistral"
+    ],
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
     import asyncio
