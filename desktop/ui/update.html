@@ -3,8 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <title>ÆHub update</title>
-    <!-- Shown from the moment the owner presses Install until ÆHub restarts
-         (main.rs, update_progress.rs): the download, then the installation. -->
+    <!-- ÆHub's own window for its updates and messages (main.rs,
+         update_progress.rs): the offer with Install and Later, then the
+         download and the installation until ÆHub restarts; a message with
+         OK when there is no update yet or something failed. No system
+         message box, no IPC: a button's answer is a navigation main.rs
+         reads and cancels. -->
     <style>
       html, body { height: 100%; margin: 0; }
       body {
@@ -33,6 +37,23 @@
       @media (prefers-reduced-motion: reduce) {
         .track.busy #bar { animation: none; width: 100%; opacity: 0.5; }
       }
+      [hidden] { display: none !important; }
+      #text { white-space: pre-wrap; user-select: text; cursor: auto; }
+      #notes {
+        margin: 0; padding: 10px 12px; max-height: 120px; overflow: auto;
+        border: 1px solid #1e293b; border-radius: 8px;
+        white-space: pre-wrap; font-family: inherit; font-size: 0.85rem; color: #94a3b8;
+        user-select: text; cursor: auto;
+      }
+      #actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+      button {
+        min-width: 96px; padding: 8px 16px; border-radius: 8px;
+        border: 1px solid #1e293b; background: transparent; color: #e2e8f0;
+        font: inherit; font-size: 0.9rem; cursor: pointer;
+      }
+      button:hover { border-color: #94a3b8; }
+      button.primary { border-color: #38bdf8; background: #1e293b; }
+      button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
     </style>
   </head>
   <body>
@@ -42,6 +63,9 @@
     </div>
     <p id="status" aria-live="polite">Preparing the download…</p>
     <p id="note">Do not turn off the computer. ÆHub restarts by itself when it is done.</p>
+    <p id="text" hidden></p>
+    <pre id="notes" hidden></pre>
+    <div id="actions" hidden></div>
     <script src="update.js"></script>
   </body>
 </html>

@@ -18,7 +18,10 @@
 //!   pulled or Wi-Fi lost mid-download otherwise hangs forever, since the
 //!   updater sets no timeout of its own;
 //! - the message the owner reads when the download fails, by cause;
-//! - the question before it all, with the release's notes when it has some.
+//! - the question before it all, with the release's notes when it has some,
+//!   and the messages (no update yet, a failure), shown in the same window
+//!   in ÆHub's style rather than the system's grey message boxes; the
+//!   owner's answer comes back as a navigation main.rs cancels.
 
 #![allow(dead_code)]
 
@@ -94,16 +97,49 @@ pub fn script(payload: &str) -> String {
 pub const OFFER_NOTES_LINES: usize = 14;
 pub const OFFER_NOTES_CHARS: usize = 1_400;
 
-/// The question the owner answers with Install or Later: the same at start
-/// and from Check now on the SYSTEM page. The release's notes, when
-/// latest.json has real ones (docs/releases/<version>.md), go in between;
-/// the bare "ÆHub v1.2.3" of a release without notes is left out.
-pub fn offer_text(version: &str, current: &str, notes: Option<&str>) -> String {
-    let head = format!("ÆHub {version} is available (this is {current}).");
-    let ask = "Install it now? ÆHub will download it, install it and restart by itself.";
-    match notes.map(str::trim).filter(|notes| !notes.is_empty() && !is_bare_title(notes, version)) {
-        Some(notes) => format!("{head}\n\nWhat's new:\n{}\n\n{ask}", cut_notes(notes)),
-        None => format!("{head}\n\n{ask}"),
+/// The release's notes the offer shows, when latest.json has real ones
+/// (docs/releases/<version>.md), cut to fit; `None` for the bare
+/// "ÆHub v1.2.3" of a release without notes.
+pub fn offer_notes(version: &str, notes: Option<&str>) -> Option<String> {
+    notes
+        .map(str::trim)
+        .filter(|notes| !notes.is_empty() && !is_bare_title(notes, version))
+        .map(cut_notes)
+}
+
+/// The question the owner answers with Install or Later, in the update
+/// window: the same at start and from Check now on the SYSTEM page. The
+/// page writes it in the system's language around these facts.
+pub fn offer(version: &str, current: &str, notes: Option<&str>) -> String {
+    let notes = offer_notes(version, notes).map_or_else(|| "null".to_string(), |notes| json_string(&notes));
+    format!(
+        "{{\"stage\":\"offer\",\"version\":{},\"current\":{},\"notes\":{notes}}}",
+        json_string(version),
+        json_string(current)
+    )
+}
+
+/// A message in the window, with one button to close it: `kind` is "info"
+/// or "error". The text is the shell's own (a failure's message).
+pub fn message(kind: &str, title: &str, text: &str) -> String {
+    format!(
+        "{{\"stage\":\"message\",\"kind\":{},\"title\":{},\"text\":{}}}",
+        json_string(kind),
+        json_string(title),
+        json_string(text)
+    )
+}
+
+/// The owner's answer in the window. A button sends the page to
+/// `update.html?choice=<name>`; main.rs reads the name and cancels the
+/// navigation, so the page stays and has no IPC. Closing the window is
+/// "close". Anything else is no answer.
+pub fn choice_of(query: Option<&str>) -> Option<&'static str> {
+    match query? {
+        "choice=install" => Some("install"),
+        "choice=later" => Some("later"),
+        "choice=ok" => Some("ok"),
+        _ => None,
     }
 }
 
@@ -336,35 +372,51 @@ mod tests {
 
     #[test]
     fn the_offer_shows_real_notes_only() {
-        let bare = offer_text("1.0.3", "1.0.2", Some("ÆHub v1.0.3"));
-        assert_eq!(bare, "ÆHub 1.0.3 is available (this is 1.0.2).\n\nInstall it now? ÆHub will download it, install it and restart by itself.");
-        assert_eq!(offer_text("1.0.3", "1.0.2", None), bare);
-        assert_eq!(offer_text("1.0.3", "1.0.2", Some("  \n ")), bare);
-        assert_eq!(offer_text("1.0.3", "1.0.2", Some("ÆHub 1.0.3")), bare);
-
-        let noted = offer_text("1.0.3", "1.0.2", Some("• Progress window\n\n• Check now opens this dialog\n"));
+        for bare in [Some("ÆHub v1.0.3"), None, Some("  \n "), Some("ÆHub 1.0.3")] {
+            assert_eq!(offer_notes("1.0.3", bare), None, "{bare:?}");
+        }
         assert_eq!(
-            noted,
-            "ÆHub 1.0.3 is available (this is 1.0.2).\n\nWhat's new:\n• Progress window\n• Check now opens this dialog\n\nInstall it now? ÆHub will download it, install it and restart by itself."
+            offer("1.0.3", "1.0.2", None),
+            r#"{"stage":"offer","version":"1.0.3","current":"1.0.2","notes":null}"#
+        );
+
+        let noted = offer_notes("1.0.3", Some("• Progress window\n\n• Check now opens this dialog\n"));
+        assert_eq!(noted.as_deref(), Some("• Progress window\n• Check now opens this dialog"));
+        assert_eq!(
+            offer("1.0.3", "1.0.2", Some("• Progress window\n")),
+            r#"{"stage":"offer","version":"1.0.3","current":"1.0.2","notes":"• Progress window"}"#
         );
     }
 
     #[test]
     fn long_notes_are_cut_to_fit_the_dialog() {
         let many: String = (1..=40).map(|i| format!("• Point {i}\n")).collect();
-        let text = offer_text("1.0.3", "1.0.2", Some(&many));
-        assert!(text.contains("• Point 14\n…\n\nInstall"), "{text}");
+        let text = offer_notes("1.0.3", Some(&many)).unwrap();
+        assert!(text.ends_with("• Point 14\n…"), "{text}");
         assert!(!text.contains("Point 15"), "{text}");
 
         let wide = format!("• {}", "é".repeat(5_000));
-        let text = offer_text("1.0.3", "1.0.2", Some(&wide));
+        let text = offer_notes("1.0.3", Some(&wide)).unwrap();
         // Cut by characters, never inside one (é is two bytes).
         assert!(text.chars().filter(|c| *c == 'é').count() < OFFER_NOTES_CHARS, "{}", text.len());
-        assert!(text.contains("é…\n\nInstall"));
+        assert!(text.ends_with("é…"));
 
         // Notes already ending in "…" (release_manifest.py cut them) get no second one.
-        let text = offer_text("1.0.3", "1.0.2", Some("• One\n…"));
-        assert!(text.contains("• One\n…\n\nInstall"), "{text}");
+        assert_eq!(offer_notes("1.0.3", Some("• One\n…")).as_deref(), Some("• One\n…"));
+    }
+
+    #[test]
+    fn a_message_and_the_answers_are_plain_data() {
+        assert_eq!(
+            message("error", "ÆHub update", "Line one\n<script>"),
+            r#"{"stage":"message","kind":"error","title":"ÆHub update","text":"Line one\n\u003cscript>"}"#
+        );
+        assert_eq!(choice_of(Some("choice=install")), Some("install"));
+        assert_eq!(choice_of(Some("choice=later")), Some("later"));
+        assert_eq!(choice_of(Some("choice=ok")), Some("ok"));
+        for other in [None, Some(""), Some("choice=installx"), Some("choice=install&x=1"), Some("x=1")] {
+            assert_eq!(choice_of(other), None, "{other:?}");
+        }
     }
 
     #[test]
