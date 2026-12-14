@@ -34,6 +34,7 @@ is the same. A provider that cannot stream is asked again without it.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
@@ -150,6 +151,15 @@ def _seconds(variable: str, default: float) -> float:
     except ValueError:
         return default
     return value if value > 0 else default
+
+
+def _prepared_model(adapter: "PydanticAIAdapter") -> Any:
+    """The adapter's model, with the modules a request needs already imported (in a worker thread)."""
+    import pydantic_ai.direct  # noqa: F401 - imported here, off the event loop
+    import pydantic_ai.messages  # noqa: F401
+    import pydantic_ai.models  # noqa: F401
+
+    return adapter._get_model()
 
 
 class PydanticAIAdapter(ModelProvider):
@@ -410,6 +420,14 @@ class PydanticAIAdapter(ModelProvider):
         return None
 
     async def generate(self, context: Dict[str, Any]) -> Dict[str, Any]:
+        # The first request of a provider imports its SDK and builds its
+        # client: seconds on a cold start (Anthropic's alone is about two on
+        # Linux, far more on Windows with the antivirus reading every file).
+        # Done on the event loop, it froze every other request meanwhile: the
+        # session check of a page opened while Aurora was thinking waited
+        # with it (point 1). It runs in a worker thread instead.
+        model = await asyncio.to_thread(_prepared_model, self)
+
         from pydantic_ai.direct import model_request
         from pydantic_ai.messages import TextPart, ToolCallPart
         from pydantic_ai.models import ModelRequestParameters
@@ -418,7 +436,7 @@ class PydanticAIAdapter(ModelProvider):
         run_id = str(context.get("run_id", ""))
 
         arguments: Dict[str, Any] = {
-            "model": self._get_model(),
+            "model": model,
             "messages": self.to_messages(system_prompt, build_input(context)),
             "model_settings": model_settings(
                 self._timeout,

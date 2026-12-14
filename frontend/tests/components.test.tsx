@@ -2,7 +2,7 @@
  * @file frontend/tests/components.test.tsx
  * @description Tests of shared components: ApprovalCard, LoginForm and AuthGate, RunDetailView.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,7 @@ import type { RunDetail } from "@/components/control-plane/runDetailTypes";
 import { stubFetch } from "./helpers";
 
 import { chooseLanguage } from "@/lib/i18n";
+import { SESSION_CHECK_TIMEOUT_MS, forgetSession, rememberSession } from "@/lib/session";
 
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
@@ -159,7 +160,10 @@ describe("ApprovalCard", () => {
 
 describe("LoginForm and AuthGate", () => {
     // The login was in English before the language choice: it stays tested in English.
-    beforeEach(() => chooseLanguage("en"));
+    beforeEach(() => {
+        chooseLanguage("en");
+        forgetSession();
+    });
 
     it("reports a wrong key", async () => {
         stubFetch({
@@ -264,6 +268,93 @@ describe("LoginForm and AuthGate", () => {
         up = true;
         fireEvent.click(screen.getByRole("button", { name: "Riprova" }));
         expect(await screen.findByText("Control Plane content")).toBeInTheDocument();
+    });
+});
+
+/** A verify that never answers, until the page gives up (aborts it). */
+function hangingVerify() {
+    const mock = vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+            new Promise<Response>((_resolve, reject) => {
+                init?.signal?.addEventListener("abort", () =>
+                    reject(new DOMException("Aborted", "AbortError"))
+                );
+            })
+    );
+    vi.stubGlobal("fetch", mock);
+    return mock;
+}
+
+describe("The session check while the engine is busy (point 1)", () => {
+    beforeEach(() => {
+        chooseLanguage("it");
+        forgetSession();
+    });
+
+    it("gives up after the timeout with a message and Riprova, which works", async () => {
+        vi.useFakeTimers();
+        try {
+            hangingVerify();
+            render(
+                <AuthGate>
+                    <p>Control Plane content</p>
+                </AuthGate>
+            );
+            await act(() => vi.advanceTimersByTimeAsync(0));
+            expect(screen.getByRole("status")).toHaveTextContent("Controllo la sessione…");
+
+            await act(() => vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS));
+            expect(screen.getByRole("alert")).toHaveTextContent(
+                `ÆHub non ha risposto entro ${SESSION_CHECK_TIMEOUT_MS / 1000} secondi`
+            );
+
+            stubFetch({ "GET /api/auth/verify": () => ({ status: 200, body: { status: "ok" } }) });
+            fireEvent.click(screen.getByRole("button", { name: "Riprova" }));
+            await act(() => vi.advanceTimersByTimeAsync(0));
+            expect(screen.getByText("Control Plane content")).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("opens at once on a session the tab already saw, even if the engine is slow", async () => {
+        rememberSession();
+        const fetch = hangingVerify();
+        render(
+            <AuthGate>
+                <p>Control Plane content</p>
+            </AuthGate>
+        );
+        // No "checking" line: the page is there while the check runs in the background.
+        expect(screen.getByText("Control Plane content")).toBeInTheDocument();
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        await waitFor(() => expect(fetch).toHaveBeenCalled());
+        expect(screen.getByText("Control Plane content")).toBeInTheDocument();
+    });
+
+    it("still leads to the login form when the remembered session expired", async () => {
+        rememberSession();
+        stubFetch({ "GET /api/auth/verify": () => ({ status: 401, body: { detail: "no" } }) });
+        render(
+            <AuthGate>
+                <p>Control Plane content</p>
+            </AuthGate>
+        );
+        expect(await screen.findByLabelText("Chiave di accesso")).toBeInTheDocument();
+        expect(screen.queryByText("Control Plane content")).not.toBeInTheDocument();
+    });
+
+    it("keeps the page when a background check fails on the network", async () => {
+        rememberSession();
+        stubFetch({ "GET /api/auth/verify": () => ({ status: 503, body: {} }) });
+        render(
+            <AuthGate>
+                <p>Control Plane content</p>
+            </AuthGate>
+        );
+        await waitFor(() => expect(fetch).toHaveBeenCalled());
+        expect(screen.getByText("Control Plane content")).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 });
 
