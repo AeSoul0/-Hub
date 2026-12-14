@@ -17,7 +17,7 @@ Status: ✅ done · 🔄 in review (PR open) · 🚧 in progress · ⏳ not star
 |---|---|---|---|
 | 0. Roadmap | | 🔄 | [#288](https://github.com/AeSoul0/-Hub/pull/288) |
 | 1. The "checking the session" bug | 1 | 🔄 | [#289](https://github.com/AeSoul0/-Hub/pull/289) (after #288) |
-| 2. Basic graphics | 2, 3, 4 | ⏳ | |
+| 2. Basic graphics | 2, 3, 4 | 🚧 | [#290](https://github.com/AeSoul0/-Hub/pull/290) (point 2, browser pop-ups), [#291](https://github.com/AeSoul0/-Hub/pull/291) (point 3) |
 | 3. Chat: queue and model switch | 5, 6 | ⏳ | |
 | 4. Providers: limits and prices | 7, 8 | ⏳ | |
 | 5. Extensions: MCP, skills, plugins, Piper voices | 9, 10, 11 | ⏳ | |
