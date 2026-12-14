@@ -178,7 +178,7 @@ Only what you turn on: the model providers you give a key to, DuckDuckGo for web
 
 - **Context.** Every model request is assembled by the Context Manager inside one token budget, in six levels from the system prompt (L0) to memories of earlier sessions (L5).
 - **Memory.** Long-term memory is in PostgreSQL. It is searched by words and by meaning together, and anything learned while untrusted content was in the run stays untrusted.
-- **Subagents.** A run can hand part of its task to a subagent with `delegate_task`. The subagent has at most its parent's tools and budget, and is checked by the same Critic.
+- **Subagents.** A run can hand part of its task to a subagent with `delegate_task`. The subagent has at most its parent's tools and budget, and is checked by the same Critic. When the owner's request asks for agents ("usa gli agenti per…", "split the work between subagents"), the run always sees `delegate_task` and is told to use it. If no subagent runs, the answer ends by saying so and why: delegation is off, the call was refused (limit or budget), or the model did the work alone (`agent_engine/delegation_request.py`).
 
 The details, with the share of each level and the rules of delegation, are in [AEHUB_ENGINE_V1.md](AEHUB_ENGINE_V1.md#context-manager-and-memory).
 
