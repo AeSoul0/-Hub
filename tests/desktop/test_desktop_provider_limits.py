@@ -44,7 +44,7 @@ from app.core import split_secret
 from app.core.security import resolve_principal
 from app.llm_config import chatgpt_plan, provider_limits
 
-KEYS = ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+KEYS = ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "MISTRAL_API_KEY")
 
 KEY_ANSWER = {
     "data": {
@@ -173,6 +173,20 @@ async def test_providers_without_a_balance_endpoint_say_not_available(monkeypatc
 async def test_local_models_have_no_limits_and_are_not_listed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AEHUB_LOCAL_API_KEY", "local")
     assert await provider_limits.limits() == []
+
+
+def test_groq_headers_attach_the_actual_model_and_reset():
+    windows = provider_limits.api_rate_windows("groq", "example-model", {
+        "x-ratelimit-limit-requests": "14000",
+        "x-ratelimit-remaining-requests": "13000",
+        "x-ratelimit-reset-requests": "2m59.56s",
+        "x-ratelimit-limit-tokens": "18000",
+        "x-ratelimit-remaining-tokens": "unknown",
+    }, now=0)
+    assert windows == [provider_limits.Window(
+        name="requests", model="example-model", limit=14000, remaining=13000,
+        window_minutes=1440, resets_at="1970-01-01T00:02:59.560000+00:00",
+    )]
 
 
 async def test_chatgpt_plan_without_reported_windows_is_not_available_with_the_usage_page() -> None:

@@ -121,7 +121,6 @@ export default function Nucleo() {
         hushLive,
         announceAloud: voiceOn ? announce : async () => undefined,
         refreshApprovals: controls.refreshApprovals,
-        refreshBudget: controls.refreshBudget,
         refreshLive: controls.refreshLive,
         refreshLiveSoon: controls.refreshLiveSoon,
     });
@@ -198,7 +197,6 @@ export default function Nucleo() {
                 confirmStop={controls.confirmStop}
                 onStopAll={controls.askStopAll}
                 onResume={() => void controls.resumeAll()}
-                budget={controls.budget}
             />
 
             <SidePane

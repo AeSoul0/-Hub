@@ -1928,6 +1928,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `limit` | `number` or `null` | yes |
+| `model` | `string` or `null` | no |
 | `name` | `string` | yes |
 | `remaining` | `number` or `null` | yes |
 | `resets_at` | `string` or `null` | yes |
@@ -2481,6 +2482,7 @@ The new key, in this answer only.
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `catalog_price` | map of `number` or `null` | no |
 | `model` | `string` | yes |
 | `priced` | `boolean` | yes |
 | `providers` | list of `string` | yes |

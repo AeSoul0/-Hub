@@ -91,6 +91,7 @@ export function toEngineEvent(event: ControlEvent): EngineEvent | null {
 export type NucleoAction =
     | { type: "engine"; event: EngineEvent; now: number; lang?: Lang }
     | { type: "runState"; runId: string; state: string }
+    | { type: "liveRuns"; ids: string[] }
     | { type: "approvals"; count: number }
     | { type: "note"; line: Omit<LogLine, "id"> };
 
@@ -114,8 +115,15 @@ export function nucleoReducer(state: NucleoState, action: NucleoAction): NucleoS
         case "approvals":
             return { ...state, waiting: action.count };
 
+        case "liveRuns":
+            return {
+                ...state,
+                activeRuns: action.ids,
+                moons: state.moons.filter((moon) => action.ids.includes(moon.id)),
+            };
+
         case "runState":
-            if (action.state === "done") {
+            if (action.state === "done" || action.state === "failed") {
                 return {
                     ...state,
                     activeRuns: without(state.activeRuns, action.runId),
@@ -135,6 +143,8 @@ export function nucleoReducer(state: NucleoState, action: NucleoAction): NucleoS
                 case "run.started":
                     return { ...next, activeRuns: including(next.activeRuns, event.run_id) };
                 case "run.completed":
+                case "run.failed":
+                case "checker.failed":
                 case "run.cancelled":
                 case "run.limit_exceeded":
                 case "budget.exceeded":

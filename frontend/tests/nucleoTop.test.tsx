@@ -25,7 +25,6 @@ function top(connection: ConnectionState) {
             confirmStop={false}
             onStopAll={vi.fn()}
             onResume={vi.fn()}
-            budget={null}
         />
     );
 }
@@ -50,7 +49,6 @@ describe("The engine's state in the header", () => {
                 confirmStop={false}
                 onStopAll={vi.fn()}
                 onResume={vi.fn()}
-                budget={null}
             />
         );
         const gone = screen.getByTestId("engine-state");
