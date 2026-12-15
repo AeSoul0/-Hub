@@ -35,7 +35,7 @@ from app.agent_engine.application import AgentEngine
 from app.agent_engine.runtime import AgentRuntime
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, RoleEnum
-from app.skills import mcp_bridge
+from app.skills import mcp_bridge, mcp_connection
 from app.skills.base import RiskLevel
 from app.skills.registry import SkillRegistry
 
@@ -255,7 +255,8 @@ async def test_an_answer_past_the_byte_limit_fails_while_it_is_read(mcp_server, 
 
     # Under the limit the answer arrives; past it the read stops, the whole
     # answer is never held, and the call fails instead of returning a part.
-    monkeypatch.setattr(mcp_bridge, "MAX_RESPONSE_BYTES", 64 * 1024)
+    # The cap is read while the answer streams, in mcp_connection now.
+    monkeypatch.setattr(mcp_connection, "MAX_RESPONSE_BYTES", 64 * 1024)
     assert len(await dump(size=1000)) == 1000
     with pytest.raises(Exception) as caught:
         await asyncio.wait_for(dump(size=200_000), timeout=20)
