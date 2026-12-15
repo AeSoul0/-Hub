@@ -9,7 +9,7 @@
  */
 "use client";
 
-import React, { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import type { UploadProgress } from "@/lib/api/upload";
 import {
@@ -24,12 +24,15 @@ import type { CommandAttachment } from "@/lib/nucleo/attachments";
 import type { ListenerStatus } from "@/lib/nucleo/wakeListener";
 import { useInterface, useText } from "@/lib/i18n";
 
-import AttachmentPicker from "./AttachmentPicker";
 import AttachmentStrip from "./AttachmentStrip";
 import { ATTACH_TEXT } from "./attachText";
 import attach from "./attachments.module.css";
 import { TEXT } from "./nucleoText";
 import styles from "./dock.module.css";
+
+// The "+" menu, its folders and its search load the first time it opens:
+// the Nucleo's first paint does not carry them (Lighthouse floor, ADR-077).
+const AttachmentPicker = lazy(() => import("./AttachmentPicker"));
 
 interface Props {
     listening: boolean;
@@ -269,23 +272,28 @@ export default function CommandDock(props: Props) {
                             title={t.attach}
                             disabled={busy}
                             onClick={() => setPickerOpen(!pickerOpen)}
+                            // Fetched as the pointer or the focus reaches "+": open at once.
+                            onPointerEnter={() => void import("./AttachmentPicker")}
+                            onFocus={() => void import("./AttachmentPicker")}
                         >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 5v14M5 12h14" />
                             </svg>
                         </button>
                         {pickerOpen && !busy && (
-                            <AttachmentPicker
-                                id={pickerId}
-                                selected={chosenPaths}
-                                onBrowse={() => {
-                                    closePicker();
-                                    picker.current?.click();
-                                }}
-                                onSelect={(file) => {
-                                    if (addAttachments([file])) closePicker();
-                                }}
-                            />
+                            <Suspense fallback={null}>
+                                <AttachmentPicker
+                                    id={pickerId}
+                                    selected={chosenPaths}
+                                    onBrowse={() => {
+                                        closePicker();
+                                        picker.current?.click();
+                                    }}
+                                    onSelect={(file) => {
+                                        if (addAttachments([file])) closePicker();
+                                    }}
+                                />
+                            </Suspense>
                         )}
                     </div>
                     <input

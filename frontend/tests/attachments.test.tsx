@@ -163,7 +163,8 @@ describe("the dock", () => {
         dock();
         const plus = screen.getByRole("button", { name: "Allega immagini o file" });
         await user.click(plus);
-        const items = screen.getAllByRole("menuitem");
+        // The menu loads the first time it opens.
+        const items = await screen.findAllByRole("menuitem");
         expect(items.map((item) => item.textContent)).toEqual([
             "Carica da questo dispositivoImmagini, PDF, documenti Office e file di testo",
             "Cerca nei documenti indicizzatiI file che ÆHub ha già letto",

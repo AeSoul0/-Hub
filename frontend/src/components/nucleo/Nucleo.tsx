@@ -34,7 +34,7 @@
  */
 "use client";
 
-import React, { useEffect, useReducer, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useReducer, useRef, useState } from "react";
 
 import {
     commandMoons,
@@ -53,10 +53,8 @@ import ApprovalPrompt from "./ApprovalPrompt";
 import ChatStream from "./ChatStream";
 import CommandDock from "./CommandDock";
 import EngineLog from "./EngineLog";
-import HistoryPanel from "./HistoryPanel";
 import NucleoTop from "./NucleoTop";
 import Orb from "./Orb";
-import QueueTray from "./QueueTray";
 import RunsPanel from "./RunsPanel";
 import SidePane from "./SidePane";
 import { TEXT } from "./nucleoText";
@@ -68,6 +66,11 @@ import { useRunControls } from "./useRunControls";
 import { useSpeech } from "./useSpeech";
 import { useBargeIn } from "./useBargeIn";
 import { useMessageQueue } from "./useMessageQueue";
+
+// Loaded the first time a message waits: the Nucleo's first paint stays as light as before.
+const QueueTray = lazy(() => import("./QueueTray"));
+// Loaded the first time the HISTORY tab opens.
+const HistoryPanel = lazy(() => import("./HistoryPanel"));
 import styles from "./nucleo.module.css";
 
 export default function Nucleo() {
@@ -242,12 +245,14 @@ export default function Nucleo() {
                 }
             >
                 {leftTab === "history" ? (
-                    <HistoryPanel
-                        current={conversation}
-                        busy={sending}
-                        onOpen={(id) => void openConversation(id)}
-                        onNew={newConversation}
-                    />
+                    <Suspense fallback={null}>
+                        <HistoryPanel
+                            current={conversation}
+                            busy={sending}
+                            onOpen={(id) => void openConversation(id)}
+                            onNew={newConversation}
+                        />
+                    </Suspense>
                 ) : (
                     <ChatStream
                         chat={chat}
@@ -333,19 +338,23 @@ export default function Nucleo() {
                 }}
                 onSend={queue.submit}
                 above={
-                    <QueueTray
-                        items={queue.items}
-                        paused={queue.paused}
-                        running={sending}
-                        onEdit={queue.edit}
-                        onRemove={queue.remove}
-                        onMove={queue.move}
-                        onSteer={queue.steerItem}
-                        onSendAll={queue.sendAll}
-                        onPause={queue.pause}
-                        onResume={queue.resume}
-                        onClear={queue.clear}
-                    />
+                    queue.items.length > 0 && (
+                        <Suspense fallback={null}>
+                            <QueueTray
+                                items={queue.items}
+                                paused={queue.paused}
+                                running={sending}
+                                onEdit={queue.edit}
+                                onRemove={queue.remove}
+                                onMove={queue.move}
+                                onSteer={queue.steerItem}
+                                onSendAll={queue.sendAll}
+                                onPause={queue.pause}
+                                onResume={queue.resume}
+                                onClear={queue.clear}
+                            />
+                        </Suspense>
+                    )
                 }
                 wake={wake}
                 wakeStatus={wakeStatus}

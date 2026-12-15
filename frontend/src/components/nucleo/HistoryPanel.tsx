@@ -54,10 +54,6 @@ const TEXT = catalog("HistoryPanel.TEXT", {
     },
 });
 
-/** The path of a conversation: "_" is the principal's own session, whose id is "". */
-export function conversationPath(id: string): string {
-    return `/api/conversations/${id ? encodeURIComponent(id) : "_"}`;
-}
 
 export default function HistoryPanel({
     current,
