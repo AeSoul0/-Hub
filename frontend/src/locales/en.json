@@ -234,6 +234,7 @@
   "DesktopKeys.TEXT.form": "Add keys",
   "DesktopKeys.TEXT.replace": "replace",
   "DesktopKeys.TEXT.save": "Save the keys",
+  "DesktopKeys.TEXT.hint": "Once saved, a key is never shown again — not even to you. Keep your own copy somewhere safe first (password manager, an encrypted file on your disk).",
   "documentsText.TEXT.noFolder": "The working folder does not exist.",
   "documentsText.TEXT.added": "{0} added",
   "documentsText.TEXT.updated": "{0} updated",

@@ -27,12 +27,14 @@ const TEXT = catalog("DesktopKeys.TEXT", {
         form: "Add keys",
         replace: "replace",
         save: "Save the keys",
+        hint: "Once saved, a key is never shown again \u2014 not even to you. Keep your own copy somewhere safe first (password manager, an encrypted file on your disk).",
     },
     it: {
         saved: "Salvate al sicuro: non si rivedono più.",
         form: "Aggiungi chiavi",
         replace: "sostituisci",
         save: "Salva le chiavi",
+        hint: "Una volta salvata, una chiave non si mostra pi\u00f9 \u2014 nemmeno a te. Tieni prima una tua copia al sicuro (password manager, un file cifrato sul disco).",
     },
 });
 
@@ -109,6 +111,7 @@ export default function DesktopKeys({
                     />
                 </Field>
             ))}
+            <p className={styles.help}>{t.hint}</p>
             <Button type="submit" disabled={busy} variant="go">
                 {t.save}
             </Button>
