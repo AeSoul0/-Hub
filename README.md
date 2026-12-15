@@ -1,4 +1,4 @@
-# ÆHub — AeSoul Digital Hub
+# ÆHub
 
 > A personal, local-first agent operating system: one owner, one machine, an agent that uses real tools under explicit rules — approvals, budgets, audit — with long-term memory, voice and home control.
 
