@@ -225,7 +225,7 @@ def _status(entry: Optional[Dict[str, Any]], url: str) -> ServiceStatus:
 
 
 def _service(id_: Optional[str], name: str, url: str, entry: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    from app.skills.mcp_bridge import token_for
+    from app.skills.mcp_servers import token_for
 
     return {
         "id": id_,
@@ -243,8 +243,8 @@ def _service(id_: Optional[str], name: str, url: str, entry: Optional[Dict[str, 
 
 
 def services(redirect_uri: str = "") -> Dict[str, Any]:
-    from app.skills.mcp_bridge import _normalize_server_url, server_name
     from app.skills.mcp_bridge import get_skill as mcp_skill
+    from app.skills.mcp_servers import _normalize_server_url, server_name
 
     mcp_oauth.expire()
     allowed = {_normalize_server_url(entry["url"]): entry for entry in mcp_skill().status()}
@@ -297,8 +297,8 @@ def _target(body: McpConnectRequest) -> str:
 
 
 def _status_now(url: str) -> ServiceStatus:
-    from app.skills.mcp_bridge import _normalize_server_url
     from app.skills.mcp_bridge import get_skill as mcp_skill
+    from app.skills.mcp_servers import _normalize_server_url
 
     key = _normalize_server_url(url)
     entry = next((entry for entry in mcp_skill().status() if _normalize_server_url(entry["url"]) == key), None)
@@ -307,7 +307,7 @@ def _status_now(url: str) -> ServiceStatus:
 
 @router.post("/connect", response_model=McpConnect)
 async def connect_service(body: McpConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
-    from app.skills.mcp_bridge import token_for
+    from app.skills.mcp_servers import token_for
 
     _owner(principal)
     url = _target(body)

@@ -251,7 +251,8 @@ async def update_settings(
             if "AEHUB_MCP_TOOL_RISK" in update.values:
                 from app.core.runtime_config import candidate_values
                 from app.skills.base import RiskLevel
-                from app.skills.mcp_bridge import RISK_ORDER, get_skill, risk_overrides
+                from app.skills.mcp_bridge import get_skill, risk_overrides
+                from app.skills.mcp_servers import RISK_ORDER
 
                 before = risk_overrides()
                 with candidate_values(validate_changes(update.values)):
