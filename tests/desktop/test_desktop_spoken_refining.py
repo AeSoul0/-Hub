@@ -176,6 +176,8 @@ class App:
                 "barge_in": False,
             },
             "wake": {"word": "off", "label": "", "threshold": 0.5},
+            # Two commands at once, as before the queue (roadmap point 5).
+            "busy_messages": "parallel",
         }
 
     def _serve(self, route: Any) -> None:
