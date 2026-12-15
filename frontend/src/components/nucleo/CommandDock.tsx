@@ -39,7 +39,10 @@ interface Props {
     /** The answers are also spoken; off: written only (ADR-087). */
     voiceOn: boolean;
     onVoice: (on: boolean) => void;
-    onSend: (command: string, attachments: CommandAttachment[]) => void;
+    /** `alternate`: Alt+Enter, the other of queue and steer (roadmap point 5). */
+    onSend: (command: string, attachments: CommandAttachment[], alternate: boolean) => void;
+    /** Shown above everything else: the queue of messages (roadmap point 5). */
+    above?: React.ReactNode;
     wake: { label: string } | null;
     wakeStatus: { status: ListenerStatus; detail: string } | null;
     /** The files of the commands on their way up, when they are large. */
@@ -58,6 +61,7 @@ export default function CommandDock(props: Props) {
     const [pickerOpen, setPickerOpen] = useState(false);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
+    const alternate = useRef(false);
     const picker = useRef<HTMLInputElement>(null);
     const pickerGroup = useRef<HTMLDivElement>(null);
     const pickerButton = useRef<HTMLButtonElement>(null);
@@ -159,6 +163,7 @@ export default function CommandDock(props: Props) {
             className={`${styles.dock} ${dragging ? attach.dropping : ""}`}
             data-dragging={dragging || undefined}
         >
+            {props.above}
             {dragging && (
                 <p className={attach.dropHint} role="status">
                     {a.drop}
@@ -217,7 +222,12 @@ export default function CommandDock(props: Props) {
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (canSend) {
-                            props.onSend(text.trim() || t.attachmentPrompt, attachments);
+                            props.onSend(
+                                text.trim() || t.attachmentPrompt,
+                                attachments,
+                                alternate.current
+                            );
+                            alternate.current = false;
                             setText("");
                             setAttachments([]);
                             setRefused([]);
@@ -284,6 +294,9 @@ export default function CommandDock(props: Props) {
                         placeholder={t.placeholder}
                         value={text}
                         onChange={(event) => setText(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") alternate.current = event.altKey;
+                        }}
                         onPaste={onPaste}
                     />
                     <button type="submit" disabled={!canSend}>

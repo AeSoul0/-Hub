@@ -73,6 +73,7 @@ const TEXT = catalog("control-plane.settings.page.TEXT", {
             "From the provider's price list. Without a price the cost is estimated high, so the budget stops runs early rather than late.",
         limits: "Budget and limits",
         attachments: "Message attachments",
+        busyMessages: "Messages written while Aurora works",
         engine: "Engine",
         apps: "Apps",
         appsHelp:
@@ -107,6 +108,7 @@ const TEXT = catalog("control-plane.settings.page.TEXT", {
             "Dal listino del provider. Senza prezzo il costo si stima alto, così il budget ferma le run prima e non dopo.",
         limits: "Budget e limiti",
         attachments: "Allegati dei messaggi",
+        busyMessages: "Messaggi scritti mentre Aurora lavora",
         engine: "Motore",
         apps: "App",
         appsHelp:
@@ -205,6 +207,18 @@ export default function SettingsPage() {
     const group = (name: SettingField["group"]) =>
         view.settings.filter((field) => field.group === name && !JSON_FIELDS.includes(field.name));
     const valueOf = (name: string) => view.settings.find((field) => field.name === name)?.value;
+    const formCard = (title: string, fields: SettingField[]) => (
+        <Card as="section" aria-label={title}>
+            <h2 className={styles.h2}>{title}</h2>
+            <SettingsForm
+                key={version}
+                fields={fields}
+                errors={errors}
+                busy={busy}
+                onSave={(changes) => void apply(changes)}
+            />
+        </Card>
+    );
     const noticeOn = (valueOf("AEHUB_VOICE_LANGUAGE_WARNING") ?? "on") !== "off";
 
     return (
@@ -322,42 +336,16 @@ export default function SettingsPage() {
                 />
             </Card>
 
-            <Card as="section">
-                <h2 className={styles.h2}>{t.limits}</h2>
-                <SettingsForm
-                    key={version}
-                    fields={group("limits").filter(
-                        (field) => !field.name.startsWith("AEHUB_ATTACHMENTS_")
-                    )}
-                    errors={errors}
-                    busy={busy}
-                    onSave={(changes) => void apply(changes)}
-                />
-            </Card>
-
-            <Card as="section" aria-label={t.attachments}>
-                <h2 className={styles.h2}>{t.attachments}</h2>
-                <SettingsForm
-                    key={version}
-                    fields={group("limits").filter((field) =>
-                        field.name.startsWith("AEHUB_ATTACHMENTS_")
-                    )}
-                    errors={errors}
-                    busy={busy}
-                    onSave={(changes) => void apply(changes)}
-                />
-            </Card>
-
-            <Card as="section">
-                <h2 className={styles.h2}>{t.engine}</h2>
-                <SettingsForm
-                    key={version}
-                    fields={group("engine")}
-                    errors={errors}
-                    busy={busy}
-                    onSave={(changes) => void apply(changes)}
-                />
-            </Card>
+            {formCard(
+                t.limits,
+                group("limits").filter((field) => !field.name.startsWith("AEHUB_ATTACHMENTS_"))
+            )}
+            {formCard(
+                t.attachments,
+                group("limits").filter((field) => field.name.startsWith("AEHUB_ATTACHMENTS_"))
+            )}
+            {formCard(t.busyMessages, pick(["AEHUB_BUSY_MESSAGES"]))}
+            {formCard(t.engine, group("engine"))}
 
             <Card as="section" aria-label={t.apps}>
                 <h2 className={styles.h2}>{t.apps}</h2>

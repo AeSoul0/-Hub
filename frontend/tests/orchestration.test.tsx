@@ -54,7 +54,7 @@ it("opens the picker before choosing local files and sends the remaining attachm
     fireEvent.click(screen.getByRole("button", { name: "Rimuovi notes.txt" }));
     fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
 
-    expect(send).toHaveBeenCalledWith("Esamina i file allegati.", [image]);
+    expect(send).toHaveBeenCalledWith("Esamina i file allegati.", [image], false);
     expect(screen.queryByText("screen.webp")).not.toBeInTheDocument();
 });
 

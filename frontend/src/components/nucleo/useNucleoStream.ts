@@ -48,6 +48,8 @@ export const NUCLEO_EVENTS: readonly ControlEventType[] = [
     "answer.hush",
     "answer.final",
     "answer.failed",
+    "answer.steered",
+    "answer.steer_unread",
     "reminder.due",
     "stream.open",
 ];
@@ -64,6 +66,8 @@ interface Handlers {
     handleReply: (reply: Reply) => Promise<void>;
     announce: (commandId: string, item: Announced) => void;
     draft: (commandId: string, text: string | null) => void;
+    /** Messages sent to a running answer: read by it, or back unread (point 5). */
+    steered: (kind: "read" | "unread", notes: string[]) => void;
     /** The state of a command's draft: processing, refining or final (ADR-079). */
     draftState: (commandId: string, state: DraftState) => void;
     /** A sentence of a final answer, said while the rest is written (ADR-079). */
@@ -156,6 +160,14 @@ export function useNucleoStream(handlers: Handlers) {
                         say("system", `${t.commandFailed} ${String(event.data.detail ?? "")}`);
                     }
                 }
+                return;
+            }
+            if (event.type === "answer.steered" || event.type === "answer.steer_unread") {
+                const notes = Array.isArray(event.data.notes) ? event.data.notes : [];
+                handlers.steered(
+                    event.type === "answer.steered" ? "read" : "unread",
+                    notes.map((note) => String((note as { text?: unknown }).text ?? ""))
+                );
                 return;
             }
             if (event.type === "answer.class") {

@@ -594,6 +594,20 @@ SPECS: Tuple[SettingSpec, ...] = (
         help="on: a notice says when the chosen voice speaks another language than the interface.",
         options=("on", "off"),
     ),
+    # A message written while Aurora works (roadmap point 5).
+    SettingSpec(
+        name="AEHUB_BUSY_MESSAGES",
+        group="interface",
+        label="Messages written while Aurora works",
+        kind="choice",
+        default="queue",
+        help=(
+            "queue: they wait in a queue you can edit, reorder or send all at once, and go one after the "
+            "other. steer: they reach the answer being written, which takes them into account. parallel: "
+            "each starts its own answer at once."
+        ),
+        options=("queue", "steer", "parallel"),
+    ),
     # Voice on or off, and when its models leave memory (F9, ADR-030).
     SettingSpec(
         name="AEHUB_VOICE",

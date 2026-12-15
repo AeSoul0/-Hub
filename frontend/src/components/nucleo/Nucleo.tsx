@@ -56,6 +56,7 @@ import EngineLog from "./EngineLog";
 import HistoryPanel from "./HistoryPanel";
 import NucleoTop from "./NucleoTop";
 import Orb from "./Orb";
+import QueueTray from "./QueueTray";
 import RunsPanel from "./RunsPanel";
 import SidePane from "./SidePane";
 import { TEXT } from "./nucleoText";
@@ -66,6 +67,7 @@ import { useNucleoStream } from "./useNucleoStream";
 import { useRunControls } from "./useRunControls";
 import { useSpeech } from "./useSpeech";
 import { useBargeIn } from "./useBargeIn";
+import { useMessageQueue } from "./useMessageQueue";
 import styles from "./nucleo.module.css";
 
 export default function Nucleo() {
@@ -104,6 +106,13 @@ export default function Nucleo() {
     const { runs, runsDispatch } = controls;
     const commands = useCommands({ say, conversation, voiceOn, playAudio, speakText });
     const { sending, drafts, draftStates, announced } = commands;
+    // Messages written while Aurora works: queued, steering, or at once (point 5).
+    const queue = useMessageQueue({
+        preferred: useInterface()?.busy_messages ?? "queue",
+        sending,
+        send: (text, files) => void commands.send(text, files),
+        say,
+    });
     const { connection, spark } = useNucleoStream({
         say,
         dispatch,
@@ -115,6 +124,7 @@ export default function Nucleo() {
         announce: commands.announce,
         draft: commands.draft,
         draftState: commands.draftState,
+        steered: queue.steered,
         // Voice off: nothing is said, whatever the stream brings.
         speakText: voiceOn ? speakText : async () => undefined,
         speakLive: voiceOn ? speakLive : () => undefined,
@@ -321,7 +331,22 @@ export default function Nucleo() {
                         interrupt();
                     }
                 }}
-                onSend={(command, attachments) => void commands.send(command, attachments)}
+                onSend={queue.submit}
+                above={
+                    <QueueTray
+                        items={queue.items}
+                        paused={queue.paused}
+                        running={sending}
+                        onEdit={queue.edit}
+                        onRemove={queue.remove}
+                        onMove={queue.move}
+                        onSteer={queue.steerItem}
+                        onSendAll={queue.sendAll}
+                        onPause={queue.pause}
+                        onResume={queue.resume}
+                        onClear={queue.clear}
+                    />
+                }
                 wake={wake}
                 wakeStatus={wakeStatus}
                 upload={commands.upload}
