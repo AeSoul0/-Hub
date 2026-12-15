@@ -34,8 +34,10 @@ import {
     contextLabel,
     criticConflicts,
     emptyRoles,
+    groupedProviders,
     offeredProviders,
     parseTarget,
+    PROVIDER_GROUP_LABELS,
     PROVIDER_LABELS,
     ROLE_INFO,
     ROLES,
@@ -82,6 +84,7 @@ export default function RoleEditor({
     const t = TEXT[lang];
     const roleInfo = ROLE_INFO[lang];
     const providerLabels = PROVIDER_LABELS[lang];
+    const groupLabels = PROVIDER_GROUP_LABELS[lang];
     const [chains, setChains] = useState<Chains>(() => initialChains(view));
     const [custom, setCustom] = useState<Record<RoleName, boolean>>(() => initialCustom(view));
     // Newer providers appear once they have a key (P1, ADR-032).
@@ -184,10 +187,22 @@ export default function RoleEditor({
                                                 })
                                             }
                                         >
-                                            {offered.map((provider) => (
-                                                <option key={provider} value={provider}>
-                                                    {providerLabels[provider]}
-                                                </option>
+                                            {groupedProviders(offered).map((group) => (
+                                                <optgroup
+                                                    key={group.key}
+                                                    label={
+                                                        group.key === "other"
+                                                            ? (providerLabels[group.providers[0]] ??
+                                                              "Other")
+                                                            : groupLabels[group.key]
+                                                    }
+                                                >
+                                                    {group.providers.map((provider) => (
+                                                        <option key={provider} value={provider}>
+                                                            {providerLabels[provider]}
+                                                        </option>
+                                                    ))}
+                                                </optgroup>
                                             ))}
                                         </select>
                                         <input

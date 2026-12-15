@@ -17,6 +17,7 @@ import { getJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { PROVIDER_LABELS } from "@/lib/nucleo/models";
 import { catalog, useLanguage } from "@/lib/i18n";
+import { useDocumentVisible } from "@/lib/useDocumentVisible";
 
 import styles from "./top.module.css";
 
@@ -148,14 +149,20 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
         }
     }, []);
 
+    // A hidden tab asks for nothing: the moment it is shown again the tick
+    // restarts and brings the answers back.
+    const visible = useDocumentVisible();
+
     useEffect(() => {
         const first = setTimeout(() => void load(), 0);
-        const next = setInterval(() => void load(), POLL_MS);
-        return () => {
-            clearTimeout(first);
-            clearInterval(next);
-        };
+        return () => clearTimeout(first);
     }, [load]);
+
+    useEffect(() => {
+        if (!visible) return;
+        const next = setInterval(() => void load(), POLL_MS);
+        return () => clearInterval(next);
+    }, [visible, load]);
 
     const chosen = (limits?.providers ?? []).filter((limit) => primary.includes(limit.provider));
     const windows = chosen.flatMap((limit) => limit.windows.map((window) => ({ limit, window })));

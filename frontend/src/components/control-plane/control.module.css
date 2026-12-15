@@ -105,6 +105,30 @@
     margin: 0;
     overflow-wrap: anywhere;
 }
+/* The line that stands where an answer will be: it breathes once a second,
+ * unless the owner asked for less motion (globals.css). */
+.skeleton {
+    height: 13px;
+    width: min(240px, 60%);
+    margin: 0;
+    border-radius: 7px;
+    background: var(--faint);
+    animation: skeleton 1.6s ease-in-out infinite;
+}
+@keyframes skeleton {
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+    50% {
+        opacity: 0.9;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .skeleton {
+        animation: none;
+    }
+}
 .faint {
     color: var(--hint);
 }
