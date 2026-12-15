@@ -41,7 +41,20 @@
 .nav {
     display: flex;
     flex-wrap: wrap;
+    gap: 6px 18px;
+}
+.navGroup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
+}
+.navLabel {
+    font-family: var(--font-code);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--hint);
+    margin-right: 2px;
 }
 .nav a {
     border: 1px solid var(--faint);

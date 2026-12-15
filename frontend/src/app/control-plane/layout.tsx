@@ -18,21 +18,24 @@ import type { SettingsView } from "@/lib/api/settings";
 import { catalog, useText } from "@/lib/i18n";
 import { forgetSession } from "@/lib/session";
 
-const PATHS = [
-    "approvals",
-    "runs",
-    "memory",
-    "documents",
-    "home",
-    "tools",
-    "skills",
-    "security",
-    "voice",
-    "settings",
-    "system",
-] as const;
+// The sections in three groups, so eleven links read as three: what the
+// owner works with, what the agent knows, what holds the machine together.
+const GROUPS = [
+    {
+        key: "work" as const,
+        paths: ["runs", "approvals", "tools", "skills"] as const,
+    },
+    {
+        key: "knowledge" as const,
+        paths: ["documents", "memory", "home"] as const,
+    },
+    {
+        key: "system" as const,
+        paths: ["settings", "voice", "security", "system"] as const,
+    },
+];
 
-type Section = (typeof PATHS)[number];
+type Section = (typeof GROUPS)[number]["paths"][number];
 
 const TEXT = catalog("layout.TEXT", {
     en: {
@@ -50,6 +53,11 @@ const TEXT = catalog("layout.TEXT", {
             system: "SYSTEM",
         } as Record<Section, string>,
         nav: "Sections",
+        groups: {
+            work: "WORK",
+            knowledge: "KNOWLEDGE",
+            system: "SYSTEM",
+        } as Record<(typeof GROUPS)[number]["key"], string>,
         logout: "Log out",
         setupPending: "The first start is not finished.",
         setupLink: "Finish it",
@@ -70,6 +78,11 @@ const TEXT = catalog("layout.TEXT", {
             system: "SISTEMA",
         } as Record<Section, string>,
         nav: "Sezioni",
+        groups: {
+            work: "LAVORO",
+            knowledge: "CONOSCENZA",
+            system: "SISTEMA",
+        } as Record<(typeof GROUPS)[number]["key"], string>,
         logout: "Esci",
         setupPending: "Il primo avvio non è finito.",
         setupLink: "Completalo",
@@ -144,18 +157,25 @@ export default function ControlPlaneLayout({ children }: { children: React.React
                         ÆHUB<small>CONTROL PLANE</small>
                     </Link>
                     <nav className={styles.nav} aria-label={t.nav}>
-                        {PATHS.map((path) => (
-                            <Link
-                                key={path}
-                                href={`/control-plane/${path}`}
-                                aria-current={
-                                    pathname?.startsWith(`/control-plane/${path}`)
-                                        ? "page"
-                                        : undefined
-                                }
-                            >
-                                {t.sections[path]}
-                            </Link>
+                        {GROUPS.map((group) => (
+                            <div key={group.key} className={styles.navGroup}>
+                                <span className={styles.navLabel} aria-hidden="true">
+                                    {t.groups[group.key]}
+                                </span>
+                                {group.paths.map((path) => (
+                                    <Link
+                                        key={path}
+                                        href={`/control-plane/${path}`}
+                                        aria-current={
+                                            pathname?.startsWith(`/control-plane/${path}`)
+                                                ? "page"
+                                                : undefined
+                                        }
+                                    >
+                                        {t.sections[path]}
+                                    </Link>
+                                ))}
+                            </div>
                         ))}
                     </nav>
                     <div className={styles.topEnd}>

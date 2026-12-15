@@ -125,6 +125,44 @@ export function offeredProviders(
     );
 }
 
+/**
+ * The providers of the role editor in groups, so eleven names read as three:
+ * the ones with an API key, the ones signed in with a plan, and the local
+ * server. What is in no group (a provider of a next version) lands in
+ * "other", so it never disappears from the menu.
+ */
+const PROVIDER_GROUP_KEYS = ["keys", "plans", "local"] as const;
+export type ProviderGroupKey = (typeof PROVIDER_GROUP_KEYS)[number];
+
+const PROVIDER_GROUP_MEMBERS: Record<ProviderGroupKey, ProviderName[]> = {
+    keys: ["openai", "openrouter", "groq", "anthropic", "google", "mistral"],
+    plans: ["chatgpt", "claude_code", "vibe", "gemini_plan"],
+    local: ["local"],
+};
+
+export const PROVIDER_GROUP_LABELS = catalog<Record<ProviderGroupKey, string>>(
+    "models.PROVIDER_GROUP_LABELS",
+    {
+        en: { keys: "API keys", plans: "AI subscriptions", local: "Local server" },
+        it: { keys: "Chiavi API", plans: "Abbonamenti AI", local: "Server locale" },
+    }
+);
+
+export function groupedProviders(
+    offered: ProviderName[]
+): Array<{ key: ProviderGroupKey | "other"; providers: ProviderName[] }> {
+    const groups: Array<{ key: ProviderGroupKey | "other"; providers: ProviderName[] }> =
+        PROVIDER_GROUP_KEYS.map((key) => ({
+            key,
+            providers: PROVIDER_GROUP_MEMBERS[key].filter((provider) => offered.includes(provider)),
+        }));
+    const others = offered.filter(
+        (provider) => !groups.some((group) => group.providers.includes(provider))
+    );
+    if (others.length > 0) groups.push({ key: "other", providers: others });
+    return groups.filter((group) => group.providers.length > 0);
+}
+
 export const SOURCE_LABELS = catalog<Record<SettingSource, string>>("models.SOURCE_LABELS", {
     en: { database: "set here", environment: "from backend/.env", default: "default" },
     it: { database: "impostato qui", environment: "da backend/.env", default: "predefinito" },
