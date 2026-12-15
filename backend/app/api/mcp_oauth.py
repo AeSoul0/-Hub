@@ -64,9 +64,9 @@ def _allowed_server(url: str) -> str:
     from app.skills.mcp_bridge import (
         configured_mcp_servers,
         is_mcp_server_allowed,
-        token_for,
         transport_problem,
     )
+    from app.skills.mcp_servers import token_for
 
     if not is_mcp_server_allowed(url):
         raise HTTPException(status_code=404, detail="That server is not in the MCP allowlist.")

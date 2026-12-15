@@ -84,7 +84,7 @@ _BY_ID: Dict[str, Service] = {service.id: service for service in CATALOG}
 
 
 def _key(url: str) -> str:
-    from .mcp_bridge import _normalize_server_url
+    from .mcp_servers import _normalize_server_url
 
     return _normalize_server_url(url)
 

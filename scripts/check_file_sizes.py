@@ -36,12 +36,11 @@ BACKEND_SOURCES = ROOT / "backend"
 BACKEND_SUFFIXES = {".py"}
 BACKEND_LIMIT = 800
 
-# Still to split: the most lines each may have until then. mcp_bridge.py is
-# being consolidated on its own. security.py left the list once split into
-# principal.py, identity_service.py and policy_engine.py.
-BACKEND_LARGER: dict[str, int] = {
-    "backend/app/skills/mcp_bridge.py": 887,
-}
+# Still to split: the most lines each may have until then. Empty: every
+# backend module is within the limit. mcp_bridge.py left the list once split
+# into mcp_servers.py and mcp_connection.py, as security.py left it once
+# split into principal.py, identity_service.py and policy_engine.py.
+BACKEND_LARGER: dict[str, int] = {}
 
 
 def line_count(path: Path) -> int:

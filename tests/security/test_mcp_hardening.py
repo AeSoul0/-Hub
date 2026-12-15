@@ -22,7 +22,7 @@ import pytest
 
 from app.core import pinned_proxy
 from app.core.ssrf_protector import SSRFProtector
-from app.skills import mcp_bridge
+from app.skills import mcp_bridge, mcp_connection
 
 
 class _Recorder(BaseHTTPRequestHandler):
@@ -73,8 +73,9 @@ def _resolver(monkeypatch, answers: List[str]) -> List[str]:
     # Only 127.0.0.1 counts as public here; 127.0.0.2 stands for a private address.
     monkeypatch.setattr(SSRFProtector, "is_safe_ip", staticmethod(lambda ip: ip == "127.0.0.1"))
     # Plain http, so the test needs no certificate; the rule for https is
-    # tested in test_mcp_client.py.
-    monkeypatch.setattr(mcp_bridge, "transport_problem", lambda url: None)
+    # tested in test_mcp_client.py. The transport lives in mcp_connection
+    # now, so that is the module the patch reaches it through.
+    monkeypatch.setattr(mcp_connection, "transport_problem", lambda url: None)
     return asked
 
 
@@ -186,7 +187,7 @@ def _listing(monkeypatch, client: Any) -> None:
         assert budget is not None and budget.remaining == mcp_bridge.MAX_DISCOVERY_BYTES
         return await action(client)
 
-    monkeypatch.setattr(mcp_bridge, "_with_client", fake_with_client)
+    monkeypatch.setattr(mcp_connection, "_with_client", fake_with_client)
 
 
 def test_a_listing_is_whole_or_refused(monkeypatch):
@@ -194,13 +195,13 @@ def test_a_listing_is_whole_or_refused(monkeypatch):
     tools = asyncio.run(mcp_bridge._list_remote_tools("https://mcp.example.com/mcp"))
     assert [tool.name for tool in tools] == ["a", "b", "c"]
 
-    monkeypatch.setattr(mcp_bridge, "MAX_TOOLS_PER_SERVER", 2)
+    monkeypatch.setattr(mcp_connection, "MAX_TOOLS_PER_SERVER", 2)
     _listing(monkeypatch, _pages([["a", "b"], ["c"]]))
     with pytest.raises(mcp_bridge.DiscoveryTooLarge, match="more than 2 tools"):
         asyncio.run(mcp_bridge._list_remote_tools("https://mcp.example.com/mcp"))
 
     # A server that pages forever is refused, not cut short.
-    monkeypatch.setattr(mcp_bridge, "MAX_TOOLS_PER_SERVER", 10_000)
+    monkeypatch.setattr(mcp_connection, "MAX_TOOLS_PER_SERVER", 10_000)
     endless = _pages([["t"]], last_cursor=True)
     _listing(monkeypatch, endless)
     with pytest.raises(mcp_bridge.DiscoveryTooLarge, match="pages"):
