@@ -3,7 +3,7 @@
 # ==============================================================================
 # pip install -r requirements.txt -r requirements-dev.txt
 
-pytest>=7.4.3
+pytest>=9.2.0
 pytest-asyncio>=1.5.0
 ruff>=0.1.5
 # Coverage with its threshold and the type check in CI (Z10).
