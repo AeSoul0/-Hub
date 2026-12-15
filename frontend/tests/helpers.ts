@@ -93,6 +93,7 @@ export function providers(
         chatgpt: { key: false, needs_key: false },
         claude_code: { key: false, needs_key: false },
         vibe: { key: false, needs_key: false },
+        gemini_plan: { key: false, needs_key: false },
         ...overrides,
     };
 }

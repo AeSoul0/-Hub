@@ -73,6 +73,9 @@ KNOWN_WINDOWS: Tuple[Tuple[str, int], ...] = (
     ("mistral", 128_000),
     # Vibe's one model (provider vibe, ADR-101): Mistral's window.
     ("vibe", 128_000),
+    # The Gemini plan through Antigravity (provider gemini_plan, ADR-102):
+    # Gemini's window.
+    ("gemini_plan", 1_048_576),
 )
 
 

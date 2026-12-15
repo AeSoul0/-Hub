@@ -28,6 +28,7 @@ export const PROVIDERS: ProviderName[] = [
     "chatgpt",
     "claude_code",
     "vibe",
+    "gemini_plan",
 ];
 /** Always offered in the role editor. */
 export const BASE_PROVIDERS: ProviderName[] = ["openai", "openrouter", "local"];
@@ -88,6 +89,7 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         chatgpt: "ChatGPT plan",
         claude_code: "Claude plan (Claude Code)",
         vibe: "Mistral plan (Vibe)",
+        gemini_plan: "Gemini plan (Antigravity)",
     },
     it: {
         openai: "OpenAI",
@@ -100,6 +102,7 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         chatgpt: "Piano ChatGPT",
         claude_code: "Piano Claude (Claude Code)",
         vibe: "Piano Mistral (Vibe)",
+        gemini_plan: "Piano Gemini (Antigravity)",
     },
 });
 
@@ -108,7 +111,8 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
  * a newer one (Groq, Anthropic, Gemini, Mistral) once its key is set, the
  * ChatGPT plan once it is connected (ADR-092), the Claude plan once Claude
  * Code is signed in with it (ADR-100), the Mistral plan once Vibe has a
- * key (ADR-101), or when a saved chain already uses it, so an existing
+ * key (ADR-101), the Gemini plan once Antigravity has a sign-in cached
+ * (ADR-102), or when a saved chain already uses it, so an existing
  * routing never disappears.
  */
 export function offeredProviders(
@@ -295,6 +299,10 @@ const ISSUE_TEXT: Partial<Record<string, (p: IssueParams) => string>> = {
         `Il piano Mistral serve a ${p.roles}, ma il programma Vibe non c'è su questo computer: installalo, poi IMPOSTAZIONI → Piano Mistral → Ricontrolla.`,
     vibe_signed_out: (p) =>
         `Il piano Mistral serve a ${p.roles}, ma Vibe non ha una chiave Mistral: IMPOSTAZIONI → Piano Mistral → Accedi.`,
+    gemini_plan_missing: (p) =>
+        `Il piano Gemini serve a ${p.roles}, ma la CLI di Antigravity (agy) non c'è su questo computer: installala, poi IMPOSTAZIONI → Piano Gemini → Ricontrolla.`,
+    gemini_plan_signed_out: (p) =>
+        `Il piano Gemini serve a ${p.roles}, ma Antigravity non ha un accesso memorizzato: IMPOSTAZIONI → Piano Gemini → Accedi.`,
     provider_key_missing: (p) =>
         `Il provider ${p.provider} serve a ${p.roles}, ma manca la chiave ${p.key}. ${SETUP}`,
     price_missing: (p) =>

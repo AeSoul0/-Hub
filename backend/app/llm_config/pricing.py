@@ -139,9 +139,11 @@ def _fallback_price() -> Tuple[float, float]:
 
 # Requests on the owner's ChatGPT plan (ADR-092) or Claude plan through
 # Claude Code (ADR-100) cost the plan, not tokens: their usage is recorded as
-# `chatgpt:<model>` or `claude_code:<model>`.
+# `chatgpt:<model>` or `claude_code:<model>`. The same holds for the Mistral
+# plan through Vibe (ADR-101) and the Gemini plan through Antigravity
+# (ADR-102).
 PLAN_PREFIX = "chatgpt:"
-PLAN_PREFIXES = (PLAN_PREFIX, "claude_code:", "vibe:")
+PLAN_PREFIXES = (PLAN_PREFIX, "claude_code:", "vibe:", "gemini_plan:")
 
 
 def price_for(model: str) -> Tuple[float, float, bool]:

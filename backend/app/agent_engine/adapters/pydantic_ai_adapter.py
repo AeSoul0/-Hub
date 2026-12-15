@@ -283,6 +283,11 @@ class PydanticAIAdapter(ModelProvider):
 
             return build_model(self.model_name, self._timeout)
 
+        if provider == "gemini_plan":
+            from app.agent_engine.adapters.gemini_plan import build_model
+
+            return build_model(self.model_name, self._timeout)
+
         if provider == "mistral":
             from pydantic_ai.models.mistral import MistralModel
             from pydantic_ai.providers.mistral import MistralProvider
@@ -501,7 +506,7 @@ class PydanticAIAdapter(ModelProvider):
                 try:
                     response = await self._streamed(draft, arguments)
                 except Exception as exc:  # noqa: BLE001 - the draft is optional: the answer comes unstreamed
-                    if self.provider in ("claude_code", "vibe"):
+                    if self.provider in ("claude_code", "vibe", "gemini_plan"):
                         # The program refused the turn itself: asking again would only repeat it.
                         raise
                     logger.info("Streaming from %s failed, asking without it: %s", self.model_name, exc)
