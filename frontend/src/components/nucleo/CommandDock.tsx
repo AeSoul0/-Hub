@@ -30,6 +30,7 @@ import { ATTACH_TEXT } from "./attachText";
 import attach from "./attachments.module.css";
 import { TEXT } from "./nucleoText";
 import styles from "./dock.module.css";
+import { useImageReader } from "./useImageReader";
 
 interface Props {
     listening: boolean;
@@ -55,6 +56,8 @@ export default function CommandDock(props: Props) {
     const [attachments, setAttachments] = useState<CommandAttachment[]>([]);
     const [refused, setRefused] = useState<Refusal[]>([]);
     const [pasted, setPasted] = useState<string | null>(null);
+    // Point 4b: the model that would get these images and cannot read them.
+    const imagesUnread = useImageReader(text, attachments);
     const [pickerOpen, setPickerOpen] = useState(false);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
@@ -177,6 +180,11 @@ export default function CommandDock(props: Props) {
             {pasted && (
                 <p className={attach.note} role="status">
                     {a.pasted(pasted)}
+                </p>
+            )}
+            {imagesUnread && (
+                <p className={attach.warning} role="status">
+                    {a.imagesUnread(imagesUnread)}
                 </p>
             )}
             {upload && upload.total > 0 && <UploadBar upload={upload} label={a.uploading} />}

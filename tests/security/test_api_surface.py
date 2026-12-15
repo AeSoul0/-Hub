@@ -24,6 +24,9 @@ AGENT_ENTRYPOINTS = {
 
 # Session, control-plane and observability routes: they never run a tool.
 MANAGEMENT = {
+    # Which role and model would answer a text, and whether it reads images
+    # (roadmap point 4b): triage without a model call, nothing runs.
+    ("POST", "/api/orchestrator/route"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/logout"),
     ("GET", "/api/auth/verify"),

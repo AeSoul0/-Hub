@@ -28,7 +28,7 @@ pie title Rows by area
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
+| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`); before an image goes, which model would answer and a warning when it cannot read images (`POST /api/orchestrator/route`, roadmap point 4b) | Nucleo, command field and attachment button | ✓ | F1 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
@@ -231,6 +231,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/models/gemini-plan/login` | 70d |
 | `GET /auth/callback` | 70 |
 | `POST /api/orchestrator/ask` | 1 |
+| `POST /api/orchestrator/route` | 1 |
 | `POST /api/orchestrator/listen` | 2 |
 | `GET /api/runs` | 14 |
 | `GET /api/runs/live` | 12 |

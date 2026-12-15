@@ -17,7 +17,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [interface](#interface) (1)
 - [memory](#memory) (6)
 - [notifications](#notifications) (2)
-- [orchestrator](#orchestrator) (2)
+- [orchestrator](#orchestrator) (3)
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
@@ -433,6 +433,14 @@ Session identity is derived from the authenticated Principal.
 **Takes** (multipart/form-data): [Body_process_orchestration_voice_api_orchestrator_listen_post](#body_process_orchestration_voice_api_orchestrator_listen_post)
 
 **Answers** 200: [CommandReply](#commandreply)
+
+### `POST /api/orchestrator/route`
+
+Command Route
+
+**Takes** (application/json): [RouteRequest](#routerequest)
+
+**Answers** 200: [CommandRoute](#commandroute)
 
 ## other
 
@@ -1381,6 +1389,14 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `transcription` | `string` | yes |
 | `working` | `boolean` or `null` | no |
 | `written` | `boolean` or `null` | no |
+
+### CommandRoute
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `images` | `boolean` or `null` | yes |
+| `model` | `string` | yes |
+| `role` | `string` | yes |
 
 ### ConfigIssue
 
@@ -2373,6 +2389,7 @@ One model a provider offers, for the role editor (F4).
 | --- | --- | --- |
 | `context` | `integer` or `null` | yes |
 | `id` | `string` | yes |
+| `images` | `boolean` or `null` | no |
 | `name` | `string` | yes |
 | `price` | [ModelPrice](#modelprice) or `null` | yes |
 
@@ -2476,6 +2493,13 @@ The new key, in this answer only.
 | --- | --- | --- |
 | `key` | `string` | yes |
 | `sessions_closed` | `integer` | yes |
+
+### RouteRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `role` | `string` | no |
+| `text` | `string` | no |
 
 ### RoutedModel
 

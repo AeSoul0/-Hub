@@ -46,6 +46,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
+from app.agent_engine.image_input import model_reads_images
 from app.agent_engine.model_input import DEFAULT_SYSTEM_PROMPT, build_input, tool_proposals
 from app.agent_engine.reply.streaming import DraftStream, current_draft
 from app.agent_engine.timings import model_time
@@ -64,6 +65,9 @@ from app.llm_config.providers import (
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT_SECONDS = 60.0
+
+# What a model that cannot read images gets in place of one (roadmap point 4b).
+IMAGE_NOT_READ = "(An image is attached here, but this model cannot read images: only its name is given.)"
 
 
 
@@ -359,10 +363,13 @@ class PydanticAIAdapter(ModelProvider):
     # ==========================================================================
 
     @staticmethod
-    def to_messages(system_prompt: str, items: List[Dict[str, Any]]) -> List[Any]:
+    def to_messages(system_prompt: str, items: List[Dict[str, Any]], images: bool = True) -> List[Any]:
         """
         The input items as Pydantic AI messages: user text and tool outputs
         in requests, the model's earlier tool calls in responses, in order.
+        With `images` False (a model known not to read them, roadmap point
+        4b) an image is named instead of sent, so the provider does not
+        refuse the whole request.
         """
         from pydantic_ai.messages import (
             BinaryContent,
@@ -405,6 +412,9 @@ class PydanticAIAdapter(ModelProvider):
                         tool_call_id=item["call_id"],
                     )
                 )
+            elif kind == "input_image" and not images:
+                flush_response()
+                request_parts.append(UserPromptPart(content=f"{item['content']}\n{IMAGE_NOT_READ}"))
             elif kind == "input_image":
                 flush_response()
                 request_parts.append(UserPromptPart(content=[
@@ -485,7 +495,11 @@ class PydanticAIAdapter(ModelProvider):
 
         arguments: Dict[str, Any] = {
             "model": model,
-            "messages": self.to_messages(system_prompt, build_input(context)),
+            "messages": self.to_messages(
+                system_prompt,
+                build_input(context),
+                images=model_reads_images(self.provider, self.model_name) is not False,
+            ),
             "model_settings": model_settings(
                 self._timeout,
                 self._effort(context),

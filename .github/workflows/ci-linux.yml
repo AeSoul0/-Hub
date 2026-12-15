@@ -322,6 +322,8 @@ jobs:
           pytest ../tests/desktop/test_desktop_agents_request.py -v -rs --import-mode=importlib
           # The "+" menu and attachments (roadmap point 4), the real engine included.
           pytest ../tests/desktop/test_desktop_attachments.py -v -rs --import-mode=importlib
+          # An image for a model that cannot read it: the warning, and the name sent instead (point 4b).
+          pytest ../tests/desktop/test_desktop_image_reader.py -v -rs --import-mode=importlib
           # The Nucleo's header and hint (roadmap point 3).
           pytest ../tests/desktop/test_desktop_engine_header.py -v -rs --import-mode=importlib
           # The Control Plane opened while Aurora is thinking (roadmap point 1).
