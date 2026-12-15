@@ -15,14 +15,16 @@ Status: ✅ done · 🔄 in review (PR open) · 🚧 in progress · ⏳ not star
 
 | Phase | Points | Status | Pull requests |
 |---|---|---|---|
-| 0. Roadmap | | 🔄 | [#288](https://github.com/AeSoul0/-Hub/pull/288) |
-| 1. The "checking the session" bug | 1 | 🔄 | [#289](https://github.com/AeSoul0/-Hub/pull/289) (after #288) |
-| 2. Basic graphics | 2, 3, 4 | 🚧 | [#290](https://github.com/AeSoul0/-Hub/pull/290) (point 2, browser pop-ups), [#291](https://github.com/AeSoul0/-Hub/pull/291) (point 3) |
-| 3. Chat: queue and model switch | 5, 6 | ⏳ | |
-| 4. Providers: limits and prices | 7, 8 | ⏳ | |
+| 0. Roadmap | | ✅ | [#288](https://github.com/AeSoul0/AeHub/pull/288) |
+| 1. The "checking the session" bug | 1 | ✅ | [#289](https://github.com/AeSoul0/AeHub/pull/289) |
+| 2. Basic graphics | 2, 3, 4 | 🚧 | [#290](https://github.com/AeSoul0/AeHub/pull/290) (point 2, browser pop-ups), [#294](https://github.com/AeSoul0/AeHub/pull/294) (point 2, the shell's dialogs), [#291](https://github.com/AeSoul0/AeHub/pull/291) (point 3), [#292](https://github.com/AeSoul0/AeHub/pull/292) (point 4, attachments above the text); point 4b (warning when the model cannot read a type) ⏳ |
+| 3. Chat: queue and model switch | 5, 6 | 🚧 | [#310](https://github.com/AeSoul0/AeHub/pull/310) (point 5, queue and steer, ADR-103) 🔄; point 6 ⏳ |
+| 4. Providers: limits and prices | 7, 8 | 🚧 | [#295](https://github.com/AeSoul0/AeHub/pull/295) (the Claude plan through Claude Code and Mistral, ADR-100, ADR-099 renumbered); on main from the owner's own work: #297 (Mistral plan through Vibe, the limits chip, ADR-101), #299 (Gemini plan through Antigravity, ADR-102); the Usage view and point 8 ⏳ |
 | 5. Extensions: MCP, skills, plugins, Piper voices | 9, 10, 11 | ⏳ | |
 | 6. Sandbox and instant commands | 12, 13 | ⏳ | |
-| 7. Settings and documentation | 14, 15 | ⏳ | |
+| 7. Settings and documentation | 14, 15 | ⏳ | on main from the owner's own work: #303 (Control Plane navigation, an in-app API reference) |
+
+Also merged: [#293](https://github.com/AeSoul0/AeHub/pull/293) (asked for agents, Aurora uses them or says why not).
 
 Merge order: the phases in the order above. A pull request that builds on one
 not merged yet is opened on top of its branch and says so.
@@ -88,8 +90,11 @@ Three pull requests: native pop-ups, header and hint, the "+" menu with attachme
   `backend/app/llm_config/context_window.py`, `ChatStream.tsx`. Ported from
   T3 Code: `ContextHandoffService.ts`, `modelSwitch.ts`.
 - **Depends on**: phase 2 (attachments).
-- **Risks**: **the queue changes stored data** (a new table and a migration):
-  the owner is asked before it is merged. Steering depends on each provider's API.
+- **Risks**: steering depends on each provider's API.
+- **As delivered (#310)**: the queue lives in the browser (IndexedDB), so no
+  table, no migration and no change to stored data; steering adds a note to
+  the run's context, which `build_input` rebuilds every turn, so it works the
+  same for every provider (ADR-103).
 
 ## Phase 4. Providers: limits and prices (points 7, 8)
 
@@ -177,6 +182,6 @@ Three pull requests: native pop-ups, header and hint, the "+" menu with attachme
 
 ## Housekeeping
 
-- ADR-098 is used twice (`ADR-098-Agent-Client-Protocol.md` and
-  `ADR-098-Limits-per-provider.md`): the first ADR written by this plan
-  renumbers the limits one to ADR-099 and updates its references.
+- ADR-098 was used twice: #295 renumbered the limits one to ADR-099 and
+  updated its references. ✅
+- The repository was renamed from `-Hub` to `AeHub`: older links redirect.
