@@ -33,7 +33,9 @@ function dock() {
 }
 
 function attach(field: HTMLElement, name: string) {
-    const file = new File(["x"], name, { type: name.endsWith(".png") ? "image/png" : "text/plain" });
+    const file = new File(["x"], name, {
+        type: name.endsWith(".png") ? "image/png" : "text/plain",
+    });
     const clipboardData = {
         files: [file],
         items: [{ kind: "file", getAsFile: () => file }],

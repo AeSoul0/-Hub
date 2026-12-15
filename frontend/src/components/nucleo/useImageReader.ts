@@ -23,7 +23,9 @@ export const ROUTE_DEBOUNCE_MS = 400;
 /** The model that would get this message's images and cannot read them, or null. */
 export function useImageReader(text: string, attachments: CommandAttachment[]): string | null {
     const [unread, setUnread] = useState<string | null>(null);
-    const images = attachments.some((attachment) => attachmentKind(attachmentName(attachment)) === "image");
+    const images = attachments.some(
+        (attachment) => attachmentKind(attachmentName(attachment)) === "image"
+    );
 
     useEffect(() => {
         if (!images) {
