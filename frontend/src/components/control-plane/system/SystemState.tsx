@@ -33,6 +33,7 @@ import {
 import { useLanguage } from "@/lib/i18n";
 
 import { Health } from "./parts";
+import ApiReference from "./ApiReference";
 import { TEXT } from "./systemText";
 
 export function StatusCards({ view }: { view: SystemView }) {
@@ -204,6 +205,7 @@ export function ApiPages() {
     const t = TEXT[lang];
     return (
         <Card>
+            <ApiReference />
             <p className={styles.muted}>{t.apiHelp}</p>
             <ul className={styles.lines} aria-label={t.apiPages}>
                 {apiPages(lang).map((page) => (

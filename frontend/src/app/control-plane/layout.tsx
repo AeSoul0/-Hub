@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 import AuthGate from "@/components/control-plane/AuthGate";
 import common from "@/components/control-plane/control.module.css";
@@ -113,6 +113,19 @@ function SetupReminder({ pathname }: { pathname: string | null }) {
 export default function ControlPlaneLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const t = useText(TEXT);
+    const measureHeader = useCallback((header: HTMLElement | null) => {
+        const shell = header?.parentElement;
+        if (!header || !shell || typeof ResizeObserver === "undefined") return;
+        const update = () =>
+            shell.style.setProperty("--control-header-height", `${header.offsetHeight}px`);
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(header);
+        return () => {
+            observer.disconnect();
+            shell.style.removeProperty("--control-header-height");
+        };
+    }, []);
 
     const logout = async () => {
         try {
@@ -126,7 +139,7 @@ export default function ControlPlaneLayout({ children }: { children: React.React
     return (
         <div className={styles.shell}>
             <AuthGate>
-                <header className={styles.top}>
+                <header ref={measureHeader} className={styles.top}>
                     <Link href="/" className={styles.mark}>
                         ÆHUB<small>CONTROL PLANE</small>
                     </Link>

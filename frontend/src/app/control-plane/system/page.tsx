@@ -63,6 +63,11 @@ export default function SystemPage() {
                 <Button variant="link" onClick={() => void load()}>
                     {t.refresh}
                 </Button>
+                {view && (
+                    <a className={styles.link} href="#api-title">
+                        {t.sections.api}
+                    </a>
+                )}
             </div>
 
             {error && (
