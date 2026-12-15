@@ -168,7 +168,11 @@ export default function VibeCard({ onChange }: { onChange?: () => void }) {
         <Card as="section" aria-label={t.title}>
             <h2 className={styles.h2}>{t.title}</h2>
             <p className={styles.help}>{t.help}</p>
-            {!status && <p className={styles.muted}>{t.checking}</p>}
+            {!status && (
+                <p className={styles.skeleton}>
+                    <span className="visuallyHidden">{t.checking}</span>
+                </p>
+            )}
             {status && check && !check.installed && (
                 <p className={styles.warn}>
                     {check.error ? t.error(check.error) : t.missing}{" "}

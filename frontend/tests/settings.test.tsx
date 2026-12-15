@@ -510,7 +510,9 @@ describe("RoleEditor", () => {
             .getAllByRole("option")
             .map((option) => option.textContent);
 
-        expect(options).toEqual(["OpenAI", "OpenRouter", "Server locale", "Groq"]);
+        // The menu groups its providers (keys first, the local server last);
+        // the options read in that order.
+        expect(options).toEqual(["OpenAI", "OpenRouter", "Groq", "Server locale"]);
     });
 
     it("keeps a newer provider a saved chain already uses", () => {
