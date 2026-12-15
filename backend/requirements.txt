@@ -91,7 +91,7 @@ pypdf>=6.0.0
 # OBSERVABILITY
 # ==============================================================================
 
-opentelemetry-api>=1.45.1,<1.46  # 1.46 (2026-12-04): untyped instrumentor, _logs deprecation, needs greenlet; adapt before raising
+opentelemetry-api>=1.45.3,<1.46  # 1.46 (2026-12-04): untyped instrumentor, _logs deprecation, needs greenlet; adapt before raising
 opentelemetry-sdk>=1.20.0,<1.46
 opentelemetry-instrumentation-fastapi>=0.41b0,<0.67
 opentelemetry-instrumentation-sqlalchemy>=0.41b0,<0.67
