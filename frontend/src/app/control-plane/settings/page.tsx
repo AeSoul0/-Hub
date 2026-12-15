@@ -20,7 +20,9 @@ import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
 import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
 import RoleEditor from "@/components/control-plane/RoleEditor";
+import SectionLinks from "@/components/control-plane/SectionLinks";
 import SettingsForm from "@/components/control-plane/SettingsForm";
+import { TEXT } from "@/components/control-plane/settingsPageText";
 import {
     IssueList,
     PriceTable,
@@ -39,85 +41,7 @@ import {
     type SettingChanges,
     type SettingField,
 } from "@/lib/api/settings";
-import {
-    LANGS,
-    catalog,
-    chooseLanguage,
-    chooseVoiceWarning,
-    useLanguage,
-    type Lang,
-} from "@/lib/i18n";
-
-const TEXT = catalog("control-plane.settings.page.TEXT", {
-    en: {
-        saved: "Saved: the next run uses these settings.",
-        notSaved: "Not saved.",
-        loading: "Loading the settings…",
-        title: "SETTINGS",
-        firstRun: "Finish the first start →",
-        ready: "ready",
-        blocked: "runs are blocked",
-        language: "Language",
-        languageHelp: "The language of the pages. Aurora can change it too, if you ask her.",
-        languageSaved: "The interface is in English.",
-        voiceNotice: "Warn me when the chosen voice speaks another language than the interface",
-        voiceNoticeHelp: "The voice speaks the language of the voice you choose on the Voice page.",
-        noticeOn: "The voice language notice is on.",
-        noticeOff: "The voice language notice is off.",
-        check: "Check",
-        keys: "Keys",
-        roles: "Models by role",
-        defaults: "Default models and local server",
-        prices: "Prices",
-        pricesHelp:
-            "From the provider's price list. Without a price the cost is estimated high, so the budget stops runs early rather than late.",
-        limits: "Budget and limits",
-        attachments: "Message attachments",
-        engine: "Engine",
-        apps: "Apps",
-        appsHelp:
-            'The apps you can open by saying their name ("open Spotify"), at once and without the model. Only these, and only when ÆHub runs on this computer, not in Docker.',
-        workspace: "Working folder",
-        exists: "exists",
-        missing: "missing",
-        workspaceHelp: "The agent reads and writes files only here. The folder is chosen with",
-        advanced: "ADVANCED · JSON OF ROLES AND PRICES",
-    },
-    it: {
-        saved: "Salvato: la prossima run usa queste impostazioni.",
-        notSaved: "Non salvato.",
-        loading: "Carico le impostazioni…",
-        title: "IMPOSTAZIONI",
-        firstRun: "Completa il primo avvio →",
-        ready: "pronto",
-        blocked: "le run sono bloccate",
-        language: "Lingua",
-        languageHelp: "La lingua delle pagine. Può cambiarla anche Aurora, se glielo chiedi.",
-        languageSaved: "L'interfaccia è in italiano.",
-        voiceNotice: "Avvisami quando la voce scelta parla un'altra lingua dell'interfaccia",
-        voiceNoticeHelp: "La voce parla la lingua della voce che scegli nella pagina Voce.",
-        noticeOn: "L'avviso sulla lingua della voce è acceso.",
-        noticeOff: "L'avviso sulla lingua della voce è spento.",
-        check: "Controllo",
-        keys: "Chiavi",
-        roles: "Modelli per ruolo",
-        defaults: "Modelli predefiniti e server locale",
-        prices: "Prezzi",
-        pricesHelp:
-            "Dal listino del provider. Senza prezzo il costo si stima alto, così il budget ferma le run prima e non dopo.",
-        limits: "Budget e limiti",
-        attachments: "Allegati dei messaggi",
-        engine: "Motore",
-        apps: "App",
-        appsHelp:
-            'Le app che apri dicendone il nome ("apri Spotify"), subito e senza il modello. Solo queste, e solo quando ÆHub gira su questo computer, non in Docker.',
-        workspace: "Cartella di lavoro",
-        exists: "esiste",
-        missing: "mancante",
-        workspaceHelp: "L'agente legge e scrive file solo qui. La cartella si sceglie con",
-        advanced: "AVANZATE · JSON DEI RUOLI E DEI PREZZI",
-    },
-});
+import { LANGS, chooseLanguage, chooseVoiceWarning, useLanguage, type Lang } from "@/lib/i18n";
 
 const DEFAULT_MODELS = [
     "OPENAI_MODEL",
@@ -223,13 +147,23 @@ export default function SettingsPage() {
                 </div>
             </div>
 
+            <SectionLinks
+                links={{
+                    language: t.language,
+                    providers: t.providers,
+                    budget: t.limits,
+                    workspace: t.workspace,
+                    advanced: t.advancedLink,
+                }}
+            />
+
             {notice && (
                 <p className={notice.ok ? styles.muted : styles.error} role="status">
                     {notice.text}
                 </p>
             )}
 
-            <Card as="section" aria-label={t.language}>
+            <Card as="section" id="language" aria-label={t.language}>
                 <h2 className={styles.h2}>{t.language}</h2>
                 <p className={styles.help}>{t.languageHelp}</p>
                 <div className={styles.row} role="radiogroup" aria-label={t.language}>
@@ -265,7 +199,7 @@ export default function SettingsPage() {
                 <IssueList issues={view.issues} />
             </section>
 
-            <Card as="section">
+            <Card as="section" id="providers">
                 <h2 className={styles.h2}>{t.keys}</h2>
                 <SecretList secrets={view.secrets} desktop={desktop} />
                 {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
@@ -320,7 +254,7 @@ export default function SettingsPage() {
                 />
             </Card>
 
-            <Card as="section">
+            <Card as="section" id="budget">
                 <h2 className={styles.h2}>{t.limits}</h2>
                 <SettingsForm
                     key={version}
@@ -369,7 +303,7 @@ export default function SettingsPage() {
                 />
             </Card>
 
-            <Card as="section">
+            <Card as="section" id="workspace">
                 <h2 className={styles.h2}>{t.workspace}</h2>
                 <p className={styles.muted}>
                     <span className={styles.mono}>{view.workspace.path}</span>{" "}
@@ -383,7 +317,7 @@ export default function SettingsPage() {
                 </p>
             </Card>
 
-            <Card as="details" className={styles.details}>
+            <Card as="details" id="advanced" className={styles.details}>
                 <summary>{t.advanced}</summary>
                 <SettingsForm
                     key={`j-${version}`}

@@ -347,7 +347,7 @@ export default function McpServicesCard({ onChange }: Props) {
             <div className={forms.setting}>
                 <span className={forms.settingLabel}>{t.custom}</span>
                 <p className={styles.help}>{t.customHelp}</p>
-                <div className={styles.row}>
+                <div className={forms.inlineAddress}>
                     <Field>
                         {t.customLabel}
                         <input

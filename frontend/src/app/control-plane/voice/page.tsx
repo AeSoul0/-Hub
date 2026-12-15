@@ -17,6 +17,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { useKeyStore } from "@/components/control-plane/DesktopKeys";
+import SectionLinks from "@/components/control-plane/SectionLinks";
 import ReplyVoice from "@/components/control-plane/voice/ReplyVoice";
 import { DownloadedCard, PreviewCard } from "@/components/control-plane/voice/VoiceExtras";
 import { StatusBadge } from "@/components/control-plane/voice/VoiceParts";
@@ -136,6 +137,15 @@ export default function VoicePage() {
                 <StatusBadge status={status} />
             </div>
 
+            <SectionLinks
+                links={{
+                    recognition: t.recognition,
+                    "reply-voice": t.engine,
+                    preview: t.preview,
+                    "voice-models": t.downloaded,
+                }}
+            />
+
             {statusError && (
                 <LoadError error={statusError} onRetry={() => void refreshStatus()}>
                     {t.statusUnavailable}
@@ -152,16 +162,20 @@ export default function VoicePage() {
             ))}
 
             <form onSubmit={submit} className={styles.stack} aria-label={t.form}>
-                <VoiceSettings {...sections} />
+                <div id="recognition" className={styles.stack}>
+                    <VoiceSettings {...sections} />
+                </div>
 
-                <ReplyVoice
-                    {...sections}
-                    desktop={desktop}
-                    busy={busy}
-                    onBusy={setBusy}
-                    onNote={setNote}
-                    refreshStatus={refreshStatus}
-                />
+                <div id="reply-voice" className={styles.stack}>
+                    <ReplyVoice
+                        {...sections}
+                        desktop={desktop}
+                        busy={busy}
+                        onBusy={setBusy}
+                        onNote={setNote}
+                        refreshStatus={refreshStatus}
+                    />
+                </div>
 
                 <div className={styles.row}>
                     <Button type="submit" variant="go" disabled={busy || !dirty}>
@@ -176,14 +190,19 @@ export default function VoicePage() {
                 </div>
             </form>
 
-            <PreviewCard
-                sample={sample}
-                dirty={dirty}
-                status={status}
-                refreshStatus={refreshStatus}
-            />
-
-            <DownloadedCard status={status} failed={statusError !== null} />
+            <div className={styles.grid}>
+                <div id="preview">
+                    <PreviewCard
+                        sample={sample}
+                        dirty={dirty}
+                        status={status}
+                        refreshStatus={refreshStatus}
+                    />
+                </div>
+                <div id="voice-models">
+                    <DownloadedCard status={status} failed={statusError !== null} />
+                </div>
+            </div>
         </main>
     );
 }

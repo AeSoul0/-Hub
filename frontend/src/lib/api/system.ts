@@ -44,9 +44,9 @@ type ApiPath = (typeof API_PATHS)[number];
 
 const API_TEXT = catalog<Record<ApiPath, { label: string; help: string }>>("system.API_TEXT", {
     en: {
-        "/docs": { label: "API documentation", help: "every route, to try out (Swagger)" },
-        "/redoc": { label: "API reference", help: "the same documentation, to read" },
-        "/openapi.json": { label: "OpenAPI schema", help: "to generate a client" },
+        "/docs": { label: "Swagger UI", help: "every route, to try out" },
+        "/redoc": { label: "ReDoc", help: "the readable web reference" },
+        "/openapi.json": { label: "OpenAPI JSON", help: "to generate a client" },
         "/metrics": {
             label: "Prometheus metrics",
             help: "process and Python, for an external monitor",
@@ -54,9 +54,9 @@ const API_TEXT = catalog<Record<ApiPath, { label: string; help: string }>>("syst
         "/health": { label: "Health check", help: "the containers' probe: always answers ok" },
     },
     it: {
-        "/docs": { label: "Documentazione dell'API", help: "ogni route, da provare (Swagger)" },
-        "/redoc": { label: "Riferimento dell'API", help: "la stessa documentazione, da leggere" },
-        "/openapi.json": { label: "Schema OpenAPI", help: "per generare un client" },
+        "/docs": { label: "Swagger UI", help: "ogni route, da provare" },
+        "/redoc": { label: "ReDoc", help: "la documentazione da leggere nel browser" },
+        "/openapi.json": { label: "JSON OpenAPI", help: "per generare un client" },
         "/metrics": {
             label: "Metriche Prometheus",
             help: "processo e Python, per un monitor esterno",

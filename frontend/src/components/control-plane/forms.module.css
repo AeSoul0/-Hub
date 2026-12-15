@@ -27,6 +27,16 @@
     color: var(--ink);
     font-size: 13.5px;
 }
+.inlineAddress {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+    width: min(100%, 38rem);
+}
+.inlineAddress :is(input, button) {
+    min-height: 36px;
+}
 .source {
     font-family: var(--font-code);
     font-size: 10.5px;
