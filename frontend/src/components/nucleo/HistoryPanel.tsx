@@ -54,7 +54,6 @@ const TEXT = catalog("HistoryPanel.TEXT", {
     },
 });
 
-
 export default function HistoryPanel({
     current,
     busy,
