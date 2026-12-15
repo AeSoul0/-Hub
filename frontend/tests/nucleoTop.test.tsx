@@ -1,7 +1,8 @@
 /**
  * @file frontend/tests/nucleoTop.test.tsx
  * @description The Nucleo's header says the engine's state as asked (roadmap
- * point 3): "Engine Online", "Engine Offline", in both languages.
+ * point 3): the chip's word is just "Engine", its dot carries live, offline
+ * and connecting, in both languages.
  */
 import { render, screen } from "@testing-library/react";
 import React from "react";
@@ -30,11 +31,11 @@ function top(connection: ConnectionState) {
 }
 
 describe("The engine's state in the header", () => {
-    it.each(["en", "it"] as const)("says Engine Online and Engine Offline (%s)", (language) => {
+    it.each(["en", "it"] as const)("says Engine, with the dot's state (%s)", (language) => {
         chooseLanguage(language);
         const { rerender, unmount } = top("live");
         const state = screen.getByTestId("engine-state");
-        expect(state).toHaveTextContent(/^Engine Online$/);
+        expect(state).toHaveTextContent(/^Engine$/);
         expect(state.querySelector("[data-state]")).toHaveAttribute("data-state", "live");
 
         rerender(
@@ -52,13 +53,17 @@ describe("The engine's state in the header", () => {
                 budget={null}
             />
         );
-        expect(screen.getByTestId("engine-state")).toHaveTextContent(/^Engine Offline$/);
+        const gone = screen.getByTestId("engine-state");
+        expect(gone).toHaveTextContent(/^Engine$/);
+        expect(gone.querySelector("[data-state]")).toHaveAttribute("data-state", "offline");
         unmount();
     });
 
     it("is neither online nor offline while it connects", () => {
         chooseLanguage("en");
         top("connecting");
-        expect(screen.getByTestId("engine-state")).toHaveTextContent("Engine…");
+        const state = screen.getByTestId("engine-state");
+        expect(state).toHaveTextContent("Engine");
+        expect(state.querySelector("[data-state]")).toHaveAttribute("data-state", "connecting");
     });
 });
