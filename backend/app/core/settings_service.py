@@ -692,6 +692,13 @@ def _claude_code_connected() -> bool:
     return bool(status and status["plan"])
 
 
+def _vibe_signed_in() -> bool:
+    from app.llm_config import vibe
+
+    status = vibe.cached_status()
+    return bool(status and status["signed_in"])
+
+
 def _chatgpt_connected() -> bool:
     from app.llm_config import chatgpt_plan
 
@@ -714,6 +721,8 @@ def provider_view() -> Dict[str, Dict[str, object]]:
         "chatgpt": {"key": _chatgpt_connected(), "needs_key": False},
         # The Claude plan: Claude Code signed in by the owner, no key (ADR-100).
         "claude_code": {"key": _claude_code_connected(), "needs_key": False},
+        # The Mistral plan: Vibe with a key of this computer, no key here (ADR-101).
+        "vibe": {"key": _vibe_signed_in(), "needs_key": False},
     }
 
 

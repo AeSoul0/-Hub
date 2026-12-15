@@ -106,6 +106,9 @@ MANAGEMENT = {
     # The Claude plan (ADR-100): Claude Code's state; a terminal with its own sign-in.
     ("GET", "/api/models/claude-code"),
     ("POST", "/api/models/claude-code/login"),
+    # The Mistral plan through Vibe (ADR-101): Vibe's state; a terminal with its own sign-in.
+    ("GET", "/api/models/vibe"),
+    ("POST", "/api/models/vibe/login"),
     ("GET", "/auth/callback"),
     # M14: the desktop app's launch token and provider keys into the keyring.
     ("GET", "/desktop/launch/{token}"),

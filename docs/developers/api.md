@@ -21,7 +21,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (10)
+- [settings](#settings) (12)
 - [skills](#skills) (5)
 - [system](#system) (12)
 - [tools](#tools) (16)
@@ -574,6 +574,22 @@ Claude Code Login
 
 **Answers** 200: [ClaudeCodeLogin](#claudecodelogin)
 
+### `GET /api/models/vibe`
+
+Vibe Status
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `refresh` | query | `boolean` | no |
+
+**Answers** 200: [VibeStatus](#vibestatus)
+
+### `POST /api/models/vibe/login`
+
+Vibe Login
+
+**Answers** 200: [VibeLogin](#vibelogin)
+
 ### `GET /api/settings`
 
 Get Settings
@@ -610,7 +626,7 @@ List Provider Models
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
-| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | `chatgpt` | `claude_code` | `mistral` | yes |
+| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | `chatgpt` | `claude_code` | `mistral` | `vibe` | yes |
 
 **Answers** 200: [ProviderModels](#providermodels)
 
@@ -2326,6 +2342,7 @@ One model a provider offers, for the role editor (F4).
 | `mistral` | [ProviderState](#providerstate) | yes |
 | `openai` | [ProviderState](#providerstate) | yes |
 | `openrouter` | [ProviderState](#providerstate) | yes |
+| `vibe` | [ProviderState](#providerstate) | yes |
 
 ### PythonWithoutDocker
 
@@ -2862,6 +2879,42 @@ Only the tools closest to the request reach the model (AEHUB_TOOL_SELECTION).
 | `loc` | list of `string` or `integer` | yes |
 | `msg` | `string` | yes |
 | `type` | `string` | yes |
+
+### VibeCheck
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` or `null` | yes |
+| `installed` | `boolean` | yes |
+| `signed_in` | `boolean` | yes |
+| `version` | `string` or `null` | yes |
+
+### VibeLimit
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `number` | yes |
+| `code` | `string` | yes |
+| `kind` | `string` | yes |
+
+### VibeLogin
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command` | `string` | yes |
+| `opened` | `boolean` | yes |
+
+### VibeStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `check` | [VibeCheck](#vibecheck) | yes |
+| `install_page` | `string` | yes |
+| `limit` | [VibeLimit](#vibelimit) or `null` | yes |
+| `login_command` | `string` | yes |
+| `usage_page` | `string` | yes |
+| `windows` | list of `any` | yes |
+| `windows_at` | `number` or `null` | yes |
 
 ### VoiceKept
 

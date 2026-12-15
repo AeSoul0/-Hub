@@ -92,6 +92,7 @@ export function providers(
         local: { key: false, needs_key: false, base_url: "http://localhost:11434/v1" },
         chatgpt: { key: false, needs_key: false },
         claude_code: { key: false, needs_key: false },
+        vibe: { key: false, needs_key: false },
         ...overrides,
     };
 }

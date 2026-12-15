@@ -27,6 +27,7 @@ export const PROVIDERS: ProviderName[] = [
     "mistral",
     "chatgpt",
     "claude_code",
+    "vibe",
 ];
 /** Always offered in the role editor. */
 export const BASE_PROVIDERS: ProviderName[] = ["openai", "openrouter", "local"];
@@ -86,6 +87,7 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         mistral: "Mistral",
         chatgpt: "ChatGPT plan",
         claude_code: "Claude plan (Claude Code)",
+        vibe: "Mistral plan (Vibe)",
     },
     it: {
         openai: "OpenAI",
@@ -97,6 +99,7 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
         mistral: "Mistral",
         chatgpt: "Piano ChatGPT",
         claude_code: "Piano Claude (Claude Code)",
+        vibe: "Piano Mistral (Vibe)",
     },
 });
 
@@ -104,8 +107,9 @@ export const PROVIDER_LABELS = catalog<Record<ProviderName, string>>("models.PRO
  * The providers the role editor offers (P1, ADR-032): the base ones always,
  * a newer one (Groq, Anthropic, Gemini, Mistral) once its key is set, the
  * ChatGPT plan once it is connected (ADR-092), the Claude plan once Claude
- * Code is signed in with it (ADR-100), or when a saved
- * chain already uses it, so an existing routing never disappears.
+ * Code is signed in with it (ADR-100), the Mistral plan once Vibe has a
+ * key (ADR-101), or when a saved chain already uses it, so an existing
+ * routing never disappears.
  */
 export function offeredProviders(
     providers: Partial<Record<ProviderName, { key: boolean }>>,
@@ -287,6 +291,10 @@ const ISSUE_TEXT: Partial<Record<string, (p: IssueParams) => string>> = {
         `Il piano Claude serve a ${p.roles}, ma il programma Claude Code non c'è su questo computer: installalo, poi IMPOSTAZIONI → Piano Claude → Ricontrolla.`,
     claude_code_signed_out: (p) =>
         `Il piano Claude serve a ${p.roles}, ma Claude Code non ha fatto l'accesso con un piano Claude: IMPOSTAZIONI → Piano Claude → Accedi.`,
+    vibe_missing: (p) =>
+        `Il piano Mistral serve a ${p.roles}, ma il programma Vibe non c'è su questo computer: installalo, poi IMPOSTAZIONI → Piano Mistral → Ricontrolla.`,
+    vibe_signed_out: (p) =>
+        `Il piano Mistral serve a ${p.roles}, ma Vibe non ha una chiave Mistral: IMPOSTAZIONI → Piano Mistral → Accedi.`,
     provider_key_missing: (p) =>
         `Il provider ${p.provider} serve a ${p.roles}, ma manca la chiave ${p.key}. ${SETUP}`,
     price_missing: (p) =>

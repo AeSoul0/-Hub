@@ -71,6 +71,8 @@ KNOWN_WINDOWS: Tuple[Tuple[str, int], ...] = (
     ("moonshotai/kimi-k2", 131_072),
     ("deepseek", 128_000),
     ("mistral", 128_000),
+    # Vibe's one model (provider vibe, ADR-101): Mistral's window.
+    ("vibe", 128_000),
 )
 
 
