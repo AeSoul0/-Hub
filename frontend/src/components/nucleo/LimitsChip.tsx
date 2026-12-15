@@ -61,6 +61,8 @@ const TEXT = catalog("LimitsChip.TEXT", {
         balanceUsed: (used: number) => `$${used.toFixed(2)} used this month`,
         manage: "manage",
         month: "month",
+        refresh: "refresh now",
+        refreshing: "refreshing\u2026",
     },
     it: {
         limits: "Limiti",
@@ -91,6 +93,8 @@ const TEXT = catalog("LimitsChip.TEXT", {
         balanceUsed: (used: number) => `$${used.toFixed(2)} usati questo mese`,
         manage: "gestisci",
         month: "mese",
+        refresh: "aggiorna ora",
+        refreshing: "aggiorno\u2026",
     },
 });
 
@@ -118,12 +122,17 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
     const t = TEXT[lang];
     const [limits, setLimits] = useState<ProviderLimits | null>(null);
     const [primary, setPrimary] = useState<string[]>([]);
+    const [refreshing, setRefreshing] = useState(false);
 
-    const load = useCallback(async () => {
+    const load = useCallback(async (refresh = false) => {
         try {
             const [view, next] = await Promise.all([
                 getJson<SettingsView>("/api/settings"),
-                getJson<ProviderLimits>("/api/settings/provider-limits"),
+                getJson<ProviderLimits>(
+                    refresh
+                        ? "/api/settings/provider-limits?refresh=true"
+                        : "/api/settings/provider-limits"
+                ),
             ]);
             // The models in use: the first entry of each role's chain.
             const names: string[] = [];
@@ -193,6 +202,17 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
                 )}
             </summary>
             <div className={styles.menu} role="menu">
+                <button
+                    type="button"
+                    className={styles.menuRefresh}
+                    disabled={refreshing}
+                    onClick={() => {
+                        setRefreshing(true);
+                        void load(true).finally(() => setRefreshing(false));
+                    }}
+                >
+                    {refreshing ? t.refreshing : t.refresh}
+                </button>
                 {chosen.map((limit) => {
                     const name =
                         PROVIDER_LABELS[lang][

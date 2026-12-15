@@ -501,6 +501,8 @@
   "LimitsChip.TEXT.noWindow": "{0}: the provider does not report a window",
   "LimitsChip.TEXT.manage": "manage",
   "LimitsChip.TEXT.month": "month",
+  "LimitsChip.TEXT.refresh": "refresh now",
+  "LimitsChip.TEXT.refreshing": "refreshing…",
   "LiveBadge.LABELS.connecting": "connecting…",
   "LiveBadge.LABELS.live": "online",
   "LiveBadge.LABELS.offline": "offline, reconnecting",

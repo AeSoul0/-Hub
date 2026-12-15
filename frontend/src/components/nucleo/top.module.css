@@ -159,6 +159,23 @@
     color: var(--ice);
     text-decoration: underline;
 }
+.menuRefresh {
+    align-self: flex-end;
+    padding: 2px 8px;
+    font-size: 10px;
+    color: var(--ice);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.menuRefresh:hover {
+    border-color: var(--ice);
+}
+.menuRefresh:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
 
 /* stop controls in the top bar */
 .danger {
