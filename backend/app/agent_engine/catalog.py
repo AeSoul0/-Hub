@@ -176,6 +176,10 @@ CLAUDE_CODE_MODELS = ("haiku", "opus", "sonnet")
 # Vibe answers with the model its own configuration names; `vibe:default`
 # names it in a role chain (ADR-101).
 VIBE_MODELS = ("default",)
+# The Gemini plan through Antigravity answers with the model its own
+# configuration names (`gemini_plan:default`), or the one named, passed as
+# `--model` for the turn (ADR-102).
+GEMINI_PLAN_MODELS = ("default",)
 
 
 def _google(payload: Any) -> List[Dict[str, Any]]:
@@ -210,6 +214,8 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
         return [{"id": name, "name": name, "context": None, "price": None} for name in CLAUDE_CODE_MODELS]
     if provider == "vibe":
         return [{"id": name, "name": name, "context": None, "price": None} for name in VIBE_MODELS]
+    if provider == "gemini_plan":
+        return [{"id": name, "name": name, "context": None, "price": None} for name in GEMINI_PLAN_MODELS]
     if provider == "openrouter":
         url, key = OPENROUTER_MODELS_URL, os.getenv("OPENROUTER_API_KEY") or None
     elif provider == "openai":

@@ -21,7 +21,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (12)
+- [settings](#settings) (14)
 - [skills](#skills) (5)
 - [system](#system) (12)
 - [tools](#tools) (16)
@@ -574,6 +574,22 @@ Claude Code Login
 
 **Answers** 200: [ClaudeCodeLogin](#claudecodelogin)
 
+### `GET /api/models/gemini-plan`
+
+Gemini Plan Status
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `refresh` | query | `boolean` | no |
+
+**Answers** 200: [GeminiPlanStatus](#geminiplanstatus)
+
+### `POST /api/models/gemini-plan/login`
+
+Gemini Plan Login
+
+**Answers** 200: [GeminiPlanLogin](#geminiplanlogin)
+
 ### `GET /api/models/vibe`
 
 Vibe Status
@@ -626,7 +642,7 @@ List Provider Models
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
-| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | `chatgpt` | `claude_code` | `mistral` | `vibe` | yes |
+| `provider` | path | `openai` | `openrouter` | `local` | `groq` | `anthropic` | `google` | `chatgpt` | `claude_code` | `mistral` | `vibe` | `gemini_plan` | yes |
 
 **Answers** 200: [ProviderModels](#providermodels)
 
@@ -1649,6 +1665,51 @@ What ADR-087 saved over the period, measured from the runs' own usage.
 | `exists` | `boolean` | yes |
 | `path` | `string` | yes |
 
+### GeminiPlanCheck
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` or `null` | yes |
+| `installed` | `boolean` | yes |
+| `signed_in` | `boolean` or `null` | yes |
+| `version` | `string` or `null` | yes |
+
+### GeminiPlanLimit
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `at` | `number` | yes |
+| `code` | `string` | yes |
+| `kind` | `string` | yes |
+
+### GeminiPlanLogin
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command` | `string` | yes |
+| `opened` | `boolean` | yes |
+
+### GeminiPlanStatus
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `check` | [GeminiPlanCheck](#geminiplancheck) | yes |
+| `install_page` | `string` | yes |
+| `limit` | [GeminiPlanLimit](#geminiplanlimit) or `null` | yes |
+| `login_command` | `string` | yes |
+| `usage_page` | `string` | yes |
+| `windows` | list of [GeminiPlanWindow](#geminiplanwindow) | yes |
+| `windows_at` | `number` or `null` | yes |
+
+### GeminiPlanWindow
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `name` | `string` | yes |
+| `resets_in_seconds` | `number` or `null` | yes |
+| `used_percent` | `number` | yes |
+| `window_minutes` | `integer` or `null` | yes |
+
 ### GoogleDisconnected
 
 | Field | Type | Required |
@@ -2336,6 +2397,7 @@ One model a provider offers, for the role editor (F4).
 | `anthropic` | [ProviderState](#providerstate) | yes |
 | `chatgpt` | [ProviderState](#providerstate) | yes |
 | `claude_code` | [ProviderState](#providerstate) | yes |
+| `gemini_plan` | [ProviderState](#providerstate) | yes |
 | `google` | [ProviderState](#providerstate) | yes |
 | `groq` | [ProviderState](#providerstate) | yes |
 | `local` | [LocalProviderState](#localproviderstate) | yes |

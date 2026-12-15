@@ -2,9 +2,9 @@
  * @file frontend/src/components/control-plane/AISubSection.tsx
  * @description The "AI subscriptions" section of SETTINGS: the owner's plans
  * through each AI's own program, one card each - the ChatGPT plan (ADR-092),
- * the Gemini plan (not supported yet), the Claude plan (ADR-100) and the
- * Mistral plan through Vibe (ADR-101). The sign-in is each program's own:
- * ÆHub never sees the credentials. The API keys of the pay-as-you-go
+ * the Gemini plan through Antigravity (ADR-102), the Claude plan (ADR-100)
+ * and the Mistral plan through Vibe (ADR-101). The sign-in is each program's
+ * own: ÆHub never sees the credentials. The API keys of the pay-as-you-go
  * providers stay in the Keys section.
  */
 "use client";
@@ -37,7 +37,7 @@ export default function AISubSection({ onChange }: { onChange?: () => void }) {
             <h2 className={styles.h2}>{t.title}</h2>
             <p className={styles.help}>{t.help}</p>
             <ChatGPTPlanCard onChange={onChange} />
-            <GeminiPlanCard />
+            <GeminiPlanCard onChange={onChange} />
             <ClaudeCodeCard onChange={onChange} />
             <VibeCard onChange={onChange} />
         </section>

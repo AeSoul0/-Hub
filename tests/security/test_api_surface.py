@@ -109,6 +109,8 @@ MANAGEMENT = {
     # The Mistral plan through Vibe (ADR-101): Vibe's state; a terminal with its own sign-in.
     ("GET", "/api/models/vibe"),
     ("POST", "/api/models/vibe/login"),
+    ("GET", "/api/models/gemini-plan"),
+    ("POST", "/api/models/gemini-plan/login"),
     ("GET", "/auth/callback"),
     # M14: the desktop app's launch token and provider keys into the keyring.
     ("GET", "/desktop/launch/{token}"),

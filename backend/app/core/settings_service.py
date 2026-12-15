@@ -699,6 +699,13 @@ def _vibe_signed_in() -> bool:
     return bool(status and status["signed_in"])
 
 
+def _gemini_plan_signed_in() -> bool:
+    from app.llm_config import gemini_plan
+
+    status = gemini_plan.cached_status()
+    return bool(status and status["signed_in"])
+
+
 def _chatgpt_connected() -> bool:
     from app.llm_config import chatgpt_plan
 
@@ -723,6 +730,8 @@ def provider_view() -> Dict[str, Dict[str, object]]:
         "claude_code": {"key": _claude_code_connected(), "needs_key": False},
         # The Mistral plan: Vibe with a key of this computer, no key here (ADR-101).
         "vibe": {"key": _vibe_signed_in(), "needs_key": False},
+        # The Gemini plan: Antigravity signed in by the owner, no key here (ADR-102).
+        "gemini_plan": {"key": _gemini_plan_signed_in(), "needs_key": False},
     }
 
 

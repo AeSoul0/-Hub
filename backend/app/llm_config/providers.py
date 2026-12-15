@@ -36,10 +36,24 @@ LOCAL_KEY_VARIABLE = "AEHUB_LOCAL_API_KEY"
 # app.llm_config.claude_code).
 # vibe: the Mistral plan through the Vibe program (ADR-101,
 # app.llm_config.vibe).
-PROVIDERS = ("openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt", "claude_code", "mistral", "vibe")
+# gemini_plan: the Gemini plan through the Antigravity CLI (ADR-102,
+# app.llm_config.gemini_plan).
+PROVIDERS = (
+    "openai",
+    "openrouter",
+    "local",
+    "groq",
+    "anthropic",
+    "google",
+    "chatgpt",
+    "claude_code",
+    "mistral",
+    "vibe",
+    "gemini_plan",
+)
 # The providers that run on a plan, not on tokens: their usage costs 0 and is
 # recorded as "<provider>:<model>".
-PLAN_PROVIDERS = ("chatgpt", "claude_code", "vibe")
+PLAN_PROVIDERS = ("chatgpt", "claude_code", "vibe", "gemini_plan")
 
 
 __all__ = [

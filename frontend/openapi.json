@@ -2959,6 +2959,201 @@
         "title": "Folder",
         "type": "object"
       },
+      "GeminiPlanCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "signed_in": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed In"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "installed",
+          "version",
+          "signed_in",
+          "error"
+        ],
+        "title": "GeminiPlanCheck",
+        "type": "object"
+      },
+      "GeminiPlanLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "at"
+        ],
+        "title": "GeminiPlanLimit",
+        "type": "object"
+      },
+      "GeminiPlanLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opened",
+          "command"
+        ],
+        "title": "GeminiPlanLogin",
+        "type": "object"
+      },
+      "GeminiPlanStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/GeminiPlanCheck"
+          },
+          "install_page": {
+            "title": "Install Page",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeminiPlanLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login_command": {
+            "title": "Login Command",
+            "type": "string"
+          },
+          "usage_page": {
+            "title": "Usage Page",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/GeminiPlanWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          },
+          "windows_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windows At"
+          }
+        },
+        "required": [
+          "check",
+          "windows",
+          "windows_at",
+          "limit",
+          "usage_page",
+          "install_page",
+          "login_command"
+        ],
+        "title": "GeminiPlanStatus",
+        "type": "object"
+      },
+      "GeminiPlanWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "resets_in_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets In Seconds"
+          },
+          "used_percent": {
+            "title": "Used Percent",
+            "type": "number"
+          },
+          "window_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Minutes"
+          }
+        },
+        "required": [
+          "name",
+          "used_percent",
+          "window_minutes",
+          "resets_in_seconds"
+        ],
+        "title": "GeminiPlanWindow",
+        "type": "object"
+      },
       "GoogleDisconnected": {
         "additionalProperties": false,
         "properties": {
@@ -5845,6 +6040,9 @@
           "claude_code": {
             "$ref": "#/components/schemas/ProviderState"
           },
+          "gemini_plan": {
+            "$ref": "#/components/schemas/ProviderState"
+          },
           "google": {
             "$ref": "#/components/schemas/ProviderState"
           },
@@ -5877,7 +6075,8 @@
           "chatgpt",
           "claude_code",
           "mistral",
-          "vibe"
+          "vibe",
+          "gemini_plan"
         ],
         "title": "ProviderStates",
         "type": "object"
@@ -9931,6 +10130,70 @@
         ]
       }
     },
+    "/api/models/gemini-plan": {
+      "get": {
+        "operationId": "gemini_plan_status_api_models_gemini_plan_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeminiPlanStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Gemini Plan Status",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/gemini-plan/login": {
+      "post": {
+        "operationId": "gemini_plan_login_api_models_gemini_plan_login_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeminiPlanLogin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Gemini Plan Login",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/models/vibe": {
       "get": {
         "operationId": "vibe_status_api_models_vibe_get",
@@ -10593,7 +10856,8 @@
                 "chatgpt",
                 "claude_code",
                 "mistral",
-                "vibe"
+                "vibe",
+                "gemini_plan"
               ],
               "title": "Provider",
               "type": "string"

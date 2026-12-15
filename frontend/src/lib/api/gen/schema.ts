@@ -616,6 +616,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/gemini-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gemini Plan Status */
+        get: operations["gemini_plan_status_api_models_gemini_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/gemini-plan/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gemini Plan Login */
+        post: operations["gemini_plan_login_api_models_gemini_plan_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/vibe": {
         parameters: {
             query?: never;
@@ -2533,6 +2567,59 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** GeminiPlanCheck */
+        GeminiPlanCheck: {
+            /** Error */
+            error: string | null;
+            /** Installed */
+            installed: boolean;
+            /** Signed In */
+            signed_in: boolean | null;
+            /** Version */
+            version: string | null;
+        };
+        /** GeminiPlanLimit */
+        GeminiPlanLimit: {
+            /** At */
+            at: number;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+        };
+        /** GeminiPlanLogin */
+        GeminiPlanLogin: {
+            /** Command */
+            command: string;
+            /** Opened */
+            opened: boolean;
+        };
+        /** GeminiPlanStatus */
+        GeminiPlanStatus: {
+            check: components["schemas"]["GeminiPlanCheck"];
+            /** Install Page */
+            install_page: string;
+            limit: components["schemas"]["GeminiPlanLimit"] | null;
+            /** Login Command */
+            login_command: string;
+            /** Usage Page */
+            usage_page: string;
+            /** Windows */
+            windows: components["schemas"]["GeminiPlanWindow"][];
+            /** Windows At */
+            windows_at: number | null;
+        };
+        /** GeminiPlanWindow */
+        GeminiPlanWindow: {
+            /** Name */
+            name: string;
+            /** Resets In Seconds */
+            resets_in_seconds: number | null;
+            /** Used Percent */
+            used_percent: number;
+            /** Window Minutes */
+            window_minutes: number | null;
+        };
         /** GoogleDisconnected */
         GoogleDisconnected: {
             /** Disconnected */
@@ -3463,6 +3550,7 @@ export interface components {
             anthropic: components["schemas"]["ProviderState"];
             chatgpt: components["schemas"]["ProviderState"];
             claude_code: components["schemas"]["ProviderState"];
+            gemini_plan: components["schemas"]["ProviderState"];
             google: components["schemas"]["ProviderState"];
             groq: components["schemas"]["ProviderState"];
             local: components["schemas"]["LocalProviderState"];
@@ -5464,6 +5552,57 @@ export interface operations {
             };
         };
     };
+    gemini_plan_status_api_models_gemini_plan_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeminiPlanStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gemini_plan_login_api_models_gemini_plan_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeminiPlanLogin"];
+                };
+            };
+        };
+    };
     vibe_status_api_models_vibe_get: {
         parameters: {
             query?: {
@@ -5924,7 +6063,8 @@ export interface operations {
                     | "chatgpt"
                     | "claude_code"
                     | "mistral"
-                    | "vibe";
+                    | "vibe"
+                    | "gemini_plan";
             };
             cookie?: never;
         };

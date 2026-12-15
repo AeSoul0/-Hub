@@ -54,7 +54,18 @@ ANTHROPIC_HEADER_PREFIX = "anthropic-ratelimit-"
 ANTHROPIC_WINDOWS = ("requests", "tokens", "input-tokens", "output-tokens")
 
 # The order SETTINGS shows them in.
-ORDER = ("chatgpt", "claude_code", "anthropic", "openai", "openrouter", "groq", "google", "mistral", "vibe")
+ORDER = (
+    "chatgpt",
+    "claude_code",
+    "anthropic",
+    "openai",
+    "openrouter",
+    "groq",
+    "google",
+    "mistral",
+    "vibe",
+    "gemini_plan",
+)
 
 
 @dataclass
@@ -300,6 +311,43 @@ def _vibe() -> Optional[ProviderLimit]:
     return entry
 
 
+def _gemini_plan() -> Optional[ProviderLimit]:
+    from app.llm_config import gemini_plan
+
+    plan = gemini_plan.status()
+    check = plan["check"]
+    if not check:
+        return None
+
+    signed_in = bool(check.get("signed_in"))
+    entry = ProviderLimit(
+        provider="gemini_plan",
+        kind="plan",
+        state="ok" if signed_in else "signed_out",
+        reason="" if signed_in else "gemini_plan_signed_out",
+        source="antigravity",
+        manage_url=plan["usage_page"],
+        windows=[
+            Window(
+                name=window["name"],
+                used_percent=window["used_percent"],
+                window_minutes=window["window_minutes"],
+                resets_in_seconds=(
+                    int(window["resets_in_seconds"]) if window["resets_in_seconds"] is not None else None
+                ),
+            )
+            for window in plan["windows"]
+        ],
+        at=plan["windows_at"],
+    )
+    limit = plan["limit"]
+    if limit and limit["kind"] == "signed_out":
+        entry.state, entry.reason, entry.at = "signed_out", "gemini_plan_signed_out", limit["at"]
+    elif limit and limit["kind"] == "limit":
+        entry.state, entry.reason, entry.at = "limited", "gemini_plan_limited", limit["at"]
+    return entry
+
+
 def _anthropic() -> Optional[ProviderLimit]:
     if not _key("anthropic"):
         return None
@@ -406,6 +454,8 @@ async def limits(refresh: bool = False, transport: Any = None) -> List[Dict[str,
                 entries.append(_claude_code())
             elif provider == "vibe":
                 entries.append(_vibe())
+            elif provider == "gemini_plan":
+                entries.append(_gemini_plan())
             elif provider == "anthropic":
                 entries.append(_anthropic())
             elif provider == "openrouter":
