@@ -18,6 +18,11 @@ updates:
     groups:
       backend-minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Faster Whisper 1.2.1 passes metadata_errors to av.open, removed in PyAV 19.
+      # Remove this rule after adopting a release with PyAV 19 support (SYSTRAN/faster-whisper#1495).
+      - dependency-name: "av"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/frontend"
