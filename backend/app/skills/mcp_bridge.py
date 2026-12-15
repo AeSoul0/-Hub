@@ -64,8 +64,8 @@ from .mcp_connection import (  # noqa: F401 - re-exported: the bridge's names
     RemoteTool,
     ResponseTooLarge,
     _Budget,
-    _check_host,
     _capped_transport,
+    _check_host,
     _http_client,
     _list_remote_tools,
     _protocols,
@@ -86,6 +86,7 @@ from .mcp_schema import (  # noqa: F401 - re-exported: the bridge's names since 
 from .mcp_servers import (  # noqa: F401 - re-exported: the bridge's names
     MAX_TOOL_NAME,
     RISK_ORDER,
+    RISK_SETTING,
     TOKENS_SECRET,
     _normalize_server_url,
     allowed_mcp_servers,
