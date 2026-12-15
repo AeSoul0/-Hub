@@ -34,7 +34,7 @@ from app.core.runtime_config import (
     source_of,
 )
 from app.domain.models.settings import AppSetting
-from app.llm_config.providers import PROVIDER_KEYS
+from app.llm_config.providers import PLAN_PROVIDERS, PROVIDER_KEYS
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,7 @@ SECRETS = (
     ("GROQ_API_KEY", "Groq API key", "models with the groq provider (optional)"),
     ("ANTHROPIC_API_KEY", "Anthropic API key", "models with the anthropic provider (optional)"),
     ("GEMINI_API_KEY", "Google Gemini API key", "models with the google provider (optional)"),
+    ("MISTRAL_API_KEY", "Mistral API key", "models with the mistral provider (optional)"),
     ("AEHUB_MQTT_PASSWORD", "MQTT broker password", "home devices (optional)"),
     ("AEHUB_LOCAL_API_KEY", "Local server key", "models with the local provider (optional)"),
     ("ELEVENLABS_API_KEY", "ElevenLabs API key", "the cloud voice (optional)"),
@@ -376,8 +377,8 @@ def check_configuration() -> List[ConfigIssue]:
                 roles_by_provider.setdefault(target.provider, [])
                 if role.value not in roles_by_provider[target.provider]:
                     roles_by_provider[target.provider].append(role.value)
-                # The ChatGPT plan has no price per token (ADR-092).
-                if target.provider != "chatgpt":
+                # The ChatGPT and Claude plans have no price per token (ADR-092, ADR-100).
+                if target.provider not in PLAN_PROVIDERS:
                     models.add(target.model)
 
         for provider, roles in sorted(roles_by_provider.items()):
@@ -394,6 +395,15 @@ def check_configuration() -> List[ConfigIssue]:
                             params={"roles": ", ".join(roles)},
                         )
                     )
+                continue
+
+            if provider == "claude_code":
+                from app.llm_config import claude_code
+
+                problem = claude_code.config_issue(roles)
+                if problem is not None:
+                    code, message, values = problem
+                    issues.append(ConfigIssue(code, "error", message, params=values))
                 continue
 
             key = PROVIDER_KEYS.get(provider)
@@ -635,7 +645,7 @@ def routed_models() -> List[Dict[str, object]]:
                     "model": target.model,
                     "providers": providers[target.model],
                     "roles": roles[target.model],
-                    "priced": target.model in priced or target.provider == "chatgpt",
+                    "priced": target.model in priced or target.provider in PLAN_PROVIDERS,
                 }
             if target.provider not in providers[target.model]:
                 providers[target.model].append(target.provider)
@@ -675,6 +685,27 @@ def role_view() -> Dict[str, Dict[str, object]]:
     }
 
 
+def _claude_code_connected() -> bool:
+    from app.llm_config import claude_code
+
+    status = claude_code.cached_status()
+    return bool(status and status["plan"])
+
+
+def _vibe_signed_in() -> bool:
+    from app.llm_config import vibe
+
+    status = vibe.cached_status()
+    return bool(status and status["signed_in"])
+
+
+def _gemini_plan_signed_in() -> bool:
+    from app.llm_config import gemini_plan
+
+    status = gemini_plan.cached_status()
+    return bool(status and status["signed_in"])
+
+
 def _chatgpt_connected() -> bool:
     from app.llm_config import chatgpt_plan
 
@@ -695,6 +726,12 @@ def provider_view() -> Dict[str, Dict[str, object]]:
         },
         # The ChatGPT plan: signed in from SETTINGS, no key (ADR-092).
         "chatgpt": {"key": _chatgpt_connected(), "needs_key": False},
+        # The Claude plan: Claude Code signed in by the owner, no key (ADR-100).
+        "claude_code": {"key": _claude_code_connected(), "needs_key": False},
+        # The Mistral plan: Vibe with a key of this computer, no key here (ADR-101).
+        "vibe": {"key": _vibe_signed_in(), "needs_key": False},
+        # The Gemini plan: Antigravity signed in by the owner, no key here (ADR-102).
+        "gemini_plan": {"key": _gemini_plan_signed_in(), "needs_key": False},
     }
 
 

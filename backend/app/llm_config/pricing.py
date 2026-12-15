@@ -137,16 +137,20 @@ def _fallback_price() -> Tuple[float, float]:
     return FALLBACK_PRICE
 
 
-# Requests on the owner's ChatGPT plan (ADR-092) cost the plan, not tokens:
-# their usage is recorded as `chatgpt:<model>`.
+# Requests on the owner's ChatGPT plan (ADR-092) or Claude plan through
+# Claude Code (ADR-100) cost the plan, not tokens: their usage is recorded as
+# `chatgpt:<model>` or `claude_code:<model>`. The same holds for the Mistral
+# plan through Vibe (ADR-101) and the Gemini plan through Antigravity
+# (ADR-102).
 PLAN_PREFIX = "chatgpt:"
+PLAN_PREFIXES = (PLAN_PREFIX, "claude_code:", "vibe:", "gemini_plan:")
 
 
 def price_for(model: str) -> Tuple[float, float, bool]:
     """
     Return (input price, output price, estimated) for a model.
     """
-    if model.startswith(PLAN_PREFIX):
+    if model.startswith(PLAN_PREFIXES):
         return 0.0, 0.0, False
 
     prices = _configured_prices()
@@ -216,6 +220,7 @@ def usage_from_response(model: str, raw_usage: Any) -> ModelUsage:
 
 __all__ = [
     "PLAN_PREFIX",
+    "PLAN_PREFIXES",
     "CACHE_READ_SHARE",
     "CACHE_WRITE_SHARE",
     "FALLBACK_PRICE",

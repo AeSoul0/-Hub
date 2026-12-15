@@ -582,6 +582,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/claude-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Claude Code Status */
+        get: operations["claude_code_status_api_models_claude_code_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/claude-code/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claude Code Login */
+        post: operations["claude_code_login_api_models_claude_code_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/gemini-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gemini Plan Status */
+        get: operations["gemini_plan_status_api_models_gemini_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/gemini-plan/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gemini Plan Login */
+        post: operations["gemini_plan_login_api_models_gemini_plan_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/vibe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vibe Status */
+        get: operations["vibe_status_api_models_vibe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/vibe/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vibe Login */
+        post: operations["vibe_login_api_models_vibe_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orchestrator/ask": {
         parameters: {
             query?: never;
@@ -1988,6 +2090,65 @@ export interface components {
             simple: components["schemas"]["ClassTimings"];
             tools: components["schemas"]["ClassTimings"];
         };
+        /** ClaudeCodeCheck */
+        ClaudeCodeCheck: {
+            /** Auth Method */
+            auth_method: string | null;
+            /** Error */
+            error: string | null;
+            /** Installed */
+            installed: boolean;
+            /** Plan */
+            plan: boolean;
+            /** Signed In */
+            signed_in: boolean;
+            /** Version */
+            version: string | null;
+        };
+        /** ClaudeCodeLimit */
+        ClaudeCodeLimit: {
+            /** At */
+            at: number;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ClaudeCodeLogin */
+        ClaudeCodeLogin: {
+            /** Command */
+            command: string;
+            /** Opened */
+            opened: boolean;
+        };
+        /** ClaudeCodeStatus */
+        ClaudeCodeStatus: {
+            check: components["schemas"]["ClaudeCodeCheck"];
+            /** Install Page */
+            install_page: string;
+            limit: components["schemas"]["ClaudeCodeLimit"] | null;
+            /** Login Command */
+            login_command: string;
+            /** Usage Page */
+            usage_page: string;
+            /** Windows */
+            windows: components["schemas"]["ClaudeCodeWindow"][];
+            /** Windows At */
+            windows_at: number | null;
+        };
+        /** ClaudeCodeWindow */
+        ClaudeCodeWindow: {
+            /** Name */
+            name: string;
+            /** Resets In Seconds */
+            resets_in_seconds: number | null;
+            /** Status */
+            status: string;
+            /** Used Percent */
+            used_percent: number | null;
+            /** Window Minutes */
+            window_minutes: number | null;
+        };
         /** ClientLogin */
         ClientLogin: {
             /**
@@ -2428,6 +2589,59 @@ export interface components {
             exists: boolean;
             /** Path */
             path: string;
+        };
+        /** GeminiPlanCheck */
+        GeminiPlanCheck: {
+            /** Error */
+            error: string | null;
+            /** Installed */
+            installed: boolean;
+            /** Signed In */
+            signed_in: boolean | null;
+            /** Version */
+            version: string | null;
+        };
+        /** GeminiPlanLimit */
+        GeminiPlanLimit: {
+            /** At */
+            at: number;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+        };
+        /** GeminiPlanLogin */
+        GeminiPlanLogin: {
+            /** Command */
+            command: string;
+            /** Opened */
+            opened: boolean;
+        };
+        /** GeminiPlanStatus */
+        GeminiPlanStatus: {
+            check: components["schemas"]["GeminiPlanCheck"];
+            /** Install Page */
+            install_page: string;
+            limit: components["schemas"]["GeminiPlanLimit"] | null;
+            /** Login Command */
+            login_command: string;
+            /** Usage Page */
+            usage_page: string;
+            /** Windows */
+            windows: components["schemas"]["GeminiPlanWindow"][];
+            /** Windows At */
+            windows_at: number | null;
+        };
+        /** GeminiPlanWindow */
+        GeminiPlanWindow: {
+            /** Name */
+            name: string;
+            /** Resets In Seconds */
+            resets_in_seconds: number | null;
+            /** Used Percent */
+            used_percent: number;
+            /** Window Minutes */
+            window_minutes: number | null;
         };
         /** GoogleDisconnected */
         GoogleDisconnected: {
@@ -3303,7 +3517,7 @@ export interface components {
         };
         /**
          * ProviderLimit
-         * @description What can be known of one provider's limits (ADR-098).
+         * @description What can be known of one provider's limits (ADR-099).
          */
         ProviderLimit: {
             /** At */
@@ -3360,11 +3574,15 @@ export interface components {
         ProviderStates: {
             anthropic: components["schemas"]["ProviderState"];
             chatgpt: components["schemas"]["ProviderState"];
+            claude_code: components["schemas"]["ProviderState"];
+            gemini_plan: components["schemas"]["ProviderState"];
             google: components["schemas"]["ProviderState"];
             groq: components["schemas"]["ProviderState"];
             local: components["schemas"]["LocalProviderState"];
+            mistral: components["schemas"]["ProviderState"];
             openai: components["schemas"]["ProviderState"];
             openrouter: components["schemas"]["ProviderState"];
+            vibe: components["schemas"]["ProviderState"];
         };
         /** PythonWithoutDocker */
         PythonWithoutDocker: {
@@ -4158,6 +4376,48 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VibeCheck */
+        VibeCheck: {
+            /** Error */
+            error: string | null;
+            /** Installed */
+            installed: boolean;
+            /** Signed In */
+            signed_in: boolean;
+            /** Version */
+            version: string | null;
+        };
+        /** VibeLimit */
+        VibeLimit: {
+            /** At */
+            at: number;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+        };
+        /** VibeLogin */
+        VibeLogin: {
+            /** Command */
+            command: string;
+            /** Opened */
+            opened: boolean;
+        };
+        /** VibeStatus */
+        VibeStatus: {
+            check: components["schemas"]["VibeCheck"];
+            /** Install Page */
+            install_page: string;
+            limit: components["schemas"]["VibeLimit"] | null;
+            /** Login Command */
+            login_command: string;
+            /** Usage Page */
+            usage_page: string;
+            /** Windows */
+            windows: unknown[];
+            /** Windows At */
+            windows_at: number | null;
         };
         /** VoiceKept */
         VoiceKept: {
@@ -5286,6 +5546,159 @@ export interface operations {
             };
         };
     };
+    claude_code_status_api_models_claude_code_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeCodeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claude_code_login_api_models_claude_code_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeCodeLogin"];
+                };
+            };
+        };
+    };
+    gemini_plan_status_api_models_gemini_plan_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeminiPlanStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gemini_plan_login_api_models_gemini_plan_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeminiPlanLogin"];
+                };
+            };
+        };
+    };
+    vibe_status_api_models_vibe_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VibeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vibe_login_api_models_vibe_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VibeLogin"];
+                };
+            };
+        };
+    };
     process_orchestration_text_api_orchestrator_ask_post: {
         parameters: {
             query?: never;
@@ -5719,7 +6132,17 @@ export interface operations {
             header?: never;
             path: {
                 provider:
-                    "openai" | "openrouter" | "local" | "groq" | "anthropic" | "google" | "chatgpt";
+                    | "openai"
+                    | "openrouter"
+                    | "local"
+                    | "groq"
+                    | "anthropic"
+                    | "google"
+                    | "chatgpt"
+                    | "claude_code"
+                    | "mistral"
+                    | "vibe"
+                    | "gemini_plan";
             };
             cookie?: never;
         };

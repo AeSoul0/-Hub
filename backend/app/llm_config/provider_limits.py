@@ -1,6 +1,6 @@
 """
 @file backend/app/llm_config/provider_limits.py
-@description What is left of each model provider in use (ADR-098), for
+@description What is left of each model provider in use (ADR-099), for
 SETTINGS: the plan's windows, the credit, the rate limits, or "not
 available" when the provider has no official way to say it.
 
@@ -16,11 +16,16 @@ internal endpoint is called, and the keys go only to their own provider:
   key's spending limit, what is left of it, and its usage. The account's
   total credit (`GET /api/v1/credits`) needs a management key, which ÆHub
   does not keep.
-- **anthropic** (API key; Claude subscriptions are not usable, ADR-092):
+- **claude_code** (the owner's Claude plan through Claude Code, ADR-100):
+  Anthropic publishes no endpoint for the plan's usage; Claude Code reports
+  the five-hour and weekly windows in its own output when they change
+  (`rate_limit_event`, kept by llm_config/claude_code). Until a turn has
+  reported them: "not available", with claude.ai's usage page.
+- **anthropic** (API key, billed per token):
   Anthropic exposes no credit balance. The rate limits come from the
   `anthropic-ratelimit-*` headers of the answers the official Python SDK
   receives (the adapter's `AsyncAnthropic`), when there has been one.
-- **openai**, **groq**, **google**: no official endpoint for the credit
+- **openai**, **groq**, **google**, **mistral**: no official endpoint for the credit
   left: "not available".
 - **local**: no limits; not listed.
 
@@ -49,7 +54,18 @@ ANTHROPIC_HEADER_PREFIX = "anthropic-ratelimit-"
 ANTHROPIC_WINDOWS = ("requests", "tokens", "input-tokens", "output-tokens")
 
 # The order SETTINGS shows them in.
-ORDER = ("chatgpt", "anthropic", "openai", "openrouter", "groq", "google")
+ORDER = (
+    "chatgpt",
+    "claude_code",
+    "anthropic",
+    "openai",
+    "openrouter",
+    "groq",
+    "google",
+    "mistral",
+    "vibe",
+    "gemini_plan",
+)
 
 
 @dataclass
@@ -234,6 +250,104 @@ def _chatgpt() -> Optional[ProviderLimit]:
     return entry
 
 
+def _claude_code() -> Optional[ProviderLimit]:
+    from app.llm_config import claude_code
+
+    plan = claude_code.status()
+    check = plan["check"]
+    signed_in = bool(check and check["plan"])
+    if not signed_in and not plan["windows"]:
+        return None
+
+    entry = ProviderLimit(
+        provider="claude_code",
+        kind="plan",
+        state="unavailable",
+        reason="claude_windows_unreported",
+        source="claude-code",
+        manage_url=plan["usage_page"],
+    )
+    windows = [
+        Window(
+            name=window["name"],
+            used_percent=window["used_percent"],
+            window_minutes=window["window_minutes"],
+            resets_in_seconds=window["resets_in_seconds"],
+        )
+        for window in plan["windows"]
+    ]
+    if windows:
+        entry.state, entry.reason, entry.windows, entry.at = "ok", "", windows, plan["windows_at"]
+
+    limit = plan["limit"]
+    if limit and limit["kind"] == "signed_out":
+        entry.state, entry.reason, entry.at = "signed_out", "claude_signed_out", limit["at"]
+    elif limit and limit["kind"] == "limit":
+        entry.state, entry.reason, entry.at = "limited", "claude_limited", limit["at"]
+    return entry
+
+
+def _vibe() -> Optional[ProviderLimit]:
+    from app.llm_config import vibe
+
+    plan = vibe.status()
+    check = plan["check"]
+    if not check:
+        return None
+
+    entry = ProviderLimit(
+        provider="vibe",
+        kind="plan",
+        state="ok" if check.get("signed_in") else "signed_out",
+        reason="" if check.get("signed_in") else "vibe_no_key",
+        source="vibe",
+        manage_url=plan["usage_page"],
+    )
+    limit = plan["limit"]
+    if limit and limit["kind"] == "signed_out":
+        entry.state, entry.reason, entry.at = "signed_out", "vibe_no_key", limit["at"]
+    elif limit and limit["kind"] == "limit":
+        entry.state, entry.reason, entry.at = "limited", "vibe_limited", limit["at"]
+    return entry
+
+
+def _gemini_plan() -> Optional[ProviderLimit]:
+    from app.llm_config import gemini_plan
+
+    plan = gemini_plan.status()
+    check = plan["check"]
+    if not check:
+        return None
+
+    signed_in = bool(check.get("signed_in"))
+    entry = ProviderLimit(
+        provider="gemini_plan",
+        kind="plan",
+        state="ok" if signed_in else "signed_out",
+        reason="" if signed_in else "gemini_plan_signed_out",
+        source="antigravity",
+        manage_url=plan["usage_page"],
+        windows=[
+            Window(
+                name=window["name"],
+                used_percent=window["used_percent"],
+                window_minutes=window["window_minutes"],
+                resets_in_seconds=(
+                    int(window["resets_in_seconds"]) if window["resets_in_seconds"] is not None else None
+                ),
+            )
+            for window in plan["windows"]
+        ],
+        at=plan["windows_at"],
+    )
+    limit = plan["limit"]
+    if limit and limit["kind"] == "signed_out":
+        entry.state, entry.reason, entry.at = "signed_out", "gemini_plan_signed_out", limit["at"]
+    elif limit and limit["kind"] == "limit":
+        entry.state, entry.reason, entry.at = "limited", "gemini_plan_limited", limit["at"]
+    return entry
+
+
 def _anthropic() -> Optional[ProviderLimit]:
     if not _key("anthropic"):
         return None
@@ -336,6 +450,12 @@ async def limits(refresh: bool = False, transport: Any = None) -> List[Dict[str,
         try:
             if provider == "chatgpt":
                 entries.append(_chatgpt())
+            elif provider == "claude_code":
+                entries.append(_claude_code())
+            elif provider == "vibe":
+                entries.append(_vibe())
+            elif provider == "gemini_plan":
+                entries.append(_gemini_plan())
             elif provider == "anthropic":
                 entries.append(_anthropic())
             elif provider == "openrouter":

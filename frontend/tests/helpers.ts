@@ -88,8 +88,12 @@ export function providers(
         groq: none,
         anthropic: none,
         google: none,
+        mistral: none,
         local: { key: false, needs_key: false, base_url: "http://localhost:11434/v1" },
         chatgpt: { key: false, needs_key: false },
+        claude_code: { key: false, needs_key: false },
+        vibe: { key: false, needs_key: false },
+        gemini_plan: { key: false, needs_key: false },
         ...overrides,
     };
 }

@@ -2,10 +2,10 @@
 @file tests/desktop/test_desktop_engine_header.py
 @description The Nucleo's header and hint (point 3 of the post-1.1.0 roadmap).
 
-- "Engine Online" (E and O capital, not all capitals) while the real engine
-  answers, "Engine Offline" once it is gone: the real engine on real
-  PostgreSQL, closed as the window does and killed as the shell does after
-  30 seconds, the static export in Chromium;
+- the chip "Engine" whose dot is green (data-state="live") while the real
+  engine answers and red (data-state="offline") once it is gone: the real
+  engine on real PostgreSQL, closed as the window does and killed as the
+  shell does after 30 seconds, the static export in Chromium;
 - the hint "SPACE to speak · drag…" centred under the command bar at every
   width the desktop window can take (its minimum is 800 px; below 861 px the
   phone layout hides it), also when it wraps, in English and Italian.
@@ -83,16 +83,18 @@ def test_the_header_follows_the_real_engine(tmp_path, how):
                     )
                     page.goto(f"{engine.origin}/")
                     state = page.get_by_test_id("engine-state")
-                    expect(state).to_have_text("Engine Online", timeout=30_000)
-                    # Written as asked: E and O capital, the rest not.
+                    expect(state).to_have_text("Engine", timeout=30_000)
+                    # The word is just "Engine"; the dot carries the state.
                     shown = state.evaluate("node => node.innerText")
-                    assert shown.strip() == "Engine Online", shown
+                    assert shown.strip() == "Engine", shown
+                    expect(state.locator("[data-state='live']")).to_have_count(1)
 
                     if how == "closed":
                         engine.close()
                     else:
                         engine.kill()
-                    expect(state).to_have_text("Engine Offline", timeout=30_000)
+                    expect(state).to_have_text("Engine", timeout=30_000)
+                    expect(state.locator("[data-state='offline']")).to_have_count(1)
                 finally:
                     context.close()
                     browser.close()
@@ -213,7 +215,7 @@ def test_the_hint_stays_centred_under_the_bar_at_every_width(browser, language):
             page.goto(f"{ORIGIN}/")
             hint = page.get_by_text(HINT[language])
             expect(hint).to_be_visible(timeout=30_000)
-            expect(page.get_by_test_id("engine-state")).to_have_text("Engine Online")
+            expect(page.get_by_test_id("engine-state")).to_have_text("Engine")
             box = hint.bounding_box()
             bar = page.get_by_role("textbox", name="Comando" if language == "it" else "Command")
             bar_box = page.locator("footer").first.bounding_box()

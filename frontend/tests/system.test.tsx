@@ -133,6 +133,8 @@ function routes(extra: Record<string, () => { status: number; body: unknown }> =
         "GET /api/system/evals": () => ({ status: 200, body: evals() }),
         "GET /api/system/logs": () => ({ status: 200, body: { logs: [] } }),
         "GET /api/system/timings": () => ({ status: 200, body: timings() }),
+        // Without it the devices card fails and its own alert races the page's.
+        "GET /api/system/access-devices": () => ({ status: 200, body: [] }),
         ...extra,
     });
 }
@@ -285,17 +287,19 @@ describe("the SISTEMA page", () => {
         expect(within(startup).getByText(/AEHUB_PG_BIN · non impostato/)).toBeInTheDocument();
     });
 
-    it("links the API's own pages: documentation, metrics and health", async () => {
+    it("offers in-app API documentation and links to the API's web pages", async () => {
         routes();
         render(<SystemPage />);
 
         const pages = await screen.findByRole("list", { name: "Pagine dell'API" });
-        const docs = within(pages).getByRole("link", { name: "Documentazione dell'API" });
+        expect(screen.getByRole("button", { name: "Documentazione API" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Schema OpenAPI" })).toBeVisible();
+        const docs = within(pages).getByRole("link", { name: "Swagger UI" });
         expect(new URL(docs.getAttribute("href") ?? "").pathname).toBe("/docs");
         expect(docs).toHaveAttribute("target", "_blank");
         for (const name of [
-            "Riferimento dell'API",
-            "Schema OpenAPI",
+            "ReDoc",
+            "JSON OpenAPI",
             "Metriche Prometheus",
             "Controllo di salute",
         ]) {

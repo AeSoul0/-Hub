@@ -28,3 +28,9 @@ All the tests below run in the `linux / test` CI check (job `build-and-test` in 
 - **Voice.** Local STT/TTS, and a HIGH action asked by voice waits for approval. Tested in `tests/agent_engine/test_voice.py` and by the `voice-*` eval cases.
 - **First home node.** MQTT, with the risk set per action. Tested in `tests/agent_engine/test_home.py`, including a real broker in CI.
 - **Skill index.** Tested in `tests/agent_engine/test_tool_selection.py` and by `tool-selection-picks-the-light`. It also cut the mean eval cost per case from $0.00888 to $0.00573.
+
+**Added in 1.2.0:**
+
+- **The AI plans as providers.** ChatGPT (ADR-092), Claude through Claude Code (ADR-100), Mistral through Vibe (ADR-101) and Gemini through Antigravity (ADR-102): each with its own check, login and limits, tested in `tests/agent_engine/test_chatgpt_plan.py`, `test_claude_code.py`, `test_vibe.py` and `test_gemini_plan.py`, and the routes in `tests/security/test_api_surface.py`.
+- **The limits chip.** The soonest window in the Nucleo's top bar, the menu of every chosen model's windows, and the refresh button: `frontend/tests/nucleo.test.tsx`, with the limits read from `provider_limits.py`.
+- **Backup and restore.** `scripts/backup.sh` and `scripts/restore-check.sh` (host-level, ADR-082's database), documented in `docs/backup.md`.

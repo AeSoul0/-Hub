@@ -85,11 +85,10 @@ export const TEXT = catalog("nucleoText.TEXT", {
         panels: "Panels",
         conversation: "CONVERSATION",
         engine: "ENGINE",
-        // The engine's real state, from its event stream (roadmap point 3).
-        engineOnline: "Engine Online",
-        engineOffline: "Engine Offline",
-        engineConnecting: "Engine…",
-        activeRuns: "active runs",
+        // The engine's real state is the chip's dot, green or red; the word
+        // stays "Engine" (roadmap point 3).
+        engineChip: "Engine",
+        runsChip: "Runs",
         haltedButton: "ENGINE STOPPED · RESUME",
         confirmStop: "SURE? STOP EVERYTHING",
         stopAll: "STOP EVERYTHING",
@@ -176,10 +175,8 @@ export const TEXT = catalog("nucleoText.TEXT", {
         conversation: "CONVERSAZIONE",
         engine: "MOTORE",
         // The owner wants the English words here too (roadmap point 3).
-        engineOnline: "Engine Online",
-        engineOffline: "Engine Offline",
-        engineConnecting: "Engine…",
-        activeRuns: "run attive",
+        engineChip: "Engine",
+        runsChip: "Runs",
         haltedButton: "MOTORE FERMO · RIPRENDI",
         confirmStop: "CONFERMI? FERMA TUTTO",
         stopAll: "FERMA TUTTO",

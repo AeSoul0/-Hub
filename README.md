@@ -1,4 +1,4 @@
-# ÆHub — AeSoul Digital Hub
+# ÆHub
 
 > A personal, local-first agent operating system: one owner, one machine, an agent that uses real tools under explicit rules — approvals, budgets, audit — with long-term memory, voice and home control.
 
@@ -22,7 +22,7 @@ flowchart LR
     R -- "yes or no to<br/>a waiting approval" --> D[Decides it]
     R -- "instant command:<br/>open an app, a light, a timer" --> G
     R -- "anything else" --> E[A.U.R.O.R.A. engine:<br/>triage, context, memory]
-    M[(Models per role:<br/>OpenAI, Anthropic, Gemini,<br/>Groq, OpenRouter, local)] <--> E
+    M[(Models per role: API keys, or<br/>your plans: ChatGPT, Claude,<br/>Gemini, Mistral, or local)] <--> E
     E -- "proposes a tool call" --> G[Tool Gateway:<br/>policy, guardrails, budget,<br/>approval, audit]
     G -. "HIGH risk: waits for your yes" .-> N
     G --> T[Tools: files, web, documents,<br/>home, Google, MCP, sandbox]
@@ -52,8 +52,8 @@ flowchart LR
 
 ### 🧠 Any AI you like
 
-- **The model you choose, for each job.** Planning, research, quick tasks and checking each have their own model, with backups if one fails. OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, or a model on your own computer (Ollama, LM Studio).
-- **Your ChatGPT plan instead of a key.** "Continue with ChatGPT" in SETTINGS, and your plan runs the jobs you choose, with no bill per word. When the plan's limit is reached, the next model takes over and SETTINGS tells you. (Claude subscriptions can't be used this way: Claude needs an API key.)
+- **The model you choose, for each job.** Planning, research, quick tasks and checking each have their own model, with backups if one fails. OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, Mistral, or a model on your own computer (Ollama, LM Studio).
+- **Your AI subscriptions instead of keys.** Sign in once with the plan you already pay for and ÆHub runs the jobs you choose on it, with no bill per word: **ChatGPT** (one click), **Claude** through the Claude Code program, **Gemini** through Google's Antigravity CLI, **Mistral** through Vibe. The AI Subscriptions section keeps every sign-in at a glance, and the Nucleo's chip shows the plan window that ends soonest. When a plan's limit is reached, the next model takes over and SETTINGS tells you.
 - **A second opinion on every answer.** A different model checks the result before you get it.
 - **Less spending, same facts.** Shorter answers, smarter reuse of what was already sent, and a page that shows what it saved.
 

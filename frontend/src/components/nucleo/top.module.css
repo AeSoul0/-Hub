@@ -110,6 +110,73 @@
     inset: 0 auto 0 0;
     background: var(--ice);
 }
+/* The limits chip: the window that ends soonest, with every chosen model's
+   windows in a small menu below (LimitsChip.tsx). */
+.limits {
+    position: relative;
+}
+.limits > summary {
+    list-style: none;
+    cursor: pointer;
+}
+.limits > summary::-webkit-details-marker {
+    display: none;
+}
+.limits[open] > summary .meter,
+.limits[open] > summary::after {
+    color: var(--ink);
+}
+.menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 30;
+    min-width: 260px;
+    padding: 10px 12px;
+    background: var(--panel, var(--ink));
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    white-space: nowrap;
+}
+.menuRow {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.menuCell {
+    color: var(--dim);
+    font-size: 10px;
+}
+.menuCell b {
+    color: var(--ink);
+    font-weight: 500;
+}
+.menu a {
+    color: var(--ice);
+    text-decoration: underline;
+}
+.menuRefresh {
+    align-self: flex-end;
+    padding: 2px 8px;
+    font-size: 10px;
+    color: var(--ice);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.menuRefresh:hover {
+    border-color: var(--ice);
+}
+.menuRefresh:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* stop controls in the top bar */
 .danger {
     color: var(--danger);

@@ -3,8 +3,8 @@
  * @description Settings (M12, F4): the interface language and the voice
  * language notice (ADR-034), keys, the LLM of each role with its
  * fallbacks, default models and the local server, prices, budget and
- * limits, and the engine's tuning, in the Nucleo's style. The ChatGPT plan
- * can stand in for an API key (ADR-092). Changes apply
+ * limits, and the engine's tuning, in the Nucleo's style. The ChatGPT and
+ * Claude plans can stand in for an API key (ADR-092, ADR-100). Changes apply
  * without a restart: the next run uses them, a run already going keeps what
  * it started with. Keys are shown only as set or not set.
  */
@@ -14,13 +14,15 @@ import Link from "next/link";
 import React, { useCallback, useMemo, useState } from "react";
 
 import AppListEditor from "@/components/control-plane/AppListEditor";
-import ChatGPTPlanCard from "@/components/control-plane/ChatGPTPlanCard";
+import AISubSection from "@/components/control-plane/AISubSection";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
 import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
 import RoleEditor from "@/components/control-plane/RoleEditor";
+import SectionLinks from "@/components/control-plane/SectionLinks";
 import SettingsForm from "@/components/control-plane/SettingsForm";
+import { TEXT } from "@/components/control-plane/settingsPageText";
 import {
     IssueList,
     PriceTable,
@@ -39,87 +41,10 @@ import {
     type SettingChanges,
     type SettingField,
 } from "@/lib/api/settings";
-import {
-    LANGS,
-    catalog,
-    chooseLanguage,
-    chooseVoiceWarning,
-    useLanguage,
-    type Lang,
-} from "@/lib/i18n";
+import { LANGS, chooseLanguage, chooseVoiceWarning, useLanguage, type Lang } from "@/lib/i18n";
 
-const TEXT = catalog("control-plane.settings.page.TEXT", {
-    en: {
-        saved: "Saved: the next run uses these settings.",
-        notSaved: "Not saved.",
-        loading: "Loading the settings…",
-        title: "SETTINGS",
-        firstRun: "Finish the first start →",
-        ready: "ready",
-        blocked: "runs are blocked",
-        language: "Language",
-        languageHelp: "The language of the pages. Aurora can change it too, if you ask her.",
-        languageSaved: "The interface is in English.",
-        voiceNotice: "Warn me when the chosen voice speaks another language than the interface",
-        voiceNoticeHelp: "The voice speaks the language of the voice you choose on the Voice page.",
-        noticeOn: "The voice language notice is on.",
-        noticeOff: "The voice language notice is off.",
-        check: "Check",
-        keys: "Keys",
-        roles: "Models by role",
-        defaults: "Default models and local server",
-        prices: "Prices",
-        pricesHelp:
-            "From the provider's price list. Without a price the cost is estimated high, so the budget stops runs early rather than late.",
-        limits: "Budget and limits",
-        attachments: "Message attachments",
-        busyMessages: "Messages written while Aurora works",
-        engine: "Engine",
-        apps: "Apps",
-        appsHelp:
-            'The apps you can open by saying their name ("open Spotify"), at once and without the model. Only these, and only when ÆHub runs on this computer, not in Docker.',
-        workspace: "Working folder",
-        exists: "exists",
-        missing: "missing",
-        workspaceHelp: "The agent reads and writes files only here. The folder is chosen with",
-        advanced: "ADVANCED · JSON OF ROLES AND PRICES",
-    },
-    it: {
-        saved: "Salvato: la prossima run usa queste impostazioni.",
-        notSaved: "Non salvato.",
-        loading: "Carico le impostazioni…",
-        title: "IMPOSTAZIONI",
-        firstRun: "Completa il primo avvio →",
-        ready: "pronto",
-        blocked: "le run sono bloccate",
-        language: "Lingua",
-        languageHelp: "La lingua delle pagine. Può cambiarla anche Aurora, se glielo chiedi.",
-        languageSaved: "L'interfaccia è in italiano.",
-        voiceNotice: "Avvisami quando la voce scelta parla un'altra lingua dell'interfaccia",
-        voiceNoticeHelp: "La voce parla la lingua della voce che scegli nella pagina Voce.",
-        noticeOn: "L'avviso sulla lingua della voce è acceso.",
-        noticeOff: "L'avviso sulla lingua della voce è spento.",
-        check: "Controllo",
-        keys: "Chiavi",
-        roles: "Modelli per ruolo",
-        defaults: "Modelli predefiniti e server locale",
-        prices: "Prezzi",
-        pricesHelp:
-            "Dal listino del provider. Senza prezzo il costo si stima alto, così il budget ferma le run prima e non dopo.",
-        limits: "Budget e limiti",
-        attachments: "Allegati dei messaggi",
-        busyMessages: "Messaggi scritti mentre Aurora lavora",
-        engine: "Motore",
-        apps: "App",
-        appsHelp:
-            'Le app che apri dicendone il nome ("apri Spotify"), subito e senza il modello. Solo queste, e solo quando ÆHub gira su questo computer, non in Docker.',
-        workspace: "Cartella di lavoro",
-        exists: "esiste",
-        missing: "mancante",
-        workspaceHelp: "L'agente legge e scrive file solo qui. La cartella si sceglie con",
-        advanced: "AVANZATE · JSON DEI RUOLI E DEI PREZZI",
-    },
-});
+// Roadmap point 5: what a message written while Aurora works does.
+const BUSY_FIELDS = ["AEHUB_BUSY_MESSAGES"];
 
 const DEFAULT_MODELS = [
     "OPENAI_MODEL",
@@ -207,18 +132,6 @@ export default function SettingsPage() {
     const group = (name: SettingField["group"]) =>
         view.settings.filter((field) => field.group === name && !JSON_FIELDS.includes(field.name));
     const valueOf = (name: string) => view.settings.find((field) => field.name === name)?.value;
-    const formCard = (title: string, fields: SettingField[]) => (
-        <Card as="section" aria-label={title}>
-            <h2 className={styles.h2}>{title}</h2>
-            <SettingsForm
-                key={version}
-                fields={fields}
-                errors={errors}
-                busy={busy}
-                onSave={(changes) => void apply(changes)}
-            />
-        </Card>
-    );
     const noticeOn = (valueOf("AEHUB_VOICE_LANGUAGE_WARNING") ?? "on") !== "off";
 
     return (
@@ -237,13 +150,23 @@ export default function SettingsPage() {
                 </div>
             </div>
 
+            <SectionLinks
+                links={{
+                    language: t.language,
+                    providers: t.providers,
+                    budget: t.limits,
+                    workspace: t.workspace,
+                    advanced: t.advancedLink,
+                }}
+            />
+
             {notice && (
                 <p className={notice.ok ? styles.muted : styles.error} role="status">
                     {notice.text}
                 </p>
             )}
 
-            <Card as="section" aria-label={t.language}>
+            <Card as="section" id="language" aria-label={t.language}>
                 <h2 className={styles.h2}>{t.language}</h2>
                 <p className={styles.help}>{t.languageHelp}</p>
                 <div className={styles.row} role="radiogroup" aria-label={t.language}>
@@ -279,14 +202,12 @@ export default function SettingsPage() {
                 <IssueList issues={view.issues} />
             </section>
 
-            <Card as="section">
+            <Card as="section" id="providers">
                 <h2 className={styles.h2}>{t.keys}</h2>
                 <SecretList secrets={view.secrets} desktop={desktop} />
                 {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
             </Card>
-
-            <ChatGPTPlanCard onChange={refreshView} />
-
+            <AISubSection onChange={refreshView} />
             <ProviderLimitsCard />
 
             <section className={styles.section}>
@@ -336,16 +257,53 @@ export default function SettingsPage() {
                 />
             </Card>
 
-            {formCard(
-                t.limits,
-                group("limits").filter((field) => !field.name.startsWith("AEHUB_ATTACHMENTS_"))
-            )}
-            {formCard(
-                t.attachments,
-                group("limits").filter((field) => field.name.startsWith("AEHUB_ATTACHMENTS_"))
-            )}
-            {formCard(t.busyMessages, pick(["AEHUB_BUSY_MESSAGES"]))}
-            {formCard(t.engine, group("engine"))}
+            <Card as="section" id="budget">
+                <h2 className={styles.h2}>{t.limits}</h2>
+                <SettingsForm
+                    key={version}
+                    fields={group("limits").filter(
+                        (field) => !field.name.startsWith("AEHUB_ATTACHMENTS_")
+                    )}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
+
+            <Card as="section" aria-label={t.attachments}>
+                <h2 className={styles.h2}>{t.attachments}</h2>
+                <SettingsForm
+                    key={version}
+                    fields={group("limits").filter((field) =>
+                        field.name.startsWith("AEHUB_ATTACHMENTS_")
+                    )}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
+
+            <Card as="section" aria-label={t.busyMessages}>
+                <h2 className={styles.h2}>{t.busyMessages}</h2>
+                <SettingsForm
+                    key={version}
+                    fields={pick(BUSY_FIELDS)}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
+
+            <Card as="section">
+                <h2 className={styles.h2}>{t.engine}</h2>
+                <SettingsForm
+                    key={version}
+                    fields={group("engine")}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
 
             <Card as="section" aria-label={t.apps}>
                 <h2 className={styles.h2}>{t.apps}</h2>
@@ -359,7 +317,7 @@ export default function SettingsPage() {
                 />
             </Card>
 
-            <Card as="section">
+            <Card as="section" id="workspace">
                 <h2 className={styles.h2}>{t.workspace}</h2>
                 <p className={styles.muted}>
                     <span className={styles.mono}>{view.workspace.path}</span>{" "}
@@ -373,7 +331,7 @@ export default function SettingsPage() {
                 </p>
             </Card>
 
-            <Card as="details" className={styles.details}>
+            <Card as="details" id="advanced" className={styles.details}>
                 <summary>{t.advanced}</summary>
                 <SettingsForm
                     key={`j-${version}`}

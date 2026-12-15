@@ -168,7 +168,7 @@ def test_browser_smoke(tmp_path):
             # 3. A typed command in the Nucleo, the home page (F1), once its
             # live stream is open.
             page.goto(f"{app.origin}/")
-            expect(page.get_by_text("Engine Online", exact=True)).to_be_visible(timeout=30_000)
+            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
             command = page.get_by_role("textbox", name="Command")
             command.fill("Run echo hello in the sandbox shell.")
             # The run parks on the approval before the request returns.
@@ -262,7 +262,7 @@ def test_browser_smoke_every_page_fits(tmp_path):
             )
 
             page.goto(f"{app.origin}/")
-            expect(page.get_by_text("Engine Online", exact=True)).to_be_visible(timeout=30_000)
+            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
             command = page.get_by_role("textbox", name="Command")
             command.fill("Run echo hello in the sandbox shell.")
             with page.expect_response("**/api/orchestrator/ask", timeout=120_000):
@@ -473,7 +473,7 @@ def test_browser_smoke_daily_use(tmp_path):
 
             # 4. A command from the Nucleo, allowed there, and its answer.
             page.goto(f"{app.origin}/")
-            expect(page.get_by_text("Engine Online", exact=True)).to_be_visible(timeout=30_000)
+            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
             send("Run echo hello in the sandbox shell.")
             allow = page.get_by_role("button", name="Allow", exact=True)
             expect(allow).to_be_visible(timeout=60_000)
@@ -511,7 +511,7 @@ def test_browser_smoke_daily_use(tmp_path):
             assert sorted(run["status"] for run in runs) == ["cancelled", "completed"], runs
             resume.click()
             expect(resume).to_be_hidden(timeout=30_000)
-            expect(page.get_by_text("Engine Online", exact=True)).to_be_visible(timeout=30_000)
+            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
 
             # 7. Both runs on the RUN page, with their outcome.
             page.goto(f"{app.origin}/control-plane/runs/")

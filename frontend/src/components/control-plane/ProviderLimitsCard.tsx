@@ -1,6 +1,6 @@
 /**
  * @file frontend/src/components/control-plane/ProviderLimitsCard.tsx
- * @description What is left of each model provider in use (ADR-098), on
+ * @description What is left of each model provider in use (ADR-099), on
  * SETTINGS: the ChatGPT plan's five-hour and weekly windows, OpenRouter's
  * key credit, Anthropic's rate limits, or "not available" when the
  * provider has no official way to tell an app. Never a guessed number.
@@ -28,15 +28,17 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
     en: {
         title: "Limits per provider",
         help: "What is left of each provider you use, from each provider's official endpoint. When a provider does not tell apps, it says so: check its own site.",
-        none: "No provider in use yet: add a key or connect the ChatGPT plan.",
+        none: "No provider in use yet: add a key, or connect the ChatGPT or Claude plan.",
         refresh: "Check again",
         names: {
             chatgpt: "ChatGPT plan",
+            claude_code: "Claude plan (Claude Code)",
             anthropic: "Anthropic",
             openai: "OpenAI",
             openrouter: "OpenRouter",
             groq: "Groq",
             google: "Google Gemini",
+            mistral: "Mistral",
         },
         state: {
             ok: "ok",
@@ -59,6 +61,12 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
             signed_out: "OpenAI ended the sign-in: continue with ChatGPT again.",
             limited: "The plan refused a request: runs moved to the next model.",
             unexpected: "The provider answered in a way ÆHub cannot read.",
+            claude_windows_unreported:
+                "Anthropic gives apps no endpoint for the plan's usage: the five-hour and weekly windows appear here once Claude Code reports them during a run. Claude's usage page always has them.",
+            claude_signed_out:
+                "Claude Code is no longer signed in: sign in again under Claude plan.",
+            claude_limited:
+                "The Claude plan's limit was reached: runs moved to the next model until it resets.",
         },
         anthropicRates: "Rate limits from the last answer (Anthropic SDK):",
         window: (name: string, minutes: number | null) =>
@@ -94,15 +102,17 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
     it: {
         title: "Limiti per provider",
         help: "Quanto resta di ogni provider che usi, dall'endpoint ufficiale di ciascuno. Quando un provider non lo dice alle app, lo trovi scritto: controlla il suo sito.",
-        none: "Nessun provider in uso: aggiungi una chiave o collega il piano ChatGPT.",
+        none: "Nessun provider in uso: aggiungi una chiave, o collega il piano ChatGPT o Claude.",
         refresh: "Controlla di nuovo",
         names: {
             chatgpt: "Piano ChatGPT",
+            claude_code: "Piano Claude (Claude Code)",
             anthropic: "Anthropic",
             openai: "OpenAI",
             openrouter: "OpenRouter",
             groq: "Groq",
             google: "Google Gemini",
+            mistral: "Mistral",
         },
         state: {
             ok: "ok",
@@ -128,6 +138,11 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
             limited:
                 "Il piano ha rifiutato una richiesta: le run sono passate al modello successivo.",
             unexpected: "Il provider ha risposto in un modo che ÆHub non sa leggere.",
+            claude_windows_unreported:
+                "Anthropic non dà alle app un endpoint per l'uso del piano: le finestre di cinque ore e settimanali compaiono qui quando Claude Code le riporta durante una run. La pagina d'uso di Claude le ha sempre.",
+            claude_signed_out: "Claude Code non ha più l'accesso: rifallo in Piano Claude.",
+            claude_limited:
+                "Il limite del piano Claude è stato raggiunto: le run passano al modello successivo finché non si azzera.",
         },
         anthropicRates: "Limiti di frequenza dall'ultima risposta (SDK Anthropic):",
         window: (name: string, minutes: number | null) =>

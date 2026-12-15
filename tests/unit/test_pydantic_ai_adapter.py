@@ -187,7 +187,9 @@ async def test_a_missing_key_fails_the_call(monkeypatch):
 
 
 def test_every_provider_builds_its_model(monkeypatch):
-    for variable in ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+    for variable in (
+        "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "MISTRAL_API_KEY"
+    ):
         monkeypatch.setenv(variable, "test-only")
     # The ChatGPT plan is signed in, not keyed (ADR-092): tokens in memory.
     from app.core import split_secret
@@ -208,5 +210,5 @@ def test_every_provider_builds_its_model(monkeypatch):
 
 
 def test_an_unknown_provider_is_refused():
-    with pytest.raises(ValueError, match="mistral"):
-        PydanticAIAdapter("m", "mistral")
+    with pytest.raises(ValueError, match="cohere"):
+        PydanticAIAdapter("m", "cohere")

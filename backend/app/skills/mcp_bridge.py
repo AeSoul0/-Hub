@@ -1,8 +1,17 @@
 """
 @file backend/app/skills/mcp_bridge.py
-@description MCP client (ADR-033): the tools of the allowlisted MCP servers
-(AEHUB_MCP_ALLOWED_SERVERS), every call through the Tool Gateway, every
-output untrusted.
+@description MCP client (ADR-033): the tools of the allowlisted MCP servers,
+every call through the Tool Gateway, every output untrusted.
+
+The bridge is three modules, split along their seams:
+
+- `mcp_servers.py`: which servers are allowed, what each is called, the
+  bearer tokens and the owner's per-tool risk settings;
+- `mcp_connection.py`: one connection to one server — the capped, pinned
+  HTTP transport, the client with its login, and the discovery budget;
+- this module: the skill the agent sees — the wrapper that binds a
+  server's listed tools, the one `mcp` skill that collects them, and the
+  refresh that connects to every allowlisted server at once.
 
 - **Servers**: only the URLs in AEHUB_MCP_ALLOWED_SERVERS, over Streamable
   HTTP. https, or http only to this computer (loopback). No stdio server:
@@ -12,32 +21,19 @@ output untrusted.
   `mcp_<server>_<tool>` in the one `mcp` skill.
 - **Risk**: what a server's tool does cannot be known, and what the server
   declares about it is third-party text. So every MCP tool is HIGH risk and
-  asks for approval on every call, until the owner lowers it per tool
-  (AEHUB_MCP_TOOL_RISK, `tool=low|medium|high`).
-- **Login**: a bearer token per server host, from the OS keyring
-  (AEHUB_MCP_TOKENS, `host=token,...`). It is sent only to that host.
-  A server without one may ask for an OAuth sign-in instead (ADR-086,
+  asks for approval on every call, until the owner lowers it per tool.
+- **Login**: a bearer token per server host, from the OS keyring. A server
+  without one may ask for an OAuth sign-in instead (ADR-086,
   `mcp_oauth.py`): the owner signs in from the Tools page, and the tokens
   are added and renewed on every connection.
-- **Calls**: each call opens its own connection and closes it, so there is
-  no long-lived session to leak between runs.
-- **Limits** (MCP-001, MCP-003): every HTTP answer of a server is cut off
-  past MAX_RESPONSE_BYTES while it is read, so a server cannot fill the
-  backend's memory before the output limit applies; the text of a result
-  stops at MAX_OUTPUT_CHARS. A tool whose input schema is not a valid JSON
-  Schema of an object, or is larger than MAX_SCHEMA_BYTES, is not listed:
-  it would reach every request to the model.
+- **Limits**: answers are cut off while read and the text of a result
+  stops at MAX_OUTPUT_CHARS (MCP-001, MCP-003, see `mcp_connection.py`);
+  a tool whose input schema is not a valid JSON Schema of an object, or is
+  larger than MAX_SCHEMA_BYTES, is not listed: it would reach every
+  request to the model (ADR-085, `mcp_schema.py`).
 - **Discovery** (MCP-007): the servers are listed at the same time, so one
-  slow server delays the others by nothing. The whole listing of one server
-  has a budget too: MAX_DISCOVERY_BYTES over all its pages, MAX_TOOLS_PER_SERVER
-  tools, MAX_DISCOVERY_PAGES pages and LIST_TIMEOUT_SECONDS. Past any of
-  them the server keeps no tool: a partial list is never shown as complete.
-- **Pinned connections**: every connection that leaves this computer goes
-  through the pinned proxy (`core/pinned_proxy.py`, as the browser's): the
-  host is resolved once, every address is checked, and the connection goes
-  to that checked address with the name kept for TLS. A second DNS answer
-  cannot move it to a private address, the server's own host included.
-  Redirects are not followed.
+  slow server delays the others by nothing. Past a server's budget it
+  keeps no tool: a partial list is never shown as complete.
 - **Hidden text and regexes** (ADR-094): the server's text reaches the model
   (descriptions, schemas, results) but the owner reads it on screen, so the
   characters a person cannot see (zero-width, bidi controls, Unicode tag
@@ -50,24 +46,31 @@ output untrusted.
 from __future__ import annotations
 
 import asyncio
-import ipaddress
-import json
 import logging
-import os
 import re
 import unicodedata
-from collections.abc import Awaitable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, TypeVar
-from urllib.parse import urlsplit
-
-if TYPE_CHECKING:
-    import httpx2
-
-from app.core.runtime_config import config_value
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .mcp_connection import (  # noqa: F401 - re-exported: the bridge's names
+    CALL_TIMEOUT_SECONDS,
+    LIST_TIMEOUT_SECONDS,
+    MAX_DISCOVERY_BYTES,
+    MAX_DISCOVERY_PAGES,
+    MAX_RESPONSE_BYTES,
+    DiscoveryTooLarge,
+    RemoteTool,
+    ResponseTooLarge,
+    _Budget,
+    _capped_transport,
+    _check_host,
+    _http_client,
+    _list_remote_tools,
+    _protocols,
+    _with_client,
+)
 from .mcp_protocol import _result_text  # noqa: F401 - re-exported: the bridge's name until ADR-097
 from .mcp_schema import (  # noqa: F401 - re-exported: the bridge's names since ADR-085
     MAX_PATTERN_CHARS,
@@ -80,400 +83,35 @@ from .mcp_schema import (  # noqa: F401 - re-exported: the bridge's names since 
     visible_schema,
     visible_text,
 )
-
-_Result = TypeVar("_Result")
-
+from .mcp_servers import (  # noqa: F401 - re-exported: the bridge's names
+    MAX_TOOL_NAME,
+    RISK_ORDER,
+    RISK_SETTING,
+    TOKENS_SECRET,
+    _normalize_server_url,
+    allowed_mcp_servers,
+    configured_mcp_servers,
+    is_mcp_server_allowed,
+    risk_overrides,
+    server_name,
+    server_tokens,
+    token_for,
+    tool_name,
+    transport_problem,
+)
 
 logger = logging.getLogger(__name__)
 
 SKILL_NAME = "mcp"
-TOKENS_SECRET = "AEHUB_MCP_TOKENS"
-RISK_SETTING = "AEHUB_MCP_TOOL_RISK"
-
-# Connecting and listing the tools of one server.
-LIST_TIMEOUT_SECONDS = 15.0
-# One tool call, connection included.
-CALL_TIMEOUT_SECONDS = 60
+# What the model may read out of one tool call.
 MAX_OUTPUT_CHARS = 8000
-# One HTTP answer of a server: a page of tools or a call's result.
-MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-# The whole listing of one server: every page together, and its tools.
-MAX_DISCOVERY_BYTES = 8 * 1024 * 1024
-MAX_TOOLS_PER_SERVER = 128
-MAX_DISCOVERY_PAGES = 20
-# OpenAI, Anthropic and Gemini accept tool names up to 64 characters.
-MAX_TOOL_NAME = 64
 # What the server says about one tool, shown to the model and the owner.
 MAX_DESCRIPTION_CHARS = 1000
 
-_NAME_UNSAFE = re.compile(r"[^a-z0-9_]+")
-_GENERIC_LABELS = {"mcp", "api", "www", "server", "servers", "app"}
-
 
 # ==============================================================================
-# ALLOWLIST
+# ONE SERVER, AS A SKILL
 # ==============================================================================
-
-
-def _normalize_server_url(url: str) -> str:
-    """
-    Canonical form used to compare a server URL with the allowlist.
-    """
-    parts = urlsplit(url.strip())
-    return f"{parts.scheme.lower()}://{parts.netloc.lower()}{parts.path.rstrip('/')}"
-
-
-def allowed_mcp_servers() -> Set[str]:
-    """
-    MCP servers the bridge may connect to (AEHUB_MCP_ALLOWED_SERVERS,
-    comma-separated URLs, editable in the Control Plane since F5). Empty
-    means no MCP server is allowed.
-    """
-    return {
-        _normalize_server_url(entry)
-        for entry in configured_mcp_servers()
-    }
-
-
-def configured_mcp_servers() -> List[str]:
-    """
-    The allowlist as written, for the Control Plane.
-    """
-    configured = config_value("AEHUB_MCP_ALLOWED_SERVERS", "") or ""
-    return [entry.strip() for entry in configured.split(",") if entry.strip()]
-
-
-def is_mcp_server_allowed(server_url: str) -> bool:
-    return _normalize_server_url(server_url) in allowed_mcp_servers()
-
-
-def _is_loopback(host: str) -> bool:
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
-def transport_problem(server_url: str) -> Optional[str]:
-    """
-    Why the client will not connect to this URL, or None. A token must never
-    cross the network in clear: plain http only to this computer.
-    """
-    parts = urlsplit(server_url.strip())
-    host = (parts.hostname or "").lower()
-
-    if parts.scheme == "https":
-        return None
-    if parts.scheme == "http" and _is_loopback(host):
-        return None
-    return "Only https, or http to this computer (localhost)."
-
-
-# ==============================================================================
-# NAMES, TOKENS AND RISK
-# ==============================================================================
-
-
-def server_name(server_url: str) -> str:
-    """
-    A short name for a server, from its host: https://mcp.notion.com/mcp ->
-    notion, http://127.0.0.1:9000/mcp -> local9000.
-    """
-    parts = urlsplit(server_url.strip())
-    host = (parts.hostname or "").lower()
-
-    if _is_loopback(host):
-        return f"local{parts.port or ''}"
-
-    labels = host.split(".")
-    if len(labels) > 1:
-        labels = labels[:-1]
-    meaningful = [label for label in labels if label not in _GENERIC_LABELS]
-    name = _NAME_UNSAFE.sub("_", (meaningful or labels or ["server"])[-1]).strip("_")
-    return name or "server"
-
-
-def tool_name(server: str, remote_name: str) -> str:
-    """
-    `mcp_<server>_<tool>`, safe for every provider's tool-name rules.
-    """
-    remote = _NAME_UNSAFE.sub("_", remote_name.lower()).strip("_") or "tool"
-    return f"mcp_{server}_{remote}"[:MAX_TOOL_NAME]
-
-
-def server_tokens() -> Dict[str, str]:
-    """
-    host -> bearer token, from AEHUB_MCP_TOKENS (the launcher injects it
-    from the OS keyring). Hosts are compared lowercased, port included.
-
-    Two forms: `host=token,host=token`, or a JSON object {"host": "token"}
-    for a token that holds a comma (MCP-004). A JSON value that cannot be
-    read gives no token, logged without its content.
-    """
-    raw = (os.getenv(TOKENS_SECRET, "") or "").strip()
-    tokens: Dict[str, str] = {}
-
-    if raw.startswith("{"):
-        try:
-            document = json.loads(raw)
-        except ValueError:
-            logger.warning("%s is not valid JSON: no MCP token is used.", TOKENS_SECRET)
-            return {}
-        if not isinstance(document, dict):
-            return {}
-        for host, token in document.items():
-            if isinstance(host, str) and isinstance(token, str) and host.strip() and token.strip():
-                tokens[host.strip().lower()] = token.strip()
-        return tokens
-
-    for entry in raw.split(","):
-        host, separator, token = entry.strip().partition("=")
-        if separator and host.strip() and token.strip():
-            tokens[host.strip().lower()] = token.strip()
-
-    return tokens
-
-
-def token_for(server_url: str) -> Optional[str]:
-    return server_tokens().get(urlsplit(server_url.strip()).netloc.lower())
-
-
-RISK_ORDER = {RiskLevel.LOW: 0, RiskLevel.MEDIUM: 1, RiskLevel.HIGH: 2}
-
-
-def parse_risks(raw: str) -> Dict[str, RiskLevel]:
-    overrides: Dict[str, RiskLevel] = {}
-
-    for entry in raw.split(","):
-        name, separator, level = entry.strip().partition("=")
-        if not separator:
-            continue
-        try:
-            overrides[name.strip()] = RiskLevel(level.strip().lower())
-        except ValueError:
-            continue
-
-    return overrides
-
-
-def risk_overrides() -> Dict[str, RiskLevel]:
-    return parse_risks(config_value(RISK_SETTING, "") or "")
-
-
-# ==============================================================================
-# ONE SERVER
-# ==============================================================================
-
-
-@dataclass
-class RemoteTool:
-    """
-    One tool as the server listed it.
-    """
-
-    name: str
-    remote_name: str
-    description: str
-    input_schema: Dict[str, Any] = field(default_factory=dict)
-    explicitly_read_only: bool = False
-    # Checked at listing (ADR-097): every structured result is validated
-    # against this one, never against a schema the server sends later.
-    output_schema: Optional[Dict[str, Any]] = None
-
-
-class ResponseTooLarge(Exception):
-    """An MCP server sent more than MAX_RESPONSE_BYTES in one answer."""
-
-
-class DiscoveryTooLarge(Exception):
-    """The listing of one server went past its budget (bytes, tools or pages)."""
-
-
-@dataclass
-class _Budget:
-    """Bytes left for every answer of one connection together."""
-
-    remaining: int
-
-
-def _check_host(server_url: str, url: str) -> None:
-    """
-    Where a connection to an MCP server may go (ADR-086): https, or http on
-    this computer; and a host other than the server's own (its OAuth
-    authorization server, named by the server) only on public addresses.
-    """
-    problem = transport_problem(url)
-    if problem:
-        raise PermissionError(f"{urlsplit(url).netloc}: {problem}")
-
-    host = (urlsplit(url).hostname or "").lower()
-    own = (urlsplit(server_url.strip()).hostname or "").lower()
-    if _is_loopback(host) and _is_loopback(own):
-        return
-    # The server's own host is checked too: allowlisting a name does not
-    # make every address it may resolve to safe. The pinned proxy checks
-    # again at connection time; this check gives the clear error first.
-
-    from app.core.ssrf_protector import SSRFError, SSRFProtector
-
-    try:
-        SSRFProtector.resolve_and_validate(host)
-    except SSRFError as exc:
-        raise PermissionError(f"{host}: not a public address ({exc}).") from exc
-
-
-def _capped_transport(
-    limit: int, server_url: str = "", proxy_url: Optional[str] = None, budget: Optional[_Budget] = None
-) -> Any:
-    """
-    The HTTP transport of the MCP client, with every answer counted while it
-    is read: past `limit` bytes the read stops with ResponseTooLarge (MCP-001),
-    and past the connection's `budget` with DiscoveryTooLarge.
-    Each request is checked first by `_check_host`. A request to this
-    computer, for a server on this computer, goes straight; every other one
-    goes through the pinned proxy at `proxy_url`.
-    """
-    import httpx2
-
-    class CappedStream(httpx2.AsyncByteStream):
-        def __init__(self, stream: Any) -> None:
-            self._stream = stream
-
-        async def __aiter__(self) -> Any:
-            received = 0
-            async for chunk in self._stream:
-                received += len(chunk)
-                if received > limit:
-                    raise ResponseTooLarge(f"The MCP server sent more than {limit // 1024} KB in one answer.")
-                if budget is not None:
-                    budget.remaining -= len(chunk)
-                    if budget.remaining < 0:
-                        raise DiscoveryTooLarge(
-                            f"The MCP server's tool list is larger than {MAX_DISCOVERY_BYTES // (1024 * 1024)} MB."
-                        )
-                yield chunk
-
-        async def aclose(self) -> None:
-            await self._stream.aclose()
-
-    class CappedTransport(httpx2.AsyncBaseTransport):
-        def __init__(self) -> None:
-            self._inner = httpx2.AsyncHTTPTransport()
-            self._pinned = httpx2.AsyncHTTPTransport(proxy=proxy_url) if proxy_url else None
-            # The server answered 401: it wants a login (the SDK reports
-            # only "an error response").
-            self.unauthorized = False
-
-        def _route(self, request: Any) -> Any:
-            host = (request.url.host or "").lower()
-            own = (urlsplit(server_url.strip()).hostname or "").lower()
-            if self._pinned is None or (_is_loopback(host) and _is_loopback(own)):
-                return self._inner
-            return self._pinned
-
-        async def handle_async_request(self, request: Any) -> Any:
-            if server_url:
-                await asyncio.to_thread(_check_host, server_url, str(request.url))
-            response = await self._route(request).handle_async_request(request)
-            if response.status_code == 401:
-                self.unauthorized = True
-            return httpx2.Response(
-                response.status_code,
-                headers=response.headers,
-                stream=CappedStream(response.stream),
-                request=request,
-                extensions=response.extensions,
-            )
-
-        async def aclose(self) -> None:
-            await self._inner.aclose()
-            if self._pinned is not None:
-                await self._pinned.aclose()
-
-    return CappedTransport()
-
-
-def _http_client(server_url: str, auth: Any = None, transport: Any = None) -> httpx2.AsyncClient:
-    """
-    The client of `create_mcp_http_client` (its timeouts, no redirect
-    followed by httpx), with the capped transport and the server's login:
-    the host's fixed token, else the OAuth sign-in when there is one
-    (`auth`, or the silent provider of mcp_oauth).
-    """
-    import httpx2
-    from mcp.shared._httpx_utils import MCP_DEFAULT_SSE_READ_TIMEOUT, MCP_DEFAULT_TIMEOUT
-
-    from .mcp_oauth import provider
-
-    token = token_for(server_url)
-    headers = {"Authorization": f"Bearer {token}"} if token else None
-    if token is None and auth is None:
-        auth = provider(server_url)
-    return httpx2.AsyncClient(
-        timeout=httpx2.Timeout(MCP_DEFAULT_TIMEOUT, read=MCP_DEFAULT_SSE_READ_TIMEOUT),
-        headers=headers,
-        auth=auth if token is None else None,
-        transport=transport or _capped_transport(MAX_RESPONSE_BYTES, server_url),
-    )
-
-
-async def _with_client(
-    server_url: str, action: Callable[[Any], Awaitable[_Result]], auth: Any = None, budget: Optional[_Budget] = None
-) -> _Result:
-    """
-    Open a connection to the server, run `action(client)`, close it.
-    """
-    from mcp import Client
-    from mcp.client.streamable_http import streamable_http_client
-
-    from app.core.pinned_proxy import PinnedProxy
-
-    problem = transport_problem(server_url)
-    if problem:
-        raise PermissionError(problem)
-
-    from .mcp_oauth import LoginNeeded
-
-    async with PinnedProxy() as proxy:
-        transport = _capped_transport(MAX_RESPONSE_BYTES, server_url, proxy.url, budget)
-        try:
-            async with _http_client(server_url, auth, transport) as http:
-                async with Client(streamable_http_client(server_url, http_client=http)) as client:
-                    return await action(client)
-        except Exception as exc:
-            if transport.unauthorized and not isinstance(exc, LoginNeeded):
-                raise LoginNeeded(server_url) from exc
-            raise
-
-
-_protocols: Dict[str, Optional[str]] = {}
-
-
-async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
-    """
-    Every tool of a server, within the discovery budget: past the bytes, the
-    tools or the pages the listing fails whole, it is never cut short.
-    """
-
-    async def list_all(client: Any) -> List[Any]:
-        # The version both sides agreed: 2026-07-28 (stateless, discovered)
-        # or an older one after the initialize handshake (ADR-097).
-        _protocols[_normalize_server_url(server_url)] = getattr(getattr(client, "session", None), "protocol_version", None)
-        tools: List[Any] = []
-        cursor: Optional[str] = None
-        for _ in range(MAX_DISCOVERY_PAGES):
-            page = await client.list_tools(cursor=cursor)
-            tools.extend(page.tools)
-            if len(tools) > MAX_TOOLS_PER_SERVER:
-                raise DiscoveryTooLarge(f"The MCP server lists more than {MAX_TOOLS_PER_SERVER} tools.")
-            cursor = page.next_cursor
-            if not cursor:
-                return tools
-        raise DiscoveryTooLarge(f"The MCP server's tool list goes on past {MAX_DISCOVERY_PAGES} pages.")
-
-    return await _with_client(server_url, list_all, auth, _Budget(MAX_DISCOVERY_BYTES))
 
 
 class MCPSkillWrapper(BaseSkill):
@@ -611,6 +249,7 @@ class MCPSkillWrapper(BaseSkill):
         """Risk and schema of each bound tool; their output is always untrusted."""
         return self._tool_metadata
 
+
 # ==============================================================================
 # THE `mcp` SKILL
 # ==============================================================================
@@ -726,6 +365,7 @@ class MCPSkill(BaseSkill):
             if name in server.risk_floors and is_mcp_server_allowed(server.server_url):
                 return server.risk_floors[name]
         return RiskLevel.HIGH
+
 
 _skill = MCPSkill()
 _refresh_lock = asyncio.Lock()

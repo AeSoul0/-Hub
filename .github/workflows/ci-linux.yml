@@ -330,6 +330,8 @@ jobs:
           pytest ../tests/desktop/test_desktop_message_queue.py -v -rs --import-mode=importlib
           # No grey pop-up of the browser: the app's own dialogs (roadmap point 2).
           pytest ../tests/desktop/test_desktop_native_popups.py -v -rs --import-mode=importlib
+          # The Claude plan through Claude Code, and Mistral, as model providers (ADR-100).
+          pytest ../tests/desktop/test_desktop_claude_code.py -v -rs --import-mode=importlib
           # The desktop experience in a real Chromium: every page's time.
           AEHUB_EXPERIENCE_REPORT=$GITHUB_WORKSPACE/experience-linux-browser.json \
             pytest ../tests/desktop/test_desktop_experience.py -k browser -v -rs -s --import-mode=importlib

@@ -67,8 +67,8 @@
         border-radius: 10px;
         background: rgba(3, 7, 20, 0.7);
         transition:
-            border-color 0.2s,
-            background 0.2s;
+            border-color var(--motion-fast),
+            background var(--motion-fast);
     }
     .switch span::after {
         content: "";
@@ -81,8 +81,8 @@
         corner-shape: round;
         background: var(--dim);
         transition:
-            transform 0.2s,
-            background 0.2s;
+            transform var(--motion-fast),
+            background var(--motion-fast);
     }
     .switch input:checked + span {
         border-color: rgba(138, 226, 184, 0.6);

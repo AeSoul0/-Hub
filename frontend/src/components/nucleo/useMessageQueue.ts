@@ -22,6 +22,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { postJson } from "@/lib/api/client";
+import type { Schemas } from "@/lib/api/types";
 import type { CommandAttachment } from "@/lib/nucleo/attachments";
 import { liveCommands, newCommandId, onCommandInterrupted } from "@/lib/nucleo/keep";
 import {
@@ -63,7 +64,7 @@ interface Options {
     say: Say;
 }
 
-type SteerStatus = "accepted" | "not_running" | "full";
+type SteerStatus = Schemas["SteerReply"]["status"];
 
 /** The command being answered last: the one a note goes to. */
 function runningCommand(): string | null {
@@ -128,7 +129,7 @@ export function useMessageQueue({ preferred, sending, send, say }: Options) {
         const command = runningCommand();
         if (!command) return "not_running";
         try {
-            const reply = await postJson<{ status: SteerStatus }>("/api/orchestrator/steer", {
+            const reply = await postJson<Schemas["SteerReply"]>("/api/orchestrator/steer", {
                 command_id: command,
                 note_id: newCommandId(),
                 text,

@@ -456,7 +456,7 @@ async def start(
     """
     from mcp.client.auth import OAuthClientProvider
 
-    from .mcp_bridge import _list_remote_tools
+    from .mcp_connection import _list_remote_tools
 
     _expire()
     for replaced in _take_pending(server_url):

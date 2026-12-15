@@ -47,6 +47,31 @@
     gap: 12px;
     min-width: 0;
 }
+.sectionLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(3, 7, 20, 0.3);
+}
+.sectionLinks a {
+    padding: 6px 9px;
+    border-radius: 6px;
+    color: var(--ice);
+    font-size: 13px;
+    text-decoration: none;
+}
+.sectionLinks a:hover {
+    background: rgba(143, 184, 255, 0.12);
+}
+.sectionLinks a:focus-visible {
+    outline: 2px solid var(--ice);
+}
+.page [id] {
+    scroll-margin-top: calc(var(--control-header-height, 0px) + 16px);
+}
 .stack {
     display: grid;
     gap: 26px;
@@ -79,6 +104,30 @@
     font-size: 13px;
     margin: 0;
     overflow-wrap: anywhere;
+}
+/* The line that stands where an answer will be: it breathes once a second,
+ * unless the owner asked for less motion (globals.css). */
+.skeleton {
+    height: 13px;
+    width: min(240px, 60%);
+    margin: 0;
+    border-radius: 7px;
+    background: var(--faint);
+    animation: skeleton 1.6s ease-in-out infinite;
+}
+@keyframes skeleton {
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+    50% {
+        opacity: 0.9;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .skeleton {
+        animation: none;
+    }
 }
 .faint {
     color: var(--hint);

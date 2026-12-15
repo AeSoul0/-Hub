@@ -1,10 +1,10 @@
 /**
  * @file frontend/src/components/nucleo/NucleoTop.tsx
  * @description The top bar of the Nucleo: the panels shown, the engine's
- * state ("Engine Online" while its event stream is open, "Engine Offline"
- * when it drops), the active runs and their stop (after a second click) or the
- * restart of a stopped engine, the month's spending against the budget, and
- * the way to the Control Plane.
+ * state (its dot is green while the event stream is open, red when it
+ * drops), the runs and their stop (after a second click) or the restart of a
+ * stopped engine, the plan window that ends soonest among the models in use
+ * (LimitsChip), and the way to the Control Plane.
  */
 "use client";
 
@@ -14,6 +14,7 @@ import React, { forwardRef } from "react";
 import type { ConnectionState } from "@/lib/api/events";
 import { useText } from "@/lib/i18n";
 
+import LimitsChip from "./LimitsChip";
 import { TEXT, type Budget } from "./nucleoText";
 import runs from "./runs.module.css";
 import styles from "./top.module.css";
@@ -35,7 +36,6 @@ interface Props {
 const NucleoTop = forwardRef<HTMLElement, Props>(function NucleoTop(props, ref) {
     const t = useText(TEXT);
     const { budget, running, connection } = props;
-    const spent = budget?.month_spent;
     return (
         <header ref={ref} className={styles.top}>
             <div className={styles.mark}>
@@ -64,16 +64,10 @@ const NucleoTop = forwardRef<HTMLElement, Props>(function NucleoTop(props, ref) 
             <div className={styles.chips}>
                 <span className={styles.chip} role="status" data-testid="engine-state">
                     <span className={styles.dot} data-state={connection} aria-hidden="true" />
-                    <b>
-                        {connection === "live"
-                            ? t.engineOnline
-                            : connection === "offline"
-                              ? t.engineOffline
-                              : t.engineConnecting}
-                    </b>
+                    <b>{t.engineChip}</b>
                 </span>
                 <span className={styles.chip}>
-                    {t.activeRuns} <b>{running}</b>
+                    {t.runsChip} <b>{running}</b>
                 </span>
                 {props.halted ? (
                     <button
@@ -94,18 +88,7 @@ const NucleoTop = forwardRef<HTMLElement, Props>(function NucleoTop(props, ref) 
                         </button>
                     )
                 )}
-                {budget && spent != null && (
-                    <span className={styles.chip}>
-                        {t.month} <b>${spent.toFixed(2)}</b> / ${budget.monthly_budget.toFixed(2)}
-                        <span className={styles.meter} aria-hidden="true">
-                            <i
-                                style={{
-                                    width: `${Math.min(100, (spent / Math.max(budget.monthly_budget, 0.01)) * 100)}%`,
-                                }}
-                            />
-                        </span>
-                    </span>
-                )}
+                <LimitsChip budget={budget} />
                 <Link className={`${styles.chip} ${runs.link}`} href="/control-plane">
                     Control Plane
                 </Link>

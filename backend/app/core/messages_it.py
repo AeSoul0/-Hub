@@ -210,6 +210,11 @@ ITALIAN: Dict[str, str] = {
     "Confirm the restore: every table is replaced and every session closed.": (
         "Conferma il ripristino: tutti i dati vengono sostituiti e tutte le sessioni chiuse."
     ),
+    "Unknown command or message id.": "Comando o messaggio sconosciuto.",
+    "The message is empty.": "Il messaggio è vuoto.",
+    "A message for a running command takes up to {MAX_NOTE_CHARS} characters.": (
+        "Un messaggio per un comando in corso può avere al massimo {MAX_NOTE_CHARS} caratteri."
+    ),
     "The passphrase must be at least {count} characters.": "La passphrase deve avere almeno {count} caratteri.",
     "This is not an ÆHub backup.": "Questo non è un backup di ÆHub.",
     "This backup was made by another version of ÆHub.": "Questo backup è stato fatto da un'altra versione di ÆHub.",
@@ -227,6 +232,9 @@ ITALIAN: Dict[str, str] = {
     "Not signed in to that server.": "Non c'è un accesso a quel server.",
     "Only the owner can connect MCP services.": "Solo il proprietario può collegare i servizi MCP.",
     "Unknown MCP service.": "Servizio MCP sconosciuto.",
+    "Unknown method {method}": "Metodo sconosciuto {method}",
+    "Only the owner can sign Claude Code in.": "Solo il proprietario può fare l'accesso a Claude Code.",
+    "Claude Code is not installed.": "Claude Code non è installato.",
     "Write the server's address, starting with https://.": "Scrivi l'indirizzo del server, che inizia con https://.",
     "That address cannot be used for an MCP server.": "Quell'indirizzo non si può usare per un server MCP.",
     "Google needs your OAuth client first: Tools → Connections → Google.": (

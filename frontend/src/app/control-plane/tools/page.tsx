@@ -23,7 +23,9 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import GoogleCard from "@/components/control-plane/GoogleCard";
+import SectionLinks from "@/components/control-plane/SectionLinks";
 import McpServicesCard from "@/components/control-plane/tools/McpServicesCard";
+import { SERVICES_TEXT } from "@/components/control-plane/tools/mcpServicesText";
 import ToolBoundaries from "@/components/control-plane/tools/ToolBoundaries";
 import ToolCatalog, { SandboxCard } from "@/components/control-plane/tools/ToolCatalog";
 import ToolIndex, { type Selection } from "@/components/control-plane/tools/ToolIndex";
@@ -40,6 +42,7 @@ import { useSignInReturn } from "@/lib/signInReturn";
 
 export default function ToolsPage() {
     const t = useText(TEXT);
+    const services = useText(SERVICES_TEXT);
     const { save } = useSettings();
     const [view, setView] = useState<ToolsView | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -189,7 +192,18 @@ export default function ToolsPage() {
 
             <p className={styles.muted}>{t.gateway}</p>
 
-            <McpServicesCard onChange={() => void refresh()} />
+            <SectionLinks
+                links={{
+                    connections: services.title,
+                    catalog: t.catalog,
+                    boundaries: t.boundaries,
+                    sandbox: t.sandbox,
+                }}
+            />
+
+            <div id="connections">
+                <McpServicesCard onChange={() => void refresh()} />
+            </div>
 
             <ToolIndex
                 view={view}
@@ -200,29 +214,38 @@ export default function ToolsPage() {
                 apply={apply}
             />
 
-            <ToolCatalog view={view} busy={busy} errors={errors} apply={apply} />
+            <div id="catalog">
+                <ToolCatalog view={view} busy={busy} errors={errors} apply={apply} />
+            </div>
 
-            <ToolBoundaries
-                view={view}
-                busy={busy}
-                folders={folders}
-                onFolders={setFolders}
-                foldersDirty={foldersValue(folders) !== foldersValue(agentFolders(view))}
-                servers={servers}
-                onServers={setServers}
-                serversDirty={serversValue(servers) !== serversValue(view.boundaries.mcp_servers)}
-                errors={errors}
-                apply={apply}
-                onReconnect={reconnect}
-                onSignIn={signIn}
-                onSignOut={signOut}
-            />
+            <div id="boundaries">
+                <ToolBoundaries
+                    view={view}
+                    busy={busy}
+                    folders={folders}
+                    onFolders={setFolders}
+                    foldersDirty={foldersValue(folders) !== foldersValue(agentFolders(view))}
+                    servers={servers}
+                    onServers={setServers}
+                    serversDirty={
+                        serversValue(servers) !== serversValue(view.boundaries.mcp_servers)
+                    }
+                    errors={errors}
+                    apply={apply}
+                    onReconnect={reconnect}
+                    onSignIn={signIn}
+                    onSignOut={signOut}
+                />
+            </div>
 
-            <GoogleCard />
+            <div className={styles.grid}>
+                <GoogleCard />
+                <TrashCard />
+            </div>
 
-            <TrashCard />
-
-            <SandboxCard view={view} />
+            <div id="sandbox">
+                <SandboxCard view={view} />
+            </div>
         </main>
     );
 }

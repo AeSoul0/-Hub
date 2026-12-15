@@ -1389,6 +1389,223 @@
         "title": "ClassesTimings",
         "type": "object"
       },
+      "ClaudeCodeCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "auth_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Method"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "boolean"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "installed",
+          "version",
+          "signed_in",
+          "auth_method",
+          "plan",
+          "error"
+        ],
+        "title": "ClaudeCodeCheck",
+        "type": "object"
+      },
+      "ClaudeCodeLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "at"
+        ],
+        "title": "ClaudeCodeLimit",
+        "type": "object"
+      },
+      "ClaudeCodeLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opened",
+          "command"
+        ],
+        "title": "ClaudeCodeLogin",
+        "type": "object"
+      },
+      "ClaudeCodeStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/ClaudeCodeCheck"
+          },
+          "install_page": {
+            "title": "Install Page",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaudeCodeLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login_command": {
+            "title": "Login Command",
+            "type": "string"
+          },
+          "usage_page": {
+            "title": "Usage Page",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/ClaudeCodeWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          },
+          "windows_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windows At"
+          }
+        },
+        "required": [
+          "check",
+          "windows",
+          "windows_at",
+          "limit",
+          "usage_page",
+          "install_page",
+          "login_command"
+        ],
+        "title": "ClaudeCodeStatus",
+        "type": "object"
+      },
+      "ClaudeCodeWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "resets_in_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets In Seconds"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "used_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Percent"
+          },
+          "window_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Minutes"
+          }
+        },
+        "required": [
+          "name",
+          "used_percent",
+          "window_minutes",
+          "resets_in_seconds",
+          "status"
+        ],
+        "title": "ClaudeCodeWindow",
+        "type": "object"
+      },
       "ClientLogin": {
         "additionalProperties": false,
         "properties": {
@@ -2740,6 +2957,201 @@
           "exists"
         ],
         "title": "Folder",
+        "type": "object"
+      },
+      "GeminiPlanCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "signed_in": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed In"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "installed",
+          "version",
+          "signed_in",
+          "error"
+        ],
+        "title": "GeminiPlanCheck",
+        "type": "object"
+      },
+      "GeminiPlanLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "at"
+        ],
+        "title": "GeminiPlanLimit",
+        "type": "object"
+      },
+      "GeminiPlanLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opened",
+          "command"
+        ],
+        "title": "GeminiPlanLogin",
+        "type": "object"
+      },
+      "GeminiPlanStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/GeminiPlanCheck"
+          },
+          "install_page": {
+            "title": "Install Page",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeminiPlanLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login_command": {
+            "title": "Login Command",
+            "type": "string"
+          },
+          "usage_page": {
+            "title": "Usage Page",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/GeminiPlanWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          },
+          "windows_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windows At"
+          }
+        },
+        "required": [
+          "check",
+          "windows",
+          "windows_at",
+          "limit",
+          "usage_page",
+          "install_page",
+          "login_command"
+        ],
+        "title": "GeminiPlanStatus",
+        "type": "object"
+      },
+      "GeminiPlanWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "resets_in_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets In Seconds"
+          },
+          "used_percent": {
+            "title": "Used Percent",
+            "type": "number"
+          },
+          "window_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Minutes"
+          }
+        },
+        "required": [
+          "name",
+          "used_percent",
+          "window_minutes",
+          "resets_in_seconds"
+        ],
+        "title": "GeminiPlanWindow",
         "type": "object"
       },
       "GoogleDisconnected": {
@@ -5455,7 +5867,7 @@
       },
       "ProviderLimit": {
         "additionalProperties": false,
-        "description": "What can be known of one provider's limits (ADR-098).",
+        "description": "What can be known of one provider's limits (ADR-099).",
         "properties": {
           "at": {
             "anyOf": [
@@ -5641,6 +6053,12 @@
           "chatgpt": {
             "$ref": "#/components/schemas/ProviderState"
           },
+          "claude_code": {
+            "$ref": "#/components/schemas/ProviderState"
+          },
+          "gemini_plan": {
+            "$ref": "#/components/schemas/ProviderState"
+          },
           "google": {
             "$ref": "#/components/schemas/ProviderState"
           },
@@ -5650,10 +6068,16 @@
           "local": {
             "$ref": "#/components/schemas/LocalProviderState"
           },
+          "mistral": {
+            "$ref": "#/components/schemas/ProviderState"
+          },
           "openai": {
             "$ref": "#/components/schemas/ProviderState"
           },
           "openrouter": {
+            "$ref": "#/components/schemas/ProviderState"
+          },
+          "vibe": {
             "$ref": "#/components/schemas/ProviderState"
           }
         },
@@ -5664,7 +6088,11 @@
           "anthropic",
           "google",
           "local",
-          "chatgpt"
+          "chatgpt",
+          "claude_code",
+          "mistral",
+          "vibe",
+          "gemini_plan"
         ],
         "title": "ProviderStates",
         "type": "object"
@@ -7898,6 +8326,149 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VibeCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "installed",
+          "version",
+          "signed_in",
+          "error"
+        ],
+        "title": "VibeCheck",
+        "type": "object"
+      },
+      "VibeLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "at"
+        ],
+        "title": "VibeLimit",
+        "type": "object"
+      },
+      "VibeLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opened",
+          "command"
+        ],
+        "title": "VibeLogin",
+        "type": "object"
+      },
+      "VibeStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/VibeCheck"
+          },
+          "install_page": {
+            "title": "Install Page",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VibeLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login_command": {
+            "title": "Login Command",
+            "type": "string"
+          },
+          "usage_page": {
+            "title": "Usage Page",
+            "type": "string"
+          },
+          "windows": {
+            "items": {},
+            "title": "Windows",
+            "type": "array"
+          },
+          "windows_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windows At"
+          }
+        },
+        "required": [
+          "check",
+          "windows",
+          "windows_at",
+          "limit",
+          "usage_page",
+          "install_page",
+          "login_command"
+        ],
+        "title": "VibeStatus",
+        "type": "object"
+      },
       "VoiceKept": {
         "additionalProperties": false,
         "properties": {
@@ -9555,6 +10126,198 @@
         ]
       }
     },
+    "/api/models/claude-code": {
+      "get": {
+        "operationId": "claude_code_status_api_models_claude_code_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claude Code Status",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/claude-code/login": {
+      "post": {
+        "operationId": "claude_code_login_api_models_claude_code_login_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeLogin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Claude Code Login",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/gemini-plan": {
+      "get": {
+        "operationId": "gemini_plan_status_api_models_gemini_plan_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeminiPlanStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Gemini Plan Status",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/gemini-plan/login": {
+      "post": {
+        "operationId": "gemini_plan_login_api_models_gemini_plan_login_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeminiPlanLogin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Gemini Plan Login",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/vibe": {
+      "get": {
+        "operationId": "vibe_status_api_models_vibe_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VibeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Vibe Status",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/vibe/login": {
+      "post": {
+        "operationId": "vibe_login_api_models_vibe_login_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VibeLogin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Vibe Login",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/orchestrator/ask": {
       "post": {
         "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
@@ -10192,7 +10955,11 @@
                 "groq",
                 "anthropic",
                 "google",
-                "chatgpt"
+                "chatgpt",
+                "claude_code",
+                "mistral",
+                "vibe",
+                "gemini_plan"
               ],
               "title": "Provider",
               "type": "string"

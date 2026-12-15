@@ -24,6 +24,9 @@ AGENT_ENTRYPOINTS = {
 
 # Session, control-plane and observability routes: they never run a tool.
 MANAGEMENT = {
+    # A note for a command already running: the run reads it as text, its
+    # tool calls still go through the Gateway (roadmap point 5, ADR-103).
+    ("POST", "/api/orchestrator/steer"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/logout"),
     ("GET", "/api/auth/verify"),
@@ -51,7 +54,7 @@ MANAGEMENT = {
     ("POST", "/api/settings/onboarding"),
     # F4: the models a provider offers, for the role editor; read only.
     ("GET", "/api/settings/provider-models/{provider}"),
-    # ADR-098: what is left of each provider in use; read only.
+    # ADR-099: what is left of each provider in use; read only.
     ("GET", "/api/settings/provider-limits"),
     ("GET", "/api/memory"),
     ("DELETE", "/api/memory/{memory_id}"),
@@ -103,6 +106,14 @@ MANAGEMENT = {
     ("GET", "/api/models/chatgpt"),
     ("POST", "/api/models/chatgpt/connect"),
     ("DELETE", "/api/models/chatgpt"),
+    # The Claude plan (ADR-100): Claude Code's state; a terminal with its own sign-in.
+    ("GET", "/api/models/claude-code"),
+    ("POST", "/api/models/claude-code/login"),
+    # The Mistral plan through Vibe (ADR-101): Vibe's state; a terminal with its own sign-in.
+    ("GET", "/api/models/vibe"),
+    ("POST", "/api/models/vibe/login"),
+    ("GET", "/api/models/gemini-plan"),
+    ("POST", "/api/models/gemini-plan/login"),
     ("GET", "/auth/callback"),
     # M14: the desktop app's launch token and provider keys into the keyring.
     ("GET", "/desktop/launch/{token}"),

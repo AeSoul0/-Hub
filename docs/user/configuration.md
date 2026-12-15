@@ -30,7 +30,7 @@ app, never in a file. The backend reads them from its environment.
 | Variable | Purpose |
 | --- | --- |
 | `AEHUB_SECRET_KEY` | Control Plane login key; required, the API exits without it |
-| `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | Model providers |
+| `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY` | Model providers |
 | `AEHUB_LOCAL_API_KEY` | Local OpenAI-compatible server, when it asks for a key |
 | `ELEVENLABS_API_KEY` | Optional cloud voice (ADR-024) |
 | `XAI_API_KEY` | Optional SpaceXAI (xAI) cloud voice (ADR-038) |
@@ -76,7 +76,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `AEHUB_MODEL_ROLES` | Models per role (spec 4.1) as JSON: `{"architect": ["openrouter:<model>", "openai:<model>"], "critic": ["local:<model>"], ...}`. Roles: `architect`, `research`, `critic`, `fast_worker`, `triage`. The first entry is the primary model, the others are fallbacks. Providers: `openai`, `openrouter`, `local`, `groq`, `anthropic`, `google` (ADR-032), and `chatgpt`, the owner's ChatGPT plan, connected from SETTINGS instead of a key (ADR-092). | every role uses `OPENAI_MODEL` on `openai` |
+| `AEHUB_MODEL_ROLES` | Models per role (spec 4.1) as JSON: `{"architect": ["openrouter:<model>", "openai:<model>"], "critic": ["local:<model>"], ...}`. Roles: `architect`, `research`, `critic`, `fast_worker`, `triage`. The first entry is the primary model, the others are fallbacks. Providers: `openai`, `openrouter`, `local`, `groq`, `anthropic`, `google` (ADR-032), `mistral` (ADR-100), `chatgpt`, the owner's ChatGPT plan, connected from SETTINGS instead of a key (ADR-092), and `claude_code`, the owner's Claude plan through the Claude Code program they installed and signed in (ADR-100), with the models `haiku`, `sonnet`, `opus`; `vibe`, the owner's Mistral plan through the Vibe program (ADR-101), and `gemini_plan`, the owner's Gemini plan through Google's Antigravity CLI (ADR-102), each with the model `default`. | every role uses `OPENAI_MODEL` on `openai` |
 | `AEHUB_CHECKER_MODEL` | Critic model when `AEHUB_MODEL_ROLES` does not set `critic`. The Critic must differ from every Implementer model, otherwise agent runs are refused. | none |
 | `AEHUB_MODEL_EFFORT` | How hard the models think: `auto` (the lowest that does each step well, per role, higher when a step comes back), `low`, `medium`, `high`, `xhigh`, `max`; empty keeps each model's own default. Quick calls always use `low` (ADR-079, ADR-087; also in Settings) | empty |
 | `AEHUB_CRITIC_SIMPLE` | `skip`: a simple request (triage or fast-worker role) answered with no tool call, or only read-only ones (`search_documents`), on trusted context, is not sent to the Critic (the timeline shows `checker.skipped`). `check`: the Critic checks these too | `skip` |
@@ -85,8 +85,11 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_MCP_REDIRECT_URI` | Where an MCP server's OAuth sign-in page sends the browser back, when it is not this API's own `…/api/tools/mcp/oauth/callback` (behind a proxy) (ADR-086) | the API's own address |
 | `AEHUB_TRASH_DAYS` | Days ÆHub's trash keeps what `delete_path` removed; it is restorable from TOOLS meanwhile (ADR-044) | `30` |
 | `AEHUB_CONFIRM_DELETIONS` | `on`: by voice or typed, deleting or overwriting needs "sì, elimina" / "sì, sovrascrivi", a plain yes is asked again; `off`: a plain yes is enough (ADR-044) | `on` |
-| `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `GROQ_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` | Keys of the providers (keyring); a provider shows up in the role editor once it has its key | none |
-| `OPENAI_BASE_URL` / `OPENROUTER_BASE_URL` | Another address for the OpenAI or OpenRouter API | the provider's own |
+| `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `GROQ_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` / `MISTRAL_API_KEY` | Keys of the providers (keyring); a provider shows up in the role editor once it has its key | none |
+| `OPENAI_BASE_URL` / `OPENROUTER_BASE_URL` / `MISTRAL_BASE_URL` | Another address for the OpenAI, OpenRouter or Mistral API | the provider's own |
+| `AEHUB_CLAUDE_CODE_PATH` | The Claude Code program for the `claude_code` provider (your Claude plan, ADR-100), when it is neither on PATH nor in its installer's folder (`~/.local/bin`, `%USERPROFILE%\.local\bin`, npm's folder). Read from the environment only, never from SETTINGS | found by itself |
+| `AEHUB_VIBE_PATH` | The Vibe program for the `vibe` provider (your Mistral plan, ADR-101), when it is neither on PATH nor in its installer's folder. Read from the environment only, never from SETTINGS | found by itself |
+| `AEHUB_GEMINI_PLAN_PATH` | The Antigravity CLI (`agy`) for the `gemini_plan` provider (your Gemini plan, ADR-102), when it is neither on PATH nor in its installer's folder (`~/.local/bin`, `%LOCALAPPDATA%\agy\bin`). Read from the environment only, never from SETTINGS | found by itself |
 | `AEHUB_LOCAL_BASE_URL` | OpenAI-compatible local server for the `local` provider (Ollama, LM Studio); also in Settings, key `AEHUB_LOCAL_API_KEY` in the keyring | `http://localhost:11434/v1` |
 | `AEHUB_LOCAL_TIMEOUT_SECONDS` | How long one answer of the `local` provider may take; a model on a CPU (Ollama in a codespace, set to 600 there) needs minutes | `60` |
 | `AEHUB_FORCE_ROLE` | Skip triage and run every task with this role (also in Settings) | none |
@@ -94,6 +97,7 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_MODEL_PRICES` | Prices as JSON, USD per 1M tokens: `{"<model>": {"input": 1.0, "output": 4.0}}`. Unpriced models use a deliberately high fallback price and are flagged as estimated. | none |
 | `AEHUB_DEFAULT_MODEL_PRICE` | Fallback price `input,output` | `15,60` |
 | `AEHUB_RUN_MAX_COST` / `AEHUB_MONTHLY_BUDGET` | Per-run hard stop and monthly cap, in USD (warning at `AEHUB_BUDGET_WARNING_RATIO`). `AEHUB_RUN_MAX_COST=0` removes the per-run cap; the monthly budget still applies | `2` / `30` (`0.8`) |
+| `AEHUB_BUSY_MESSAGES` | What a message written while Aurora works does: `queue` waits in an editable queue and goes when the answer ends, `steer` reaches the answer being written, `parallel` starts its own answer. Editable in Settings → Messages written while Aurora works. | `queue` |
 | `AEHUB_ATTACHMENTS_MAX_FILES` / `AEHUB_ATTACHMENTS_MAX_FILE_MB` / `AEHUB_ATTACHMENTS_MAX_TOTAL_MB` | Number of attachments per message, maximum size of one attachment in MB, and combined maximum size in MB. Editable in Settings → Message attachments. | `4` / `5` / `10` |
 | `AEHUB_RUN_TIMEOUT_SECONDS` | Limit on a run's active execution time; waiting for an approval does not count. `0` disables it | `900` |
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long the request of a Nucleo command waits for its answer. The run is not stopped then: it goes on up to `AEHUB_RUN_TIMEOUT_SECONDS`, and the answer arrives as an event (900 in a codespace with Ollama) | `45` |

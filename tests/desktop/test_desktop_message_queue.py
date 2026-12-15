@@ -212,7 +212,7 @@ def test_the_queue_survives_a_reload_paused_and_steer_reaches_the_answer(tmp_pat
 
                 # --- Queue (the default) -----------------------------------
                 page.goto(f"{engine.origin}/")
-                expect(page.get_by_text("Engine Online")).to_be_visible(timeout=30_000)
+                expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_have_count(1, timeout=30_000)
                 model.delay = 6
                 command = page.get_by_role("textbox", name=say["command"])
                 command.fill("Tell me about apples")
@@ -246,7 +246,7 @@ def test_the_queue_survives_a_reload_paused_and_steer_reaches_the_answer(tmp_pat
                 chosen = context.request.put(f"{engine.origin}/api/settings", data={"values": {"AEHUB_BUSY_MESSAGES": "steer"}})
                 assert chosen.ok, chosen.text()
                 page.reload()
-                expect(page.get_by_text("Engine Online")).to_be_visible(timeout=30_000)
+                expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_have_count(1, timeout=30_000)
                 model.delay = 4
                 command.fill("Tell me about plums")
                 command.press("Enter")
