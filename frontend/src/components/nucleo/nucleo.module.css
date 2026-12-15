@@ -23,7 +23,7 @@
     padding-right: max(16px, env(safe-area-inset-right, 0px));
     padding-block: 0 12px;
     column-gap: 8px;
-    transition: grid-template-columns 0.35s ease;
+    transition: grid-template-columns var(--motion-base) ease;
     overflow: hidden;
 }
 .noLeft {
@@ -70,8 +70,8 @@
     height: 1px;
     background: var(--line);
     transition:
-        background 0.2s,
-        box-shadow 0.2s;
+        background var(--motion-fast),
+        box-shadow var(--motion-fast);
 }
 .grip:hover::after,
 .grip:focus-visible::after,

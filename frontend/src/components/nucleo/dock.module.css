@@ -34,8 +34,8 @@
     place-items: center;
     cursor: pointer;
     transition:
-        border-color 0.2s,
-        box-shadow 0.2s;
+        border-color var(--motion-fast),
+        box-shadow var(--motion-fast);
 }
 .mic:hover {
     border-color: var(--ink);
