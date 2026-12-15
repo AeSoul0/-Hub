@@ -14,8 +14,7 @@ import Link from "next/link";
 import React, { useCallback, useMemo, useState } from "react";
 
 import AppListEditor from "@/components/control-plane/AppListEditor";
-import ChatGPTPlanCard from "@/components/control-plane/ChatGPTPlanCard";
-import ClaudeCodeCard from "@/components/control-plane/ClaudeCodeCard";
+import AISubSection from "@/components/control-plane/AISubSection";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
@@ -271,8 +270,7 @@ export default function SettingsPage() {
                 <SecretList secrets={view.secrets} desktop={desktop} />
                 {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
             </Card>
-            <ChatGPTPlanCard onChange={refreshView} />
-            <ClaudeCodeCard onChange={refreshView} />
+            <AISubSection onChange={refreshView} />
             <ProviderLimitsCard />
 
             <section className={styles.section}>

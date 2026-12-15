@@ -34,10 +34,12 @@ LOCAL_KEY_VARIABLE = "AEHUB_LOCAL_API_KEY"
 # key (ADR-092, app.llm_config.chatgpt_plan).
 # claude_code: the Claude plan through the Claude Code program (ADR-100,
 # app.llm_config.claude_code).
-PROVIDERS = ("openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt", "claude_code", "mistral")
+# vibe: the Mistral plan through the Vibe program (ADR-101,
+# app.llm_config.vibe).
+PROVIDERS = ("openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt", "claude_code", "mistral", "vibe")
 # The providers that run on a plan, not on tokens: their usage costs 0 and is
 # recorded as "<provider>:<model>".
-PLAN_PROVIDERS = ("chatgpt", "claude_code")
+PLAN_PROVIDERS = ("chatgpt", "claude_code", "vibe")
 
 
 __all__ = [

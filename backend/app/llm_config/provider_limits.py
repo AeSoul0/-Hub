@@ -54,7 +54,7 @@ ANTHROPIC_HEADER_PREFIX = "anthropic-ratelimit-"
 ANTHROPIC_WINDOWS = ("requests", "tokens", "input-tokens", "output-tokens")
 
 # The order SETTINGS shows them in.
-ORDER = ("chatgpt", "claude_code", "anthropic", "openai", "openrouter", "groq", "google", "mistral")
+ORDER = ("chatgpt", "claude_code", "anthropic", "openai", "openrouter", "groq", "google", "mistral", "vibe")
 
 
 @dataclass
@@ -276,6 +276,30 @@ def _claude_code() -> Optional[ProviderLimit]:
     return entry
 
 
+def _vibe() -> Optional[ProviderLimit]:
+    from app.llm_config import vibe
+
+    plan = vibe.status()
+    check = plan["check"]
+    if not check:
+        return None
+
+    entry = ProviderLimit(
+        provider="vibe",
+        kind="plan",
+        state="ok" if check.get("signed_in") else "signed_out",
+        reason="" if check.get("signed_in") else "vibe_no_key",
+        source="vibe",
+        manage_url=plan["usage_page"],
+    )
+    limit = plan["limit"]
+    if limit and limit["kind"] == "signed_out":
+        entry.state, entry.reason, entry.at = "signed_out", "vibe_no_key", limit["at"]
+    elif limit and limit["kind"] == "limit":
+        entry.state, entry.reason, entry.at = "limited", "vibe_limited", limit["at"]
+    return entry
+
+
 def _anthropic() -> Optional[ProviderLimit]:
     if not _key("anthropic"):
         return None
@@ -380,6 +404,8 @@ async def limits(refresh: bool = False, transport: Any = None) -> List[Dict[str,
                 entries.append(_chatgpt())
             elif provider == "claude_code":
                 entries.append(_claude_code())
+            elif provider == "vibe":
+                entries.append(_vibe())
             elif provider == "anthropic":
                 entries.append(_anthropic())
             elif provider == "openrouter":

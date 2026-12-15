@@ -141,7 +141,7 @@ def _fallback_price() -> Tuple[float, float]:
 # Claude Code (ADR-100) cost the plan, not tokens: their usage is recorded as
 # `chatgpt:<model>` or `claude_code:<model>`.
 PLAN_PREFIX = "chatgpt:"
-PLAN_PREFIXES = (PLAN_PREFIX, "claude_code:")
+PLAN_PREFIXES = (PLAN_PREFIX, "claude_code:", "vibe:")
 
 
 def price_for(model: str) -> Tuple[float, float, bool]:

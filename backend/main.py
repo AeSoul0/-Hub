@@ -59,6 +59,7 @@ from app.api import settings as settings_api
 from app.api import skills as skills_api
 from app.api import system as system_api
 from app.api import tools as tools_api
+from app.api import vibe as vibe_api
 from app.api import voice as voice_api
 from app.api.shapes import Shape
 from app.core import log_buffer
@@ -579,6 +580,7 @@ app.include_router(
 app.include_router(chatgpt_plan_api.router)
 app.include_router(chatgpt_plan_api.callback_router)
 app.include_router(claude_code_api.router)
+app.include_router(vibe_api.router)
 
 app.include_router(
     audit.router

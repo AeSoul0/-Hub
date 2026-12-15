@@ -98,6 +98,17 @@ export default function SetupPage() {
         (secret) =>
             ["OPENAI_API_KEY", "OPENROUTER_API_KEY"].includes(secret.name) && secret.configured
     );
+    // Keys the first start does not ask for: they belong to the tools and the
+    // home devices, which ask for their own ones when they are set up (Google
+    // Calendar and Gmail, MCP servers, the MQTT broker).
+    const SETUP_KEY_LESS = new Set([
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN",
+        "AEHUB_MCP_TOKENS",
+        "AEHUB_MQTT_PASSWORD",
+    ]);
+    const setupSecrets = view.secrets.filter((secret) => !SETUP_KEY_LESS.has(secret.name));
 
     const next = () => {
         setErrors({});
@@ -218,9 +229,9 @@ export default function SetupPage() {
                     </Card>
                     <Card>
                         <h2 className={styles.h2}>{t.keys}</h2>
-                        <SecretList secrets={view.secrets} desktop={desktop} />
+                        <SecretList secrets={setupSecrets} desktop={desktop} />
                         {desktop && (
-                            <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />
+                            <DesktopKeys secrets={setupSecrets} onSaved={() => void refresh()} />
                         )}
                         {!hasModelKey && <p className={styles.warn}>{t.noModelKey}</p>}
                         <div className={styles.row}>

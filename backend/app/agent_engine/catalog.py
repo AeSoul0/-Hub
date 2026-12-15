@@ -15,6 +15,7 @@ the routing is validated when it is saved.
   models that generate content (P1).
 - mistral: GET https://api.mistral.ai/v1/models with the key (ADR-100).
 - claude_code: the models Claude Code takes by name (ADR-100), no request.
+- vibe: the one model Vibe is configured with (ADR-101), no request.
 
 Answers are cached for CACHE_SECONDS per provider and address. The key is
 sent only to its own provider and never returned.
@@ -172,6 +173,9 @@ def _mistral(payload: Any) -> List[Dict[str, Any]]:
 # Claude Code takes these names and resolves them to the current model of
 # each family; a full model id works too (ADR-100).
 CLAUDE_CODE_MODELS = ("haiku", "opus", "sonnet")
+# Vibe answers with the model its own configuration names; `vibe:default`
+# names it in a role chain (ADR-101).
+VIBE_MODELS = ("default",)
 
 
 def _google(payload: Any) -> List[Dict[str, Any]]:
@@ -204,6 +208,8 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
     headers: Optional[Dict[str, str]] = None
     if provider == "claude_code":
         return [{"id": name, "name": name, "context": None, "price": None} for name in CLAUDE_CODE_MODELS]
+    if provider == "vibe":
+        return [{"id": name, "name": name, "context": None, "price": None} for name in VIBE_MODELS]
     if provider == "openrouter":
         url, key = OPENROUTER_MODELS_URL, os.getenv("OPENROUTER_API_KEY") or None
     elif provider == "openai":
@@ -257,4 +263,4 @@ def clear_cache() -> None:
         _cache.clear()
 
 
-__all__ = ["CLAUDE_CODE_MODELS", "CatalogUnavailable", "clear_cache", "provider_models"]
+__all__ = ["CLAUDE_CODE_MODELS", "CatalogUnavailable", "VIBE_MODELS", "clear_cache", "provider_models"]

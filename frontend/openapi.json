@@ -5862,6 +5862,9 @@
           },
           "openrouter": {
             "$ref": "#/components/schemas/ProviderState"
+          },
+          "vibe": {
+            "$ref": "#/components/schemas/ProviderState"
           }
         },
         "required": [
@@ -5873,7 +5876,8 @@
           "local",
           "chatgpt",
           "claude_code",
-          "mistral"
+          "mistral",
+          "vibe"
         ],
         "title": "ProviderStates",
         "type": "object"
@@ -8063,6 +8067,149 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VibeCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "installed",
+          "version",
+          "signed_in",
+          "error"
+        ],
+        "title": "VibeCheck",
+        "type": "object"
+      },
+      "VibeLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "at"
+        ],
+        "title": "VibeLimit",
+        "type": "object"
+      },
+      "VibeLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opened",
+          "command"
+        ],
+        "title": "VibeLogin",
+        "type": "object"
+      },
+      "VibeStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/VibeCheck"
+          },
+          "install_page": {
+            "title": "Install Page",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VibeLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login_command": {
+            "title": "Login Command",
+            "type": "string"
+          },
+          "usage_page": {
+            "title": "Usage Page",
+            "type": "string"
+          },
+          "windows": {
+            "items": {},
+            "title": "Windows",
+            "type": "array"
+          },
+          "windows_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windows At"
+          }
+        },
+        "required": [
+          "check",
+          "windows",
+          "windows_at",
+          "limit",
+          "usage_page",
+          "install_page",
+          "login_command"
+        ],
+        "title": "VibeStatus",
+        "type": "object"
+      },
       "VoiceKept": {
         "additionalProperties": false,
         "properties": {
@@ -9784,6 +9931,70 @@
         ]
       }
     },
+    "/api/models/vibe": {
+      "get": {
+        "operationId": "vibe_status_api_models_vibe_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VibeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Vibe Status",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/models/vibe/login": {
+      "post": {
+        "operationId": "vibe_login_api_models_vibe_login_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VibeLogin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Vibe Login",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/orchestrator/ask": {
       "post": {
         "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
@@ -10381,7 +10592,8 @@
                 "google",
                 "chatgpt",
                 "claude_code",
-                "mistral"
+                "mistral",
+                "vibe"
               ],
               "title": "Provider",
               "type": "string"

@@ -616,6 +616,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/vibe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vibe Status */
+        get: operations["vibe_status_api_models_vibe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/vibe/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vibe Login */
+        post: operations["vibe_login_api_models_vibe_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orchestrator/ask": {
         parameters: {
             query?: never;
@@ -3435,6 +3469,7 @@ export interface components {
             mistral: components["schemas"]["ProviderState"];
             openai: components["schemas"]["ProviderState"];
             openrouter: components["schemas"]["ProviderState"];
+            vibe: components["schemas"]["ProviderState"];
         };
         /** PythonWithoutDocker */
         PythonWithoutDocker: {
@@ -4208,6 +4243,48 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VibeCheck */
+        VibeCheck: {
+            /** Error */
+            error: string | null;
+            /** Installed */
+            installed: boolean;
+            /** Signed In */
+            signed_in: boolean;
+            /** Version */
+            version: string | null;
+        };
+        /** VibeLimit */
+        VibeLimit: {
+            /** At */
+            at: number;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+        };
+        /** VibeLogin */
+        VibeLogin: {
+            /** Command */
+            command: string;
+            /** Opened */
+            opened: boolean;
+        };
+        /** VibeStatus */
+        VibeStatus: {
+            check: components["schemas"]["VibeCheck"];
+            /** Install Page */
+            install_page: string;
+            limit: components["schemas"]["VibeLimit"] | null;
+            /** Login Command */
+            login_command: string;
+            /** Usage Page */
+            usage_page: string;
+            /** Windows */
+            windows: unknown[];
+            /** Windows At */
+            windows_at: number | null;
         };
         /** VoiceKept */
         VoiceKept: {
@@ -5387,6 +5464,57 @@ export interface operations {
             };
         };
     };
+    vibe_status_api_models_vibe_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VibeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vibe_login_api_models_vibe_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VibeLogin"];
+                };
+            };
+        };
+    };
     process_orchestration_text_api_orchestrator_ask_post: {
         parameters: {
             query?: never;
@@ -5795,7 +5923,8 @@ export interface operations {
                     | "google"
                     | "chatgpt"
                     | "claude_code"
-                    | "mistral";
+                    | "mistral"
+                    | "vibe";
             };
             cookie?: never;
         };

@@ -127,6 +127,7 @@ class ProviderStates(Shape):
     chatgpt: ProviderState
     claude_code: ProviderState
     mistral: ProviderState
+    vibe: ProviderState
 
 
 class Workspace(Shape):
@@ -359,7 +360,7 @@ def _apply_mcp_changes(changes: Dict[str, Any]) -> None:
 @router.get("/provider-models/{provider}", response_model=ProviderModels)
 async def list_provider_models(
     provider: Literal[
-        "openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt", "claude_code", "mistral"
+        "openai", "openrouter", "local", "groq", "anthropic", "google", "chatgpt", "claude_code", "mistral", "vibe"
     ],
     principal: Principal = Depends(resolve_principal),
 ) -> Dict[str, Any]:
