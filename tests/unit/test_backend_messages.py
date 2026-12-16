@@ -76,7 +76,18 @@ PLAIN_ERROR_MODULES = (
 NOT_SHOWN = ("skills/registry.py",)
 # Where a run's stop reason, a tool's error or the failure of a command is
 # written: `reason=`, `error=`, or {"error": ...} / {"detail": ...} in an event.
-REASON_MODULES = ("agent_engine/", "contracts/", "core/guardrails.py", "llm_config/", "runtime/", "api/runs.py", "api/approvals.py", "api/home.py", "agents/orchestrator.py", "agents/command/")
+REASON_MODULES = (
+    "agent_engine/",
+    "contracts/",
+    "core/guardrails.py",
+    "llm_config/",
+    "runtime/",
+    "api/runs.py",
+    "api/approvals.py",
+    "api/home.py",
+    "agents/orchestrator.py",
+    "agents/command/",
+)
 REASON_NAMES = {"reason", "error"}
 # A value in a message: an f-string field becomes its expression between these.
 VALUE = "\x00"
@@ -90,7 +101,11 @@ def _template(node: ast.AST) -> List[str]:
     if isinstance(node, ast.JoinedStr):
         parts = []
         for value in node.values:
-            parts.append(value.value if isinstance(value, ast.Constant) else f"{VALUE}{ast.unparse(value.value)}{VALUE}")
+            parts.append(
+                value.value
+                if isinstance(value, ast.Constant)
+                else f"{VALUE}{ast.unparse(value.value)}{VALUE}"
+            )
         return ["".join(parts)]
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         left, right = _template(node.left), _template(node.right)
@@ -135,13 +150,16 @@ def user_messages() -> Iterator[Tuple[str, str]]:
             if _in(relative, REASON_MODULES):
                 # error = "...", reason = x or "...", def stop_all(reason="...").
                 if isinstance(node, ast.Assign) and any(
-                    isinstance(target, ast.Name) and target.id in REASON_NAMES for target in node.targets
+                    isinstance(target, ast.Name) and target.id in REASON_NAMES
+                    for target in node.targets
                 ):
                     for text in _template(node.value):
                         yield f"{relative}:{node.lineno}", text
                 if isinstance(node, ast.arguments):
                     named = node.args[len(node.args) - len(node.defaults) :]
-                    for argument, default in zip(named + node.kwonlyargs, node.defaults + node.kw_defaults, strict=True):
+                    for argument, default in zip(
+                        named + node.kwonlyargs, node.defaults + node.kw_defaults, strict=True
+                    ):
                         if argument.arg in REASON_NAMES and default is not None:
                             for text in _template(default):
                                 yield f"{relative}:{default.lineno}", text
@@ -163,12 +181,18 @@ def user_messages() -> Iterator[Tuple[str, str]]:
                 # The errors the middleware answers with, before any route.
                 for keyword in node.keywords:
                     if keyword.arg == "content" and isinstance(keyword.value, ast.Dict):
-                        for key, value in zip(keyword.value.keys, keyword.value.values, strict=True):
+                        for key, value in zip(
+                            keyword.value.keys, keyword.value.values, strict=True
+                        ):
                             if isinstance(key, ast.Constant) and key.value == "detail":
                                 found += _template(value)
             elif node.args and (
                 name in USER_FACING_ERRORS
-                or (name in PLAIN_ERRORS and _in(relative, PLAIN_ERROR_MODULES) and not _in(relative, NOT_SHOWN))
+                or (
+                    name in PLAIN_ERRORS
+                    and _in(relative, PLAIN_ERROR_MODULES)
+                    and not _in(relative, NOT_SHOWN)
+                )
             ):
                 found += _template(node.args[0])
             if _in(relative, REASON_MODULES):
@@ -229,9 +253,7 @@ def test_every_message_has_its_italian_version():
 def test_the_catalog_has_no_message_the_backend_no_longer_writes():
     found = [_example(template)[0] for _, template in user_messages()]
     unused = [
-        english
-        for english in ITALIAN
-        if not any(messages.matches(english, text) for text in found)
+        english for english in ITALIAN if not any(messages.matches(english, text) for text in found)
     ]
     assert not unused, "Not written by the backend any more:\n" + "\n".join(unused)
 
@@ -269,7 +291,9 @@ def test_an_unknown_message_stays_as_it_is():
 
 
 def test_the_detail_of_an_error():
-    assert translate_detail({"message": "Settings not saved.", "errors": {"X": "Enter a number."}}, "it") == {
+    assert translate_detail(
+        {"message": "Settings not saved.", "errors": {"X": "Enter a number."}}, "it"
+    ) == {
         "message": "Impostazioni non salvate.",
         "errors": {"X": "Inserisci un numero."},
     }
@@ -308,7 +332,9 @@ def test_an_http_error_is_translated(italian):
     try:
         response = TestClient(app).get("/__test_message", headers={"Host": "testserver"})
     finally:
-        app.router.routes = [route for route in app.router.routes if getattr(route, "path", "") != "/__test_message"]
+        app.router.routes = [
+            route for route in app.router.routes if getattr(route, "path", "") != "/__test_message"
+        ]
     assert response.status_code == 404
     assert response.json() == {"detail": "Skill non trovata."}
 
@@ -319,7 +345,10 @@ def test_a_stopped_command_says_why_in_the_chosen_language(italian):
     note: Optional[str] = _stopped_note(
         {"status": "BUDGET_EXCEEDED", "reason": "Monthly budget exhausted: 30.1000 USD of 30 USD."}
     )
-    assert note == "Comando fermato: budget raggiunto (Budget mensile esaurito: 30.1000 USD su 30 USD)."
+    assert (
+        note
+        == "Comando fermato: budget raggiunto (Budget mensile esaurito: 30.1000 USD su 30 USD)."
+    )
 
 
 async def test_a_failed_command_reaches_the_nucleo_in_the_chosen_language(italian, monkeypatch):
@@ -331,7 +360,9 @@ async def test_a_failed_command_reaches_the_nucleo_in_the_chosen_language(italia
         published.append((event_type, data))
 
     monkeypatch.setattr(live.event_bus, "publish", publish)
-    await live._publish_outcome((), {"session_id": "s"}, "answer.failed", {"detail": "The command was cancelled."})
+    await live._publish_outcome(
+        (), {"session_id": "s"}, "answer.failed", {"detail": "The command was cancelled."}
+    )
     assert published == [("answer.failed", {"detail": "Il comando è stato annullato."})]
 
 
@@ -341,9 +372,19 @@ def test_the_error_of_a_tool_call_is_read_in_the_chosen_language(italian):
     from app.api.audit import audit_entry
 
     row = SimpleNamespace(
-        id=1, timestamp=None, session_id="s", run_id="r", tool_call_id="c", principal_id="p",
-        tool_name="home_set_light", risk="high", decision="DENY", success=False, duration=0.0,
-        error="Tool approval was denied.", execution_result=None,
+        id=1,
+        timestamp=None,
+        session_id="s",
+        run_id="r",
+        tool_call_id="c",
+        principal_id="p",
+        tool_name="home_set_light",
+        risk="high",
+        decision="DENY",
+        success=False,
+        duration=0.0,
+        error="Tool approval was denied.",
+        execution_result=None,
     )
     assert audit_entry(row)["error"] == "L'approvazione dello strumento è stata negata."
 

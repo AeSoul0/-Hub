@@ -98,7 +98,9 @@ class DraftStream:
             # The first words on screen (Z1).
             note_word()
         try:
-            await event_bus.publish(self.session_id, event_type, data, workspace_id=self.workspace_id)
+            await event_bus.publish(
+                self.session_id, event_type, data, workspace_id=self.workspace_id
+            )
         except Exception as exc:  # noqa: BLE001 - a lost draft costs nothing: the answer still arrives
             logger.debug("Draft not delivered: %s", exc)
 
@@ -152,7 +154,7 @@ class DraftStream:
             # spoken version at the end says it instead.
             await self.hush()
             return
-        rest = shown[self._said_upto:]
+        rest = shown[self._said_upto :]
         sentences = [match for match in _FINISHED.finditer(rest)]
         end = sentences[-1].end() if sentences else 0
         pieces = [match.group(0) for match in sentences]
@@ -173,7 +175,6 @@ class DraftStream:
             self.hushed = True
             if self.said:
                 await self._publish("answer.hush", {})
-
 
     async def reset(self) -> None:
         """The text so far was not the answer: the Nucleo clears the draft."""

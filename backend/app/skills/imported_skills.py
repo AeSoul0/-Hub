@@ -96,10 +96,7 @@ class ImportedSkillsSkill(BaseSkill):
                     "required": ["name"],
                     "additionalProperties": False,
                 },
-                examples=[
-                    f"{name.replace('-', ' ')} {self._enabled[name][0]}"
-                    for name in names
-                ],
+                examples=[f"{name.replace('-', ' ')} {self._enabled[name][0]}" for name in names],
             ),
         }
 
@@ -114,7 +111,9 @@ async def use_skill(name: str) -> str:
     instructions = _skill.instructions(name)
 
     if instructions is None:
-        raise ValueError(f"No enabled imported skill is called '{name}': check the name, or turn the skill on in SKILLS.")
+        raise ValueError(
+            f"No enabled imported skill is called '{name}': check the name, or turn the skill on in SKILLS."
+        )
 
     return instructions
 
@@ -171,7 +170,9 @@ def reload_imported_skills(db: Any, registry: Optional[SkillRegistry] = None) ->
         registry.refresh_skill(SKILL_NAME)
 
 
-def _audit(db: Any, action: str, principal_id: str, workspace_id: str, details: Dict[str, Any]) -> None:
+def _audit(
+    db: Any, action: str, principal_id: str, workspace_id: str, details: Dict[str, Any]
+) -> None:
     from app.runtime.audit_chain import append_audit_record
 
     append_audit_record(
@@ -209,7 +210,12 @@ def import_skill(
         "import",
         principal_id,
         workspace_id,
-        {"name": parsed.name, "source": source, "sha256": parsed.sha256, "warnings": list(parsed.warnings)},
+        {
+            "name": parsed.name,
+            "source": source,
+            "sha256": parsed.sha256,
+            "warnings": list(parsed.warnings),
+        },
     )
 
     warnings = json.dumps(list(parsed.warnings))

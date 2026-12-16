@@ -122,7 +122,9 @@ async def chatgpt_connect(
     if not origin.startswith(("http://", "https://")):
         raise HTTPException(status_code=422, detail="The page's origin is missing.")
     if not is_origin_allowed(origin):
-        raise HTTPException(status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).")
+        raise HTTPException(
+            status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS)."
+        )
 
     # OpenAI sends the browser back to 127.0.0.1 on this API's own port.
     host = (request.url.hostname or "").lower()
@@ -145,7 +147,9 @@ async def chatgpt_disconnect(principal: Principal = Depends(resolve_principal)) 
     if not chatgpt_plan.signed_in():
         raise HTTPException(status_code=404, detail="The ChatGPT plan is not connected.")
     revoked = await chatgpt_plan.sign_out()
-    await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "disconnect", {"revoked": revoked})
+    await asyncio.to_thread(
+        _audit, principal.id, principal.workspace_id, "disconnect", {"revoked": revoked}
+    )
     return {"disconnected": True, "revoked": revoked}
 
 
@@ -182,8 +186,12 @@ async def chatgpt_callback(
     except chatgpt_plan.SignInFailed as exc:
         return _page(f"The ChatGPT sign-in did not complete: {exc}")
     plan_usage = bool(chatgpt_plan.status()["plan_usage"])
-    await asyncio.to_thread(_audit, used.owner_id, used.workspace_id, "connect", {"plan_usage": plan_usage})
-    return desktop_done("ChatGPT", True) or _back(used.return_to, "connected" if plan_usage else "no_plan_usage")
+    await asyncio.to_thread(
+        _audit, used.owner_id, used.workspace_id, "connect", {"plan_usage": plan_usage}
+    )
+    return desktop_done("ChatGPT", True) or _back(
+        used.return_to, "connected" if plan_usage else "no_plan_usage"
+    )
 
 
 __all__ = ["callback_router", "router"]

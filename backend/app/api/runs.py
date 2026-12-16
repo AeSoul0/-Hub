@@ -66,7 +66,6 @@ router = APIRouter(
 _CONTROL_ROLES = {RoleEnum.ADMIN, RoleEnum.SYSTEM}
 
 
-
 def _require_admin(principal: Principal) -> None:
     if principal.role not in _CONTROL_ROLES:
         raise HTTPException(
@@ -135,9 +134,7 @@ async def stop_all_runs(
 ) -> Dict[str, Any]:
     _require_admin(principal)
 
-    cancelled = run_registry.stop_all(
-        reason=f"Stopped by the global kill switch ({principal.id})."
-    )
+    cancelled = run_registry.stop_all(reason=f"Stopped by the global kill switch ({principal.id}).")
 
     # The runs parked on an approval are not live: their approvals are denied
     # now, and the engine, stopped, closes them as cancelled.

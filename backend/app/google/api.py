@@ -33,7 +33,9 @@ async def _call(method: str, url: str, **kwargs: Any) -> Dict[str, Any]:
     for _ in (1, 2):
         token = await oauth.access_token()
         async with oauth.http_client() as client:
-            response = await client.request(method, url, headers={"Authorization": f"Bearer {token}"}, **kwargs)
+            response = await client.request(
+                method, url, headers={"Authorization": f"Bearer {token}"}, **kwargs
+            )
         if response.status_code != 401:
             break
         # An access token Google no longer takes: renew it once.
@@ -46,8 +48,12 @@ async def _call(method: str, url: str, **kwargs: Any) -> Dict[str, Any]:
         parsed = None
     body: Dict[str, Any] = parsed if isinstance(parsed, dict) else {}
     if response.status_code >= 400:
-        message = ((body.get("error") or {}) if isinstance(body.get("error"), dict) else {}).get("message")
-        raise oauth.GoogleError(f"Google answered {response.status_code}: {message or response.reason_phrase}.")
+        message = ((body.get("error") or {}) if isinstance(body.get("error"), dict) else {}).get(
+            "message"
+        )
+        raise oauth.GoogleError(
+            f"Google answered {response.status_code}: {message or response.reason_phrase}."
+        )
     return body
 
 
@@ -71,7 +77,9 @@ def _when(item: Dict[str, Any]) -> str:
 # ==============================================================================
 
 
-async def list_events(days: float = 7, query: str = "", now: Optional[datetime] = None) -> List[Dict[str, str]]:
+async def list_events(
+    days: float = 7, query: str = "", now: Optional[datetime] = None
+) -> List[Dict[str, str]]:
     start = _local(now or datetime.now())
     params = {
         "timeMin": start.isoformat(),
@@ -96,7 +104,14 @@ async def list_events(days: float = 7, query: str = "", now: Optional[datetime] 
     ]
 
 
-def event_body(title: str, start: str, end: str = "", all_day: bool = False, location: str = "", description: str = "") -> Dict[str, Any]:
+def event_body(
+    title: str,
+    start: str,
+    end: str = "",
+    all_day: bool = False,
+    location: str = "",
+    description: str = "",
+) -> Dict[str, Any]:
     """The event Google receives: a whole day, or a start and an end (an hour by default)."""
     if not title.strip():
         raise ValueError("An event needs a title.")
@@ -139,7 +154,10 @@ async def create_event(**fields: Any) -> Dict[str, str]:
 
 
 def _headers(payload: Dict[str, Any]) -> Dict[str, str]:
-    return {str(item.get("name", "")).lower(): str(item.get("value", "")) for item in payload.get("headers") or []}
+    return {
+        str(item.get("name", "")).lower(): str(item.get("value", ""))
+        for item in payload.get("headers") or []
+    }
 
 
 def _decode(data: str) -> str:
@@ -170,13 +188,22 @@ def _text_of(payload: Dict[str, Any]) -> str:
 
 
 async def search_mail(query: str, limit: int = MAX_MESSAGES) -> List[Dict[str, str]]:
-    listed = await _call("GET", f"{GMAIL}/messages", params={"q": query, "maxResults": str(max(1, min(limit, MAX_MESSAGES)))})
+    listed = await _call(
+        "GET",
+        f"{GMAIL}/messages",
+        params={"q": query, "maxResults": str(max(1, min(limit, MAX_MESSAGES)))},
+    )
     found: List[Dict[str, str]] = []
     for item in listed.get("messages") or []:
         message = await _call(
             "GET",
             f"{GMAIL}/messages/{item['id']}",
-            params=[("format", "metadata"), ("metadataHeaders", "From"), ("metadataHeaders", "Subject"), ("metadataHeaders", "Date")],
+            params=[
+                ("format", "metadata"),
+                ("metadataHeaders", "From"),
+                ("metadataHeaders", "Subject"),
+                ("metadataHeaders", "Date"),
+            ],
         )
         headers = _headers(message.get("payload") or {})
         found.append(
@@ -231,7 +258,9 @@ def mime_message(to: str, subject: str, body: str, sender: str = "") -> str:
 
 
 async def send_mail(to: str, subject: str, body: str) -> Dict[str, str]:
-    sent = await _call("POST", f"{GMAIL}/messages/send", json={"raw": mime_message(to, subject, body)})
+    sent = await _call(
+        "POST", f"{GMAIL}/messages/send", json={"raw": mime_message(to, subject, body)}
+    )
     return {"id": str(sent.get("id", "")), "to": ", ".join(recipients(to))}
 
 
@@ -254,4 +283,3 @@ __all__ = [
     "search_mail",
     "send_mail",
 ]
-

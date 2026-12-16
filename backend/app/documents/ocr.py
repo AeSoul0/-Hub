@@ -40,7 +40,12 @@ PREFERRED_LANGUAGES = ("ita", "eng")
 
 
 def ocr_enabled() -> bool:
-    return (config_value("AEHUB_DOCUMENTS_OCR", "off") or "off").strip().lower() in {"on", "1", "true", "yes"}
+    return (config_value("AEHUB_DOCUMENTS_OCR", "off") or "off").strip().lower() in {
+        "on",
+        "1",
+        "true",
+        "yes",
+    }
 
 
 def tesseract_path() -> Optional[str]:
@@ -144,4 +149,6 @@ def page_text(page: Any) -> str:
     binary = tesseract_path()
     if binary is None:
         return ""
-    return "\n".join(text for text in (read_picture(binary, picture) for picture in page_images(page)) if text)
+    return "\n".join(
+        text for text in (read_picture(binary, picture) for picture in page_images(page)) if text
+    )

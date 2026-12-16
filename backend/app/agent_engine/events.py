@@ -2,6 +2,7 @@
 @file backend/app/agent_engine/events.py
 @description Run events: the flight recorder (JSONL) and the live events of the Nucleo.
 """
+
 import asyncio
 import json
 import logging
@@ -60,6 +61,7 @@ def broadcast(event: "RunEvent") -> None:
 # Updated RunEvent schema based on Phase 9 requirements
 class RunEvent(BaseModel):
     """One event of a run, as written to the flight recorder."""
+
     event_type: str
     run_id: str
     parent_run_id: Optional[str] = None
@@ -78,38 +80,36 @@ class RunEvent(BaseModel):
     risk: Optional[str] = None
     details: Dict[str, Any] = Field(default_factory=dict)
 
+
 FLIGHT_RECORDER_FILE = os.getenv("AEHUB_FLIGHT_RECORDER_PATH", "flight_recorder.jsonl")
+
 
 class EventDispatcher:
     """
     Phase 9 Agent Flight Recorder.
     Writes structured events to a JSONL log for full run reconstructability.
     """
-    
+
     _instance: Optional["EventDispatcher"] = None
-    
+
     def __new__(cls) -> "EventDispatcher":  # noqa: PYI034 - a singleton: the one instance, not a new Self
         """One dispatcher per process."""
         if cls._instance is None:
             cls._instance = super(EventDispatcher, cls).__new__(cls)
         return cls._instance
 
-    def dispatch(self, 
-                 event_type: str, 
-                 run_id: str, 
-                 session_id: str,
-                 workspace_id: str,
-                 **kwargs: Any) -> RunEvent:
-                 
+    def dispatch(
+        self, event_type: str, run_id: str, session_id: str, workspace_id: str, **kwargs: Any
+    ) -> RunEvent:
         """Append the event to the flight recorder (JSONL) and publish it live."""
         event = RunEvent(
             event_type=event_type,
             run_id=run_id,
             session_id=session_id,
             workspace_id=workspace_id,
-            **kwargs
+            **kwargs,
         )
-        
+
         # Append to jsonl flight recorder
         with open(FLIGHT_RECORDER_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(event.model_dump()) + "\n")

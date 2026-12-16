@@ -91,9 +91,23 @@ class Provider:
         from mcp.shared.auth import OAuthToken
 
         access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
-        self.access[access] = AccessToken(token=access, client_id=client_id, scopes=scopes, expires_at=int(time.time()) + 3600, resource=resource)
-        self.refresh[refresh] = RefreshToken(token=refresh, client_id=client_id, scopes=scopes, resource=resource)
-        return OAuthToken(access_token=access, token_type="Bearer", expires_in=3600, refresh_token=refresh, scope=" ".join(scopes) or None)
+        self.access[access] = AccessToken(
+            token=access,
+            client_id=client_id,
+            scopes=scopes,
+            expires_at=int(time.time()) + 3600,
+            resource=resource,
+        )
+        self.refresh[refresh] = RefreshToken(
+            token=refresh, client_id=client_id, scopes=scopes, resource=resource
+        )
+        return OAuthToken(
+            access_token=access,
+            token_type="Bearer",
+            expires_in=3600,
+            refresh_token=refresh,
+            scope=" ".join(scopes) or None,
+        )
 
     async def exchange_authorization_code(self, client: Any, authorization_code: Any) -> Any:
         self.codes.pop(authorization_code.code, None)
@@ -102,7 +116,9 @@ class Provider:
     async def load_refresh_token(self, client: Any, refresh_token: str) -> Any:
         return self.refresh.get(refresh_token)
 
-    async def exchange_refresh_token(self, client: Any, refresh_token: Any, scopes: List[str]) -> Any:
+    async def exchange_refresh_token(
+        self, client: Any, refresh_token: Any, scopes: List[str]
+    ) -> Any:
         self.refresh.pop(refresh_token.token, None)
         return self._issue(client.client_id, scopes or refresh_token.scopes, refresh_token.resource)
 
@@ -149,7 +165,11 @@ def secure_server(monkeypatch):
         """Who is calling."""
         return "signed in"
 
-    runner = uvicorn.Server(uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning"))
+    runner = uvicorn.Server(
+        uvicorn.Config(
+            server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning"
+        )
+    )
     thread = threading.Thread(target=runner.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 15
@@ -208,7 +228,11 @@ async def test_a_server_that_wants_a_sign_in_is_signed_in_once(secure_server, re
 
     back = await _browser(page)
     flow = await mcp_oauth.finish(back["state"], back["code"], back.get("iss"))
-    assert (flow.server_url, flow.return_to, flow.owner_id) == (secure_server.url, RETURN_TO, "owner")
+    assert (flow.server_url, flow.return_to, flow.owner_id) == (
+        secure_server.url,
+        RETURN_TO,
+        "owner",
+    )
     assert mcp_oauth.signed_in(secure_server.url)
     # The same state cannot be used twice.
     with pytest.raises(mcp_oauth.OAuthFailed):
@@ -237,7 +261,11 @@ async def test_a_run_never_opens_a_sign_in_page(secure_server, registry):
     secure_server.provider.refresh.clear()
     with pytest.raises(BaseException) as failed:
         await asyncio.wait_for(whoami(), timeout=20)
-    assert mcp_oauth.needs_login(failed.value) or "401" in repr(failed.value) or "LoginNeeded" in repr(failed.value)
+    assert (
+        mcp_oauth.needs_login(failed.value)
+        or "401" in repr(failed.value)
+        or "LoginNeeded" in repr(failed.value)
+    )
     assert secure_server.provider.sign_ins == 1
 
 
@@ -398,7 +426,9 @@ def test_a_connection_goes_only_where_it_may(monkeypatch):
     with pytest.raises(PermissionError, match="not a public address"):
         mcp_bridge._check_host(server, "https://auth.internal.example/token")
 
-    monkeypatch.setattr(SSRFProtector, "resolve_and_validate", staticmethod(lambda host: "93.184.216.34"))
+    monkeypatch.setattr(
+        SSRFProtector, "resolve_and_validate", staticmethod(lambda host: "93.184.216.34")
+    )
     mcp_bridge._check_host(server, "https://auth.example.com/token")
     # The server's own host is checked like any other (ADR-088).
     mcp_bridge._check_host(server, "https://mcp.example.com/token")
@@ -412,7 +442,9 @@ def test_needs_login_reads_the_whole_chain():
 
     assert mcp_oauth.needs_login(wrapped)
     assert mcp_oauth.needs_login(mcp_oauth.LoginNeeded("https://x/mcp"))
-    assert mcp_oauth.needs_login(BaseExceptionGroup("group", [ValueError("x"), mcp_oauth.LoginNeeded("https://x/mcp")]))
+    assert mcp_oauth.needs_login(
+        BaseExceptionGroup("group", [ValueError("x"), mcp_oauth.LoginNeeded("https://x/mcp")])
+    )
     assert not mcp_oauth.needs_login(RuntimeError("500 Internal Server Error"))
 
 
@@ -431,7 +463,11 @@ def _request(origin: str = "http://localhost:3000") -> Any:
 @pytest.fixture
 def audit(monkeypatch) -> List[str]:
     entries: List[str] = []
-    monkeypatch.setattr(routes, "_audit", lambda owner, workspace, action, server: entries.append(f"{owner}:{action}:{server}"))
+    monkeypatch.setattr(
+        routes,
+        "_audit",
+        lambda owner, workspace, action, server: entries.append(f"{owner}:{action}:{server}"),
+    )
     monkeypatch.setenv("AEHUB_ALLOWED_HOSTS", "localhost:8000,localhost")
     monkeypatch.setenv("AEHUB_ALLOWED_ORIGINS", "http://localhost:3000")
     return entries
@@ -447,7 +483,11 @@ async def test_the_routes(secure_server, registry, audit, monkeypatch):
         assert refused.value.status_code == 403
 
     with pytest.raises(HTTPException) as unknown:
-        await routes.mcp_sign_in(routes.McpSignInRequest(url="https://other.example.com/mcp"), _request(), principal=OWNER)
+        await routes.mcp_sign_in(
+            routes.McpSignInRequest(url="https://other.example.com/mcp"),
+            _request(),
+            principal=OWNER,
+        )
     assert unknown.value.status_code == 404
 
     with pytest.raises(HTTPException) as foreign:
@@ -458,13 +498,17 @@ async def test_the_routes(secure_server, registry, audit, monkeypatch):
     assert started["signed_in"] is False and started["url"]
     back = await _browser(started["url"])
 
-    answer = await routes.mcp_sign_in_callback(state=back["state"], code=back["code"], error="", iss=back.get("iss", ""))
+    answer = await routes.mcp_sign_in_callback(
+        state=back["state"], code=back["code"], error="", iss=back.get("iss", "")
+    )
     assert answer.status_code == 303
     assert answer.headers["location"] == RETURN_TO + "?mcp=signed_in"
     assert audit == [f"owner:sign_in:{secure_server.url}"]
     assert mcp_bridge.get_skill().status()[0]["state"] == "connected"
 
-    expired = await routes.mcp_sign_in_callback(state=back["state"], code=back["code"], error="", iss="")
+    expired = await routes.mcp_sign_in_callback(
+        state=back["state"], code=back["code"], error="", iss=""
+    )
     assert expired.status_code == 400
 
     signed_out = await routes.mcp_sign_out(url=secure_server.url, principal=OWNER)
@@ -475,7 +519,9 @@ async def test_the_routes(secure_server, registry, audit, monkeypatch):
     # A refusal on the server's page goes back to the Tools page and keeps nothing.
     started = await routes.mcp_sign_in(body, _request(), principal=OWNER)
     state = parse_qs(urlsplit(started["url"]).query)["state"][0]
-    refused_answer = await routes.mcp_sign_in_callback(state=state, code="", error="access_denied", iss="")
+    refused_answer = await routes.mcp_sign_in_callback(
+        state=state, code="", error="access_denied", iss=""
+    )
     assert refused_answer.headers["location"] == RETURN_TO + "?mcp=refused"
 
     # A fixed token for the host wins over a sign-in.

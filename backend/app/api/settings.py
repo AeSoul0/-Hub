@@ -263,9 +263,13 @@ async def update_settings(
                     if RISK_ORDER[level] >= RISK_ORDER[before.get(name, RiskLevel.HIGH)]:
                         continue
                     if RISK_ORDER[level] < RISK_ORDER[get_skill().risk_floor(name)]:
-                        raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": f"{name} must keep its minimum risk level."})
+                        raise SettingsValidationError(
+                            {"AEHUB_MCP_TOOL_RISK": f"{name} must keep its minimum risk level."}
+                        )
                     if not update.confirm_mcp_downgrade:
-                        raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": "Confirm the MCP risk downgrade explicitly."})
+                        raise SettingsValidationError(
+                            {"AEHUB_MCP_TOOL_RISK": "Confirm the MCP risk downgrade explicitly."}
+                        )
             # A synchronous transaction with its audit record: off the event loop.
             await asyncio.to_thread(
                 save_settings,
@@ -391,7 +395,9 @@ async def list_provider_models(
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:  # noqa: BLE001 - OpenAI unreachable or refusing: told without the token
             kind = type(exc).__name__
-            raise HTTPException(status_code=503, detail=f"The ChatGPT plan's models cannot be listed ({kind}).") from exc
+            raise HTTPException(
+                status_code=503, detail=f"The ChatGPT plan's models cannot be listed ({kind})."
+            ) from exc
 
     try:
         models = await asyncio.to_thread(provider_models, provider)

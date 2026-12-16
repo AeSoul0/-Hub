@@ -51,18 +51,18 @@ client = TestClient(app)
 @pytest.fixture(autouse=True)
 def no_login_guard():
     """The guard of the access key has its own tests (tests/security/test_login_guard.py)."""
-    with patch("app.core.login_guard.blocked_for", AsyncMock(return_value=0)), patch(
-        "app.core.login_guard.record_failure", AsyncMock(return_value=0)
-    ), patch("app.core.login_guard.record_success", AsyncMock(return_value=None)):
+    with (
+        patch("app.core.login_guard.blocked_for", AsyncMock(return_value=0)),
+        patch("app.core.login_guard.record_failure", AsyncMock(return_value=0)),
+        patch("app.core.login_guard.record_success", AsyncMock(return_value=None)),
+    ):
         yield
 
 
 def test_auth_login_success():
     response = client.post(
         "/api/auth/login",
-        json={
-            "key": AEHUB_SECRET_KEY
-        },
+        json={"key": AEHUB_SECRET_KEY},
     )
 
     assert response.status_code == 200
@@ -74,9 +74,7 @@ def test_auth_login_success():
 def test_auth_login_failure():
     response = client.post(
         "/api/auth/login",
-        json={
-            "key": "wrong-key"
-        },
+        json={"key": "wrong-key"},
     )
 
     assert response.status_code == 401
@@ -85,9 +83,7 @@ def test_auth_login_failure():
 def test_auth_login_rejects_a_non_string_key():
     response = client.post(
         "/api/auth/login",
-        json={
-            "key": 12345
-        },
+        json={"key": 12345},
     )
 
     assert response.status_code == 401
@@ -97,8 +93,6 @@ def test_protected_route_without_auth():
     # Attempt to access a protected endpoint without a cookie or header.
     client.cookies.clear()
 
-    response = client.get(
-        "/api/memory"
-    )
+    response = client.get("/api/memory")
 
     assert response.status_code == 401

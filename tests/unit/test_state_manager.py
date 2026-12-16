@@ -82,17 +82,11 @@ def configure_session(
 
     context = mock_session_local.return_value
 
-    context.__enter__.return_value = (
-        mock_db
-    )
+    context.__enter__.return_value = mock_db
 
     context.__exit__.return_value = None
 
-    (
-        mock_db.query.return_value
-        .filter.return_value
-        .first.return_value
-    ) = record
+    (mock_db.query.return_value.filter.return_value.first.return_value) = record
 
     return mock_db
 
@@ -103,17 +97,13 @@ def make_db_record(
     """
     Create a database-style record containing a complete snapshot.
     """
-    record = MagicMock(
-        spec=DbAgentRun
-    )
+    record = MagicMock(spec=DbAgentRun)
 
     record.id = run.run_id
     record.session_id = run.session_id
     record.principal_id = run.principal_id
     record.role = run.role
-    record.input_data = (
-        run.model_dump_json()
-    )
+    record.input_data = run.model_dump_json()
     record.status = run.status.value
     record.result = None
     record.error = None
@@ -128,98 +118,56 @@ def make_db_record(
 # ==============================================================================
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_save_agent_run_persists_complete_snapshot(
     mock_session_local,
 ):
     """
     Save the complete runtime snapshot together with its principal binding.
     """
-    mock_db = configure_session(
-        mock_session_local
-    )
+    mock_db = configure_session(mock_session_local)
 
     run = make_run()
 
-    AgentStateManager.save_agent_run(
-        run
-    )
+    AgentStateManager.save_agent_run(run)
 
-    record = (
-        mock_db.add.call_args.args[0]
-    )
+    record = mock_db.add.call_args.args[0]
 
     assert record.id == run.run_id
-    assert (
-        record.session_id
-        == run.session_id
-    )
-    assert (
-        record.principal_id
-        == run.principal_id
-    )
-    assert (
-        record.role
-        == run.role
-    )
-    assert (
-        record.status
-        == run.status.value
-    )
+    assert record.session_id == run.session_id
+    assert record.principal_id == run.principal_id
+    assert record.role == run.role
+    assert record.status == run.status.value
 
-    snapshot = json.loads(
-        record.input_data
-    )
+    snapshot = json.loads(record.input_data)
 
-    assert (
-        snapshot["run_id"]
-        == run.run_id
-    )
-    assert (
-        snapshot["workspace_id"]
-        == run.workspace_id
-    )
-    assert (
-        snapshot["principal_id"]
-        == run.principal_id
-    )
-    assert (
-        snapshot["current_state"]
-        == run.current_state
-    )
+    assert snapshot["run_id"] == run.run_id
+    assert snapshot["workspace_id"] == run.workspace_id
+    assert snapshot["principal_id"] == run.principal_id
+    assert snapshot["current_state"] == run.current_state
 
     mock_db.commit.assert_called_once()
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_save_agent_run_rejects_missing_principal(
     mock_session_local,
 ):
     """
     A run without principal identity must never be persisted.
     """
-    run = make_run(
-        principal_id=None
-    )
+    run = make_run(principal_id=None)
 
     with pytest.raises(
         ValueError,
         match="principal_id",
     ):
-        AgentStateManager.save_agent_run(
-            run
-        )
+        AgentStateManager.save_agent_run(run)
 
     mock_session_local.assert_not_called()
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_save_agent_run_updates_existing_record(
     mock_session_local,
 ):
@@ -228,49 +176,34 @@ def test_save_agent_run_updates_existing_record(
     """
     run = make_run()
 
-    record = make_db_record(
-        run
-    )
+    record = make_db_record(run)
 
     mock_db = configure_session(
         mock_session_local,
         record=record,
     )
 
-    AgentStateManager.save_agent_run(
-        run
-    )
+    AgentStateManager.save_agent_run(run)
 
-    assert (
-        record.principal_id
-        == "user-1"
-    )
+    assert record.principal_id == "user-1"
 
     assert record.input_data
     mock_db.add.assert_not_called()
     mock_db.commit.assert_called_once()
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_save_agent_run_rejects_cross_principal_overwrite(
     mock_session_local,
 ):
     """
     An authenticated principal cannot overwrite another user's run.
     """
-    stored_run = make_run(
-        principal_id="user-1"
-    )
+    stored_run = make_run(principal_id="user-1")
 
-    attempted_run = make_run(
-        principal_id="user-2"
-    )
+    attempted_run = make_run(principal_id="user-2")
 
-    record = make_db_record(
-        stored_run
-    )
+    record = make_db_record(stored_run)
 
     mock_db = configure_session(
         mock_session_local,
@@ -281,9 +214,7 @@ def test_save_agent_run_rejects_cross_principal_overwrite(
         PermissionError,
         match="principal",
     ):
-        AgentStateManager.save_agent_run(
-            attempted_run
-        )
+        AgentStateManager.save_agent_run(attempted_run)
 
     mock_db.commit.assert_not_called()
 
@@ -293,9 +224,7 @@ def test_save_agent_run_rejects_cross_principal_overwrite(
 # ==============================================================================
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_load_agent_run_restores_snapshot(
     mock_session_local,
 ):
@@ -304,9 +233,7 @@ def test_load_agent_run_restores_snapshot(
     """
     run = make_run()
 
-    record = make_db_record(
-        run
-    )
+    record = make_db_record(run)
 
     configure_session(
         mock_session_local,
@@ -321,31 +248,14 @@ def test_load_agent_run_restores_snapshot(
     )
 
     assert restored is not None
-    assert (
-        restored.run_id
-        == run.run_id
-    )
-    assert (
-        restored.session_id
-        == run.session_id
-    )
-    assert (
-        restored.workspace_id
-        == run.workspace_id
-    )
-    assert (
-        restored.principal_id
-        == run.principal_id
-    )
-    assert (
-        restored.current_state
-        == run.current_state
-    )
+    assert restored.run_id == run.run_id
+    assert restored.session_id == run.session_id
+    assert restored.workspace_id == run.workspace_id
+    assert restored.principal_id == run.principal_id
+    assert restored.current_state == run.current_state
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_load_agent_run_rejects_session_mismatch(
     mock_session_local,
 ):
@@ -354,9 +264,7 @@ def test_load_agent_run_rejects_session_mismatch(
     """
     run = make_run()
 
-    record = make_db_record(
-        run
-    )
+    record = make_db_record(run)
 
     configure_session(
         mock_session_local,
@@ -375,9 +283,7 @@ def test_load_agent_run_rejects_session_mismatch(
         )
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_load_agent_run_rejects_workspace_mismatch(
     mock_session_local,
 ):
@@ -386,9 +292,7 @@ def test_load_agent_run_rejects_workspace_mismatch(
     """
     run = make_run()
 
-    record = make_db_record(
-        run
-    )
+    record = make_db_record(run)
 
     configure_session(
         mock_session_local,
@@ -407,9 +311,7 @@ def test_load_agent_run_rejects_workspace_mismatch(
         )
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_load_agent_run_rejects_principal_mismatch(
     mock_session_local,
 ):
@@ -418,9 +320,7 @@ def test_load_agent_run_rejects_principal_mismatch(
     """
     run = make_run()
 
-    record = make_db_record(
-        run
-    )
+    record = make_db_record(run)
 
     configure_session(
         mock_session_local,
@@ -439,9 +339,7 @@ def test_load_agent_run_rejects_principal_mismatch(
         )
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_legacy_record_without_workspace_fails_closed(
     mock_session_local,
 ):
@@ -451,26 +349,20 @@ def test_legacy_record_without_workspace_fails_closed(
     """
     run = make_run()
 
-    snapshot = run.model_dump(
-        mode="json"
-    )
+    snapshot = run.model_dump(mode="json")
 
     snapshot.pop(
         "workspace_id",
         None,
     )
 
-    record = MagicMock(
-        spec=DbAgentRun
-    )
+    record = MagicMock(spec=DbAgentRun)
 
     record.id = run.run_id
     record.session_id = run.session_id
     record.principal_id = run.principal_id
     record.role = run.role
-    record.input_data = json.dumps(
-        snapshot
-    )
+    record.input_data = json.dumps(snapshot)
     record.status = run.status.value
     record.result = None
     record.error = None
@@ -482,21 +374,14 @@ def test_legacy_record_without_workspace_fails_closed(
         record=record,
     )
 
-    restored = AgentStateManager.load_agent_run(
-        run.run_id
-    )
+    restored = AgentStateManager.load_agent_run(run.run_id)
 
     assert restored is not None
     assert restored.workspace_id == ""
-    assert (
-        restored.principal_id
-        == run.principal_id
-    )
+    assert restored.principal_id == run.principal_id
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_legacy_record_rejects_authenticated_workspace_resume(
     mock_session_local,
 ):
@@ -506,26 +391,20 @@ def test_legacy_record_rejects_authenticated_workspace_resume(
     """
     run = make_run()
 
-    snapshot = run.model_dump(
-        mode="json"
-    )
+    snapshot = run.model_dump(mode="json")
 
     snapshot.pop(
         "workspace_id",
         None,
     )
 
-    record = MagicMock(
-        spec=DbAgentRun
-    )
+    record = MagicMock(spec=DbAgentRun)
 
     record.id = run.run_id
     record.session_id = run.session_id
     record.principal_id = run.principal_id
     record.role = run.role
-    record.input_data = json.dumps(
-        snapshot
-    )
+    record.input_data = json.dumps(snapshot)
     record.status = run.status.value
     record.result = None
     record.error = None
@@ -549,9 +428,7 @@ def test_legacy_record_rejects_authenticated_workspace_resume(
         )
 
 
-@patch(
-    "app.agent_engine.state.manager.SessionLocal"
-)
+@patch("app.agent_engine.state.manager.SessionLocal")
 def test_load_unknown_run_returns_none(
     mock_session_local,
 ):
@@ -563,8 +440,6 @@ def test_load_unknown_run_returns_none(
         record=None,
     )
 
-    result = AgentStateManager.load_agent_run(
-        "missing-run"
-    )
+    result = AgentStateManager.load_agent_run("missing-run")
 
     assert result is None

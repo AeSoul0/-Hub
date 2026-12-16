@@ -100,7 +100,9 @@ def _typed(column: Any, value: Any) -> Any:
     return value
 
 
-def create_backup(connection: Connection, passphrase: str, revision: str, n: int = SCRYPT_N) -> bytes:
+def create_backup(
+    connection: Connection, passphrase: str, revision: str, n: int = SCRYPT_N
+) -> bytes:
     """The encrypted backup of every table but the sessions."""
     check_passphrase(passphrase)
     rows: Dict[str, List[Dict[str, Any]]] = {}
@@ -119,7 +121,13 @@ def create_backup(connection: Connection, passphrase: str, revision: str, n: int
             "created_at": utc_now().isoformat(),
             "revision": revision,
             "tables": {name: len(table_rows) for name, table_rows in rows.items()},
-            "kdf": {"name": "scrypt", "n": n, "r": SCRYPT_R, "p": SCRYPT_P, "salt": base64.b64encode(salt).decode("ascii")},
+            "kdf": {
+                "name": "scrypt",
+                "n": n,
+                "r": SCRYPT_R,
+                "p": SCRYPT_P,
+                "salt": base64.b64encode(salt).decode("ascii"),
+            },
             "nonce": base64.b64encode(nonce).decode("ascii"),
         },
         sort_keys=True,
@@ -166,7 +174,9 @@ def open_backup(data: bytes, passphrase: str) -> Dict[str, Any]:
     return {"header": header, "tables": content["tables"]}
 
 
-def restore_backup(connection: Connection, data: bytes, passphrase: str, revision: str) -> Dict[str, int]:
+def restore_backup(
+    connection: Connection, data: bytes, passphrase: str, revision: str
+) -> Dict[str, int]:
     """
     Replace every table with the backup's rows, in the caller's transaction.
     Returns the rows restored per table.

@@ -81,9 +81,7 @@ class ScriptedModel(ModelProvider):
         self.requests.append(request)
 
         if not self.steps:
-            raise ScriptExhaustedError(
-                f"{self.model_name}: the script has no step left."
-            )
+            raise ScriptExhaustedError(f"{self.model_name}: the script has no step left.")
 
         step = self._expand(self.steps.pop(0))
 

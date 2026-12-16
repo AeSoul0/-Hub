@@ -6,6 +6,7 @@ Someone with write access to the database can rewrite rows and recompute
 every hash: the chain alone still verifies. The checkpoints, signed with a
 key that is not in the database, do not.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -40,7 +41,15 @@ def unsigned(monkeypatch):
 
 def _append(db, n: int) -> None:
     for i in range(n):
-        append_audit_record(db, session_id="s", principal_id="p", workspace_id="w", tool_name=f"t{i}", success=True, decision="ALLOW")
+        append_audit_record(
+            db,
+            session_id="s",
+            principal_id="p",
+            workspace_id="w",
+            tool_name=f"t{i}",
+            success=True,
+            decision="ALLOW",
+        )
 
 
 def _rewrite_from(db, seq: int) -> None:
@@ -60,7 +69,10 @@ def _rewrite_from(db, seq: int) -> None:
 def test_every_hundredth_link_is_signed(db_session_factory, signing):
     with db_session_factory() as db:
         _append(db, CHECKPOINT_EVERY * 2 + 5)
-        signed = [link.seq for link in db.query(AuditChainLink).filter(AuditChainLink.checkpoint_mac.isnot(None))]
+        signed = [
+            link.seq
+            for link in db.query(AuditChainLink).filter(AuditChainLink.checkpoint_mac.isnot(None))
+        ]
         result = verify_audit_chain(db)
 
     assert signed == [CHECKPOINT_EVERY, CHECKPOINT_EVERY * 2]
@@ -74,7 +86,10 @@ def test_a_rewritten_chain_fails_at_the_first_checkpoint_after_it(db_session_fac
         result = verify_audit_chain(db)
 
     assert not result.valid
-    assert (result.broken_at_seq, result.reason) == (CHECKPOINT_EVERY * 2, "checkpoint signature invalid")
+    assert (result.broken_at_seq, result.reason) == (
+        CHECKPOINT_EVERY * 2,
+        "checkpoint signature invalid",
+    )
     assert result.signed_through == CHECKPOINT_EVERY
 
 

@@ -5,6 +5,7 @@ those that need a setup included, has requests in Italian and English and
 is picked for them; a tool without requests, a request for a tool that does
 not exist, a drop and a request that matches nothing fail the gate.
 """
+
 from __future__ import annotations
 
 import json
@@ -17,11 +18,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_every_tool_is_picked_for_its_requests():
     report = tool_choice.run_bench()
-    baseline = json.loads((ROOT / "evals" / "tool_choice_baseline.json").read_text(encoding="utf-8"))
+    baseline = json.loads(
+        (ROOT / "evals" / "tool_choice_baseline.json").read_text(encoding="utf-8")
+    )
 
     assert tool_choice.compare(report, baseline) == []
     # The tools that exist only once set up are in the benchmark too.
-    assert {"open_app", "home_set_light", "home_unlock", "browse_and_extract"} <= {r["tool"] for r in report["results"]}
+    assert {"open_app", "home_set_light", "home_unlock", "browse_and_extract"} <= {
+        r["tool"] for r in report["results"]
+    }
     requests = json.loads(tool_choice.REQUESTS_PATH.read_text(encoding="utf-8"))
     assert all(len(phrases) >= 4 for phrases in requests.values())
 

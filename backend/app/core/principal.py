@@ -53,14 +53,10 @@ class Principal(BaseModel):
 
 
 class WorkspacePolicy(BaseModel):
-    allowed_tools: List[str] = Field(
-        default_factory=lambda: ["*"]
-    )
+    allowed_tools: List[str] = Field(default_factory=lambda: ["*"])
     # Tools switched off from the Control Plane (F5): never shown to the
     # model and refused if proposed anyway.
-    denied_tools: List[str] = Field(
-        default_factory=list
-    )
+    denied_tools: List[str] = Field(default_factory=list)
     workspace_id: Optional[str] = None
 
 
@@ -70,9 +66,7 @@ class BudgetState(BaseModel):
 
 class TaskExecutionContext(BaseModel):
     is_subagent: bool = False
-    subagent_capabilities: Optional[
-        "SubagentCapabilitySet"
-    ] = None
+    subagent_capabilities: Optional["SubagentCapabilitySet"] = None
     workspace_id: Optional[str] = None
     # Set once the run has read untrusted content (web, files, MCP).
     untrusted_context: bool = False
@@ -107,17 +101,10 @@ class SubagentCapabilitySet(BaseModel):
         """
 
         if parent.workspace != delegated.workspace:
-            raise ValueError(
-                "Parent and delegated workspace must match."
-            )
+            raise ValueError("Parent and delegated workspace must match.")
 
-        if (
-            policy.workspace_id
-            and policy.workspace_id != parent.workspace
-        ):
-            raise ValueError(
-                "Workspace policy does not match capability workspace."
-            )
+        if policy.workspace_id and policy.workspace_id != parent.workspace:
+            raise ValueError("Workspace policy does not match capability workspace.")
 
         def intersect_wildcards(
             left: List[str],
@@ -130,9 +117,7 @@ class SubagentCapabilitySet(BaseModel):
                 set(policy_values),
             ]
 
-            concrete_sets = [
-                s for s in sets if "*" not in s
-            ]
+            concrete_sets = [s for s in sets if "*" not in s]
 
             if not concrete_sets:
                 return ["*"]
@@ -150,15 +135,9 @@ class SubagentCapabilitySet(BaseModel):
             policy.allowed_tools,
         )
 
-        allowed_scopes = sorted(
-            set(parent.allowed_scopes)
-            & set(delegated.allowed_scopes)
-        )
+        allowed_scopes = sorted(set(parent.allowed_scopes) & set(delegated.allowed_scopes))
 
-        permissions = sorted(
-            set(parent.permissions)
-            & set(delegated.permissions)
-        )
+        permissions = sorted(set(parent.permissions) & set(delegated.permissions))
 
         return SubagentCapabilitySet(
             allowed_tools=allowed_tools,

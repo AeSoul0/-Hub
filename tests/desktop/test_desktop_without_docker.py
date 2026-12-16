@@ -45,7 +45,9 @@ ADMIN = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="ws")
 
 def _no_docker(monkeypatch) -> None:
     monkeypatch.setattr(sandbox, "docker_cli", lambda: None)
-    monkeypatch.setattr(sandbox, "_probe_daemon", lambda: pytest.fail("Docker was asked without a docker program"))
+    monkeypatch.setattr(
+        sandbox, "_probe_daemon", lambda: pytest.fail("Docker was asked without a docker program")
+    )
 
 
 def _docker_stopped(monkeypatch) -> list:
@@ -92,11 +94,15 @@ def test_without_docker_the_model_is_not_offered_the_sandbox(monkeypatch):
 
 
 @pytest.mark.parametrize("method", ["execute_python", "execute_shell"])
-async def test_without_docker_a_call_starts_nothing_and_says_what_to_do(monkeypatch, nothing_starts, method):
+async def test_without_docker_a_call_starts_nothing_and_says_what_to_do(
+    monkeypatch, nothing_starts, method
+):
     monkeypatch.delenv("AEHUB_SANDBOX_URL", raising=False)
     _no_docker(monkeypatch)
 
-    result = await getattr(sandbox.sandbox_manager, method)("print(1)" if method == "execute_python" else "echo 1")
+    result = await getattr(sandbox.sandbox_manager, method)(
+        "print(1)" if method == "execute_python" else "echo 1"
+    )
 
     assert result.exit_code == 127 and result.stdout == ""
     assert "Docker is not installed" in result.stderr

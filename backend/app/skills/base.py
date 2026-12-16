@@ -126,9 +126,7 @@ class BaseSkill:
         """
         Return the metadata describing this skill.
         """
-        raise NotImplementedError(
-            "BaseSkill subclasses must implement the metadata property."
-        )
+        raise NotImplementedError("BaseSkill subclasses must implement the metadata property.")
 
     @property
     def tools(self) -> List[Callable[..., Any]]:
@@ -145,4 +143,3 @@ class BaseSkill:
         SkillRegistry and AgentRuntime.
         """
         return {}
-

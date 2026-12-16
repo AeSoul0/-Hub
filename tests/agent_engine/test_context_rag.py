@@ -127,8 +127,7 @@ def _blocks(request: Dict[str, Any], level: str) -> List[str]:
     return [
         item["content"]
         for item in request["input"]
-        if item.get("role") == "user"
-        and str(item.get("content", "")).startswith(f"[{level} ")
+        if item.get("role") == "user" and str(item.get("content", "")).startswith(f"[{level} ")
     ]
 
 
@@ -366,7 +365,9 @@ async def test_memory_written_after_untrusted_content_is_quarantined(
         runtime,
         fake_model.adapter(
             [
-                fake_model.function_call("call_web", "fetch_web_page", {"url": "https://example.org"}),
+                fake_model.function_call(
+                    "call_web", "fetch_web_page", {"url": "https://example.org"}
+                ),
                 fake_model.function_call(
                     "call_pref",
                     "save_user_preference",
@@ -457,9 +458,7 @@ def test_window_and_snapshot_split_at_the_interval():
     assert report.observations_compacted == 30
 
     # At an exact multiple the newest call still stays in the window.
-    model_context, report = manager.build(
-        {**context, "observations": context["observations"][:30]}
-    )
+    model_context, report = manager.build({**context, "observations": context["observations"][:30]})
     assert [o.tool_call_id for o in model_context["observations"]] == [
         f"call_{n}" for n in range(16, 31)
     ]
@@ -656,17 +655,25 @@ async def test_memory_api_adds_lists_and_forgets_in_scope(agent_infrastructure):
     )
     assert created == {"stored": 1, "content": "Call me Sam.", "kind": "preference"}
 
-    [memory] = (await memory_api.list_memories(kind=None, trust="all", q=None, limit=100, principal=owner))["memories"]
+    [memory] = (
+        await memory_api.list_memories(kind=None, trust="all", q=None, limit=100, principal=owner)
+    )["memories"]
     assert memory["kind"] == "preference" and memory["trusted"] is True
     assert MemoryStore(owner.workspace_id, owner.id).preferences()[0].content == "Call me Sam."
 
-    assert (await memory_api.list_memories(kind=None, trust="all", q=None, limit=100, principal=stranger))["memories"] == []
+    assert (
+        await memory_api.list_memories(
+            kind=None, trust="all", q=None, limit=100, principal=stranger
+        )
+    )["memories"] == []
 
     with pytest.raises(HTTPException) as foreign:
         await memory_api.delete_memory(memory["id"], principal=stranger)
     assert foreign.value.status_code == 404
 
-    assert await memory_api.delete_memory(memory["id"], principal=owner) == {"deleted": memory["id"]}
+    assert await memory_api.delete_memory(memory["id"], principal=owner) == {
+        "deleted": memory["id"]
+    }
     assert MemoryStore(owner.workspace_id, owner.id).preferences() == []
 
 
@@ -698,7 +705,7 @@ async def test_a_follow_up_sees_the_last_turns_of_its_session(
     fake_model,
     memory_on,
 ):
-    """"e domani?" after "che tempo fa a Milano?": the last runs of the session are in L5."""
+    """ "e domani?" after "che tempo fa a Milano?": the last runs of the session are in L5."""
     principal = _principal()
     runtime = AgentRuntime()
 
@@ -712,7 +719,14 @@ async def test_a_follow_up_sees_the_last_turns_of_its_session(
     )
 
     worker = fake_model.adapter([fake_model.text("Domani sole.")])
-    await _run(runtime, worker, fake_model.checker([fake_model.accept()]), "E domani?", "session-N3", principal)
+    await _run(
+        runtime,
+        worker,
+        fake_model.checker([fake_model.accept()]),
+        "E domani?",
+        "session-N3",
+        principal,
+    )
 
     recalled = "\n".join(_blocks(worker._client.responses.requests[0], "L5"))
     # Nothing in "E domani?" matches the first turn by words: it is there as a recent turn.
@@ -720,11 +734,22 @@ async def test_a_follow_up_sees_the_last_turns_of_its_session(
 
     # Another session does not get it as a recent turn.
     other = fake_model.adapter([fake_model.text("?")])
-    await _run(runtime, other, fake_model.checker([fake_model.accept()]), "E domani?", "session-other", principal)
-    assert "A Milano oggi piove." not in "\n".join(_blocks(other._client.responses.requests[0], "L5"))
+    await _run(
+        runtime,
+        other,
+        fake_model.checker([fake_model.accept()]),
+        "E domani?",
+        "session-other",
+        principal,
+    )
+    assert "A Milano oggi piove." not in "\n".join(
+        _blocks(other._client.responses.requests[0], "L5")
+    )
 
 
-def test_a_long_conversation_keeps_its_last_runs_and_summarizes_the_oldest(agent_infrastructure, memory_on):
+def test_a_long_conversation_keeps_its_last_runs_and_summarizes_the_oldest(
+    agent_infrastructure, memory_on
+):
     from app.memory import store as memory_store
 
     store = MemoryStore(workspace_id="workspace-n3", principal_id="owner-n3")
@@ -739,10 +764,17 @@ def test_a_long_conversation_keeps_its_last_runs_and_summarizes_the_oldest(agent
             session_id="lunga",
             run_id=f"run-{number}",
         )
-    store.add("Task: altra sessione\nResult: ok", "episode", source="runtime", session_id="breve", run_id="other")
+    store.add(
+        "Task: altra sessione\nResult: ok",
+        "episode",
+        source="runtime",
+        session_id="breve",
+        run_id="other",
+    )
 
     assert [hit.content for hit in store.recent_episodes("lunga")] == [
-        f"Task: domanda numero {number}\nResult: risposta numero {number}" for number in range(total - 3, total)
+        f"Task: domanda numero {number}\nResult: risposta numero {number}"
+        for number in range(total - 3, total)
     ]
 
     assert store.condense_session("lunga") == memory_store.SUMMARY_BATCH

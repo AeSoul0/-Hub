@@ -181,11 +181,7 @@ def compute_cost(
 
 def _read(source: Any, *names: str) -> Optional[int]:
     for name in names:
-        value = (
-            source.get(name)
-            if isinstance(source, dict)
-            else getattr(source, name, None)
-        )
+        value = source.get(name) if isinstance(source, dict) else getattr(source, name, None)
 
         if isinstance(value, (int, float)):
             return int(value)

@@ -105,9 +105,13 @@ def prompt_of(messages: List[Any]) -> str:
                         if isinstance(piece, str):
                             lines.append(f"[user]\n{piece}")
                         else:
-                            lines.append(f"[user] (an attachment of {getattr(piece, 'media_type', 'file')}, not shown)")
+                            lines.append(
+                                f"[user] (an attachment of {getattr(piece, 'media_type', 'file')}, not shown)"
+                            )
                 elif isinstance(part, ToolReturnPart):
-                    lines.append(f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}")
+                    lines.append(
+                        f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}"
+                    )
                 elif isinstance(part, RetryPromptPart):
                     lines.append(f"[correction]\n{_text_of(part.content)}")
         elif isinstance(message, ModelResponse):
@@ -134,10 +138,14 @@ def command(path: str, folder: Path) -> List[str]:
     return [
         path,
         "-p",
-        "--output", "streaming",
-        "--max-turns", "1",
-        "--enabled-tools", NO_TOOLS,
-        "--workdir", str(folder),
+        "--output",
+        "streaming",
+        "--max-turns",
+        "1",
+        "--enabled-tools",
+        NO_TOOLS,
+        "--workdir",
+        str(folder),
         "--trust",
     ]
 
@@ -158,7 +166,9 @@ def _failure(stderr: str, exit_code: int) -> VibeError:
     return VibeError(f"Vibe could not answer (exit {exit_code or 'no result'}). {said}")
 
 
-async def _read(stream: asyncio.StreamReader, turn: Turn, on_text: Optional[Callable[[str], Awaitable[None]]]) -> None:
+async def _read(
+    stream: asyncio.StreamReader, turn: Turn, on_text: Optional[Callable[[str], Awaitable[None]]]
+) -> None:
     """Read Vibe's output, one JSON message per line."""
     seen_calls: set[str] = set()
     while True:
@@ -189,11 +199,13 @@ async def _read(stream: asyncio.StreamReader, turn: Turn, on_text: Optional[Call
                     arguments = json.loads(function.get("arguments") or "{}")
                 except ValueError:
                     arguments = {}
-                turn.calls.append({
-                    "id": call_id,
-                    "name": str(function.get("name") or ""),
-                    "input": arguments if isinstance(arguments, dict) else {},
-                })
+                turn.calls.append(
+                    {
+                        "id": call_id,
+                        "name": str(function.get("name") or ""),
+                        "input": arguments if isinstance(arguments, dict) else {},
+                    }
+                )
 
 
 async def run_turn(
@@ -270,7 +282,10 @@ def build_model(model: str, timeout: float) -> Any:
     async def answer(messages: List[Any], info: AgentInfo) -> ModelResponse:
         turn = await run_turn(model, info.instructions or "", messages, timeout=timeout)
         parts: List[Any] = [TextPart(content=turn.text)] if turn.text and not turn.calls else []
-        parts += [ToolCallPart(tool_name=call["name"], args=call["input"], tool_call_id=call["id"]) for call in turn.calls]
+        parts += [
+            ToolCallPart(tool_name=call["name"], args=call["input"], tool_call_id=call["id"])
+            for call in turn.calls
+        ]
         return ModelResponse(parts=parts or [TextPart(content="")], usage=RequestUsage())
 
     async def stream(messages: List[Any], info: AgentInfo) -> AsyncIterator[Any]:
@@ -281,7 +296,9 @@ def build_model(model: str, timeout: float) -> Any:
 
         async def work() -> Turn:
             try:
-                return await run_turn(model, info.instructions or "", messages, timeout=timeout, on_text=written)
+                return await run_turn(
+                    model, info.instructions or "", messages, timeout=timeout, on_text=written
+                )
             finally:
                 await pieces.put(None)
 
@@ -296,7 +313,9 @@ def build_model(model: str, timeout: float) -> Any:
                 task.cancel()
         if turn.calls:
             yield {
-                index: DeltaToolCall(name=call["name"], json_args=json.dumps(call["input"]), tool_call_id=call["id"])
+                index: DeltaToolCall(
+                    name=call["name"], json_args=json.dumps(call["input"]), tool_call_id=call["id"]
+                )
                 for index, call in enumerate(turn.calls, start=1)
             }
 

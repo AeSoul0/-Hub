@@ -191,15 +191,11 @@ class ResumeMixin(RuntimeHost):
         Returns a result to hand back to the caller, or None when the run
         should continue with the next Worker turn.
         """
-        pending = worker_context.get(
-            "pending_tool_call"
-        )
+        pending = worker_context.get("pending_tool_call")
 
         if not pending:
             agent_run.status = AgentRunStatus.RUNNING
-            AgentStateManager.save_agent_run(
-                agent_run
-            )
+            AgentStateManager.save_agent_run(agent_run)
             return None
 
         status = await ApprovalManager.check_approval_status(
@@ -222,15 +218,13 @@ class ResumeMixin(RuntimeHost):
             worker_context["pending_tool_call"] = None
             worker_context["queued_tool_calls"] = []
             agent_run.status = AgentRunStatus.CANCELLED
-            agent_run.error = (
-                f"Approval for tool '{pending['tool_name']}' was denied."
-            )
-            if pending["tool_name"] == PLAN_TOOL and (worker_context.get("plan") or {}).get("estimate"):
+            agent_run.error = f"Approval for tool '{pending['tool_name']}' was denied."
+            if pending["tool_name"] == PLAN_TOOL and (worker_context.get("plan") or {}).get(
+                "estimate"
+            ):
                 # A "no" to the estimate of a long task (Z4, ADR-054).
                 agent_run.error = str(not_confirmed())
-            agent_run.errors.append(
-                agent_run.error
-            )
+            agent_run.errors.append(agent_run.error)
 
             EventDispatcher().dispatch(
                 "run.cancelled",
@@ -307,11 +301,7 @@ class ResumeMixin(RuntimeHost):
                     session_id=session_id,
                     workspace_id=workspace_id,
                     run_id=run_id,
-                    untrusted_context=bool(
-                        worker_context.get(
-                            "untrusted_context"
-                        )
-                    ),
+                    untrusted_context=bool(worker_context.get("untrusted_context")),
                     capabilities=capability_set,
                     input_channel=self._input_channel(worker_context),
                     exposed_tools=worker_context.get("exposed_tools"),
@@ -344,7 +334,7 @@ class ResumeMixin(RuntimeHost):
                     worker_context,
                     proposal,
                     exc.approval_id,
-                    proposals[index + 1:],
+                    proposals[index + 1 :],
                     current_attempt,
                     turn,
                     last_feedback,

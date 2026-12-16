@@ -51,7 +51,7 @@ def _conversation_of(session_id: str, principal_id: str) -> Optional[str]:
         return ""
     prefix = principal_id + CONVERSATION_SEPARATOR
     if session_id.startswith(prefix):
-        rest = session_id[len(prefix):]
+        rest = session_id[len(prefix) :]
         return rest if command_id_of(rest) == rest else None
     return None
 
@@ -98,7 +98,9 @@ def _turns(principal: Principal, only: Optional[str] = None) -> Dict[str, List[D
     if only is None:
         sessions = or_(
             DbAgentRun.session_id == principal.id,
-            DbAgentRun.session_id.startswith(principal.id + CONVERSATION_SEPARATOR, autoescape=True),
+            DbAgentRun.session_id.startswith(
+                principal.id + CONVERSATION_SEPARATOR, autoescape=True
+            ),
         )
     else:
         sessions = DbAgentRun.session_id == (
@@ -131,13 +133,17 @@ def _turns(principal: Principal, only: Optional[str] = None) -> Dict[str, List[D
             if not isinstance(task, str) or not task.strip():
                 continue
             # What the user heard (Z2b); the full answer is in the run's history.
-            spoken = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get("spoken")
+            spoken = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get(
+                "spoken"
+            )
             answer = _answer(row)
             grouped.setdefault(conversation, []).append(
                 {
                     "run_id": row.id,
                     "task": _cut(task, ANSWER_CHARS),
-                    "answer": _cut(spoken, ANSWER_CHARS) if isinstance(spoken, str) and spoken else answer,
+                    "answer": _cut(spoken, ANSWER_CHARS)
+                    if isinstance(spoken, str) and spoken
+                    else answer,
                     "full_in_run": isinstance(spoken, str) and bool(spoken) and spoken != answer,
                     "status": str(row.status).lower(),
                     "channel": "voice" if channel == "voice" else "text",

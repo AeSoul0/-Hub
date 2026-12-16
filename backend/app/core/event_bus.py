@@ -15,6 +15,7 @@ The desktop app (ADR-020) runs one process for one user and no Redis: with
 AEHUB_EVENT_BUS=memory, or REDIS_URL=memory://, events go straight to the
 subscriber queues of this process.
 """
+
 import asyncio
 import json
 import os
@@ -29,10 +30,9 @@ def in_process() -> bool:
     """
     True when events and cache stay inside this process (no Redis).
     """
-    return (
-        os.getenv("AEHUB_EVENT_BUS", "").strip().lower() == "memory"
-        or os.getenv("REDIS_URL", "").startswith("memory://")
-    )
+    return os.getenv("AEHUB_EVENT_BUS", "").strip().lower() == "memory" or os.getenv(
+        "REDIS_URL", ""
+    ).startswith("memory://")
 
 
 def session_channel(session_id: str) -> str:

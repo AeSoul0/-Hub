@@ -42,7 +42,12 @@ def memory_on(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_overrides(monkeypatch):
-    for name in ("AEHUB_MODEL_CONTEXT", "AEHUB_MODEL_ROLES", "AEHUB_CONTEXT_COMPACT_AT", "AEHUB_CONTEXT_BUDGET"):
+    for name in (
+        "AEHUB_MODEL_CONTEXT",
+        "AEHUB_MODEL_ROLES",
+        "AEHUB_CONTEXT_COMPACT_AT",
+        "AEHUB_CONTEXT_BUDGET",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -98,7 +103,9 @@ def test_the_threshold_is_sixty_percent_and_stays_in_its_range(monkeypatch):
 
 def test_the_budget_never_exceeds_what_the_smallest_model_can_read(monkeypatch):
     # Cloud models only: their windows are far above the budget.
-    monkeypatch.setenv("AEHUB_MODEL_ROLES", json.dumps({"architect": ["anthropic:claude-opus-5-5"]}))
+    monkeypatch.setenv(
+        "AEHUB_MODEL_ROLES", json.dumps({"architect": ["anthropic:claude-opus-5-5"]})
+    )
     assert ContextBudget.from_env().total == DEFAULT_CONTEXT_BUDGET
 
     # A small local model in a chain: a run may fail over to it mid-way.
@@ -145,7 +152,9 @@ def test_a_full_context_compacts_all_but_the_last_turns(agent_infrastructure, me
     # Nothing left to compact.
     assert store.condense_session("piena", compact=True) == 0
     summary = "\n".join(
-        hit.content for hit in store.list(kinds=["episode"], limit=50) if hit.source == memory_store.SUMMARY_SOURCE
+        hit.content
+        for hit in store.list(kinds=["episode"], limit=50)
+        if hit.source == memory_store.SUMMARY_SOURCE
     )
     assert "Summary of 5 earlier exchanges" in summary and "- domanda 0 -> risposta 0" in summary
 
@@ -154,7 +163,9 @@ async def _run(runtime: AgentRuntime, worker, checker, session: str, principal: 
     return await runtime.execute_task(
         task={"description": "Riassumi il documento lungo."},
         orchestrator=None,
-        worker=NativeAgentWorker(model_provider=worker, system_prompt="You are the ÆHub test worker."),
+        worker=NativeAgentWorker(
+            model_provider=worker, system_prompt="You are the ÆHub test worker."
+        ),
         checker=AgentChecker(model_provider=checker),
         session_id=session,
         workspace_id=principal.workspace_id,
@@ -162,7 +173,9 @@ async def _run(runtime: AgentRuntime, worker, checker, session: str, principal: 
     )
 
 
-@pytest.mark.parametrize(("input_tokens", "compacted"), [(int(DEFAULT_WINDOW * 0.7), True), (2_000, False)])
+@pytest.mark.parametrize(
+    ("input_tokens", "compacted"), [(int(DEFAULT_WINDOW * 0.7), True), (2_000, False)]
+)
 async def test_a_run_past_the_threshold_compacts_its_session_when_it_ends(
     agent_infrastructure,
     db_session_factory,
@@ -173,7 +186,9 @@ async def test_a_run_past_the_threshold_compacts_its_session_when_it_ends(
 ):
     principal = Principal(id="user-087", role=RoleEnum.USER, workspace_id="workspace-087")
     session = f"session-087-{compacted}"
-    _episodes(MemoryStore(workspace_id=principal.workspace_id, principal_id=principal.id), session, 6)
+    _episodes(
+        MemoryStore(workspace_id=principal.workspace_id, principal_id=principal.id), session, 6
+    )
 
     await _run(
         AgentRuntime(),
@@ -207,7 +222,10 @@ async def test_a_run_past_the_threshold_compacts_its_session_when_it_ends(
 def test_a_guessed_window_is_named_by_the_configuration_check(monkeypatch):
     from app.core.settings_service import check_configuration
 
-    monkeypatch.setenv("AEHUB_MODEL_ROLES", json.dumps({"architect": ["local:qwen3:8b"], "critic": ["anthropic:claude-opus-5-5"]}))
+    monkeypatch.setenv(
+        "AEHUB_MODEL_ROLES",
+        json.dumps({"architect": ["local:qwen3:8b"], "critic": ["anthropic:claude-opus-5-5"]}),
+    )
     [issue] = [issue for issue in check_configuration() if issue.code == "window_unknown"]
     assert issue.severity == "info" and issue.setting == "AEHUB_MODEL_CONTEXT"
     assert issue.params["models"] == "local:qwen3:8b"
@@ -223,8 +241,18 @@ def test_the_efficiency_view_measures_the_cache_and_the_fill(monkeypatch):
 
     monkeypatch.delenv("AEHUB_CONTEXT_COMPACT_AT", raising=False)
     calls = [
-        {"model": "fake-model", "input_tokens": 1_000, "cache_read_tokens": 800, "cache_write_tokens": 0},
-        {"model": "fake-model", "input_tokens": 500, "cache_read_tokens": 0, "cache_write_tokens": 400},
+        {
+            "model": "fake-model",
+            "input_tokens": 1_000,
+            "cache_read_tokens": 800,
+            "cache_write_tokens": 0,
+        },
+        {
+            "model": "fake-model",
+            "input_tokens": 500,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 400,
+        },
     ]
     runs = [
         {"usage": {"calls": calls, "peak_context_fill": 0.7}},
@@ -256,7 +284,11 @@ def test_the_efficiency_view_counts_first_answers_on_short_and_long_tasks(monkey
     monkeypatch.delenv("AEHUB_TERSE_STYLE", raising=False)
 
     def run(calls: int, attempts: int, status: str = "completed"):
-        return {"status": status, "attempts": attempts, "usage": {"calls": [{"model": "m"}] * calls}}
+        return {
+            "status": status,
+            "attempts": attempts,
+            "usage": {"calls": [{"model": "m"}] * calls},
+        }
 
     view = efficiency_of(
         [

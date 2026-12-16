@@ -17,6 +17,7 @@ numpy, written as an ONNX graph with input [1, 16, 96] and output [1, 1].
 
 train_aurora.py uses these with Piper voices to make the samples.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -75,7 +76,12 @@ class FeatureStream:
             self.context = data[-MEL_CONTEXT:]
             raw = np.asarray(self.mel_model(data), dtype=np.float32).reshape(-1, MEL_BINS)
             self.frames = np.concatenate([self.frames, raw / 10 + 2])[-MEL_WINDOW:]
-            out.append(np.asarray(self.embed_model(self.frames.reshape(1, MEL_WINDOW, MEL_BINS, 1)), dtype=np.float32).reshape(EMBEDDING))
+            out.append(
+                np.asarray(
+                    self.embed_model(self.frames.reshape(1, MEL_WINDOW, MEL_BINS, 1)),
+                    dtype=np.float32,
+                ).reshape(EMBEDDING)
+            )
         return out
 
 
@@ -132,7 +138,9 @@ class WordModel:
             rng = np.random.default_rng(self.seed)
             sizes = [FEATURES * EMBEDDING, self.hidden, self.hidden, 1]
             for size_in, size_out in zip(sizes, sizes[1:], strict=False):
-                self.layers.append(rng.normal(0, np.sqrt(2 / size_in), (size_in, size_out)).astype(np.float32))
+                self.layers.append(
+                    rng.normal(0, np.sqrt(2 / size_in), (size_in, size_out)).astype(np.float32)
+                )
                 self.layers.append(np.zeros(size_out, dtype=np.float32))
 
     def _forward(self, x: np.ndarray):
@@ -170,7 +178,9 @@ class WordModel:
                 pick = order[start : start + batch]
                 activations = self._forward(x[pick])
                 # d(loss)/d(logit) of weighted binary cross-entropy.
-                grad = ((_sigmoid(activations[-1]).reshape(-1) - y[pick]) * weights[pick] / len(pick)).reshape(-1, 1)
+                grad = (
+                    (_sigmoid(activations[-1]).reshape(-1) - y[pick]) * weights[pick] / len(pick)
+                ).reshape(-1, 1)
                 grads: List[np.ndarray] = [np.zeros(0)] * len(self.layers)
                 for index in range(len(self.layers) - 2, -1, -2):
                     grads[index] = activations[index // 2].T @ grad
@@ -183,7 +193,9 @@ class WordModel:
                     squares[i] = 0.999 * squares[i] + 0.001 * gradient**2
                     corrected = moments[i] / (1 - 0.9**step)
                     scale = squares[i] / (1 - 0.999**step)
-                    self.layers[i] -= (rate * corrected / (np.sqrt(scale) + 1e-8)).astype(np.float32)
+                    self.layers[i] -= (rate * corrected / (np.sqrt(scale) + 1e-8)).astype(
+                        np.float32
+                    )
             if log:
                 log(f"epoch {epoch + 1}/{epochs}")
 
@@ -195,7 +207,9 @@ class WordModel:
         nodes = [
             helper.make_node("Reshape", ["input", "shape"], ["flat"]),
         ]
-        initializers = [numpy_helper.from_array(np.array([-1, FEATURES * EMBEDDING], dtype=np.int64), "shape")]
+        initializers = [
+            numpy_helper.from_array(np.array([-1, FEATURES * EMBEDDING], dtype=np.int64), "shape")
+        ]
         previous = "flat"
         last = len(self.layers) // 2 - 1
         for number in range(len(self.layers) // 2):
@@ -218,7 +232,9 @@ class WordModel:
             [helper.make_tensor_value_info("score", TensorProto.FLOAT, [1, 1])],
             initializers,
         )
-        model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 13)], producer_name="aehub")
+        model = helper.make_model(
+            graph, opset_imports=[helper.make_opsetid("", 13)], producer_name="aehub"
+        )
         model.ir_version = 8
         onnx.checker.check_model(model)
         onnx.save(model, path)
@@ -233,7 +249,11 @@ def recall(clip_scores: Sequence[np.ndarray], threshold: float) -> float:
     """Share of the spoken words that reach the threshold at least once."""
     if not clip_scores:
         return 0.0
-    return float(np.mean([bool(len(scores)) and float(np.max(scores)) >= threshold for scores in clip_scores]))
+    return float(
+        np.mean(
+            [bool(len(scores)) and float(np.max(scores)) >= threshold for scores in clip_scores]
+        )
+    )
 
 
 def false_alarms(scores: np.ndarray, threshold: float, cooldown_seconds: float = 2.0) -> int:
@@ -253,7 +273,9 @@ def per_hour(count: int, steps: int) -> float:
     return count / hours if hours else 0.0
 
 
-def add_noise(audio: np.ndarray, snr_db: float, rng: np.random.Generator, kind: str = "white") -> np.ndarray:
+def add_noise(
+    audio: np.ndarray, snr_db: float, rng: np.random.Generator, kind: str = "white"
+) -> np.ndarray:
     """Int16-scaled audio with noise at a signal-to-noise ratio (white, pink or brown)."""
     noise = rng.normal(0, 1, len(audio))
     if kind in ("pink", "brown"):

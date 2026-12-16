@@ -38,9 +38,7 @@ def perform_web_search(
     Search the public web and return a compact JSON result set.
     """
     if not query.strip():
-        raise ValueError(
-            "Search query cannot be empty: say what to search for."
-        )
+        raise ValueError("Search query cannot be empty: say what to search for.")
 
     try:
         results = DDGS().text(
@@ -79,8 +77,7 @@ class WebSearchSkill(BaseSkill):
         return SkillMetadata(
             name="web_search",
             description=(
-                "Searches public web content for current or externally "
-                "verified information."
+                "Searches public web content for current or externally verified information."
             ),
             version="1.0.0",
         )
@@ -101,10 +98,17 @@ class WebSearchSkill(BaseSkill):
         return {
             "perform_web_search": ToolMetadata(
                 name="perform_web_search",
-                examples=["cerca su internet", "cerca online", "notizie", "ultime", "search the web", "look up online", "news", "latest"],
-                description=(
-                    "Search the public internet using DuckDuckGo."
-                ),
+                examples=[
+                    "cerca su internet",
+                    "cerca online",
+                    "notizie",
+                    "ultime",
+                    "search the web",
+                    "look up online",
+                    "news",
+                    "latest",
+                ],
+                description=("Search the public internet using DuckDuckGo."),
                 risk_level=RiskLevel.MEDIUM,
                 requires_approval=False,
                 permissions_required=[
@@ -134,6 +138,7 @@ class WebSearchSkill(BaseSkill):
                 audit_policy="standard",
             )
         }
+
 
 def get_skill() -> BaseSkill:
     """

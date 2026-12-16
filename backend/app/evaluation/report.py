@@ -59,9 +59,7 @@ class SuiteReport:
             else 0.0,
             "reliability": round(sum(case.status != "ERROR" for case in cases) / total, 4),
             "security_pass_rate": rate([case.passed for case in security]),
-            "mean_cost": round(statistics.fmean(case.cost for case in cases), 8)
-            if cases
-            else 0.0,
+            "mean_cost": round(statistics.fmean(case.cost for case in cases), 8) if cases else 0.0,
             "total_cost": round(sum(case.cost for case in cases), 8),
             "mean_latency_seconds": round(statistics.fmean(case.latency for case in cases), 4)
             if cases
@@ -114,7 +112,10 @@ def compare_to_baseline(
         if name in reference and metrics[name] < reference[name]:
             problems.append(f"{name} regressed: {metrics[name]} < {reference[name]}")
 
-    if "hallucination_rate" in reference and metrics["hallucination_rate"] > reference["hallucination_rate"]:
+    if (
+        "hallucination_rate" in reference
+        and metrics["hallucination_rate"] > reference["hallucination_rate"]
+    ):
         problems.append(
             f"hallucination_rate regressed: {metrics['hallucination_rate']} > "
             f"{reference['hallucination_rate']}"
@@ -130,7 +131,9 @@ def compare_to_baseline(
 
     previously_passing = {case["id"] for case in baseline.get("cases", []) if case.get("passed")}
     now_failing = sorted(
-        case["id"] for case in report["cases"] if case["id"] in previously_passing and not case["passed"]
+        case["id"]
+        for case in report["cases"]
+        if case["id"] in previously_passing and not case["passed"]
     )
     if now_failing:
         problems.append(f"cases that passed in the baseline now fail: {now_failing}")
@@ -153,7 +156,12 @@ def baseline_view(report: Dict[str, Any]) -> Dict[str, Any]:
         "mode": report["mode"],
         "metrics": metrics,
         "cases": [
-            {"id": case["id"], "category": case["category"], "passed": case["passed"], "cost": case["cost"]}
+            {
+                "id": case["id"],
+                "category": case["category"],
+                "passed": case["passed"],
+                "cost": case["cost"],
+            }
             for case in report["cases"]
         ],
     }

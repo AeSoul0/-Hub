@@ -192,7 +192,7 @@ def parse_skill_md(text: str) -> ParsedSkill:
     fields = _front_matter(lines[1:end])
     name = skill_slug(fields.get("name", ""))
     description = " ".join(fields.get("description", "").split())
-    body = "\n".join(lines[end + 1:]).strip()
+    body = "\n".join(lines[end + 1 :]).strip()
 
     if not name:
         raise SkillFormatError("The front matter has no name.")
@@ -201,7 +201,9 @@ def parse_skill_md(text: str) -> ParsedSkill:
         raise SkillFormatError("The front matter has no description.")
 
     if len(description) > MAX_DESCRIPTION_CHARS:
-        raise SkillFormatError(f"The description can be at most {MAX_DESCRIPTION_CHARS} characters.")
+        raise SkillFormatError(
+            f"The description can be at most {MAX_DESCRIPTION_CHARS} characters."
+        )
 
     if not body:
         raise SkillFormatError("The skill has no instructions after the front matter.")
@@ -250,7 +252,9 @@ def raw_skill_url(url: str) -> str:
     if kind == "tree" or not path.lower().endswith(".md"):
         path = f"{path}/SKILL.md" if path else "SKILL.md"
 
-    quoted = "/".join(urllib.parse.quote(part) for part in [owner, repository, ref, *path.split("/")])
+    quoted = "/".join(
+        urllib.parse.quote(part) for part in [owner, repository, ref, *path.split("/")]
+    )
     return f"https://raw.githubusercontent.com/{quoted}"
 
 
@@ -277,7 +281,9 @@ async def fetch_skill_md(
             except SSRFError as exc:
                 raise SkillFetchError("The link points to an address that is not public.") from exc
 
-            async with client.stream("GET", current, headers={"Accept": "text/plain, text/markdown, */*"}) as response:
+            async with client.stream(
+                "GET", current, headers={"Accept": "text/plain, text/markdown, */*"}
+            ) as response:
                 if 300 <= response.status_code < 400 and response.headers.get("location"):
                     current = urllib.parse.urljoin(current, response.headers["location"])
                     continue

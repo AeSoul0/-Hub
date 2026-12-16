@@ -100,4 +100,11 @@ def write_secret(name: str, value: Optional[str]) -> None:
         _remove(store, f"{name}_{index}")
 
 
-__all__ = ["MAX_PARTS", "PART_CHARS", "SecretTooLong", "read_secret", "storage_place", "write_secret"]
+__all__ = [
+    "MAX_PARTS",
+    "PART_CHARS",
+    "SecretTooLong",
+    "read_secret",
+    "storage_place",
+    "write_secret",
+]

@@ -53,7 +53,9 @@ def due_at(minutes: float = 0, at: str = "", now: datetime | None = None) -> dat
 
 
 def _reminder(row: Notification) -> Reminder:
-    return Reminder(row.id, str(row.payload["text"]), row.due_at.astimezone(), row.session_id, row.workspace_id)
+    return Reminder(
+        row.id, str(row.payload["text"]), row.due_at.astimezone(), row.session_id, row.workspace_id
+    )
 
 
 def schedule(text: str, due: datetime, session_id: str, workspace_id: str) -> Reminder:
@@ -61,7 +63,9 @@ def schedule(text: str, due: datetime, session_id: str, workspace_id: str) -> Re
 
 
 def schedule_many(
-    entries: Sequence[tuple[str, datetime]], session_id: str, workspace_id: str,
+    entries: Sequence[tuple[str, datetime]],
+    session_id: str,
+    workspace_id: str,
 ) -> list[Reminder]:
     """Schedule all phases together so a rejected phase leaves no partial timer."""
     now = utc_now()
@@ -74,28 +78,38 @@ def schedule_many(
         due = due.astimezone()
         if due - now > MAX_DELAY:
             raise ValueError("A reminder can be at most 7 days away.")
-        rows.append(Notification(
-            id=uuid.uuid4().hex,
-            workspace_id=workspace_id,
-            session_id=session_id,
-            kind="reminder",
-            payload={"text": text},
-            due_at=due,
-            expires_at=due + RETENTION,
-        ))
+        rows.append(
+            Notification(
+                id=uuid.uuid4().hex,
+                workspace_id=workspace_id,
+                session_id=session_id,
+                kind="reminder",
+                payload={"text": text},
+                due_at=due,
+                expires_at=due + RETENTION,
+            )
+        )
 
     with database.SessionLocal() as db:
         if db.get_bind().dialect.name == "postgresql":
-            db.execute(select(func.pg_advisory_xact_lock(func.hashtext("aehub-reminders:" + workspace_id))))
+            db.execute(
+                select(func.pg_advisory_xact_lock(func.hashtext("aehub-reminders:" + workspace_id)))
+            )
         count = db.scalar(
-            select(func.count()).select_from(Notification).where(
-                Notification.workspace_id == workspace_id, Notification.kind == "reminder", Notification.due_at > now
+            select(func.count())
+            .select_from(Notification)
+            .where(
+                Notification.workspace_id == workspace_id,
+                Notification.kind == "reminder",
+                Notification.due_at > now,
             )
         )
         if (count or 0) >= MAX_PENDING:
             raise ValueError(f"There are already {MAX_PENDING} reminders waiting.")
         if (count or 0) + len(rows) > MAX_PENDING:
-            raise ValueError(f"The timer needs {len(rows)} reminder slots and only {MAX_PENDING - (count or 0)} are available.")
+            raise ValueError(
+                f"The timer needs {len(rows)} reminder slots and only {MAX_PENDING - (count or 0)} are available."
+            )
         result = [_reminder(row) for row in rows]
         db.add_all(rows)
         db.commit()
@@ -158,7 +172,11 @@ async def announce_due() -> None:
             await event_bus.publish(
                 reminder.session_id,
                 "reminder.due",
-                {"id": reminder.id, "text": reminder.text, "due": reminder.due.isoformat(timespec="minutes")},
+                {
+                    "id": reminder.id,
+                    "text": reminder.text,
+                    "due": reminder.due.isoformat(timespec="minutes"),
+                },
                 workspace_id=reminder.workspace_id,
             )
         except Exception:  # noqa: BLE001 - the inbox remains available for another read

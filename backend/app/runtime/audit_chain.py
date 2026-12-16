@@ -92,13 +92,13 @@ def _canonical(record: AuditLog) -> str:
 
 
 def compute_record_hash(prev_hash: str, record: AuditLog) -> str:
-    return hashlib.sha256(
-        (prev_hash + _canonical(record)).encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256((prev_hash + _canonical(record)).encode("utf-8")).hexdigest()
 
 
 def _derive(material: bytes) -> bytes:
-    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"aehub audit checkpoints").derive(material)
+    return HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=None, info=b"aehub audit checkpoints"
+    ).derive(material)
 
 
 @functools.lru_cache(maxsize=1)
@@ -146,11 +146,7 @@ def append_audit_record(db: DBSession, **fields: Any) -> str:
                 **fields,
             )
 
-            last = (
-                db.query(AuditChainLink)
-                .order_by(AuditChainLink.seq.desc())
-                .first()
-            )
+            last = db.query(AuditChainLink).order_by(AuditChainLink.seq.desc()).first()
 
             prev_hash = last.record_hash if last else GENESIS_HASH
             seq = (last.seq + 1) if last else 1
@@ -223,13 +219,19 @@ def verify_audit_chain(db: DBSession) -> ChainVerification:
             return ChainVerification(False, checked, link.seq, "audit row modified", signed_through)
 
         if key is not None and link.checkpoint_mac:
-            if not hmac.compare_digest(link.checkpoint_mac, checkpoint_mac(key, link.seq, link.record_hash)):
-                return ChainVerification(False, checked, link.seq, "checkpoint signature invalid", signed_through)
+            if not hmac.compare_digest(
+                link.checkpoint_mac, checkpoint_mac(key, link.seq, link.record_hash)
+            ):
+                return ChainVerification(
+                    False, checked, link.seq, "checkpoint signature invalid", signed_through
+                )
             signed_through = link.seq
         elif key is not None and link.seq % CHECKPOINT_EVERY == 0 and signed_through is not None:
             # After the first signed checkpoint, none may be missing: a chain
             # rewritten from here on would have lost them.
-            return ChainVerification(False, checked, link.seq, "checkpoint signature missing", signed_through)
+            return ChainVerification(
+                False, checked, link.seq, "checkpoint signature missing", signed_through
+            )
 
         prev_hash = link.record_hash
         expected_seq += 1

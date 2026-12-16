@@ -90,10 +90,7 @@ def test_consume_budget_success() -> None:
     )
 
     (
-        db.query.return_value
-        .filter.return_value
-        .with_for_update.return_value
-        .first.return_value
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value
     ) = existing
 
     with patch(
@@ -124,10 +121,7 @@ def test_consume_budget_rejects_overspend() -> None:
     )
 
     (
-        db.query.return_value
-        .filter.return_value
-        .with_for_update.return_value
-        .first.return_value
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value
     ) = existing
 
     with patch(

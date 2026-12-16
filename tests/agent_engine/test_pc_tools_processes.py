@@ -67,7 +67,10 @@ def test_the_windows_commands_reach_the_program_exactly(fake, working_folder, mo
 
     volume, lock, screenshot = fake()
     assert volume["argv"][:4] == ["powershell", "-NoProfile", "-NonInteractive", "-Command"]
-    assert "$shell = New-Object -ComObject WScript.Shell;" in volume["argv"][4] and "[char]175" in volume["argv"][4]
+    assert (
+        "$shell = New-Object -ComObject WScript.Shell;" in volume["argv"][4]
+        and "[char]175" in volume["argv"][4]
+    )
     assert lock["argv"] == ["rundll32.exe", "user32.dll,LockWorkStation"]
     # The path with its apostrophe doubled inside the script, intact.
     assert "Sam''s PC" in screenshot["argv"][4]

@@ -73,13 +73,17 @@ def _variables_read_by_the_backend() -> set[str]:
 
 def test_every_route_has_its_row():
     missing = set(_routes(main.app.routes)) - _index()
-    assert not missing, f"Routes missing from the index of docs/coverage/frontend-coverage.md: {sorted(missing)}"
+    assert not missing, (
+        f"Routes missing from the index of docs/coverage/frontend-coverage.md: {sorted(missing)}"
+    )
 
 
 def test_every_setting_and_startup_parameter_has_its_row():
     expected = set(SPEC_BY_NAME) | {name for name, _ in STARTUP_PARAMETERS}
     missing = expected - _index()
-    assert not missing, f"Settings missing from the index of docs/coverage/frontend-coverage.md: {sorted(missing)}"
+    assert not missing, (
+        f"Settings missing from the index of docs/coverage/frontend-coverage.md: {sorted(missing)}"
+    )
 
 
 def test_every_variable_the_backend_reads_has_its_row():

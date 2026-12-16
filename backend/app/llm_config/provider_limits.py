@@ -333,7 +333,9 @@ def _gemini_plan() -> Optional[ProviderLimit]:
                 used_percent=window["used_percent"],
                 window_minutes=window["window_minutes"],
                 resets_in_seconds=(
-                    int(window["resets_in_seconds"]) if window["resets_in_seconds"] is not None else None
+                    int(window["resets_in_seconds"])
+                    if window["resets_in_seconds"] is not None
+                    else None
                 ),
             )
             for window in plan["windows"]
@@ -368,7 +370,9 @@ def _anthropic() -> Optional[ProviderLimit]:
 def _without_endpoint(provider: str) -> Optional[ProviderLimit]:
     if not _key(provider):
         return None
-    return ProviderLimit(provider=provider, kind="credit", state="unavailable", reason="no_balance_endpoint")
+    return ProviderLimit(
+        provider=provider, kind="credit", state="unavailable", reason="no_balance_endpoint"
+    )
 
 
 def _openrouter_balance(data: Any) -> Balance:
@@ -379,7 +383,9 @@ def _openrouter_balance(data: Any) -> Balance:
     if usage is None:
         raise ValueError("usage")
     limit = _number(data.get("limit")) if data.get("limit") is not None else None
-    remaining = _number(data.get("limit_remaining")) if data.get("limit_remaining") is not None else None
+    remaining = (
+        _number(data.get("limit_remaining")) if data.get("limit_remaining") is not None else None
+    )
     if limit is not None and remaining is None:
         remaining = max(0.0, limit - usage)
     reset = data.get("limit_reset")
@@ -399,7 +405,9 @@ async def _openrouter(client: Any) -> Optional[ProviderLimit]:
     if not key:
         return None
     base = (os.getenv("OPENROUTER_BASE_URL") or OPENROUTER_BASE_URL).rstrip("/")
-    entry = ProviderLimit(provider="openrouter", kind="credit", state="ok", source=f"{base}/key", at=time.time())
+    entry = ProviderLimit(
+        provider="openrouter", kind="credit", state="ok", source=f"{base}/key", at=time.time()
+    )
     try:
         answer = await client.get(f"{base}/key", headers={"Authorization": f"Bearer {key}"})
     except httpx.HTTPError as exc:
@@ -413,7 +421,9 @@ async def _openrouter(client: Any) -> Optional[ProviderLimit]:
         return entry
     try:
         payload = answer.json()
-        entry.balance = _openrouter_balance(payload.get("data") if isinstance(payload, dict) else None)
+        entry.balance = _openrouter_balance(
+            payload.get("data") if isinstance(payload, dict) else None
+        )
     except ValueError:
         entry.state, entry.reason = "unexpected", "shape"
         return entry
@@ -459,13 +469,17 @@ async def limits(refresh: bool = False, transport: Any = None) -> List[Dict[str,
             elif provider == "anthropic":
                 entries.append(_anthropic())
             elif provider == "openrouter":
-                async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as client:
+                async with httpx.AsyncClient(
+                    timeout=TIMEOUT_SECONDS, transport=transport
+                ) as client:
                     entries.append(await _openrouter(client))
             else:
                 entries.append(_without_endpoint(provider))
         except Exception as exc:  # noqa: BLE001 - one provider never hides the others
             logger.warning("Limits of %s not read: %s", provider, type(exc).__name__)
-            entries.append(ProviderLimit(provider=provider, kind="credit", state="unexpected", reason="error"))
+            entries.append(
+                ProviderLimit(provider=provider, kind="credit", state="unexpected", reason="error")
+            )
 
     found = [asdict(entry) for entry in entries if entry is not None]
     with _cache_lock:

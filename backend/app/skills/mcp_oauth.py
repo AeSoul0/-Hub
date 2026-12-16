@@ -21,6 +21,7 @@ client registration, PKCE, refresh); this module gives it what ÆHub owns:
   opened from a run: the call fails with LoginNeeded, and the Tools page
   shows "Sign in".
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -104,7 +105,10 @@ def _document(server_url: str) -> Dict[str, Any]:
 
 
 def _save(server_url: str, document: Dict[str, Any]) -> None:
-    _write(secret_name(server_url), json.dumps(document, separators=(",", ":"), sort_keys=True) if document else None)
+    _write(
+        secret_name(server_url),
+        json.dumps(document, separators=(",", ":"), sort_keys=True) if document else None,
+    )
 
 
 def signed_in(server_url: str) -> bool:
@@ -124,7 +128,9 @@ def sign_in_details(server_url: str) -> Dict[str, Any]:
     return {
         "signed_in_at": document.get("signed_in_at") if tokens else None,
         "renews": renews,
-        "expires_at": expires_at if tokens and not renews and isinstance(expires_at, (int, float)) else None,
+        "expires_at": expires_at
+        if tokens and not renews and isinstance(expires_at, (int, float))
+        else None,
     }
 
 
@@ -211,7 +217,9 @@ def client_metadata_url() -> Optional[str]:
     if not url:
         return None
     if parts.scheme != "https" or parts.path in ("", "/"):
-        logger.warning("AEHUB_MCP_CLIENT_METADATA_URL is not an https address with a path: not used.")
+        logger.warning(
+            "AEHUB_MCP_CLIENT_METADATA_URL is not an https address with a path: not used."
+        )
         return None
     return url
 
@@ -314,7 +322,9 @@ def provider(server_url: str) -> Optional[OAuthClientProvider]:
 
     made: OAuthClientProvider = _silent_provider_class()(
         server_url=server_url,
-        client_metadata=client_metadata(str(document.get("redirect_uri") or "http://localhost" + CALLBACK_PATH)),
+        client_metadata=client_metadata(
+            str(document.get("redirect_uri") or "http://localhost" + CALLBACK_PATH)
+        ),
         storage=SecretTokenStorage(server_url),
         redirect_handler=no_page,
         callback_handler=no_answer,
@@ -466,7 +476,9 @@ async def start(
     loop = asyncio.get_running_loop()
     page: "asyncio.Future[str]" = loop.create_future()
     code: "asyncio.Future[AuthorizationCodeResult]" = loop.create_future()
-    flow = Flow(server_url, return_to, owner_id, workspace_id, time.monotonic(), code, on_abandon=on_abandon)
+    flow = Flow(
+        server_url, return_to, owner_id, workspace_id, time.monotonic(), code, on_abandon=on_abandon
+    )
 
     # A client registered for another return address cannot use this one.
     document = _document(server_url)

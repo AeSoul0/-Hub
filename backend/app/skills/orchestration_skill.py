@@ -51,28 +51,27 @@ async def delegate_task(
     scope = current_delegation_scope()
 
     if scope.is_subagent:
-        raise PermissionError(
-            "A subagent cannot delegate: delegation is one level deep."
-        )
+        raise PermissionError("A subagent cannot delegate: delegation is one level deep.")
 
     if scope.delegate is None:
-        raise RuntimeError("Delegation is not available here: do this part of the task in the run itself.")
+        raise RuntimeError(
+            "Delegation is not available here: do this part of the task in the run itself."
+        )
 
     if scope.max_subagents <= 0:
-        raise PermissionError(
-            "Delegation is turned off (AEHUB_RUN_MAX_SUBAGENTS is 0)."
-        )
+        raise PermissionError("Delegation is turned off (AEHUB_RUN_MAX_SUBAGENTS is 0).")
 
     if scope.started() >= scope.max_subagents:
         raise PermissionError(
-            f"This run already started {scope.started()} subagents, "
-            "the most it may start."
+            f"This run already started {scope.started()} subagents, the most it may start."
         )
 
     remaining = scope.remaining()
 
     if remaining <= 0:
-        raise RuntimeError("The run has no budget left for a subagent: do the rest in the run itself, or raise the run budget in SETTINGS.")
+        raise RuntimeError(
+            "The run has no budget left for a subagent: do the rest in the run itself, or raise the run budget in SETTINGS."
+        )
 
     if budget_usd and budget_usd > 0:
         budget = min(float(budget_usd), remaining)
@@ -137,8 +136,16 @@ class OrchestrationSkill(BaseSkill):
             DELEGATE_TOOL: ToolMetadata(
                 name=DELEGATE_TOOL,
                 examples=[
-                    "delega", "sub-agente", "subagente", "affida", "in parallelo",
-                    "dividi il lavoro", "delegate", "subagent", "hand off", "split the work",
+                    "delega",
+                    "sub-agente",
+                    "subagente",
+                    "affida",
+                    "in parallelo",
+                    "dividi il lavoro",
+                    "delegate",
+                    "subagent",
+                    "hand off",
+                    "split the work",
                 ],
                 description=(
                     "Hands one self-contained part of the task to a subagent and "
@@ -188,6 +195,7 @@ class OrchestrationSkill(BaseSkill):
                 audit_policy="standard",
             ),
         }
+
 
 def get_skill() -> BaseSkill:
     return OrchestrationSkill()

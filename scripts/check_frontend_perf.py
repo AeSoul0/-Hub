@@ -49,15 +49,19 @@ JS_CEILING_KB = 240.0
 CSS_CEILING_KB = 20.0
 LIGHTHOUSE = "lighthouse@13.6.0"
 LIGHTHOUSE_FLOOR = 90
-LIGHTHOUSE_PAGES = ("/", "/control-plane", "/control-plane/runs", "/control-plane/settings", "/control-plane/documents")
+LIGHTHOUSE_PAGES = (
+    "/",
+    "/control-plane",
+    "/control-plane/runs",
+    "/control-plane/settings",
+    "/control-plane/documents",
+)
 # Lighthouse's 4 times for a desktop at about 1800 (docs/throttling.md:
 # high-end desktop 1500-2000 -> 4x, low-end desktop 1000-1500 -> 2x).
 BENCHMARK_PER_SLOWDOWN = 450.0
 
 _SCRIPT = re.compile(r'src="/_next/(static/[^"]+\.js)"')
 _STYLE = re.compile(r'href="/_next/(static/[^"]+\.css)"')
-
-
 
 
 def bundle_report(next_dir: Path = NEXT) -> Dict[str, Dict[str, float]]:
@@ -72,8 +76,12 @@ def bundle_report(next_dir: Path = NEXT) -> Dict[str, Dict[str, float]]:
         scripts = sorted(set(_SCRIPT.findall(text)))
         styles = sorted(set(_STYLE.findall(text)))
         pages[name] = {
-            "js_kb": round(sum(len(gzip.compress((next_dir / s).read_bytes(), 9)) for s in scripts) / 1024, 1),
-            "css_kb": round(sum(len(gzip.compress((next_dir / s).read_bytes(), 9)) for s in styles) / 1024, 1),
+            "js_kb": round(
+                sum(len(gzip.compress((next_dir / s).read_bytes(), 9)) for s in scripts) / 1024, 1
+            ),
+            "css_kb": round(
+                sum(len(gzip.compress((next_dir / s).read_bytes(), 9)) for s in styles) / 1024, 1
+            ),
             "wasm": 1.0 if ".wasm" in text else 0.0,
         }
     return pages
@@ -85,11 +93,15 @@ def bundle_problems(pages: Dict[str, Dict[str, float]]) -> List[str]:
         problems.append("no prerendered page found: run npm run build first")
     for name, page in pages.items():
         if page["js_kb"] > JS_CEILING_KB:
-            problems.append(f"{name}: {page['js_kb']} KB of JavaScript at load, over {JS_CEILING_KB} KB")
+            problems.append(
+                f"{name}: {page['js_kb']} KB of JavaScript at load, over {JS_CEILING_KB} KB"
+            )
         if page["css_kb"] > CSS_CEILING_KB:
             problems.append(f"{name}: {page['css_kb']} KB of CSS at load, over {CSS_CEILING_KB} KB")
         if page["wasm"]:
-            problems.append(f"{name}: the page names a .wasm file at load (the ONNX runtime must load on demand)")
+            problems.append(
+                f"{name}: the page names a .wasm file at load (the ONNX runtime must load on demand)"
+            )
     return problems
 
 
@@ -108,11 +120,16 @@ def lighthouse(url: str, page: str, slowdown: float = 4.0) -> Tuple[int, Dict[st
         output = Path(folder) / "report.json"
         subprocess.run(
             [
-                npx, "--yes", LIGHTHOUSE, url.rstrip("/") + page,
+                npx,
+                "--yes",
+                LIGHTHOUSE,
+                url.rstrip("/") + page,
                 "--only-categories=performance",
                 "--chrome-flags=--headless=new --no-sandbox",
                 f"--throttling.cpuSlowdownMultiplier={slowdown}",
-                "--output=json", f"--output-path={output}", "--quiet",
+                "--output=json",
+                f"--output-path={output}",
+                "--quiet",
             ],
             check=True,
             timeout=300,
@@ -135,11 +152,15 @@ def lighthouse(url: str, page: str, slowdown: float = 4.0) -> Tuple[int, Dict[st
 
 def main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(description="The frontend's weight and speed (Z9).")
-    parser.add_argument("--lighthouse", metavar="URL", help="also run Lighthouse on the build served at URL")
+    parser.add_argument(
+        "--lighthouse", metavar="URL", help="also run Lighthouse on the build served at URL"
+    )
     args = parser.parse_args(argv)
 
     pages = bundle_report()
-    print(f"JavaScript and CSS each page loads at once (gzip; ceilings {JS_CEILING_KB} and {CSS_CEILING_KB} KB):")
+    print(
+        f"JavaScript and CSS each page loads at once (gzip; ceilings {JS_CEILING_KB} and {CSS_CEILING_KB} KB):"
+    )
     for name, page in pages.items():
         print(f"  {name:<32} JS {page['js_kb']:>6.1f} KB   CSS {page['css_kb']:>5.1f} KB")
     problems = bundle_problems(pages)
@@ -154,12 +175,18 @@ def main(argv: List[str]) -> int:
         for page in LIGHTHOUSE_PAGES:
             score, measures, _ = lighthouse(args.lighthouse, page, slowdown)
             if score < LIGHTHOUSE_FLOOR:
-                scores = sorted([score] + [lighthouse(args.lighthouse, page, slowdown)[0] for _ in range(2)])
+                scores = sorted(
+                    [score] + [lighthouse(args.lighthouse, page, slowdown)[0] for _ in range(2)]
+                )
                 score = scores[1]
                 measures["runs"] = "/".join(str(s) for s in scores)
-            print(f"  {page:<28} {score:>3}   " + "  ".join(f"{k} {v}" for k, v in measures.items()))
+            print(
+                f"  {page:<28} {score:>3}   " + "  ".join(f"{k} {v}" for k, v in measures.items())
+            )
             if score < LIGHTHOUSE_FLOOR:
-                problems.append(f"Lighthouse Performance of {page}: {score}, under {LIGHTHOUSE_FLOOR}")
+                problems.append(
+                    f"Lighthouse Performance of {page}: {score}, under {LIGHTHOUSE_FLOOR}"
+                )
 
     for problem in problems:
         print(f"\nFAILED: {problem}")

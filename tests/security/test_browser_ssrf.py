@@ -126,7 +126,10 @@ def test_route_handler_refuses_a_private_request_or_redirect(monkeypatch):
         asyncio.run(browser_skill.guard_request(Route(url)))
         return list(calls)
 
-    assert run("http://127.0.0.1/a") == [("fetch", "http://127.0.0.1/a"), ("fulfill", "http://127.0.0.1/a")]
+    assert run("http://127.0.0.1/a") == [
+        ("fetch", "http://127.0.0.1/a"),
+        ("fulfill", "http://127.0.0.1/a"),
+    ]
     assert run("http://127.0.0.2/b") == [("abort", "http://127.0.0.2/b")]
     # Two public hops are followed and checked, then the final page is handed over.
     assert run("http://127.0.0.1/e") == [
@@ -136,7 +139,10 @@ def test_route_handler_refuses_a_private_request_or_redirect(monkeypatch):
         ("fulfill", "http://127.0.0.1/e"),
     ]
     # A hop to a private address is refused before it is fetched.
-    assert run("http://127.0.0.1/g") == [("fetch", "http://127.0.0.1/g"), ("abort", "http://127.0.0.1/g")]
+    assert run("http://127.0.0.1/g") == [
+        ("fetch", "http://127.0.0.1/g"),
+        ("abort", "http://127.0.0.1/g"),
+    ]
     assert run("http://127.0.0.1/loop")[-1] == ("abort", "http://127.0.0.1/loop")
     assert run("data:text/plain,hi") == [("continue", "data:text/plain,hi")]
 
@@ -185,7 +191,9 @@ def test_the_connection_uses_only_the_checked_address(sites, monkeypatch):
 
     # Every check before the connection answers "public" (validate_url is
     # what the tool and the route guard call); the proxy checks on its own.
-    monkeypatch.setattr(SSRFProtector, "validate_url", staticmethod(lambda url: (None, "93.184.215.14")))
+    monkeypatch.setattr(
+        SSRFProtector, "validate_url", staticmethod(lambda url: (None, "93.184.215.14"))
+    )
 
     seen = []
     real_pin = pinned_proxy.pinned_address
@@ -211,13 +219,17 @@ async def test_the_proxy_refuses_a_private_address_and_forwards_a_public_one(sit
     base, public, private = sites
     async with pinned_proxy.PinnedProxy() as proxy:
         reader, writer = await asyncio.open_connection("127.0.0.1", proxy.port)
-        writer.write(f"GET http://127.0.0.2:{public.private_port}/secret HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+        writer.write(
+            f"GET http://127.0.0.2:{public.private_port}/secret HTTP/1.1\r\nHost: x\r\n\r\n".encode()
+        )
         await writer.drain()
         refused = await reader.read()
         writer.close()
 
         reader, writer = await asyncio.open_connection("127.0.0.1", proxy.port)
-        writer.write(f"GET {base}/page HTTP/1.1\r\nHost: {base[7:]}\r\nProxy-Connection: keep-alive\r\n\r\n".encode())
+        writer.write(
+            f"GET {base}/page HTTP/1.1\r\nHost: {base[7:]}\r\nProxy-Connection: keep-alive\r\n\r\n".encode()
+        )
         await writer.drain()
         forwarded = await reader.read()
         writer.close()

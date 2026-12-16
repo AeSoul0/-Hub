@@ -176,9 +176,7 @@ async def test_task_tool_observation_accept_is_persisted(
 
     # The checker receives its own system prompt, not the adapter default.
     checker_request = checker._client.responses.requests[0]
-    assert "independent security and correctness checker" in (
-        checker_request["instructions"]
-    )
+    assert "independent security and correctness checker" in (checker_request["instructions"])
 
     with db_session_factory() as db:
         run_row = db.query(DbAgentRun).filter(DbAgentRun.id == run_id).one()
@@ -186,10 +184,7 @@ async def test_task_tool_observation_accept_is_persisted(
         assert "Rome" in run_row.result
 
         audit_rows = (
-            db.query(AuditLog)
-            .filter(AuditLog.run_id == run_id)
-            .order_by(AuditLog.timestamp)
-            .all()
+            db.query(AuditLog).filter(AuditLog.run_id == run_id).order_by(AuditLog.timestamp).all()
         )
 
         chain = verify_audit_chain(db)

@@ -135,9 +135,7 @@ class MockWorker:
         self.contexts.append(dict(context))
 
         if self.call_count >= len(self.responses):
-            raise RuntimeError(
-                "No more mocked worker responses."
-            )
+            raise RuntimeError("No more mocked worker responses.")
 
         response = self.responses[self.call_count]
         self.call_count += 1
@@ -168,9 +166,7 @@ class MockChecker:
         )
 
         if self.call_count >= len(self.decisions):
-            raise RuntimeError(
-                "No more mocked checker decisions."
-            )
+            raise RuntimeError("No more mocked checker decisions.")
 
         decision = self.decisions[self.call_count]
         self.call_count += 1
@@ -196,13 +192,9 @@ class MockToolGateway:
         executor_callback,
         task_context=None,
     ):
-        self.invocations.append(
-            invocation
-        )
+        self.invocations.append(invocation)
 
-        result = await executor_callback(
-            **invocation.arguments
-        )
+        result = await executor_callback(**invocation.arguments)
 
         return ToolResult(
             success=True,
@@ -274,13 +266,7 @@ def test_task_without_tool(
         ]
     )
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     patches = [
         patch(
@@ -338,9 +324,7 @@ def test_task_with_tool(
     """
     gateway = MockToolGateway()
 
-    runtime = AgentRuntime(
-        tool_gateway=gateway
-    )
+    runtime = AgentRuntime(tool_gateway=gateway)
 
     worker = MockWorker(
         [
@@ -361,17 +345,9 @@ def test_task_with_tool(
         ]
     )
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
-    patches = _patch_runtime_dependencies(
-        tool_spec
-    )
+    patches = _patch_runtime_dependencies(tool_spec)
 
     for item in patches:
         item.start()
@@ -405,9 +381,7 @@ def test_tool_proposal_run_id_mismatch_is_rejected(
     """
     A worker cannot execute a tool proposal belonging to another run.
     """
-    runtime = AgentRuntime(
-        tool_gateway=MockToolGateway()
-    )
+    runtime = AgentRuntime(tool_gateway=MockToolGateway())
 
     worker = MockWorker(
         [
@@ -426,9 +400,7 @@ def test_tool_proposal_run_id_mismatch_is_rejected(
 
     checker = MockChecker([])
 
-    patches = _patch_runtime_dependencies(
-        tool_spec
-    )
+    patches = _patch_runtime_dependencies(tool_spec)
 
     for item in patches:
         item.start()
@@ -471,13 +443,7 @@ def test_runtime_requires_explicit_principal():
         ]
     )
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     with pytest.raises(PermissionError):
         asyncio.run(
@@ -513,13 +479,7 @@ def test_runtime_rejects_workspace_mismatch(
         ]
     )
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     with pytest.raises(PermissionError):
         asyncio.run(
@@ -560,13 +520,7 @@ def test_timeout(
 
     runtime = AgentRuntime()
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     patches = [
         patch(
@@ -622,13 +576,7 @@ def test_cancellation(
         ]
     )
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     token = CancellationToken()
     token.cancel()
@@ -679,9 +627,7 @@ def test_max_turns(
     """
     Repeated worker tool proposals must respect the turn limit.
     """
-    runtime = AgentRuntime(
-        tool_gateway=MockToolGateway()
-    )
+    runtime = AgentRuntime(tool_gateway=MockToolGateway())
 
     worker = MockWorker(
         [
@@ -701,9 +647,7 @@ def test_max_turns(
 
     checker = MockChecker([])
 
-    patches = _patch_runtime_dependencies(
-        tool_spec
-    )
+    patches = _patch_runtime_dependencies(tool_spec)
 
     for item in patches:
         item.start()
@@ -740,13 +684,7 @@ def test_model_failure(
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            RuntimeError(
-                "LLM crashed"
-            )
-        ]
-    )
+    worker = MockWorker([RuntimeError("LLM crashed")])
 
     checker = MockChecker([])
 
@@ -813,9 +751,7 @@ def test_checker_reject_and_retry(
                 status=CheckerDecisionEnum.RETRY,
                 retry_instruction="fix it",
             ),
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            ),
+            CheckerDecision(status=CheckerDecisionEnum.ACCEPT),
         ]
     )
 
@@ -939,13 +875,7 @@ def test_checker_failure(
         ]
     )
 
-    checker = MockChecker(
-        [
-            RuntimeError(
-                "Checker crashed"
-            )
-        ]
-    )
+    checker = MockChecker([RuntimeError("Checker crashed")])
 
     patches = [
         patch(

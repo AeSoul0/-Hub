@@ -59,7 +59,9 @@ def test_a_listed_file_may_shrink_but_not_grow(check, tmp_path, monkeypatch):
 
 
 def test_a_split_or_removed_file_leaves_the_list(check, tmp_path, monkeypatch):
-    _sandbox(check, tmp_path, monkeypatch, {"frontend/src/page.tsx": 500, "frontend/src/gone.css": 450})
+    _sandbox(
+        check, tmp_path, monkeypatch, {"frontend/src/page.tsx": 500, "frontend/src/gone.css": 450}
+    )
     _write(tmp_path, "frontend/src/page.tsx", 390)
     problems = check.problems()
     assert any("page.tsx: 390 lines, now within 400: remove it" in line for line in problems)
@@ -107,10 +109,17 @@ def test_a_backend_module_over_the_limit_fails(check, tmp_path, monkeypatch):
 
 
 def test_a_listed_backend_module_may_shrink_but_not_grow(check, tmp_path, monkeypatch):
-    _backend_sandbox(check, tmp_path, monkeypatch, {"backend/app/skills/mcp_bridge.py": 914, "backend/gone.py": 900})
+    _backend_sandbox(
+        check,
+        tmp_path,
+        monkeypatch,
+        {"backend/app/skills/mcp_bridge.py": 914, "backend/gone.py": 900},
+    )
     _write(tmp_path, "backend/app/skills/mcp_bridge.py", 915)
     problems = check.backend_problems()
     assert any("may not grow past 914" in line for line in problems)
     assert any("gone.py: listed in BACKEND_LARGER but missing" in line for line in problems)
     _write(tmp_path, "backend/app/skills/mcp_bridge.py", 700)
-    assert any("now within 800: remove it from BACKEND_LARGER" in line for line in check.backend_problems())
+    assert any(
+        "now within 800: remove it from BACKEND_LARGER" in line for line in check.backend_problems()
+    )

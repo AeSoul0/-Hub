@@ -197,7 +197,9 @@ samples = decode_audio(io.BytesIO(sys.stdin.buffer.read()), sampling_rate=16_000
 assert samples.shape == (6_400,)
 assert samples.max() > 0
 """
-    subprocess.run([sys.executable, "-c", decode], input=recording.getvalue(), check=True, timeout=30)
+    subprocess.run(
+        [sys.executable, "-c", decode], input=recording.getvalue(), check=True, timeout=30
+    )
 
 
 async def test_speech_is_best_effort(voice_on, monkeypatch):
@@ -406,14 +408,21 @@ def test_listen_runs_the_transcript_as_voice(voice_on, admin):
     client = _listen_client(captured, admin)
 
     try:
-        response = client.post("/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")})
+        response = client.post(
+            "/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")}
+        )
     finally:
         _close(client)
 
     assert response.status_code == 200
     assert response.json()["heard"] == "accendi la luce del soggiorno"
     assert captured == [
-        {"intent": "accendi la luce del soggiorno", "channel": "voice", "principal": admin, "delivery": "full"}
+        {
+            "intent": "accendi la luce del soggiorno",
+            "channel": "voice",
+            "principal": admin,
+            "delivery": "full",
+        }
     ]
 
 
@@ -424,8 +433,16 @@ def test_listen_passes_the_live_delivery(voice_on, admin):
     client = _listen_client(captured, admin)
 
     try:
-        client.post("/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")}, data={"delivery": "live"})
-        client.post("/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")}, data={"delivery": "odd"})
+        client.post(
+            "/api/orchestrator/listen",
+            files={"file": ("a.webm", b"audio", "audio/webm")},
+            data={"delivery": "live"},
+        )
+        client.post(
+            "/api/orchestrator/listen",
+            files={"file": ("a.webm", b"audio", "audio/webm")},
+            data={"delivery": "odd"},
+        )
     finally:
         _close(client)
 
@@ -438,7 +455,9 @@ def test_listen_says_when_voice_is_off(monkeypatch, admin):
     client = _listen_client(captured, admin)
 
     try:
-        response = client.post("/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")})
+        response = client.post(
+            "/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")}
+        )
     finally:
         _close(client)
 
@@ -452,7 +471,9 @@ def test_silence_starts_no_run(voice_on, admin):
     client = _listen_client(captured, admin)
 
     try:
-        response = client.post("/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")})
+        response = client.post(
+            "/api/orchestrator/listen", files={"file": ("a.webm", b"audio", "audio/webm")}
+        )
     finally:
         _close(client)
 

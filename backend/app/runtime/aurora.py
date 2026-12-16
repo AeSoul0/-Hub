@@ -67,9 +67,7 @@ class NativeAuroraApplication(AgentEngine):
 # ==============================================================================
 
 
-_aurora_app: Optional[
-    NativeAuroraApplication
-] = None
+_aurora_app: Optional[NativeAuroraApplication] = None
 
 
 async def get_aurora_app() -> NativeAuroraApplication:
@@ -114,31 +112,20 @@ async def run_aurora_agent(
     actual execution to NativeAuroraApplication -> AgentRuntime.
     """
     if not session_id:
-        raise ValueError(
-            "session_id is required."
-        )
+        raise ValueError("session_id is required.")
 
-    if (
-        not transcript
-        or not transcript.strip()
-    ):
-        raise ValueError(
-            "transcript is required."
-        )
+    if not transcript or not transcript.strip():
+        raise ValueError("transcript is required.")
 
     if not isinstance(
         principal,
         Principal,
     ):
-        raise ValueError(
-            "principal is required."
-        )
+        raise ValueError("principal is required.")
 
     app = await get_aurora_app()
 
-    run_id = (
-        f"run_{uuid4().hex}"
-    )
+    run_id = f"run_{uuid4().hex}"
 
     return await app.ainvoke(
         {

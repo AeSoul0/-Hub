@@ -202,7 +202,9 @@ def watch_stdin(on_close: Callable[[], None]) -> threading.Thread:
     return thread
 
 
-def serve(api_port: int, token_url: str, frontend_ready: bool, data_dir: Optional[Path] = None) -> None:
+def serve(
+    api_port: int, token_url: str, frontend_ready: bool, data_dir: Optional[Path] = None
+) -> None:
     import uvicorn
 
     sys.path.insert(0, str(BACKEND_DIR))
@@ -287,12 +289,19 @@ def run(args: argparse.Namespace) -> int:
         password=secret(store, DB_PASSWORD_KEY),
     )
     if postgres.stop_leftover():
-        print(f"Stopped a Postgres server an earlier ÆHub left on {postgres.data_dir}.", file=sys.stderr)
+        print(
+            f"Stopped a Postgres server an earlier ÆHub left on {postgres.data_dir}.",
+            file=sys.stderr,
+        )
     postgres.start()
 
     try:
         api_port = fixed_port or free_port()
-        frontend_dir = Path(args.frontend_dir) if args.frontend_dir else BACKEND_DIR.parent / "frontend" / "out"
+        frontend_dir = (
+            Path(args.frontend_dir)
+            if args.frontend_dir
+            else BACKEND_DIR.parent / "frontend" / "out"
+        )
         frontend_ready = (frontend_dir / "index.html").is_file()
 
         os.environ.update(
@@ -305,13 +314,20 @@ def run(args: argparse.Namespace) -> int:
                 data_dir=data_dir,
             )
         )
-        Path(os.environ["AEHUB_ALLOWED_DIRS"].split(os.pathsep)[0]).mkdir(parents=True, exist_ok=True)
+        Path(os.environ["AEHUB_ALLOWED_DIRS"].split(os.pathsep)[0]).mkdir(
+            parents=True, exist_ok=True
+        )
 
         from app.desktop.launch import enable, issue_launch_token
 
         enable(store)
         token = issue_launch_token()
-        serve(api_port, f"http://127.0.0.1:{api_port}/desktop/launch/{token}", frontend_ready, data_dir)
+        serve(
+            api_port,
+            f"http://127.0.0.1:{api_port}/desktop/launch/{token}",
+            frontend_ready,
+            data_dir,
+        )
     finally:
         postgres.stop()
         engine_lock.close()
@@ -324,7 +340,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--data-dir", help="cluster and logs (default: per-user app data)")
     parser.add_argument("--pg-bin", help="folder with initdb and pg_ctl")
     parser.add_argument("--frontend-dir", help="exported frontend (default: ../frontend/out)")
-    parser.add_argument("--python-packages", help="directory of dependencies installed with the Linux app")
+    parser.add_argument(
+        "--python-packages", help="directory of dependencies installed with the Linux app"
+    )
     args = parser.parse_args(argv)
 
     if args.python_packages:

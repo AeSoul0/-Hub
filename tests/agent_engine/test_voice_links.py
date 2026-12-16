@@ -29,7 +29,10 @@ from app.voice.links import find_links, without_links
     ("text", "said"),
     [
         ("Guarda qui: https://example.com/a_b?x=1.", "Guarda qui."),
-        ("Leggi [la guida](https://docs.x.io/g#a) per i dettagli.", "Leggi la guida per i dettagli."),
+        (
+            "Leggi [la guida](https://docs.x.io/g#a) per i dettagli.",
+            "Leggi la guida per i dettagli.",
+        ),
         ("Ciao! https://a.b Come stai?", "Ciao! Come stai?"),
         ("Vedi (https://x.com/wiki/Foo_(bar)). Poi basta.", "Vedi. Poi basta."),
         ("Scrivi a mailto:a@b.it oppure <https://x.y/z>.", "Scrivi a oppure."),
@@ -45,7 +48,10 @@ def test_the_voice_says_no_address(text, said):
 
 
 def test_the_addresses_are_found_without_the_punctuation_after_them():
-    assert find_links("Vai su https://x.com/a_b#c, poi www.y.it.") == ["https://x.com/a_b#c", "www.y.it"]
+    assert find_links("Vai su https://x.com/a_b#c, poi www.y.it.") == [
+        "https://x.com/a_b#c",
+        "www.y.it",
+    ]
 
 
 def test_the_conversation_keeps_the_links_whole():
@@ -53,7 +59,10 @@ def test_the_conversation_keeps_the_links_whole():
         clean_text_for_speech("**Leggi** [la guida](https://docs.x.io/g_a#b) per i dettagli.")
         == "Leggi la guida (https://docs.x.io/g_a#b) per i dettagli."
     )
-    assert clean_text_for_speech("Vai su https://x.com/a_b#c, *poi*") == "Vai su https://x.com/a_b#c, poi"
+    assert (
+        clean_text_for_speech("Vai su https://x.com/a_b#c, *poi*")
+        == "Vai su https://x.com/a_b#c, poi"
+    )
     assert clean_text_for_speech("[https://a.it](https://a.it)") == "https://a.it"
     # Formatting around the links still goes.
     assert clean_text_for_speech("# Titolo_uno") == "Titolouno"

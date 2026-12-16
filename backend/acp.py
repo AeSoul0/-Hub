@@ -111,7 +111,13 @@ def login(url: str, store: Optional[KeyStore]) -> int:
                 print(f"ÆHub: {url}")
                 print("Gli editor di questo computer potranno usare Aurora a tuo nome.")
                 print("Le azioni rischiose chiederanno sempre la tua approvazione.")
-                if input("Collegare gli editor? [s/N] ").strip().lower() not in ("s", "si", "sì", "y", "yes"):
+                if input("Collegare gli editor? [s/N] ").strip().lower() not in (
+                    "s",
+                    "si",
+                    "sì",
+                    "y",
+                    "yes",
+                ):
                     print("Nessun collegamento.")
                     return 1
                 signed = http.post("/api/auth/login", json={"key": owner})
@@ -128,7 +134,9 @@ def login(url: str, store: Optional[KeyStore]) -> int:
             else:
                 print("Crea una chiave in ÆHub: SISTEMA → Aggiungi dispositivo.")
                 key = getpass.getpass("Chiave del dispositivo: ").strip()
-                checked = http.post("/api/v1/session", json={"key": key}) if is_device_key(key) else None
+                checked = (
+                    http.post("/api/v1/session", json={"key": key}) if is_device_key(key) else None
+                )
                 if checked is None or checked.status_code != 200:
                     key = None
         except httpx.HTTPError:
@@ -139,7 +147,9 @@ def login(url: str, store: Optional[KeyStore]) -> int:
         print("La chiave non è stata accettata.")
         return 1
     store.set(ACP_KEY_NAME, key)
-    print(f"Fatto: gli editor sono collegati come «{DEVICE_NAME}». Puoi revocarlo in ÆHub quando vuoi.")
+    print(
+        f"Fatto: gli editor sono collegati come «{DEVICE_NAME}». Puoi revocarlo in ÆHub quando vuoi."
+    )
     return 0
 
 
@@ -171,10 +181,16 @@ async def serve(url: str, store: Optional[KeyStore], reader: BinaryIO, writer: B
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Aurora (ÆHub) as an Agent Client Protocol agent")
-    parser.add_argument("--login", action="store_true", help="connect this computer's editors to ÆHub")
+    parser.add_argument(
+        "--login", action="store_true", help="connect this computer's editors to ÆHub"
+    )
     parser.add_argument("--logout", action="store_true", help="forget the saved device key")
-    parser.add_argument("--data-dir", help="the desktop app's data folder (default: per-user app data)")
-    parser.add_argument("--python-packages", help="directory of dependencies installed with the Linux app")
+    parser.add_argument(
+        "--data-dir", help="the desktop app's data folder (default: per-user app data)"
+    )
+    parser.add_argument(
+        "--python-packages", help="directory of dependencies installed with the Linux app"
+    )
     args = parser.parse_args(argv)
 
     if args.python_packages:

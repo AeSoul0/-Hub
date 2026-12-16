@@ -58,29 +58,25 @@ class CriticMixin(RuntimeHost):
         Returns _Ended when the run ends here.
         """
         if not loop.worker_completed:
-            if (
-                loop.agent_run.status
-                == AgentRunStatus.WAITING_APPROVAL
-            ):
-                return _Ended({
-                    "status": "WAITING_APPROVAL",
-                    "run_id": run_id,
-                })
+            if loop.agent_run.status == AgentRunStatus.WAITING_APPROVAL:
+                return _Ended(
+                    {
+                        "status": "WAITING_APPROVAL",
+                        "run_id": run_id,
+                    }
+                )
 
             # Failed already (the worker's model, an invalid payload, too
             # many tool calls): that error is the reason, not the turns.
             cause = (
                 loop.agent_run.errors[-1]
-                if loop.agent_run.status == AgentRunStatus.FAILED
-                and loop.agent_run.errors
+                if loop.agent_run.status == AgentRunStatus.FAILED and loop.agent_run.errors
                 else "maximum turns reached."
             )
 
             if loop.agent_run.status != AgentRunStatus.FAILED:
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Maximum turns reached."
-                )
+                loop.agent_run.errors.append("Maximum turns reached.")
 
             self._save(
                 loop.agent_run,
@@ -90,9 +86,7 @@ class CriticMixin(RuntimeHost):
                 loop.last_feedback,
             )
 
-            raise MaxTurnsReachedError(
-                f"Task {run_id} failed: {cause}"
-            )
+            raise MaxTurnsReachedError(f"Task {run_id} failed: {cause}")
 
         return None
 
@@ -137,14 +131,16 @@ class CriticMixin(RuntimeHost):
         )
 
         if spend_stop is not None:
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                spend_stop,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
+            return _Ended(
+                self._stop_run(
+                    loop.agent_run,
+                    spend_stop,
+                    loop.current_attempt,
+                    loop.turn,
+                    loop.worker_context,
+                    loop.last_feedback,
+                )
+            )
 
         # A read-only diagnosis can explain a broken Critic without depending on it.
         # The source run keeps its own verdict and the diagnosis has no tools.
@@ -158,7 +154,9 @@ class CriticMixin(RuntimeHost):
             # The Critic's model requests count as its own phase (Z1).
             with timing_phase("critic"):
                 checker_decision = (
-                    CheckerDecision(status=CheckerDecisionEnum.ACCEPT, issues=[], retry_instruction=None)
+                    CheckerDecision(
+                        status=CheckerDecisionEnum.ACCEPT, issues=[], retry_instruction=None
+                    )
                     if skipped
                     else await run_interruptible(
                         checker.evaluate(
@@ -171,20 +169,20 @@ class CriticMixin(RuntimeHost):
                 )
 
         except RunInterrupted as exc:
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                exc,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
+            return _Ended(
+                self._stop_run(
+                    loop.agent_run,
+                    exc,
+                    loop.current_attempt,
+                    loop.turn,
+                    loop.worker_context,
+                    loop.last_feedback,
+                )
+            )
 
         except Exception as exc:
             loop.agent_run.status = AgentRunStatus.FAILED
-            loop.agent_run.errors.append(
-                f"Checker failed: {exc}"
-            )
+            loop.agent_run.errors.append(f"Checker failed: {exc}")
 
             self._save(
                 loop.agent_run,
@@ -195,8 +193,7 @@ class CriticMixin(RuntimeHost):
             )
 
             raise MaxTurnsReachedError(
-                f"Task {run_id} failed because the checker "
-                "could not produce a trusted decision."
+                f"Task {run_id} failed because the checker could not produce a trusted decision."
             ) from exc
 
         usage_stop = self._record_usage(
@@ -208,19 +205,19 @@ class CriticMixin(RuntimeHost):
         )
 
         if usage_stop is not None:
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                usage_stop,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
+            return _Ended(
+                self._stop_run(
+                    loop.agent_run,
+                    usage_stop,
+                    loop.current_attempt,
+                    loop.turn,
+                    loop.worker_context,
+                    loop.last_feedback,
+                )
+            )
 
         if checker_decision.status == CheckerDecisionEnum.ACCEPT:
-            guarded_result = OutputGuardrail.validate(
-                str(loop.worker_result)
-            )
+            guarded_result = OutputGuardrail.validate(str(loop.worker_result))
 
             # Asked for subagents and none started: the answer says why.
             guarded_result = _with_delegation_notice(loop, guarded_result)
@@ -234,8 +231,12 @@ class CriticMixin(RuntimeHost):
             loop.agent_run.result = guarded_result
             loop.agent_run.error = None
 
-            if not loop.task.get("recovery") and not loop.worker_context.get("previous_run_summary") and APP_ACCESS_TOOLS.isdisjoint(
-                loop.worker_context.get("tools_used") or [],
+            if (
+                not loop.task.get("recovery")
+                and not loop.worker_context.get("previous_run_summary")
+                and APP_ACCESS_TOOLS.isdisjoint(
+                    loop.worker_context.get("tools_used") or [],
+                )
             ):
                 await self._index_episode(
                     workspace_id=workspace_id,
@@ -256,7 +257,10 @@ class CriticMixin(RuntimeHost):
                 session_id=session_id,
                 workspace_id=workspace_id,
                 attempt=loop.current_attempt,
-                details={"max_attempts": max_attempts, **({"reason": "diagnosis_only"} if analysis_only else {})},
+                details={
+                    "max_attempts": max_attempts,
+                    **({"reason": "diagnosis_only"} if analysis_only else {}),
+                },
             )
 
             EventDispatcher().dispatch(
@@ -289,14 +293,13 @@ class CriticMixin(RuntimeHost):
         if not retry or loop.current_attempt >= max_attempts:
             loop.agent_run.status = AgentRunStatus.FAILED
             loop.agent_run.metadata["checker_failed"] = True
-            loop.agent_run.error = (
-                checker_decision.retry_instruction
-                or ("The checker rejected the final attempt." if retry else "Checker rejected the result as unrecoverable.")
+            loop.agent_run.error = checker_decision.retry_instruction or (
+                "The checker rejected the final attempt."
+                if retry
+                else "Checker rejected the result as unrecoverable."
             )
 
-            loop.agent_run.errors.append(
-                loop.agent_run.error
-            )
+            loop.agent_run.errors.append(loop.agent_run.error)
 
             EventDispatcher().dispatch(
                 "checker.failed",
@@ -319,15 +322,13 @@ class CriticMixin(RuntimeHost):
             )
 
             if retry:
-                raise MaxTurnsReachedError(f"Task {run_id} failed after {max_attempts} attempts. {loop.agent_run.error[:VERDICT_CHARS]}")
+                raise MaxTurnsReachedError(
+                    f"Task {run_id} failed after {max_attempts} attempts. {loop.agent_run.error[:VERDICT_CHARS]}"
+                )
             return _Ended(None)
 
-        loop.last_feedback = (
-            checker_decision.retry_instruction
-            or (
-                "The previous result did not satisfy "
-                "the checker criteria."
-            )
+        loop.last_feedback = checker_decision.retry_instruction or (
+            "The previous result did not satisfy the checker criteria."
         )
 
         EventDispatcher().dispatch(

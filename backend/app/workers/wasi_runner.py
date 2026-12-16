@@ -126,7 +126,12 @@ def main(argv: List[str]) -> int:
     if len(argv) != 5:
         print("usage: wasi_runner.py <runtime> <scratch> <seconds> <memory MB>", file=sys.stderr)
         return 2
-    runtime, scratch, seconds, memory_mb = Path(argv[1]), Path(argv[2]), float(argv[3]), int(argv[4])
+    runtime, scratch, seconds, memory_mb = (
+        Path(argv[1]),
+        Path(argv[2]),
+        float(argv[3]),
+        int(argv[4]),
+    )
     code = sys.stdin.buffer.read().decode("utf-8", errors="replace")
     sys.stdout.flush()
     return run(runtime, scratch, seconds, memory_mb, code)

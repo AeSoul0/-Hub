@@ -38,23 +38,27 @@ def contents(store: MemoryStore, kind: MemoryKind = MemoryKind.FACT):
 
 
 def test_a_newer_fact_replaces_the_older_one(memory):
-    assert save_semantic_memory("The user's dentist is Dr. Rossi.").startswith("Semantic memory saved")
+    assert save_semantic_memory("The user's dentist is Dr. Rossi.").startswith(
+        "Semantic memory saved"
+    )
 
     answer = save_semantic_memory("The user's dentist is Dr. Bianchi.")
     assert answer.startswith("Semantic memory not saved yet: similar memories exist.")
     assert '"The user\'s dentist is Dr. Rossi."' in answer and "ask the user" in answer
     assert contents(memory) == ["The user's dentist is Dr. Rossi."]
 
-    answer = save_semantic_memory("The user's dentist is Dr. Bianchi.", replaces="the user's dentist is  Dr. Rossi.")
+    answer = save_semantic_memory(
+        "The user's dentist is Dr. Bianchi.", replaces="the user's dentist is  Dr. Rossi."
+    )
     assert answer.endswith("(it replaces: The user's dentist is Dr. Rossi.)")
     assert contents(memory) == ["The user's dentist is Dr. Bianchi."]
 
 
 def test_both_can_be_kept_and_an_id_names_the_older_one(memory):
     save_semantic_memory("Il gatto Miso mangia crocchette al pollo.")
-    assert save_semantic_memory("Il gatto Miso mangia anche crocchette al tonno.", replaces="none").startswith(
-        "Semantic memory saved"
-    )
+    assert save_semantic_memory(
+        "Il gatto Miso mangia anche crocchette al tonno.", replaces="none"
+    ).startswith("Semantic memory saved")
     assert len(contents(memory)) == 2
 
     [older, _] = sorted(memory.list(kinds=["fact"]), key=lambda hit: hit.created_at)
@@ -72,7 +76,9 @@ def test_short_preferences_that_differ_in_one_word_conflict(memory):
 
 def test_unrelated_memories_and_repeats_are_not_conflicts(memory):
     save_semantic_memory("Il gatto si chiama Miso.")
-    assert save_semantic_memory("La caldaia va revisionata entro ottobre.").startswith("Semantic memory saved")
+    assert save_semantic_memory("La caldaia va revisionata entro ottobre.").startswith(
+        "Semantic memory saved"
+    )
     # The same text again: saved once, no question.
     assert save_semantic_memory("Il gatto si chiama Miso.").startswith("Semantic memory saved")
     assert len(contents(memory)) == 2
@@ -82,7 +88,9 @@ def test_unrelated_memories_and_repeats_are_not_conflicts(memory):
 
 def test_a_wrong_replaces_saves_nothing(memory):
     save_semantic_memory("The user's dentist is Dr. Rossi.")
-    answer = save_semantic_memory("The user's dentist is Dr. Bianchi.", replaces="The user's car is red.")
+    answer = save_semantic_memory(
+        "The user's dentist is Dr. Bianchi.", replaces="The user's car is red."
+    )
     assert "no similar memory matches" in answer
     assert contents(memory) == ["The user's dentist is Dr. Rossi."]
 
@@ -92,6 +100,8 @@ def test_untrusted_content_never_replaces_what_the_user_gave(memory):
     # A run that read a web page: its memories are untrusted.
     set_memory_context(session_id="s2", workspace_id=WORKSPACE, principal_id=OWNER, trusted=False)
 
-    answer = save_semantic_memory("The user's bank is Banca Omega.", replaces="The user's bank is Banca Alfa.")
+    answer = save_semantic_memory(
+        "The user's bank is Banca Omega.", replaces="The user's bank is Banca Alfa."
+    )
     assert "cannot replace a memory the user gave" in answer
     assert contents(memory) == ["The user's bank is Banca Alfa."]

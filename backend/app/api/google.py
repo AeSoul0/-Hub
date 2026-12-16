@@ -96,7 +96,9 @@ class GoogleDisconnected(Shape):
 
 
 @router.get("", response_model=GoogleStatus)
-async def google_status(request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def google_status(
+    request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     _owner(principal)
     connected = bool(oauth.client_configured() and oauth.refresh_token())
     account = oauth.account()
@@ -128,7 +130,9 @@ class ConnectRequest(BaseModel):
 
 
 @router.post("/connect", response_model=GoogleSignIn)
-async def google_connect(body: ConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, str]:
+async def google_connect(
+    body: ConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, str]:
     _owner(principal)
     # The page's own origin (checked by the origin guard for this POST).
     origin = (request.headers.get("origin") or body.origin or "").rstrip("/")
@@ -136,9 +140,13 @@ async def google_connect(body: ConnectRequest, request: Request, principal: Prin
         raise HTTPException(status_code=422, detail="The page's origin is missing.")
     # After the sign-in the browser goes back only to one of our pages (ADR-064).
     if not is_origin_allowed(origin):
-        raise HTTPException(status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).")
+        raise HTTPException(
+            status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS)."
+        )
     try:
-        url = oauth.start(redirect_uri(request), origin + RETURN_PATH, principal.id, principal.workspace_id)
+        url = oauth.start(
+            redirect_uri(request), origin + RETURN_PATH, principal.id, principal.workspace_id
+        )
     except oauth.GoogleNotConnected as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"url": url}
@@ -180,7 +188,13 @@ async def google_callback(
         account = await api.profile()
     except Exception as exc:  # noqa: BLE001 - connected all the same; the page shows the problem
         logger.warning("Google profile not read: %s", exc)
-    await asyncio.to_thread(_audit, used.owner_id, used.workspace_id, "connect", {"account": account, "scopes": list(oauth.SCOPES)})
+    await asyncio.to_thread(
+        _audit,
+        used.owner_id,
+        used.workspace_id,
+        "connect",
+        {"account": account, "scopes": list(oauth.SCOPES)},
+    )
     return desktop_done("Google", True) or RedirectResponse(target, status_code=303)
 
 
@@ -190,7 +204,9 @@ async def google_disconnect(principal: Principal = Depends(resolve_principal)) -
     account = oauth.account()
     from_environment = oauth.token_source() == "environment"
     await oauth.disconnect()
-    await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "disconnect", {"account": account})
+    await asyncio.to_thread(
+        _audit, principal.id, principal.workspace_id, "disconnect", {"account": account}
+    )
     return {
         "disconnected": True,
         # A codespace or launcher secret comes back at the next start: remove it there too.

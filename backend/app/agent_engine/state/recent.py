@@ -43,7 +43,10 @@ class RecentRun:
 
 
 def _recovery_evidence(
-    row: DbAgentRun, snapshot: dict[str, Any], state: dict[str, Any], context: dict[str, Any],
+    row: DbAgentRun,
+    snapshot: dict[str, Any],
+    state: dict[str, Any],
+    context: dict[str, Any],
 ) -> str:
     errors = snapshot.get("errors")
     last_error = errors[-1] if isinstance(errors, list) and errors else None
@@ -58,7 +61,9 @@ def _recovery_evidence(
     if isinstance(observations, list):
         # Include earlier persisted changes as well as the most recent failures.
         relevant = [item for item in observations if isinstance(item, dict)]
-        changes = [item for item in relevant if item.get("modified_file") and item.get("succeeded", True)][:5]
+        changes = [
+            item for item in relevant if item.get("modified_file") and item.get("succeeded", True)
+        ][:5]
         selected = [*changes, *(item for item in relevant[-6:] if item not in changes)]
         for item in selected:
             succeeded = item.get("succeeded", True)
@@ -73,7 +78,11 @@ def _recovery_evidence(
 
 
 def latest_run(
-    principal_id: str, workspace_id: str, *, recovery: bool = False, failed_only: bool = False,
+    principal_id: str,
+    workspace_id: str,
+    *,
+    recovery: bool = False,
+    failed_only: bool = False,
 ) -> RecentRun | None:
     from app.core.db import SessionLocal
 
@@ -97,7 +106,11 @@ def latest_run(
             context = context if isinstance(context, dict) else {}
             task = context.get("task")
             recovery_context = task.get("recovery") if isinstance(task, dict) else None
-            if recovery and isinstance(recovery_context, dict) and recovery_context.get("mode") == "analyze":
+            if (
+                recovery
+                and isinstance(recovery_context, dict)
+                and recovery_context.get("mode") == "analyze"
+            ):
                 continue
             description = task.get("description") if isinstance(task, dict) else None
             role = task.get("role") if isinstance(task, dict) else None
@@ -109,7 +122,8 @@ def latest_run(
                 status=status,
                 description=description if isinstance(description, str) else None,
                 role=role if isinstance(role, str) else None,
-                checker_failed=isinstance(metadata, dict) and metadata.get("checker_failed") is True,
+                checker_failed=isinstance(metadata, dict)
+                and metadata.get("checker_failed") is True,
                 checker_provider_error=row.error == PROVIDER_ERROR_MESSAGE,
                 attachments=attachments if isinstance(attachments, list) else [],
                 evidence=_recovery_evidence(row, snapshot, state, context) if recovery else "",

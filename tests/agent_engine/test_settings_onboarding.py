@@ -192,7 +192,9 @@ def test_a_broken_routing_blocks_only_model_changes(monkeypatch):
     monkeypatch.delenv("AEHUB_CHECKER_MODEL", raising=False)
     monkeypatch.delenv("AEHUB_MODEL_ROLES", raising=False)
 
-    assert validate_changes({"AEHUB_UI_LANGUAGE": "it", "AEHUB_APPS": '{"spotify": "spotify"}'}) == {
+    assert validate_changes(
+        {"AEHUB_UI_LANGUAGE": "it", "AEHUB_APPS": '{"spotify": "spotify"}'}
+    ) == {
         "AEHUB_UI_LANGUAGE": "it",
         "AEHUB_APPS": '{"spotify": "spotify"}',
     }
@@ -202,7 +204,9 @@ def test_a_broken_routing_blocks_only_model_changes(monkeypatch):
     assert "Critic" in refused.value.errors["routing"]
 
     # Picking a Critic of its own fixes it.
-    assert validate_changes({"AEHUB_CHECKER_MODEL": "critic-model"}) == {"AEHUB_CHECKER_MODEL": "critic-model"}
+    assert validate_changes({"AEHUB_CHECKER_MODEL": "critic-model"}) == {
+        "AEHUB_CHECKER_MODEL": "critic-model"
+    }
 
 
 # ==============================================================================
@@ -234,7 +238,11 @@ def test_check_configuration_explains_what_to_fix(monkeypatch, tmp_path):
     assert "OPENAI_API_KEY" in missing_key.message
     assert "scripts/aehub.py setup" in missing_key.message
     # The values of the message, for the Italian text of the frontend.
-    assert missing_key.params == {"provider": "openai", "roles": missing_key.params["roles"], "key": "OPENAI_API_KEY"}
+    assert missing_key.params == {
+        "provider": "openai",
+        "roles": missing_key.params["roles"],
+        "key": "OPENAI_API_KEY",
+    }
     assert missing_key.to_dict()["params"]["key"] == "OPENAI_API_KEY"
     voice = next(issue for issue in issues if issue.code == "voice_disabled")
     assert voice.params == {}
@@ -286,7 +294,11 @@ def test_settings_http_contract(agent_infrastructure, db_session_factory, monkey
     saved = admin.put("/api/settings", json={"values": {"AEHUB_RUN_MAX_COST": "0.75"}})
     assert saved.status_code == 200
     by_name = {setting["name"]: setting for setting in saved.json()["settings"]}
-    assert by_name["AEHUB_RUN_MAX_COST"] == {**by_name["AEHUB_RUN_MAX_COST"], "value": "0.75", "source": "database"}
+    assert by_name["AEHUB_RUN_MAX_COST"] == {
+        **by_name["AEHUB_RUN_MAX_COST"],
+        "value": "0.75",
+        "source": "database",
+    }
     assert RunLimits.from_env().max_run_cost == 0.75
 
     with db_session_factory() as db:
@@ -314,7 +326,9 @@ def test_settings_http_contract(agent_infrastructure, db_session_factory, monkey
 
     member = settings_client(MEMBER)
     assert member.get("/api/settings").status_code == 200
-    assert member.put("/api/settings", json={"values": {"AEHUB_RUN_MAX_COST": "9"}}).status_code == 403
+    assert (
+        member.put("/api/settings", json={"values": {"AEHUB_RUN_MAX_COST": "9"}}).status_code == 403
+    )
     assert member.post("/api/settings/onboarding").status_code == 403
 
 
@@ -326,32 +340,44 @@ def test_an_mcp_risk_goes_below_its_floor_never_and_down_only_when_confirmed(
     from app.skills.base import RiskLevel
 
     floors = {"mcp_tickets_get_status": RiskLevel.LOW, "mcp_tickets_close_ticket": RiskLevel.HIGH}
-    monkeypatch.setattr(mcp_bridge.get_skill(), "risk_floor", lambda name: floors.get(name, RiskLevel.HIGH))
+    monkeypatch.setattr(
+        mcp_bridge.get_skill(), "risk_floor", lambda name: floors.get(name, RiskLevel.HIGH)
+    )
     admin = settings_client(ADMIN)
 
     # A tool whose floor is high (not a declared, read-named read) stays high.
     below = admin.put(
         "/api/settings",
-        json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_close_ticket=low"}, "confirm_mcp_downgrade": True},
+        json={
+            "values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_close_ticket=low"},
+            "confirm_mcp_downgrade": True,
+        },
     )
     assert below.status_code == 422
     assert "minimum risk" in below.json()["detail"]["errors"]["AEHUB_MCP_TOOL_RISK"]
 
     # A read-only tool may go down, but not without an explicit confirmation.
-    unconfirmed = admin.put("/api/settings", json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=low"}})
+    unconfirmed = admin.put(
+        "/api/settings", json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=low"}}
+    )
     assert unconfirmed.status_code == 422
     assert "Confirm" in unconfirmed.json()["detail"]["errors"]["AEHUB_MCP_TOOL_RISK"]
     assert mcp_bridge.risk_overrides() == {}
 
     confirmed = admin.put(
         "/api/settings",
-        json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=low"}, "confirm_mcp_downgrade": True},
+        json={
+            "values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=low"},
+            "confirm_mcp_downgrade": True,
+        },
     )
     assert confirmed.status_code == 200
     assert mcp_bridge.risk_overrides() == {"mcp_tickets_get_status": RiskLevel.LOW}
 
     # Going back up needs nothing.
-    raised = admin.put("/api/settings", json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=high"}})
+    raised = admin.put(
+        "/api/settings", json={"values": {"AEHUB_MCP_TOOL_RISK": "mcp_tickets_get_status=high"}}
+    )
     assert raised.status_code == 200
 
 
@@ -375,7 +401,9 @@ class ScriptedOpenAI:
         self.api_keys.append(kwargs.get("api_key"))
         # A real client (Pydantic AI reads its options, P1) with this
         # Responses endpoint.
-        client = RealAsyncOpenAI(api_key=kwargs.get("api_key"), base_url="http://openai.invalid/v1", max_retries=0)
+        client = RealAsyncOpenAI(
+            api_key=kwargs.get("api_key"), base_url="http://openai.invalid/v1", max_retries=0
+        )
         client.responses = SimpleNamespace(create=self.create)
         return client
 
@@ -413,7 +441,9 @@ async def test_onboarding_from_empty_database_to_first_completed_run(
     # 2. A Critic equal to the Worker is refused before it is saved.
     same = admin.put(
         "/api/settings",
-        json={"values": {"OPENAI_MODEL": "onboard-worker", "AEHUB_CHECKER_MODEL": "onboard-worker"}},
+        json={
+            "values": {"OPENAI_MODEL": "onboard-worker", "AEHUB_CHECKER_MODEL": "onboard-worker"}
+        },
     )
     assert same.status_code == 422
     assert "routing" in same.json()["detail"]["errors"]

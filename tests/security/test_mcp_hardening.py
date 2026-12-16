@@ -51,7 +51,12 @@ def sites():
     public = type("Public", (_Recorder,), {"hits": []})
     private = type("Private", (_Recorder,), {"hits": [], "body": b"private secret"})
     servers = [_serve("127.0.0.1", public), _serve("127.0.0.2", private)]
-    yield SimpleNamespace(public=public, private=private, port=servers[0].server_address[1], private_port=servers[1].server_address[1])
+    yield SimpleNamespace(
+        public=public,
+        private=private,
+        port=servers[0].server_address[1],
+        private_port=servers[1].server_address[1],
+    )
     for server in servers:
         server.shutdown()
         server.server_close()
@@ -83,7 +88,9 @@ async def _get(url: str, server_url: str) -> Any:
     import httpx2
 
     async with pinned_proxy.PinnedProxy() as proxy:
-        transport = mcp_bridge._capped_transport(mcp_bridge.MAX_RESPONSE_BYTES, server_url, proxy.url)
+        transport = mcp_bridge._capped_transport(
+            mcp_bridge.MAX_RESPONSE_BYTES, server_url, proxy.url
+        )
         async with httpx2.AsyncClient(transport=transport) as client:
             return await client.get(url)
 
@@ -129,7 +136,9 @@ def test_the_servers_own_host_is_checked(monkeypatch):
 
 
 def test_a_request_on_this_computer_goes_straight(monkeypatch):
-    transport = mcp_bridge._capped_transport(1024, "http://127.0.0.1:9000/mcp", "http://127.0.0.1:1")
+    transport = mcp_bridge._capped_transport(
+        1024, "http://127.0.0.1:9000/mcp", "http://127.0.0.1:1"
+    )
     local = SimpleNamespace(url=SimpleNamespace(host="localhost"))
     remote = SimpleNamespace(url=SimpleNamespace(host="auth.example.com"))
     assert transport._route(local) is transport._inner
@@ -183,7 +192,9 @@ def _pages(pages: List[List[str]], last_cursor: bool = False) -> Any:
 
 
 def _listing(monkeypatch, client: Any) -> None:
-    async def fake_with_client(server_url: str, action: Any, auth: Any = None, budget: Any = None) -> Any:
+    async def fake_with_client(
+        server_url: str, action: Any, auth: Any = None, budget: Any = None
+    ) -> Any:
         assert budget is not None and budget.remaining == mcp_bridge.MAX_DISCOVERY_BYTES
         return await action(client)
 
@@ -262,7 +273,12 @@ def test_only_a_declared_read_with_a_read_name_may_go_below_high(monkeypatch):
         for (remote_name, read_only), floor in cases.items():
             name = f"mcp_example_{remote_name}_{read_only}"
             server.bind_remote_tool(
-                mcp_bridge.RemoteTool(name=name, remote_name=remote_name, description="", explicitly_read_only=read_only)
+                mcp_bridge.RemoteTool(
+                    name=name,
+                    remote_name=remote_name,
+                    description="",
+                    explicitly_read_only=read_only,
+                )
             )
             assert server.risk_floors[name] == floor, (remote_name, read_only)
     finally:

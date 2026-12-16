@@ -66,17 +66,44 @@ def _hints(*stems: str) -> "re.Pattern[str]":
 
 
 _RESEARCH_HINTS = _hints(
-    "research", "ricerca", "analy", "analizz", "analisi", "compar",
-    "confront", "investigat", "approfond", "why", "perché", "perche",
+    "research",
+    "ricerca",
+    "analy",
+    "analizz",
+    "analisi",
+    "compar",
+    "confront",
+    "investigat",
+    "approfond",
+    "why",
+    "perché",
+    "perche",
 )
 _ARCHITECT_HINTS = _hints(
-    "architect", "architettur", "refactor", "design", "progett",
-    "pianific", "implement", "migrat", "migra", "debug", "codebase",
+    "architect",
+    "architettur",
+    "refactor",
+    "design",
+    "progett",
+    "pianific",
+    "implement",
+    "migrat",
+    "migra",
+    "debug",
+    "codebase",
     "modul",
 )
 _FAST_WORKER_HINTS = _hints(
-    "test", "doc", "json", "pars", "estra", "extract", "boilerplate",
-    "format", "conver", "script",
+    "test",
+    "doc",
+    "json",
+    "pars",
+    "estra",
+    "extract",
+    "boilerplate",
+    "format",
+    "conver",
+    "script",
 )
 
 # Short tasks without other hints go to the triage (cheapest) models.
@@ -310,12 +337,10 @@ class ModelRouter:
         if role not in self._providers:
             self._providers[role] = FailoverProvider(
                 role,
-                [
-                    (target.label, self._factory(target))
-                    for target in self.config.chain(role)
-                ],
+                [(target.label, self._factory(target)) for target in self.config.chain(role)],
             )
         return self._providers[role]
+
 
 def check_routing_at_startup() -> Optional[str]:
     """

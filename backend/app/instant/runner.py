@@ -109,12 +109,35 @@ _CLARIFICATIONS: Dict[Tuple[str, str], Tuple[float, List[str], str]] = {}
 _CLARIFICATIONS_LOCK = Lock()
 
 _ORDINALS: Dict[str, int] = {
-    "1": 0, "uno": 0, "una": 0, "primo": 0, "prima": 0, "one": 0, "first": 0,
-    "2": 1, "due": 1, "secondo": 1, "seconda": 1, "two": 1, "second": 1,
-    "3": 2, "tre": 2, "terzo": 2, "terza": 2, "three": 2, "third": 2,
-    "4": 3, "quattro": 3, "quarto": 3, "quarta": 3, "four": 3, "fourth": 3,
+    "1": 0,
+    "uno": 0,
+    "una": 0,
+    "primo": 0,
+    "prima": 0,
+    "one": 0,
+    "first": 0,
+    "2": 1,
+    "due": 1,
+    "secondo": 1,
+    "seconda": 1,
+    "two": 1,
+    "second": 1,
+    "3": 2,
+    "tre": 2,
+    "terzo": 2,
+    "terza": 2,
+    "three": 2,
+    "third": 2,
+    "4": 3,
+    "quattro": 3,
+    "quarto": 3,
+    "quarta": 3,
+    "four": 3,
+    "fourth": 3,
 }
-_CONFIRM_WORDS = frozenset({"si", "yes", "ok", "okay", "esatto", "confermo", "apri", "open", "certo", "sure"})
+_CONFIRM_WORDS = frozenset(
+    {"si", "yes", "ok", "okay", "esatto", "confermo", "apri", "open", "certo", "sure"}
+)
 
 
 def _clarification_key(principal: Any, session_id: str) -> Tuple[str, str]:
@@ -122,11 +145,15 @@ def _clarification_key(principal: Any, session_id: str) -> Tuple[str, str]:
     return (principal_id, session_id)
 
 
-def _save_clarification(principal: Any, session_id: str, choices: Sequence[str], language: str) -> None:
+def _save_clarification(
+    principal: Any, session_id: str, choices: Sequence[str], language: str
+) -> None:
     key = _clarification_key(principal, session_id)
     now = time.monotonic()
     with _CLARIFICATIONS_LOCK:
-        expired = [k for k, (ts, _, _) in _CLARIFICATIONS.items() if now - ts > _CLARIFICATION_TTL_SECONDS]
+        expired = [
+            k for k, (ts, _, _) in _CLARIFICATIONS.items() if now - ts > _CLARIFICATION_TTL_SECONDS
+        ]
         for k in expired:
             del _CLARIFICATIONS[k]
         if len(_CLARIFICATIONS) >= _MAX_CLARIFICATIONS:
@@ -145,8 +172,14 @@ def _pop_clarification(principal: Any, session_id: str) -> Optional[Tuple[List[s
     return entry[1], entry[2]
 
 
-def _resolve_clarification(text: str, choices: Sequence[str], language: str) -> Optional[InstantCommand]:
-    words = [word for word in normalize(text).split() if word not in {"il", "lo", "la", "l'", "the", "apri", "open"}]
+def _resolve_clarification(
+    text: str, choices: Sequence[str], language: str
+) -> Optional[InstantCommand]:
+    words = [
+        word
+        for word in normalize(text).split()
+        if word not in {"il", "lo", "la", "l'", "the", "apri", "open"}
+    ]
     if not words:
         return None
     if len(choices) == 1 and len(words) == 1 and words[0] in _CONFIRM_WORDS:
@@ -156,17 +189,24 @@ def _resolve_clarification(text: str, choices: Sequence[str], language: str) -> 
         index = _ORDINALS[words[0]]
         if 0 <= index < len(choices):
             chosen = choices[index]
-            return InstantCommand("open_installed_app", {"app": chosen}, "open_app", chosen, language)
+            return InstantCommand(
+                "open_installed_app", {"app": chosen}, "open_app", chosen, language
+            )
     said = " ".join(words)
     exact = [choice for choice in choices if installed_apps.spoken(choice) == said]
     if len(exact) == 1:
-        return InstantCommand("open_installed_app", {"app": exact[0]}, "open_app", exact[0], language)
+        return InstantCommand(
+            "open_installed_app", {"app": exact[0]}, "open_app", exact[0], language
+        )
     partial = [
-        choice for choice in choices
+        choice
+        for choice in choices
         if said in installed_apps.spoken(choice) or installed_apps.spoken(choice).startswith(said)
     ]
     if len(partial) == 1:
-        return InstantCommand("open_installed_app", {"app": partial[0]}, "open_app", partial[0], language)
+        return InstantCommand(
+            "open_installed_app", {"app": partial[0]}, "open_app", partial[0], language
+        )
     return None
 
 
@@ -218,7 +258,9 @@ def installed_app_spec() -> Any:
             "risk_level": "MEDIUM",
             "input_schema": {
                 "type": "object",
-                "properties": {"app": {"type": "string", "description": "The app's name in the system's menu."}},
+                "properties": {
+                    "app": {"type": "string", "description": "The app's name in the system's menu."}
+                },
                 "required": ["app"],
             },
         }
@@ -303,7 +345,9 @@ async def try_instant(
     if result.success:
         text_out = replies[command.reply].format(name=command.name)
     else:
-        error = (result.error or "").strip() or ("errore sconosciuto." if command.language == "it" else "unknown error.")
+        error = (result.error or "").strip() or (
+            "errore sconosciuto." if command.language == "it" else "unknown error."
+        )
         text_out = replies["failed"].format(error=error)
         logger.info("Instant command %s failed: %s", command.tool, error)
 

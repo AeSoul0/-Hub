@@ -33,7 +33,9 @@ OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="default-workspa
 
 @pytest.fixture
 def database(monkeypatch):
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine, tables=[VaultSecret.__table__, SessionModel.__table__])
     factory = sessionmaker(bind=engine)
     monkeypatch.setattr("app.core.db.SessionLocal", factory)

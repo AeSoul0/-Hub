@@ -24,7 +24,9 @@ class VaultSecret(Base):
     name: Mapped[str] = mapped_column(String(64), primary_key=True)
     # nonce (12 bytes) + ciphertext + tag, bound to the name.
     sealed: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
 
 
 __all__ = ["VaultSecret"]

@@ -49,7 +49,11 @@ _KEYED: Dict[str, Tuple[str, str, Callable[[str], Dict[str, str]]]] = {
         lambda key: {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION},
     ),
     "google": ("GEMINI_API_KEY", GOOGLE_MODELS_URL, lambda key: {"x-goog-api-key": key}),
-    "mistral": ("MISTRAL_API_KEY", MISTRAL_MODELS_URL, lambda key: {"Authorization": f"Bearer {key}"}),
+    "mistral": (
+        "MISTRAL_API_KEY",
+        MISTRAL_MODELS_URL,
+        lambda key: {"Authorization": f"Bearer {key}"},
+    ),
 }
 
 TIMEOUT_SECONDS = 10.0
@@ -121,7 +125,9 @@ def _openrouter(payload: Any) -> List[Dict[str, Any]]:
             {
                 "id": str(item["id"])[:200],
                 "name": str(item.get("name") or item["id"])[:200],
-                "context": item.get("context_length") if isinstance(item.get("context_length"), int) else None,
+                "context": item.get("context_length")
+                if isinstance(item.get("context_length"), int)
+                else None,
                 "price": (
                     {"input": input_price, "output": output_price}
                     if input_price is not None and output_price is not None
@@ -142,7 +148,9 @@ def _plain(payload: Any, prefixes: Tuple[str, ...] = ()) -> List[Dict[str, Any]]
         if not model_id or (prefixes and not model_id.startswith(prefixes)):
             continue
 
-        models.append({"id": model_id[:200], "name": model_id[:200], "context": None, "price": None})
+        models.append(
+            {"id": model_id[:200], "name": model_id[:200], "context": None, "price": None}
+        )
 
     return models
 
@@ -160,12 +168,14 @@ def _mistral(payload: Any) -> List[Dict[str, Any]]:
         model_id = str(item.get("id") or "")
         if model_id:
             context = item.get("max_context_length")
-            models.append({
-                "id": model_id[:200],
-                "name": str(item.get("name") or model_id)[:200],
-                "context": int(context) if isinstance(context, int) else None,
-                "price": None,
-            })
+            models.append(
+                {
+                    "id": model_id[:200],
+                    "name": str(item.get("name") or model_id)[:200],
+                    "context": int(context) if isinstance(context, int) else None,
+                    "price": None,
+                }
+            )
 
     return models
 
@@ -186,7 +196,9 @@ def _google(payload: Any) -> List[Dict[str, Any]]:
     models = []
 
     for item in (payload or {}).get("models") or []:
-        if not isinstance(item, dict) or "generateContent" not in (item.get("supportedGenerationMethods") or []):
+        if not isinstance(item, dict) or "generateContent" not in (
+            item.get("supportedGenerationMethods") or []
+        ):
             continue
 
         model_id = str(item.get("name") or "").removeprefix("models/")
@@ -196,7 +208,9 @@ def _google(payload: Any) -> List[Dict[str, Any]]:
                 {
                     "id": model_id[:200],
                     "name": str(item.get("displayName") or model_id)[:200],
-                    "context": item.get("inputTokenLimit") if isinstance(item.get("inputTokenLimit"), int) else None,
+                    "context": item.get("inputTokenLimit")
+                    if isinstance(item.get("inputTokenLimit"), int)
+                    else None,
                     "price": None,
                 }
             )
@@ -211,11 +225,17 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
     """
     headers: Optional[Dict[str, str]] = None
     if provider == "claude_code":
-        return [{"id": name, "name": name, "context": None, "price": None} for name in CLAUDE_CODE_MODELS]
+        return [
+            {"id": name, "name": name, "context": None, "price": None}
+            for name in CLAUDE_CODE_MODELS
+        ]
     if provider == "vibe":
         return [{"id": name, "name": name, "context": None, "price": None} for name in VIBE_MODELS]
     if provider == "gemini_plan":
-        return [{"id": name, "name": name, "context": None, "price": None} for name in GEMINI_PLAN_MODELS]
+        return [
+            {"id": name, "name": name, "context": None, "price": None}
+            for name in GEMINI_PLAN_MODELS
+        ]
     if provider == "openrouter":
         url, key = OPENROUTER_MODELS_URL, os.getenv("OPENROUTER_API_KEY") or None
     elif provider == "openai":
@@ -269,4 +289,10 @@ def clear_cache() -> None:
         _cache.clear()
 
 
-__all__ = ["CLAUDE_CODE_MODELS", "CatalogUnavailable", "VIBE_MODELS", "clear_cache", "provider_models"]
+__all__ = [
+    "CLAUDE_CODE_MODELS",
+    "CatalogUnavailable",
+    "VIBE_MODELS",
+    "clear_cache",
+    "provider_models",
+]

@@ -15,6 +15,7 @@ which re-exports every name here.
 
 Only the standard library and jsonschema; nothing here connects anywhere.
 """
+
 from __future__ import annotations
 
 import importlib
@@ -122,7 +123,11 @@ def regex_problem(pattern: Any) -> Optional[str]:
         for op, av in stack.pop():
             if op in (parser.GROUPREF, parser.GROUPREF_EXISTS):
                 return "a pattern refers back to a group"
-            if op in (parser.MAX_REPEAT, parser.MIN_REPEAT, getattr(parser, "POSSESSIVE_REPEAT", None)):
+            if op in (
+                parser.MAX_REPEAT,
+                parser.MIN_REPEAT,
+                getattr(parser, "POSSESSIVE_REPEAT", None),
+            ):
                 if av[1] > 1 and _repeats(av[2]):
                     return "a pattern repeats a repetition"
                 stack.append(av[2])
@@ -160,7 +165,9 @@ def _structure_problem(schema: Any) -> Optional[str]:
                         return "a property name of the input schema holds hidden characters"
                     stack.append((value, depth + 1, False))
                     continue
-                if key in ("$ref", "$dynamicRef") and not (isinstance(value, str) and value.startswith("#")):
+                if key in ("$ref", "$dynamicRef") and not (
+                    isinstance(value, str) and value.startswith("#")
+                ):
                     return "the input schema refers outside itself"
                 if key == "pattern":
                     problem = regex_problem(value)

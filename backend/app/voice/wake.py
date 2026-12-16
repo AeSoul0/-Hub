@@ -129,7 +129,9 @@ def _sha256(path: Path) -> str:
 def _fetch(url: str) -> bytes:
     import httpx
 
-    with httpx.stream("GET", url, timeout=DOWNLOAD_TIMEOUT_SECONDS, follow_redirects=True) as response:
+    with httpx.stream(
+        "GET", url, timeout=DOWNLOAD_TIMEOUT_SECONDS, follow_redirects=True
+    ) as response:
         if response.status_code != 200:
             raise WakeModelUnavailable(f"Download of {url} failed: HTTP {response.status_code}.")
         data = bytearray()

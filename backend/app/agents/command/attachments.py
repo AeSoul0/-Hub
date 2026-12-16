@@ -21,7 +21,12 @@ from app.core.security import ROLE_PERMISSIONS, Permission, Principal
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, extract_chunks
 
 MAX_TEXT_CHARS = 12_000
-_IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+_IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
 _TEXT_SUFFIXES = SUPPORTED_SUFFIXES | {".csv", ".tsv", ".json", ".log"}
 
 
@@ -84,10 +89,13 @@ async def read_attachments(
     max_file_mb, max_total_mb = limits["max_file_mb"], limits["max_total_mb"]
     max_file_bytes = int(max_file_mb * MEGABYTE)
     remaining = int(max_total_mb * MEGABYTE)
-    size_error = f"Attachments can be up to {max_file_mb:g} MB each and {max_total_mb:g} MB in total."
+    size_error = (
+        f"Attachments can be up to {max_file_mb:g} MB each and {max_total_mb:g} MB in total."
+    )
 
     if (document_paths or file_paths) and (
-        principal is None or Permission.FILESYSTEM_ACCESS not in ROLE_PERMISSIONS.get(principal.role, [])
+        principal is None
+        or Permission.FILESYSTEM_ACCESS not in ROLE_PERMISSIONS.get(principal.role, [])
     ):
         raise HTTPException(403, "Reading the working folder needs file access.")
 
@@ -96,12 +104,20 @@ async def read_attachments(
         for path in document_paths:
             document = await asyncio.to_thread(index.attachment, path)
             if document is None:
-                raise HTTPException(status_code=404, detail="This file is not in the document index.")
+                raise HTTPException(
+                    status_code=404, detail="This file is not in the document index."
+                )
             size, parts = document
             if size > min(max_file_bytes, remaining):
                 raise HTTPException(413, size_error)
             remaining -= size
-            attachments.append({"name": PurePosixPath(path).name, "media_type": "text/plain", "text": _format_parts(parts)})
+            attachments.append(
+                {
+                    "name": PurePosixPath(path).name,
+                    "media_type": "text/plain",
+                    "text": _format_parts(parts),
+                }
+            )
 
     # The name and the bytes (at most one past the limit) of uploads and picked files alike.
     async def contents() -> AsyncIterator[tuple[str, bytes]]:
@@ -127,8 +143,16 @@ async def read_attachments(
 
         if media_type:
             if not _image_matches(media_type, data):
-                raise HTTPException(422, f"The attachment {name} is not a valid {media_type} image.")
-            attachments.append({"name": name, "media_type": media_type, "data": base64.b64encode(data).decode("ascii")})
+                raise HTTPException(
+                    422, f"The attachment {name} is not a valid {media_type} image."
+                )
+            attachments.append(
+                {
+                    "name": name,
+                    "media_type": media_type,
+                    "data": base64.b64encode(data).decode("ascii"),
+                }
+            )
             continue
 
         try:

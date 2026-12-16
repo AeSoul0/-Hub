@@ -375,9 +375,7 @@ def test_capability_intersection_narrows_tools_budget_runtime_and_permissions():
     assert effective.allowed_scopes == ["workspace"]
     assert effective.max_budget == 5
     assert effective.max_runtime == 30
-    assert effective.permissions == [
-        Permission.EXECUTE_SAFE_TOOL.value
-    ]
+    assert effective.permissions == [Permission.EXECUTE_SAFE_TOOL.value]
     assert effective.workspace == "ws-1"
 
 

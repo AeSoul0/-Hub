@@ -147,7 +147,10 @@ def api(tmp_path, monkeypatch):
 
 def _owner(app: FastAPI, base_url: str = "http://127.0.0.1:3002") -> TestClient:
     client = TestClient(app, base_url=base_url)
-    assert client.post("/api/auth/login", json={"key": auth.settings.AEHUB_SECRET_KEY}).status_code == 200
+    assert (
+        client.post("/api/auth/login", json={"key": auth.settings.AEHUB_SECRET_KEY}).status_code
+        == 200
+    )
     return client
 
 
@@ -155,9 +158,13 @@ def test_continue_with_chatgpt_connects_the_plan_and_is_audited(api, monkeypatch
     owner = _owner(api)
     assert owner.get("/api/models/chatgpt").json()["connected"] is False
 
-    started = owner.post("/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"})
+    started = owner.post(
+        "/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"}
+    )
     assert started.status_code == 200
-    query = {name: values[0] for name, values in parse_qs(urlsplit(started.json()["url"]).query).items()}
+    query = {
+        name: values[0] for name, values in parse_qs(urlsplit(started.json()["url"]).query).items()
+    }
     state = query["state"]
     nonce = chatgpt_plan.flow_of(state).flow.nonce
 
@@ -182,7 +189,9 @@ def test_continue_with_chatgpt_connects_the_plan_and_is_audited(api, monkeypatch
         follow_redirects=False,
     )
     assert back.status_code == 303
-    assert back.headers["location"] == "http://localhost:3000/control-plane/settings?chatgpt=connected"
+    assert (
+        back.headers["location"] == "http://localhost:3000/control-plane/settings?chatgpt=connected"
+    )
     # The code was exchanged with the issued client, the same redirect and the PKCE verifier.
     assert sent[0]["client_id"] == CLIENT_ID and sent[0]["code"] == "code-1"
     assert sent[0]["redirect_uri"] == "http://127.0.0.1:3002/auth/callback"
@@ -195,7 +204,9 @@ def test_continue_with_chatgpt_connects_the_plan_and_is_audited(api, monkeypatch
     assert "access_token" not in json.dumps(status) and "refresh-1" not in json.dumps(status)
 
     # The state is one-shot.
-    again = owner.get("/auth/callback", params={"state": state, "code": "code-1"}, follow_redirects=False)
+    again = owner.get(
+        "/auth/callback", params={"state": state, "code": "code-1"}, follow_redirects=False
+    )
     assert again.status_code == 400
 
     async def no_revocation(*args, **kwargs):
@@ -206,34 +217,49 @@ def test_continue_with_chatgpt_connects_the_plan_and_is_audited(api, monkeypatch
     assert gone == {"disconnected": True, "revoked": False}
     assert chatgpt_plan.signed_in() is False
     # The registration stays, so the next sign-in to this account reuses it.
-    assert json.loads(split_secret.read_secret(chatgpt_plan.SECRET) or "{}") == {"client_id": CLIENT_ID}
+    assert json.loads(split_secret.read_secret(chatgpt_plan.SECRET) or "{}") == {
+        "client_id": CLIENT_ID
+    }
 
     with database.SessionLocal() as db:
-        actions = [record.tool_name for record in db.query(AuditLog).order_by(AuditLog.timestamp, AuditLog.id)]
+        actions = [
+            record.tool_name
+            for record in db.query(AuditLog).order_by(AuditLog.timestamp, AuditLog.id)
+        ]
         assert actions == ["chatgpt_plan.connect", "chatgpt_plan.disconnect"]
-        assert "refresh" not in " ".join(record.execution_result or "" for record in db.query(AuditLog))
+        assert "refresh" not in " ".join(
+            record.execution_result or "" for record in db.query(AuditLog)
+        )
 
 
 def test_a_refused_sign_in_goes_back_without_tokens(api):
     owner = _owner(api)
-    url = owner.post("/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"}).json()["url"]
+    url = owner.post(
+        "/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"}
+    ).json()["url"]
     state = parse_qs(urlsplit(url).query)["state"][0]
 
-    back = owner.get("/auth/callback", params={"state": state, "error": "access_denied"}, follow_redirects=False)
+    back = owner.get(
+        "/auth/callback", params={"state": state, "error": "access_denied"}, follow_redirects=False
+    )
     assert back.headers["location"].endswith("?chatgpt=refused")
     assert chatgpt_plan.signed_in() is False
 
 
 def test_the_sign_in_needs_the_api_on_this_computer(api):
     owner = _owner(api, base_url="http://aehub.example.com:3002")
-    refused = owner.post("/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"})
+    refused = owner.post(
+        "/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"}
+    )
     assert refused.status_code == 422
     assert "127.0.0.1" in refused.json()["detail"]
 
 
 def test_the_sign_in_goes_back_only_to_an_origin_of_aehub(api):
     owner = _owner(api)
-    refused = owner.post("/api/models/chatgpt/connect", json={}, headers={"Origin": "https://evil.example"})
+    refused = owner.post(
+        "/api/models/chatgpt/connect", json={}, headers={"Origin": "https://evil.example"}
+    )
     assert refused.status_code == 403
 
 
@@ -261,23 +287,63 @@ def _stream(text: str) -> bytes:
         "tool_choice": "auto",
         "tools": [],
     }
-    done = {**response, "status": "completed", "output": [message], "usage": {
-        "input_tokens": 12,
-        "input_tokens_details": {"cached_tokens": 0},
-        "output_tokens": 3,
-        "output_tokens_details": {"reasoning_tokens": 0},
-        "total_tokens": 15,
-    }}
+    done = {
+        **response,
+        "status": "completed",
+        "output": [message],
+        "usage": {
+            "input_tokens": 12,
+            "input_tokens_details": {"cached_tokens": 0},
+            "output_tokens": 3,
+            "output_tokens_details": {"reasoning_tokens": 0},
+            "total_tokens": 15,
+        },
+    }
     events = [
         {"type": "response.created", "sequence_number": 0, "response": response},
-        {"type": "response.output_item.added", "sequence_number": 1, "output_index": 0, "item": {**message, "status": "in_progress", "content": []}},
-        {"type": "response.content_part.added", "sequence_number": 2, "output_index": 0, "item_id": "msg_1", "content_index": 0, "part": {"type": "output_text", "text": "", "annotations": []}},
-        {"type": "response.output_text.delta", "sequence_number": 3, "output_index": 0, "item_id": "msg_1", "content_index": 0, "delta": text, "logprobs": []},
-        {"type": "response.output_text.done", "sequence_number": 4, "output_index": 0, "item_id": "msg_1", "content_index": 0, "text": text, "logprobs": []},
-        {"type": "response.output_item.done", "sequence_number": 5, "output_index": 0, "item": message},
+        {
+            "type": "response.output_item.added",
+            "sequence_number": 1,
+            "output_index": 0,
+            "item": {**message, "status": "in_progress", "content": []},
+        },
+        {
+            "type": "response.content_part.added",
+            "sequence_number": 2,
+            "output_index": 0,
+            "item_id": "msg_1",
+            "content_index": 0,
+            "part": {"type": "output_text", "text": "", "annotations": []},
+        },
+        {
+            "type": "response.output_text.delta",
+            "sequence_number": 3,
+            "output_index": 0,
+            "item_id": "msg_1",
+            "content_index": 0,
+            "delta": text,
+            "logprobs": [],
+        },
+        {
+            "type": "response.output_text.done",
+            "sequence_number": 4,
+            "output_index": 0,
+            "item_id": "msg_1",
+            "content_index": 0,
+            "text": text,
+            "logprobs": [],
+        },
+        {
+            "type": "response.output_item.done",
+            "sequence_number": 5,
+            "output_index": 0,
+            "item": message,
+        },
         {"type": "response.completed", "sequence_number": 6, "response": done},
     ]
-    return b"".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode() for event in events)
+    return b"".join(
+        f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode() for event in events
+    )
 
 
 CONTEXT: Dict[str, Any] = {
@@ -320,7 +386,13 @@ async def test_a_request_on_the_plan_streams_without_storing_and_costs_nothing(m
     assert str(request.url) == "https://api.openai.com/v1/responses"
     assert request.headers["authorization"].startswith("Bearer ey")
     assert body["stream"] is True and body["store"] is False
-    for refused in ("temperature", "top_p", "max_output_tokens", "previous_response_id", "prompt_cache_retention"):
+    for refused in (
+        "temperature",
+        "top_p",
+        "max_output_tokens",
+        "previous_response_id",
+        "prompt_cache_retention",
+    ):
         assert refused not in body
     assert not any(item.get("role") == "system" for item in body["input"] if isinstance(item, dict))
 
@@ -335,7 +407,9 @@ async def test_a_request_on_the_plan_streams_without_storing_and_costs_nothing(m
 def chatgpt_api_model(adapter: PydanticAIAdapter, answer: Any) -> Any:
     from pydantic_ai.models.openai import OpenAIResponsesModel
 
-    return OpenAIResponsesModel(adapter.model_name, provider=chatgpt_plan.provider(transport=httpx2.MockTransport(answer)))
+    return OpenAIResponsesModel(
+        adapter.model_name, provider=chatgpt_plan.provider(transport=httpx2.MockTransport(answer))
+    )
 
 
 async def test_a_reached_limit_is_remembered_and_the_error_moves_the_chain_on(monkeypatch):
@@ -392,7 +466,9 @@ async def test_the_role_editor_lists_the_plans_models(monkeypatch):
         )
 
     real = chatgpt_plan.provider
-    monkeypatch.setattr(chatgpt_plan, "provider", lambda transport=None: real(httpx2.MockTransport(answer)))
+    monkeypatch.setattr(
+        chatgpt_plan, "provider", lambda transport=None: real(httpx2.MockTransport(answer))
+    )
 
     models = await chatgpt_plan.models()
     assert [model["id"] for model in models] == ["gpt-a", "gpt-b"]
@@ -412,12 +488,20 @@ def test_the_plan_has_no_price_per_token():
 def test_the_configuration_check_asks_for_the_sign_in_not_a_price(monkeypatch):
     from app.core.settings_service import check_configuration, provider_view
 
-    monkeypatch.setenv("AEHUB_MODEL_ROLES", json.dumps({"architect": ["chatgpt:gpt-test"], "critic": ["local:qwen"]}))
-    monkeypatch.setattr("app.core.settings_service.config_value", lambda name, default=None: __import__("os").getenv(name, default))
+    monkeypatch.setenv(
+        "AEHUB_MODEL_ROLES",
+        json.dumps({"architect": ["chatgpt:gpt-test"], "critic": ["local:qwen"]}),
+    )
+    monkeypatch.setattr(
+        "app.core.settings_service.config_value",
+        lambda name, default=None: __import__("os").getenv(name, default),
+    )
 
     codes = {issue.code: issue for issue in check_configuration()}
     assert "chatgpt_signed_out" in codes and codes["chatgpt_signed_out"].severity == "error"
-    assert "gpt-test" not in (codes["price_missing"].params.get("models", "") if "price_missing" in codes else "")
+    assert "gpt-test" not in (
+        codes["price_missing"].params.get("models", "") if "price_missing" in codes else ""
+    )
     assert provider_view()["chatgpt"] == {"key": False, "needs_key": False}
 
     _connect()
@@ -434,10 +518,14 @@ def test_in_the_desktop_app_the_sign_in_ends_on_a_page_that_says_to_go_back(api,
     """
     monkeypatch.setenv("ENVIRONMENT", "desktop")
     owner = _owner(api)
-    url = owner.post("/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"}).json()["url"]
+    url = owner.post(
+        "/api/models/chatgpt/connect", json={}, headers={"Origin": "http://localhost:3000"}
+    ).json()["url"]
     state = parse_qs(urlsplit(url).query)["state"][0]
 
-    back = owner.get("/auth/callback", params={"state": state, "error": "access_denied"}, follow_redirects=False)
+    back = owner.get(
+        "/auth/callback", params={"state": state, "error": "access_denied"}, follow_redirects=False
+    )
     assert back.status_code == 200 and "location" not in back.headers
     assert "Nothing was connected" in back.text and "go back to the ÆHub window" in back.text
     assert chatgpt_plan.signed_in() is False

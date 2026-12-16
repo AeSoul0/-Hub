@@ -49,10 +49,7 @@ async def execute_python_code(code: str) -> str:
     )
 
     if result.exit_code == 0:
-        return (
-            "Output:\n"
-            f"{result.stdout}"
-        )
+        return f"Output:\n{result.stdout}"
 
     return (
         f"Execution failed (exit code {result.exit_code}):\n"
@@ -75,10 +72,7 @@ async def execute_shell_script(command: str) -> str:
     )
 
     if result.exit_code == 0:
-        return (
-            "Output:\n"
-            f"{result.stdout}"
-        )
+        return f"Output:\n{result.stdout}"
 
     return (
         f"Command failed (exit code {result.exit_code}):\n"
@@ -137,11 +131,22 @@ class SandboxSkill(BaseSkill):
         python_description = "Execute Python code in an isolated sandbox."
         if "execute_shell_script" not in offered:
             # WebAssembly (ADR-095): the model should not reach for packages.
-            python_description += " Standard library only: no pip packages, no network, no files of the computer."
+            python_description += (
+                " Standard library only: no pip packages, no network, no files of the computer."
+            )
         every = {
             "execute_python_code": ToolMetadata(
                 name="execute_python_code",
-                examples=["calcola", "codice python", "script", "conto", "calculate", "compute", "python code", "math"],
+                examples=[
+                    "calcola",
+                    "codice python",
+                    "script",
+                    "conto",
+                    "calculate",
+                    "compute",
+                    "python code",
+                    "math",
+                ],
                 description=python_description,
                 risk_level=RiskLevel.MEDIUM,
                 requires_approval=False,
@@ -171,9 +176,7 @@ class SandboxSkill(BaseSkill):
             "execute_shell_script": ToolMetadata(
                 name="execute_shell_script",
                 examples=["comando", "terminale", "shell", "bash", "command", "terminal"],
-                description=(
-                    "Execute a shell command in the isolated sandbox."
-                ),
+                description=("Execute a shell command in the isolated sandbox."),
                 risk_level=RiskLevel.HIGH,
                 requires_approval=True,
                 permissions_required=[],
@@ -201,6 +204,7 @@ class SandboxSkill(BaseSkill):
             ),
         }
         return {name: metadata for name, metadata in every.items() if name in offered}
+
 
 def sync_sandbox_tools(state: str, registry: Any = None) -> None:
     """

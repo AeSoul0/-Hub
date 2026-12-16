@@ -56,10 +56,30 @@ def isolated_reminders(db_session_factory, monkeypatch):
         ("set a timer for 90 seconds", "set_timer", {"minutes": 1.5}, "en"),
         ("Aurora, avvia un pomodoro", "start_pomodoro", {"language": "it"}, "it"),
         ("start a pomodoro timer please", "start_pomodoro", {"language": "en"}, "en"),
-        ("Ricordami tra 10 minuti di chiamare Marco", "set_reminder", {"text": "chiamare Marco", "minutes": 10.0}, "it"),
-        ("ricordami fra mezz'ora di uscire", "set_reminder", {"text": "uscire", "minutes": 30.0}, "it"),
-        ("ricordami alle 18:30 di comprare il pane e il latte", "set_reminder", {"text": "comprare il pane e il latte", "at": "18:30"}, "it"),
-        ("remind me at 7 to water the plants", "set_reminder", {"text": "water the plants", "at": "07:00"}, "en"),
+        (
+            "Ricordami tra 10 minuti di chiamare Marco",
+            "set_reminder",
+            {"text": "chiamare Marco", "minutes": 10.0},
+            "it",
+        ),
+        (
+            "ricordami fra mezz'ora di uscire",
+            "set_reminder",
+            {"text": "uscire", "minutes": 30.0},
+            "it",
+        ),
+        (
+            "ricordami alle 18:30 di comprare il pane e il latte",
+            "set_reminder",
+            {"text": "comprare il pane e il latte", "at": "18:30"},
+            "it",
+        ),
+        (
+            "remind me at 7 to water the plants",
+            "set_reminder",
+            {"text": "water the plants", "at": "07:00"},
+            "en",
+        ),
         ("alza un po' il volume", "media_control", {"action": "volume_up"}, "it"),
         ("metti il volume più alto", "media_control", {"action": "volume_up"}, "it"),
         ("togli il suono", "media_control", {"action": "mute"}, "it"),
@@ -97,13 +117,23 @@ def _record(monkeypatch, platform: str) -> List[List[str]]:
         assert isinstance(command, list) and "shell" not in kwargs
         calls.append(command)
         if command[0] in ("screencapture", "grim") or "Save(" in command[-1]:
-            target = command[-1] if command[0] != "powershell" else command[-1].split("Save('")[1].split("'")[0]
+            target = (
+                command[-1]
+                if command[0] != "powershell"
+                else command[-1].split("Save('")[1].split("'")[0]
+            )
             Path(target).write_bytes(b"png")
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(system_skill.subprocess, "run", run)
     monkeypatch.setattr(system_skill.sys, "platform", platform)
-    monkeypatch.setattr(system_skill.shutil, "which", lambda name: f"/usr/bin/{name}" if name in ("pactl", "playerctl", "loginctl", "grim") else None)
+    monkeypatch.setattr(
+        system_skill.shutil,
+        "which",
+        lambda name: (
+            f"/usr/bin/{name}" if name in ("pactl", "playerctl", "loginctl", "grim") else None
+        ),
+    )
     return calls
 
 
@@ -139,7 +169,12 @@ def test_each_system_runs_its_own_fixed_commands(monkeypatch, tmp_path):
 
 def test_in_a_container_only_timers_and_reminders(monkeypatch):
     monkeypatch.setattr(system_skill, "in_container", lambda: True)
-    assert sorted(SystemSkill().get_tool_metadata()) == ["list_reminders", "set_reminder", "set_timer", "start_pomodoro"]
+    assert sorted(SystemSkill().get_tool_metadata()) == [
+        "list_reminders",
+        "set_reminder",
+        "set_timer",
+        "start_pomodoro",
+    ]
     monkeypatch.setattr(system_skill, "in_container", lambda: False)
     tools = SystemSkill().get_tool_metadata()
     assert {name: meta.risk_level.value for name, meta in tools.items()} == {
@@ -162,7 +197,9 @@ def test_a_reminder_rings_on_the_owners_workspace(monkeypatch):
     monkeypatch.setattr("app.core.event_bus.event_bus.publish", publish)
 
     async def scenario():
-        set_memory_context(session_id="owner", workspace_id=OWNER.workspace_id, principal_id=OWNER.id)
+        set_memory_context(
+            session_id="owner", workspace_id=OWNER.workspace_id, principal_id=OWNER.id
+        )
         try:
             answer = await system_skill.set_reminder("chiamare Marco", minutes=10)
             assert "Reminder set for today" in answer or "Reminder set for tomorrow" in answer
@@ -194,13 +231,19 @@ def test_reminder_times_and_limits():
 def test_a_timer_answers_at_once_through_the_gateway(agent_infrastructure, monkeypatch):
     registry = agent_infrastructure.use_skills(SystemSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
-    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    engine = AsyncMock(
+        return_value={"messages": [{"role": "assistant", "content": "From the engine."}]}
+    )
+    monkeypatch.setattr(
+        respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine))
+    )
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
     monkeypatch.setattr("app.core.event_bus.event_bus.publish", AsyncMock())
 
     async def ask():
-        reply = await orchestrator.generate_ai_response("timer di 1 minuto", "", "", OWNER.id, OWNER)
+        reply = await orchestrator.generate_ai_response(
+            "timer di 1 minuto", "", "", OWNER.id, OWNER
+        )
         return reply, [item.text for item in reminders.pending(OWNER.workspace_id)]
 
     reply, waiting = asyncio.run(ask())
@@ -210,12 +253,16 @@ def test_a_timer_answers_at_once_through_the_gateway(agent_infrastructure, monke
     engine.assert_not_awaited()
 
 
-async def test_pomodoro_schedules_both_alerts_through_the_gateway(agent_infrastructure, monkeypatch):
+async def test_pomodoro_schedules_both_alerts_through_the_gateway(
+    agent_infrastructure, monkeypatch
+):
     registry = agent_infrastructure.use_skills(SystemSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
     now = datetime.now().astimezone()
 
-    reply = await orchestrator.generate_ai_response("Avvia un pomodoro", "", "", OWNER.id, OWNER, output="text")
+    reply = await orchestrator.generate_ai_response(
+        "Avvia un pomodoro", "", "", OWNER.id, OWNER, output="text"
+    )
 
     focus, pause = reminders.pending(OWNER.workspace_id)
     assert reply["instant"]["tool"] == "start_pomodoro" and reply["instant"]["success"] is True

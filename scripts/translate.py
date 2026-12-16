@@ -59,10 +59,15 @@ def read(path: Path) -> Dict[str, str]:
 
 
 def write(path: Path, table: Dict[str, str]) -> None:
-    path.write_text(json.dumps(dict(sorted(table.items())), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(dict(sorted(table.items())), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
 
 
-def to_translate(english: Dict[str, str], table: Dict[str, str], sources: Dict[str, str]) -> List[str]:
+def to_translate(
+    english: Dict[str, str], table: Dict[str, str], sources: Dict[str, str]
+) -> List[str]:
     """The keys with no translation, or one made from an English that changed."""
     return [key for key, text in english.items() if key not in table or sources.get(key) != text]
 
@@ -79,7 +84,9 @@ def system_prompt(lang: str, glossary: Dict[str, object]) -> str:
         "Reply with the JSON only.",
     ]
     if terms:
-        lines.append("Use these terms: " + "; ".join(f"{en} -> {xx}" for en, xx in terms.items()) + ".")
+        lines.append(
+            "Use these terms: " + "; ".join(f"{en} -> {xx}" for en, xx in terms.items()) + "."
+        )
     return "\n".join(lines)
 
 
@@ -89,7 +96,11 @@ def parse(reply: str) -> Dict[str, str]:
         data = json.loads(_FENCE.sub("", reply.strip()))
     except ValueError:
         return {}
-    return {str(key): value for key, value in data.items() if isinstance(value, str)} if isinstance(data, dict) else {}
+    return (
+        {str(key): value for key, value in data.items() if isinstance(value, str)}
+        if isinstance(data, dict)
+        else {}
+    )
 
 
 def accepted(english: Dict[str, str], reply: Dict[str, str]) -> Dict[str, str]:
@@ -101,15 +112,21 @@ def accepted(english: Dict[str, str], reply: Dict[str, str]) -> Dict[str, str]:
     }
 
 
-async def translate_keys(english: Dict[str, str], keys: List[str], prompt: str, ask: Ask) -> Dict[str, str]:
+async def translate_keys(
+    english: Dict[str, str], keys: List[str], prompt: str, ask: Ask
+) -> Dict[str, str]:
     """Every key the model translated well; a batch's misses are asked once more, alone."""
     done: Dict[str, str] = {}
     for start in range(0, len(keys), BATCH):
-        batch = {key: english[key] for key in keys[start:start + BATCH]}
-        done.update(accepted(batch, parse(await ask(prompt, json.dumps(batch, ensure_ascii=False)))))
+        batch = {key: english[key] for key in keys[start : start + BATCH]}
+        done.update(
+            accepted(batch, parse(await ask(prompt, json.dumps(batch, ensure_ascii=False))))
+        )
         missed = {key: text for key, text in batch.items() if key not in done}
         if missed:
-            done.update(accepted(missed, parse(await ask(prompt, json.dumps(missed, ensure_ascii=False)))))
+            done.update(
+                accepted(missed, parse(await ask(prompt, json.dumps(missed, ensure_ascii=False))))
+            )
         print(f"  {min(start + BATCH, len(keys))}/{len(keys)}", flush=True)
     return done
 
@@ -117,7 +134,8 @@ async def translate_keys(english: Dict[str, str], keys: List[str], prompt: str, 
 def write_index(locales: Path = LOCALES) -> List[str]:
     """src/locales/index.ts with every generated language there is."""
     langs = sorted(
-        path.stem for path in locales.glob("*.json")
+        path.stem
+        for path in locales.glob("*.json")
         if _CODE.fullmatch(path.stem) and path.stem != "en"
     )
     imports = "".join(f'import {lang} from "./{lang}.json";\n' for lang in langs)
@@ -143,26 +161,36 @@ async def fast_worker(system: str, prompt: str) -> str:
     from app.agent_engine.adapters.pydantic_ai_adapter import QUICK_EFFORT
     from app.agent_engine.routing import ModelRouter, Role
 
-    result = await ModelRouter().provider_for(Role.FAST_WORKER).generate(
-        {"system_prompt": system, "prompt": prompt, "effort": QUICK_EFFORT}
+    result = (
+        await ModelRouter()
+        .provider_for(Role.FAST_WORKER)
+        .generate({"system_prompt": system, "prompt": prompt, "effort": QUICK_EFFORT})
     )
     return str(result.get("output") or "")
 
 
-async def run(lang: str, check: bool, ask: Ask = fast_worker, locales: Path = LOCALES) -> Tuple[int, int]:
+async def run(
+    lang: str, check: bool, ask: Ask = fast_worker, locales: Path = LOCALES
+) -> Tuple[int, int]:
     """(texts translated now, texts still missing)."""
     english = read(locales / "en.json")
     if not english:
-        raise SystemExit("frontend/src/locales/en.json is missing: AEHUB_WRITE_LOCALES=1 npx vitest run tests/translations.test.ts")
+        raise SystemExit(
+            "frontend/src/locales/en.json is missing: AEHUB_WRITE_LOCALES=1 npx vitest run tests/translations.test.ts"
+        )
     table = {key: text for key, text in read(locales / f"{lang}.json").items() if key in english}
-    sources = {key: text for key, text in read(locales / f"{lang}.sources.json").items() if key in english}
+    sources = {
+        key: text for key, text in read(locales / f"{lang}.sources.json").items() if key in english
+    }
     keys = to_translate(english, table, sources)
     print(f"{lang}: {len(english)} texts, {len(keys)} to translate")
     if check or not keys:
         return 0, len(keys)
 
     glossary = read(GLOSSARY) if locales == LOCALES else {}
-    done = await translate_keys(english, keys, system_prompt(lang, glossary), lambda s, p: ask(s, p))
+    done = await translate_keys(
+        english, keys, system_prompt(lang, glossary), lambda s, p: ask(s, p)
+    )
     table.update(done)
     sources.update({key: english[key] for key in done})
     write(locales / f"{lang}.json", table)
@@ -172,7 +200,9 @@ async def run(lang: str, check: bool, ask: Ask = fast_worker, locales: Path = LO
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate an interface language from English (ADR-080).")
+    parser = argparse.ArgumentParser(
+        description="Generate an interface language from English (ADR-080)."
+    )
     parser.add_argument("--lang", required=True, help="the language code, such as fr, de, es")
     parser.add_argument("--check", action="store_true", help="only say how many texts are missing")
     args = parser.parse_args(argv)

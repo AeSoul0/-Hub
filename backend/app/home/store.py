@@ -76,7 +76,9 @@ def check_devices(entries: List[Dict[str, Any]]) -> Dict[str, Device]:
     return devices
 
 
-def save_devices(db: Any, entries: List[Dict[str, Any]], principal_id: str, workspace_id: str) -> Dict[str, Device]:
+def save_devices(
+    db: Any, entries: List[Dict[str, Any]], principal_id: str, workspace_id: str
+) -> Dict[str, Device]:
     """
     Replace the devices of the Control Plane. Raises DeviceConfigError with
     every problem; audited as `home.devices.update` before the change.
@@ -153,7 +155,9 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def record_command(device_id: str, state: str, brightness: Optional[int] = None, by: str = "agent") -> None:
+def record_command(
+    device_id: str, state: str, brightness: Optional[int] = None, by: str = "agent"
+) -> None:
     entry: Dict[str, Any] = {"state": state, "at": _now(), "by": by}
     if brightness is not None:
         entry["brightness"] = brightness
@@ -204,7 +208,6 @@ def load_devices(path: Optional[str] = None) -> Dict[str, Device]:
         raise DeviceConfigError(f"At most {MAX_DEVICES} devices.")
 
     return {**declared, **stored}
-
 
 
 __all__ = [

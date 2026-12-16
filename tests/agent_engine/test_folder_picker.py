@@ -20,7 +20,9 @@ from app.core.security import Principal, RoleEnum, resolve_principal
 
 ADMIN = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-picker")
 GUEST = Principal(id="guest", role=RoleEnum.GUEST, workspace_id="workspace-picker")
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRroAAAAASUVORK5CYII=")
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRroAAAAASUVORK5CYII="
+)
 
 
 @pytest.fixture
@@ -52,7 +54,10 @@ def test_browse_starts_at_the_allowed_folders_and_lists_only_attachable_files(fo
     view = _client().get("/api/documents/browse", params={"path": str(folder)}).json()
     assert view["parent"] is None
     assert [entry["name"] for entry in view["folders"]] == ["Reports"]
-    assert [(entry["name"], entry["size"]) for entry in view["files"]] == [("notes.md", 19), ("photo.png", len(PNG))]
+    assert [(entry["name"], entry["size"]) for entry in view["files"]] == [
+        ("notes.md", 19),
+        ("photo.png", len(PNG)),
+    ]
 
     inner = _client().get("/api/documents/browse", params={"path": str(folder / "Reports")}).json()
     assert inner["parent"] == str(folder)
@@ -70,18 +75,23 @@ def test_browse_needs_file_access(folder):
 
 
 async def test_a_picked_file_is_read_from_its_path(folder):
-    attachments = await read_attachments([], (), ADMIN, [str(folder / "notes.md"), str(folder / "photo.png")])
+    attachments = await read_attachments(
+        [], (), ADMIN, [str(folder / "notes.md"), str(folder / "photo.png")]
+    )
 
     assert attachments[0]["name"] == "notes.md" and "Ship 1.1.0." in attachments[0]["text"]
     assert attachments[1]["media_type"] == "image/png"
 
 
-@pytest.mark.parametrize("path,code", [
-    ("{root}/.env", 403),
-    ("/etc/hostname", 403),
-    ("{root}/tool.exe", 422),
-    ("{root}/missing.md", 404),
-])
+@pytest.mark.parametrize(
+    "path,code",
+    [
+        ("{root}/.env", 403),
+        ("/etc/hostname", 403),
+        ("{root}/tool.exe", 422),
+        ("{root}/missing.md", 404),
+    ],
+)
 async def test_a_picked_file_keeps_the_guardrails(folder, path, code):
     with pytest.raises(HTTPException) as error:
         await read_attachments([], (), ADMIN, [path.format(root=folder)])

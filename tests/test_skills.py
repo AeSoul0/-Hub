@@ -97,9 +97,7 @@ def test_skill_registry_resolves_tool_and_metadata() -> None:
     """
     registry = SkillRegistry()
 
-    registry.register_skill(
-        DummySkill()
-    )
+    registry.register_skill(DummySkill())
 
     tool = registry.get_tool("dummy_tool")
     metadata = registry.get_tool_metadata("dummy_tool")
@@ -116,13 +114,9 @@ def test_skill_registry_public_metadata_lookup() -> None:
     """
     registry = SkillRegistry()
 
-    registry.register_skill(
-        DummySkill()
-    )
+    registry.register_skill(DummySkill())
 
-    metadata = registry.get_tool_metadata(
-        "dummy_tool"
-    )
+    metadata = registry.get_tool_metadata("dummy_tool")
 
     assert metadata is not None
     assert metadata.name == "dummy_tool"
@@ -134,17 +128,11 @@ def test_skill_registry_unknown_tool_fails_closed() -> None:
     """
     registry = SkillRegistry()
 
-    registry.register_skill(
-        DummySkill()
-    )
+    registry.register_skill(DummySkill())
 
-    assert registry.get_tool(
-        "unknown_tool"
-    ) is None
+    assert registry.get_tool("unknown_tool") is None
 
-    assert registry.get_tool_metadata(
-        "unknown_tool"
-    ) is None
+    assert registry.get_tool_metadata("unknown_tool") is None
 
 
 def test_skill_registry_rejects_duplicate_skill() -> None:
@@ -153,23 +141,20 @@ def test_skill_registry_rejects_duplicate_skill() -> None:
     """
     registry = SkillRegistry()
 
-    registry.register_skill(
-        DummySkill()
-    )
+    registry.register_skill(DummySkill())
 
     with pytest.raises(
         ValueError,
         match="already registered",
     ):
-        registry.register_skill(
-            DummySkill()
-        )
+        registry.register_skill(DummySkill())
 
 
 def test_skill_registry_rejects_duplicate_tool() -> None:
     """
     Verify duplicate tool names cannot silently overwrite a registration.
     """
+
     class OtherSkill(DummySkill):
         @property
         def metadata(self) -> SkillMetadata:
@@ -180,14 +165,10 @@ def test_skill_registry_rejects_duplicate_tool() -> None:
 
     registry = SkillRegistry()
 
-    registry.register_skill(
-        DummySkill()
-    )
+    registry.register_skill(DummySkill())
 
     with pytest.raises(
         ValueError,
         match="Tool 'dummy_tool' is already registered",
     ):
-        registry.register_skill(
-            OtherSkill()
-        )
+        registry.register_skill(OtherSkill())

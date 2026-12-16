@@ -33,12 +33,8 @@ def test_argument_hash_is_deterministic() -> None:
     """
     Equivalent argument dictionaries must produce the same hash.
     """
-    first = ApprovalManager.argument_hash(
-        {"b": 2, "a": 1}
-    )
-    second = ApprovalManager.argument_hash(
-        {"a": 1, "b": 2}
-    )
+    first = ApprovalManager.argument_hash({"b": 2, "a": 1})
+    second = ApprovalManager.argument_hash({"a": 1, "b": 2})
 
     assert first == second
     assert len(first) == 64
@@ -51,12 +47,7 @@ async def test_missing_approval_is_not_approved() -> None:
     """
     context, db = _mock_session()
 
-    (
-        db.query.return_value
-        .filter.return_value
-        .order_by.return_value
-        .first.return_value
-    ) = None
+    (db.query.return_value.filter.return_value.order_by.return_value.first.return_value) = None
 
     with patch(
         "app.agent_engine.approval.manager.SessionLocal",
@@ -89,20 +80,13 @@ async def test_approved_execution_requires_exact_context() -> None:
         requested_by="principal-1",
         run_id="run-1",
         tool="dangerous_tool",
-        arguments_hash=ApprovalManager.argument_hash(
-            {"value": 1}
-        ),
+        arguments_hash=ApprovalManager.argument_hash({"value": 1}),
         risk="high",
         expires_at=utc_now() + timedelta(hours=1),
         decision="ALLOW",
     )
 
-    (
-        db.query.return_value
-        .filter.return_value
-        .order_by.return_value
-        .first.return_value
-    ) = record
+    (db.query.return_value.filter.return_value.order_by.return_value.first.return_value) = record
 
     with patch(
         "app.agent_engine.approval.manager.SessionLocal",
@@ -134,20 +118,13 @@ async def test_expired_approval_is_not_authorized() -> None:
         requested_by="principal-1",
         run_id="run-1",
         tool="dangerous_tool",
-        arguments_hash=ApprovalManager.argument_hash(
-            {"value": 1}
-        ),
+        arguments_hash=ApprovalManager.argument_hash({"value": 1}),
         risk="high",
         expires_at=utc_now() - timedelta(minutes=1),
         decision="ALLOW",
     )
 
-    (
-        db.query.return_value
-        .filter.return_value
-        .order_by.return_value
-        .first.return_value
-    ) = record
+    (db.query.return_value.filter.return_value.order_by.return_value.first.return_value) = record
 
     with patch(
         "app.agent_engine.approval.manager.SessionLocal",
@@ -211,9 +188,7 @@ def test_idempotency_expiry_is_a_cache_miss() -> None:
         "app.agent_engine.state.idempotency.SessionLocal",
         return_value=context,
     ):
-        result = IdempotencyManager.get_result(
-            "idem-expired"
-        )
+        result = IdempotencyManager.get_result("idem-expired")
 
     assert result is None
     db.delete.assert_called_once_with(expired)
@@ -238,9 +213,7 @@ def test_idempotency_returns_json_result() -> None:
         "app.agent_engine.state.idempotency.SessionLocal",
         return_value=context,
     ):
-        result = IdempotencyManager.get_result(
-            "idem-valid"
-        )
+        result = IdempotencyManager.get_result("idem-valid")
 
     assert result == {
         "status": "ok",

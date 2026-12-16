@@ -26,7 +26,9 @@ FRONTEND = REPO / "frontend" / "src"
 
 _EVENT = re.compile(r"[a-z_]+\.[a-z_]+")
 _PUBLISHER = re.compile(r"publish|dispatch|_notify")
-_HANDLED = re.compile(r"""(?:case\s+|===\s*|!==\s*)"([a-z_]+\.[a-z_]+)"|"([a-z_]+\.[a-z_]+)"\s*(?:===|!==)""")
+_HANDLED = re.compile(
+    r"""(?:case\s+|===\s*|!==\s*)"([a-z_]+\.[a-z_]+)"|"([a-z_]+\.[a-z_]+)"\s*(?:===|!==)"""
+)
 
 # Events the backend publishes that are not shown, and why.
 NOT_SHOWN: Dict[str, str] = {}
@@ -34,7 +36,11 @@ NOT_SHOWN: Dict[str, str] = {}
 
 def _names(node: ast.AST) -> Set[str]:
     """The event types a call argument can be: a string, or either branch of an if."""
-    if isinstance(node, ast.Constant) and isinstance(node.value, str) and _EVENT.fullmatch(node.value):
+    if (
+        isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and _EVENT.fullmatch(node.value)
+    ):
         return {node.value}
     if isinstance(node, ast.IfExp):
         return _names(node.body) | _names(node.orelse)
@@ -47,13 +53,16 @@ def published() -> Set[str]:
     for path in BACKEND.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and _PUBLISHER.search(ast.unparse(node.func).rsplit(".", 1)[-1]):
+            if isinstance(node, ast.Call) and _PUBLISHER.search(
+                ast.unparse(node.func).rsplit(".", 1)[-1]
+            ):
                 for argument in [*node.args, *(keyword.value for keyword in node.keywords)]:
                     events |= _names(argument)
             # The live events of the engine travel inside one envelope
             # (LIVE_EVENT_TYPE); the stream sends its own first event.
             if isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Name) and target.id.endswith("_EVENT_TYPE") for target in node.targets
+                isinstance(target, ast.Name) and target.id.endswith("_EVENT_TYPE")
+                for target in node.targets
             ):
                 events |= _names(node.value)
     return events
@@ -70,7 +79,14 @@ def handled() -> Set[str]:
 
 
 def test_the_scans_find_the_events():
-    assert {"run.started", "answer.final", "checker.accepted", "budget.exceeded", "engine.event", "stream.open"} <= published()
+    assert {
+        "run.started",
+        "answer.final",
+        "checker.accepted",
+        "budget.exceeded",
+        "engine.event",
+        "stream.open",
+    } <= published()
     assert {"run.started", "answer.final", "engine.event"} <= handled()
 
 
@@ -85,7 +101,9 @@ def test_every_event_is_shown_or_has_a_reason():
 def test_every_handled_event_is_still_published():
     families = {event.split(".")[0] for event in published()}
     stale = {event for event in handled() if event.split(".")[0] in families} - published()
-    assert not stale, f"The frontend handles events the backend no longer publishes: {sorted(stale)}"
+    assert not stale, (
+        f"The frontend handles events the backend no longer publishes: {sorted(stale)}"
+    )
 
 
 def test_the_reasons_are_for_events_that_exist():

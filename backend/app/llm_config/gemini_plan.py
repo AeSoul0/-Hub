@@ -122,9 +122,13 @@ def windows_of(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
         window: Dict[str, Any] = {
             "name": str(name)[:80],
             "used_percent": round(float(used), 1),
-            "window_minutes": item.get("window_minutes") if isinstance(item.get("window_minutes"), int) else None,
+            "window_minutes": item.get("window_minutes")
+            if isinstance(item.get("window_minutes"), int)
+            else None,
             "resets_in_seconds": (
-                item.get("resets_in_seconds") if isinstance(item.get("resets_in_seconds"), (int, float)) else None
+                item.get("resets_in_seconds")
+                if isinstance(item.get("resets_in_seconds"), (int, float))
+                else None
             ),
         }
         if window["resets_in_seconds"] is not None:
@@ -168,12 +172,17 @@ async def _run(path: str, *args: str) -> tuple[int, str, str]:
 
 def _signed_out_said(said: str) -> bool:
     lowered = said.lower()
-    return any(word in lowered for word in ("authentication", "sign in", "sign-in", "logged in", "login", "credential"))
+    return any(
+        word in lowered
+        for word in ("authentication", "sign in", "sign-in", "logged in", "login", "credential")
+    )
 
 
 def _quota_said(said: str) -> bool:
     lowered = said.lower()
-    return any(word in lowered for word in ("quota", "rate limit", "429", "exhaust", "limit reached"))
+    return any(
+        word in lowered for word in ("quota", "rate limit", "429", "exhaust", "limit reached")
+    )
 
 
 async def check(refresh: bool = False) -> Dict[str, Any]:
@@ -183,7 +192,11 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     Cached STATUS_CACHE_SECONDS.
     """
     with _lock:
-        if not refresh and _state.status is not None and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS:
+        if (
+            not refresh
+            and _state.status is not None
+            and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS
+        ):
             return dict(_state.status)
 
     path = cli_path()

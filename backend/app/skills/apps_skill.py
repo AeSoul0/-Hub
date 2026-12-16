@@ -24,8 +24,28 @@ from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
 # Words that pick these tools in the skill index, Italian and English.
 EXAMPLES = {
-    "open_app": ["apri", "avvia", "lancia", "app", "programma", "open", "launch", "start", "app", "program"],
-    "open_folder": ["apri la cartella", "cartella", "download", "documenti", "open folder", "folder", "downloads", "documents"],
+    "open_app": [
+        "apri",
+        "avvia",
+        "lancia",
+        "app",
+        "programma",
+        "open",
+        "launch",
+        "start",
+        "app",
+        "program",
+    ],
+    "open_folder": [
+        "apri la cartella",
+        "cartella",
+        "download",
+        "documenti",
+        "open folder",
+        "folder",
+        "downloads",
+        "documents",
+    ],
 }
 
 
@@ -73,7 +93,9 @@ class AppsSkill(BaseSkill):
         if not self.available():
             return {}
 
-        def meta(name: str, description: str, risk: RiskLevel, properties: Dict[str, Any]) -> ToolMetadata:
+        def meta(
+            name: str, description: str, risk: RiskLevel, properties: Dict[str, Any]
+        ) -> ToolMetadata:
             return ToolMetadata(
                 name=name,
                 examples=EXAMPLES[name],

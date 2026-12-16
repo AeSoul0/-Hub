@@ -7,6 +7,7 @@ Revision ID: 0005
 Revises: 0004
 Create Date: 2026-12-02
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -24,7 +25,9 @@ def upgrade() -> None:
     # A database built with create_all from these models has it already.
     columns = {column["name"] for column in sa.inspect(op.get_bind()).get_columns("audit_chain")}
     if "checkpoint_mac" not in columns:
-        op.add_column("audit_chain", sa.Column("checkpoint_mac", sa.String(length=64), nullable=True))
+        op.add_column(
+            "audit_chain", sa.Column("checkpoint_mac", sa.String(length=64), nullable=True)
+        )
 
 
 def downgrade() -> None:

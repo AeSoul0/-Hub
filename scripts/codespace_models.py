@@ -114,13 +114,19 @@ def openrouter_free(key: Optional[str]) -> List[str]:
     free = [
         item
         for item in payload.get("data", [])
-        if str(item.get("id", "")).endswith(":free") and "tools" in (item.get("supported_parameters") or [])
+        if str(item.get("id", "")).endswith(":free")
+        and "tools" in (item.get("supported_parameters") or [])
     ]
-    free.sort(key=lambda item: (int(item.get("context_length") or 0), int(item.get("created") or 0)), reverse=True)
+    free.sort(
+        key=lambda item: (int(item.get("context_length") or 0), int(item.get("created") or 0)),
+        reverse=True,
+    )
     return [item["id"] for item in free]
 
 
-def roles(anthropic: Dict[str, str], gemini: Dict[str, str], free: List[str]) -> Dict[str, List[str]]:
+def roles(
+    anthropic: Dict[str, str], gemini: Dict[str, str], free: List[str]
+) -> Dict[str, List[str]]:
     a = {family: f"anthropic:{model}" for family, model in anthropic.items()}
     g = {tier: f"google:{model}" for tier, model in gemini.items()}
 
@@ -210,13 +216,17 @@ def main() -> int:
             try:
                 target.update(reader(key))
             except Exception as exc:  # noqa: BLE001 - one provider down must not stop the others
-                notes.append(f"{name}: the model list could not be read ({exc.__class__.__name__}).")
+                notes.append(
+                    f"{name}: the model list could not be read ({exc.__class__.__name__})."
+                )
 
     if not anthropic and not gemini and os.getenv("OPENROUTER_API_KEY", "").strip():
         try:
             free = openrouter_free(os.getenv("OPENROUTER_API_KEY", "").strip())
         except Exception as exc:  # noqa: BLE001
-            notes.append(f"OPENROUTER_API_KEY: the model list could not be read ({exc.__class__.__name__}).")
+            notes.append(
+                f"OPENROUTER_API_KEY: the model list could not be read ({exc.__class__.__name__})."
+            )
 
     for note in notes:
         print(note, file=sys.stderr)

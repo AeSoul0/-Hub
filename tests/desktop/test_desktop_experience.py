@@ -97,7 +97,9 @@ def _report():
 def _frontend(root: Path) -> Path:
     frontend = root / "out"
     frontend.mkdir(exist_ok=True)
-    (frontend / "index.html").write_text("<!doctype html><title>ÆHub</title><p>desktop</p>", encoding="utf-8")
+    (frontend / "index.html").write_text(
+        "<!doctype html><title>ÆHub</title><p>desktop</p>", encoding="utf-8"
+    )
     return frontend
 
 
@@ -126,11 +128,15 @@ def test_opening_and_closing_for_days_keeps_everything(tmp_path):
     started_in.mkdir()
 
     with FakeModelServer() as model:
-        engine = Engine(root, model, _frontend(tmp_path), data_dir=root / "Dati di ÆHub", cwd=started_in)
+        engine = Engine(
+            root, model, _frontend(tmp_path), data_dir=root / "Dati di ÆHub", cwd=started_in
+        )
 
         # --- Day 1: first start, onboarding, a memory, a command ----------
         with running_engine(engine):
-            assert _measure("first_start", engine.ready_seconds) < BUDGET["first_start"], engine.log_tail()
+            assert _measure("first_start", engine.ready_seconds) < BUDGET["first_start"], (
+                engine.log_tail()
+            )
             assert len(engine.keyring["AEHUB_DESKTOP_DB_PASSWORD"]) >= 32
 
             with engine.client() as client:
@@ -156,7 +162,9 @@ def test_opening_and_closing_for_days_keeps_everything(tmp_path):
                 assert client.get("/api/settings").status_code == 200
 
         assert _measure("close", engine.close()) < BUDGET["close"]
-        assert not pg_ctl_status(engine.data_dir), "Postgres is still running after the window closed."
+        assert not pg_ctl_status(engine.data_dir), (
+            "Postgres is still running after the window closed."
+        )
 
         # --- Day 2: everything is still there ----------------------------
         with running_engine(engine):
@@ -167,17 +175,23 @@ def test_opening_and_closing_for_days_keeps_everything(tmp_path):
                 assert settings["onboarding"]["completed"] is True
                 assert "The spare key is under the blue pot." in _remembered(client)
                 runs = client.get("/api/runs").json()["runs"]
-                assert [run["status"] for run in runs if run["run_id"] == first_run] == ["completed"]
+                assert [run["status"] for run in runs if run["run_id"] == first_run] == [
+                    "completed"
+                ]
 
                 _remember(client, "Written just before the close was cut short.")
 
             # --- The close is cut short: the shell kills the engine ------
             engine.kill()
-            assert pg_ctl_status(engine.data_dir), "The killed engine's Postgres should still be running."
+            assert pg_ctl_status(engine.data_dir), (
+                "The killed engine's Postgres should still be running."
+            )
 
         # --- Day 3: the next start stops the server left behind ----------
         with running_engine(engine):
-            assert _measure("after_kill", engine.ready_seconds) < BUDGET["after_kill"], engine.log_tail()
+            assert _measure("after_kill", engine.ready_seconds) < BUDGET["after_kill"], (
+                engine.log_tail()
+            )
             assert "earlier ÆHub left" in engine.log.read_text(encoding="utf-8")
             with engine.client() as client:
                 remembered = _remembered(client)
@@ -270,7 +284,9 @@ def test_browser_every_page_opens_quickly_and_a_command_gets_its_answer(tmp_path
                 page.goto(engine.launch_url)
                 page.wait_for_url(f"{engine.origin}/control-plane**")
                 configure_models(
-                    lambda path, body: context.request.put(f"{engine.origin}{path}", data=body).json(),
+                    lambda path, body: context.request.put(
+                        f"{engine.origin}{path}", data=body
+                    ).json(),
                     lambda path: context.request.post(f"{engine.origin}{path}").json(),
                 )
 
@@ -286,7 +302,9 @@ def test_browser_every_page_opens_quickly_and_a_command_gets_its_answer(tmp_path
 
                 # A command typed in the Nucleo, allowed there, answered.
                 page.goto(f"{engine.origin}/")
-                expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
+                expect(
+                    page.get_by_test_id("engine-state").locator("[data-state='live']")
+                ).to_be_visible(timeout=30_000)
                 started = time.perf_counter()
                 command = page.get_by_role("textbox", name="Command")
                 command.fill("Run echo hello in the sandbox shell.")
@@ -297,7 +315,9 @@ def test_browser_every_page_opens_quickly_and_a_command_gets_its_answer(tmp_path
                 started = time.perf_counter()
                 allow.click()
                 conversation = page.get_by_role("complementary", name="Conversation")
-                expect(conversation.get_by_text(ANSWER).first).to_be_visible(timeout=BUDGET["to_answer"] * 1000)
+                expect(conversation.get_by_text(ANSWER).first).to_be_visible(
+                    timeout=BUDGET["to_answer"] * 1000
+                )
                 _measure("browser approval_to_answer", time.perf_counter() - started)
             finally:
                 context.close()

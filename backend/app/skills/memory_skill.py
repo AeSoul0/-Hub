@@ -40,9 +40,7 @@ class MemoryScope:
     trusted: bool = True
 
 
-_memory_context: contextvars.ContextVar[
-    Optional[MemoryScope]
-] = contextvars.ContextVar(
+_memory_context: contextvars.ContextVar[Optional[MemoryScope]] = contextvars.ContextVar(
     "aehub_memory_context",
     default=None,
 )
@@ -60,14 +58,10 @@ def set_memory_context(
     This function is intended to be called only by trusted runtime code.
     """
     if not session_id:
-        raise ValueError(
-            "Memory session_id is required."
-        )
+        raise ValueError("Memory session_id is required.")
 
     if not workspace_id:
-        raise ValueError(
-            "Memory workspace_id is required."
-        )
+        raise ValueError("Memory workspace_id is required.")
 
     _memory_context.set(
         MemoryScope(
@@ -93,14 +87,10 @@ def _require_memory_scope() -> MemoryScope:
     scope = _memory_context.get()
 
     if scope is None:
-        raise PermissionError(
-            "Memory execution context is not available."
-        )
+        raise PermissionError("Memory execution context is not available.")
 
     if not scope.session_id or not scope.workspace_id:
-        raise PermissionError(
-            "Memory execution context is incomplete."
-        )
+        raise PermissionError("Memory execution context is incomplete.")
 
     return scope
 
@@ -134,16 +124,12 @@ def _save(
     source never replaces a trusted memory.
     """
     if not content or not content.strip():
-        raise ValueError(
-            f"{label} memory content cannot be empty: say what to remember."
-        )
+        raise ValueError(f"{label} memory content cannot be empty: say what to remember.")
 
     scope = _require_memory_scope()
 
     if not scope.principal_id:
-        raise PermissionError(
-            "Memory execution context has no principal."
-        )
+        raise PermissionError("Memory execution context has no principal.")
 
     content = content.strip()
     replaces = (replaces or "").strip()
@@ -287,7 +273,24 @@ class MemorySkill(BaseSkill):
         return {
             "save_semantic_memory": ToolMetadata(
                 name="save_semantic_memory",
-                examples=["ricorda", "ricordati", "memorizza", "fatto", "aggiorna", "ora è", "è cambiato", "non è più", "remember", "memorize", "fact", "note that", "update it", "is now", "changed", "no longer"],
+                examples=[
+                    "ricorda",
+                    "ricordati",
+                    "memorizza",
+                    "fatto",
+                    "aggiorna",
+                    "ora è",
+                    "è cambiato",
+                    "non è più",
+                    "remember",
+                    "memorize",
+                    "fact",
+                    "note that",
+                    "update it",
+                    "is now",
+                    "changed",
+                    "no longer",
+                ],
                 description="Stores an authenticated semantic memory.",
                 risk_level=RiskLevel.LOW,
                 permissions_required=[
@@ -303,7 +306,7 @@ class MemorySkill(BaseSkill):
                         "replaces": {
                             "type": "string",
                             "maxLength": 2000,
-                            "description": "Only after a reply that similar memories exist: the text of the one this makes out of date, or \"none\" to keep both.",
+                            "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
                         },
                     },
                     "required": [
@@ -320,7 +323,15 @@ class MemorySkill(BaseSkill):
             ),
             "save_procedural_memory": ToolMetadata(
                 name="save_procedural_memory",
-                examples=["ricorda come si fa", "procedura", "passaggi", "remember how to", "procedure", "steps", "workflow"],
+                examples=[
+                    "ricorda come si fa",
+                    "procedura",
+                    "passaggi",
+                    "remember how to",
+                    "procedure",
+                    "steps",
+                    "workflow",
+                ],
                 description="Stores an authenticated procedural memory.",
                 risk_level=RiskLevel.LOW,
                 permissions_required=[
@@ -336,7 +347,7 @@ class MemorySkill(BaseSkill):
                         "replaces": {
                             "type": "string",
                             "maxLength": 2000,
-                            "description": "Only after a reply that similar memories exist: the text of the one this makes out of date, or \"none\" to keep both.",
+                            "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
                         },
                     },
                     "required": [
@@ -353,7 +364,17 @@ class MemorySkill(BaseSkill):
             ),
             "save_user_preference": ToolMetadata(
                 name="save_user_preference",
-                examples=["d'ora in poi", "preferisco", "preferenza", "rispondimi in", "from now on", "prefer", "preference", "answer me in", "always"],
+                examples=[
+                    "d'ora in poi",
+                    "preferisco",
+                    "preferenza",
+                    "rispondimi in",
+                    "from now on",
+                    "prefer",
+                    "preference",
+                    "answer me in",
+                    "always",
+                ],
                 description="Stores a durable preference of the user.",
                 risk_level=RiskLevel.LOW,
                 permissions_required=[
@@ -369,7 +390,7 @@ class MemorySkill(BaseSkill):
                         "replaces": {
                             "type": "string",
                             "maxLength": 2000,
-                            "description": "Only after a reply that similar memories exist: the text of the one this makes out of date, or \"none\" to keep both.",
+                            "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
                         },
                     },
                     "required": [
@@ -385,6 +406,7 @@ class MemorySkill(BaseSkill):
                 audit_policy="standard",
             ),
         }
+
 
 def get_skill() -> BaseSkill:
     """

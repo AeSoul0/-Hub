@@ -35,7 +35,13 @@ Notify = Callable[[dict[str, Any]], Awaitable[None]]
 Ask = Callable[[dict[str, Any]], Awaitable[Any]]
 
 # plan_view.STATUSES -> ACP PlanEntryStatus.
-_PLAN_STATUS = {"pending": "pending", "doing": "in_progress", "done": "completed", "failed": "completed", "skipped": "completed"}
+_PLAN_STATUS = {
+    "pending": "pending",
+    "doing": "in_progress",
+    "done": "completed",
+    "failed": "completed",
+    "skipped": "completed",
+}
 
 
 def reply_text(result: Any) -> str | None:
@@ -49,7 +55,13 @@ def reply_text(result: Any) -> str | None:
     messages = result.get("messages")
     if isinstance(messages, list) and messages:
         last = messages[-1]
-        content = last if isinstance(last, str) else last.get("content") if isinstance(last, dict) else None
+        content = (
+            last
+            if isinstance(last, str)
+            else last.get("content")
+            if isinstance(last, dict)
+            else None
+        )
         if isinstance(content, str) and content:
             return content
     return None
@@ -245,7 +257,9 @@ class Turn:
             call_id = calls.pop(0)
             if self._parked.get(tool) == call_id:
                 self._parked.pop(tool, None)
-            await self._update({"sessionUpdate": "tool_call_update", "toolCallId": call_id, "status": status})
+            await self._update(
+                {"sessionUpdate": "tool_call_update", "toolCallId": call_id, "status": status}
+            )
 
     async def _on_engine_event(self, event: dict[str, Any]) -> None:
         kind = event.get("event_type")
@@ -261,7 +275,13 @@ class Turn:
         if kind == "tool.proposed" and tool:
             parked = self._parked.pop(tool, None)
             if parked:
-                await self._update({"sessionUpdate": "tool_call_update", "toolCallId": parked, "status": "in_progress"})
+                await self._update(
+                    {
+                        "sessionUpdate": "tool_call_update",
+                        "toolCallId": parked,
+                        "status": "in_progress",
+                    }
+                )
                 return
             call_id = self._new_call(tool)
             await self._update(
@@ -277,7 +297,13 @@ class Turn:
             calls = self._open.get(tool) or []
             if calls:
                 self._parked[tool] = calls[-1]
-                await self._update({"sessionUpdate": "tool_call_update", "toolCallId": calls[-1], "status": "pending"})
+                await self._update(
+                    {
+                        "sessionUpdate": "tool_call_update",
+                        "toolCallId": calls[-1],
+                        "status": "pending",
+                    }
+                )
         elif kind == "tool.completed" and tool:
             await self._close_call(tool, "completed" if details.get("succeeded") else "failed")
         elif kind == "plan.updated":
@@ -319,7 +345,11 @@ class Turn:
     async def _on_command_event(self, event_type: str, data: dict[str, Any]) -> None:
         if event_type == "answer.delta":
             text = data.get("text")
-            if data.get("state") == "final" and isinstance(text, str) and text.startswith(self._streamed):
+            if (
+                data.get("state") == "final"
+                and isinstance(text, str)
+                and text.startswith(self._streamed)
+            ):
                 rest = text[len(self._streamed) :]
                 if rest:
                     if not self._streamed:

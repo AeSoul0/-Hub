@@ -73,7 +73,9 @@ class NotSignedIn(RuntimeError):
     """No ChatGPT plan is connected."""
 
     def __init__(self) -> None:
-        super().__init__("The ChatGPT plan is not connected: SETTINGS → Models → Continue with ChatGPT.")
+        super().__init__(
+            "The ChatGPT plan is not connected: SETTINGS → Models → Continue with ChatGPT."
+        )
 
 
 # ==============================================================================
@@ -316,14 +318,18 @@ def start(port: int, return_to: str, owner_id: str = "", workspace_id: str = "")
         )
     except UserError:
         # A kept ID token that no longer decodes: start as a new account.
-        flow = OpenAIChatGPTOAuthFlow(app_name=APP_NAME, host_id=host_id(), redirect_uri=redirect_uri(port))
+        flow = OpenAIChatGPTOAuthFlow(
+            app_name=APP_NAME, host_id=host_id(), redirect_uri=redirect_uri(port)
+        )
 
     # Asked again for plan use when the last sign-in did not grant it.
     granted = "chatgpt.tokens.use.direct" in str(document.get("scope") or "").split()
     extra = {"prompt": "consent"} if document and not granted else None
     url = flow.authorization_url(extra_params=extra)
     with _flows_lock:
-        _flows[flow.state] = Flow(flow=flow, return_to=return_to, owner_id=owner_id, workspace_id=workspace_id)
+        _flows[flow.state] = Flow(
+            flow=flow, return_to=return_to, owner_id=owner_id, workspace_id=workspace_id
+        )
     return str(url)
 
 
@@ -456,7 +462,14 @@ async def models() -> List[Dict[str, Any]]:
         slug = str(item.get("slug") or item.get("id") or "")
         if not slug or item.get("visibility", "list") != "list":
             continue
-        found.append({"id": slug[:200], "name": str(item.get("display_name") or slug)[:200], "context": None, "price": None})
+        found.append(
+            {
+                "id": slug[:200],
+                "name": str(item.get("display_name") or slug)[:200],
+                "context": None,
+                "price": None,
+            }
+        )
     found.sort(key=lambda model: model["id"])
     with _models_lock:
         _models = (time.monotonic(), found)

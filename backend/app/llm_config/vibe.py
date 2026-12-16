@@ -56,7 +56,10 @@ def install_dirs() -> List[str]:
     home = os.path.expanduser("~")
     if os.name == "nt":
         profile = os.environ.get("USERPROFILE") or home
-        return [os.path.join(profile, ".local", "bin"), os.path.join(home, "AppData", "Roaming", "Python", "Scripts")]
+        return [
+            os.path.join(profile, ".local", "bin"),
+            os.path.join(home, "AppData", "Roaming", "Python", "Scripts"),
+        ]
     return [os.path.join(home, ".local", "bin"), "/usr/local/bin"]
 
 
@@ -138,7 +141,11 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     STATUS_CACHE_SECONDS.
     """
     with _lock:
-        if not refresh and _state.status is not None and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS:
+        if (
+            not refresh
+            and _state.status is not None
+            and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS
+        ):
             return dict(_state.status)
 
     path = cli_path()

@@ -35,7 +35,8 @@ def answer(request: Dict[str, Any], tools: List[Dict[str, Any]]) -> Optional[Dic
         return None
     if method == "initialize":
         result: Dict[str, Any] = {
-            "protocolVersion": (request.get("params") or {}).get("protocolVersion") or PROTOCOL_VERSION,
+            "protocolVersion": (request.get("params") or {}).get("protocolVersion")
+            or PROTOCOL_VERSION,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": SERVER_NAME, "version": "1"},
         }
@@ -46,7 +47,11 @@ def answer(request: Dict[str, Any], tools: List[Dict[str, Any]]) -> Optional[Dic
     elif method == "ping":
         result = {}
     else:
-        return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32601, "message": f"Unknown method {method}"}}
+        return {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "error": {"code": -32601, "message": f"Unknown method {method}"},
+        }
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 

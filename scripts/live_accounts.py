@@ -83,7 +83,11 @@ def check_app(client: Client, expect_version: Optional[str]) -> Check:
     system = client.call("GET", "/api/system")
     version = (system or {}).get("app", {}).get("version")
     if expect_version and version != expect_version:
-        return Check("app", FAIL, f"version {version!r}, expected {expect_version}: install the new release first")
+        return Check(
+            "app",
+            FAIL,
+            f"version {version!r}, expected {expect_version}: install the new release first",
+        )
     database = (system or {}).get("database", {})
     if not database.get("ok"):
         return Check("app", FAIL, "the database does not answer: see SYSTEM → Logs")
@@ -96,8 +100,14 @@ def check_chatgpt(client: Client) -> Check:
         return Check("chatgpt", SKIP, "not signed in: SETTINGS → Models → Continue with ChatGPT")
     limit = plan.get("limit")
     if limit:
-        return Check("chatgpt", FAIL, f"limit reached ({limit.get('kind')}): try again after it resets")
-    return Check("chatgpt", PASS, f"signed in as {mask(plan.get('email'))}, tokens kept in {plan.get('storage')}")
+        return Check(
+            "chatgpt", FAIL, f"limit reached ({limit.get('kind')}): try again after it resets"
+        )
+    return Check(
+        "chatgpt",
+        PASS,
+        f"signed in as {mask(plan.get('email'))}, tokens kept in {plan.get('storage')}",
+    )
 
 
 def check_google(client: Client) -> Check:
@@ -108,7 +118,9 @@ def check_google(client: Client) -> Check:
         return Check("google", SKIP, "not connected: SETTINGS → Google → Connect")
     if google.get("problem"):
         return Check("google", FAIL, f"connected with a problem: {google['problem']}")
-    return Check("google", PASS, f"{mask(google.get('account'))}, {len(google.get('scopes') or [])} scope(s)")
+    return Check(
+        "google", PASS, f"{mask(google.get('account'))}, {len(google.get('scopes') or [])} scope(s)"
+    )
 
 
 def check_mcp(client: Client) -> List[Check]:
@@ -136,10 +148,18 @@ def check_memory(client: Client) -> Check:
     if not status.get("enabled"):
         return Check("memory", SKIP, "the memory is off: MEMORY → on")
     if status.get("embedder_kind") != "sentence-transformers":
-        return Check("memory", FAIL, f"embedder {status.get('embedder_kind')!r}: MEMORY → Embedder → sentence-transformers")
+        return Check(
+            "memory",
+            FAIL,
+            f"embedder {status.get('embedder_kind')!r}: MEMORY → Embedder → sentence-transformers",
+        )
     stale = int(status.get("stale_vectors") or 0)
     if stale:
-        return Check("memory", FAIL, f"{stale} memory vector(s) still to remake: wait a few minutes, or MEMORY → Recompute")
+        return Check(
+            "memory",
+            FAIL,
+            f"{stale} memory vector(s) still to remake: wait a few minutes, or MEMORY → Recompute",
+        )
     return Check("memory", PASS, f"{status.get('embedder')}, {status.get('total', 0)} memories")
 
 
@@ -151,7 +171,11 @@ def check_sandbox(client: Client) -> Check:
         return Check("sandbox", PASS, "Docker runs Python and shell")
     if wasi.get("available"):
         downloaded = "downloaded" if wasi.get("downloaded") else "downloaded at the first call"
-        return Check("sandbox", PASS, f"Docker {state}; Python without Docker {wasi.get('python')} ({downloaded})")
+        return Check(
+            "sandbox",
+            PASS,
+            f"Docker {state}; Python without Docker {wasi.get('python')} ({downloaded})",
+        )
     return Check("sandbox", FAIL, f"Docker {state} and Python without Docker off: no code can run")
 
 
@@ -179,28 +203,38 @@ def run_checks(client: Client, expect_version: Optional[str]) -> List[Check]:
 def apply_required(checks: List[Check], required: Sequence[str]) -> List[Check]:
     """A SKIP of an account the owner asked for (--require) is a FAIL."""
     return [
-        Check(check.name, FAIL, check.detail) if check.result == SKIP and check.name.split()[0] in required else check
+        Check(check.name, FAIL, check.detail)
+        if check.result == SKIP and check.name.split()[0] in required
+        else check
         for check in checks
     ]
 
 
 def report(checks: List[Check]) -> str:
     width = max(len(check.name) for check in checks)
-    return "\n".join(f"{check.result}  {check.name.ljust(width)}  {check.detail}" for check in checks)
+    return "\n".join(
+        f"{check.result}  {check.name.ljust(width)}  {check.detail}" for check in checks
+    )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--origin", required=True, help="the app's address, e.g. http://127.0.0.1:3002")
+    parser.add_argument(
+        "--origin", required=True, help="the app's address, e.g. http://127.0.0.1:3002"
+    )
     parser.add_argument("--expect-version", help="the version just installed, e.g. 1.0.2")
-    parser.add_argument("--require", nargs="*", default=[], choices=ACCOUNTS, help="accounts that must be connected")
+    parser.add_argument(
+        "--require", nargs="*", default=[], choices=ACCOUNTS, help="accounts that must be connected"
+    )
     args = parser.parse_args(argv)
 
     if not args.origin.startswith(("http://", "https://")):
         parser.error("--origin must be an http or https address")
     key = os.environ.get("AEHUB_LIVE_KEY", "").strip()
     if not key:
-        parser.error("set AEHUB_LIVE_KEY to a device key (SYSTEM → Devices); it is never read from the command line")
+        parser.error(
+            "set AEHUB_LIVE_KEY to a device key (SYSTEM → Devices); it is never read from the command line"
+        )
 
     client = Client(args.origin)
     try:
@@ -210,7 +244,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"FAIL  sign-in  {reason} ({exc.code})")
         return 1
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        print(f"FAIL  sign-in  the app does not answer at {args.origin} ({type(exc).__name__}): is it open?")
+        print(
+            f"FAIL  sign-in  the app does not answer at {args.origin} ({type(exc).__name__}): is it open?"
+        )
         return 1
 
     checks = apply_required(run_checks(client, args.expect_version), args.require)

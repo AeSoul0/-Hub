@@ -120,8 +120,18 @@ def chat_text(text: str, usage=(1, 1)) -> ChatCompletion:
             "object": "chat.completion",
             "created": 0,
             "model": "fake",
-            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
-            "usage": {"prompt_tokens": usage[0], "completion_tokens": usage[1], "total_tokens": sum(usage)},
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": text},
+                }
+            ],
+            "usage": {
+                "prompt_tokens": usage[0],
+                "completion_tokens": usage[1],
+                "total_tokens": sum(usage),
+            },
         }
     )
 
@@ -130,7 +140,9 @@ def chat_adapter(model: str, scripted: List[Any]) -> PydanticAIAdapter:
     # A real client (Pydantic AI reads its options, P1) with a fake endpoint.
     client = AsyncOpenAI(api_key="test-only", base_url="http://chat.invalid/v1", max_retries=0)
     client.chat = SimpleNamespace(completions=FakeChatCompletions(scripted))
-    return PydanticAIAdapter(model_name=model, provider="openrouter", api_key="test-only", client=client)
+    return PydanticAIAdapter(
+        model_name=model, provider="openrouter", api_key="test-only", client=client
+    )
 
 
 # ==============================================================================
@@ -201,8 +213,9 @@ async def test_failover_mid_run_finishes_on_b_without_repeating_tools(
             architect=["openai:model-a", "openrouter:model-b"],
             critic=["local:fake-critic"],
         ),
-        factory=lambda target: providers.get(target.label)
-        or fake_model.adapter([], model_name=target.model),
+        factory=lambda target: (
+            providers.get(target.label) or fake_model.adapter([], model_name=target.model)
+        ),
     )
 
     engine = AgentEngine(router=router, runtime=AgentRuntime())
@@ -247,9 +260,11 @@ async def test_run_fails_closed_when_every_provider_is_down(pinger, user, fake_m
 
     router = ModelRouter(
         routing(architect=["openai:model-a"], critic=["local:fake-critic"]),
-        factory=lambda target: provider_a
-        if target.model == "model-a"
-        else fake_model.adapter([], model_name=target.model),
+        factory=lambda target: (
+            provider_a
+            if target.model == "model-a"
+            else fake_model.adapter([], model_name=target.model)
+        ),
     )
 
     engine = AgentEngine(router=router, runtime=AgentRuntime())
@@ -442,8 +457,9 @@ async def test_engine_routes_simple_tasks_to_the_triage_chain(pinger, user, fake
             architect=["openrouter:big-model"],
             critic=["local:fake-critic"],
         ),
-        factory=lambda target: providers.get(target.label)
-        or fake_model.adapter([], model_name=target.model),
+        factory=lambda target: (
+            providers.get(target.label) or fake_model.adapter([], model_name=target.model)
+        ),
     )
 
     engine = AgentEngine(router=router, runtime=AgentRuntime())
@@ -454,7 +470,9 @@ async def test_engine_routes_simple_tasks_to_the_triage_chain(pinger, user, fake
     assert architect._client.responses.requests == []
 
 
-def test_voice_transcript_reaches_the_automatically_selected_model_and_critic(pinger, user, fake_model, monkeypatch):
+def test_voice_transcript_reaches_the_automatically_selected_model_and_critic(
+    pinger, user, fake_model, monkeypatch
+):
     transcript = "Confronta i due rapporti."
     final = "I due rapporti concordano."
     prompts = []
@@ -476,7 +494,9 @@ def test_voice_transcript_reaches_the_automatically_selected_model_and_critic(pi
     transcribe = Mock(return_value=transcript)
     monkeypatch.delenv("AEHUB_FORCE_ROLE", raising=False)
     monkeypatch.setattr("app.core.security.resolve_principal", lambda request, db: user)
-    monkeypatch.setattr("app.voice.pipeline.speech_to_text", lambda: SimpleNamespace(transcribe=transcribe))
+    monkeypatch.setattr(
+        "app.voice.pipeline.speech_to_text", lambda: SimpleNamespace(transcribe=transcribe)
+    )
     monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))

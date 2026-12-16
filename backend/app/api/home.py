@@ -233,7 +233,11 @@ def _view() -> Dict[str, Any]:
             for name in HOME_TOOLS
         },
         "desktop": desktop_mode(),
-        "limits": {"max_devices": MAX_DEVICES, "types": list(DEVICE_TYPES), "formats": list(FORMATS)},
+        "limits": {
+            "max_devices": MAX_DEVICES,
+            "types": list(DEVICE_TYPES),
+            "formats": list(FORMATS),
+        },
     }
 
 
@@ -281,7 +285,9 @@ async def command(
     device_type, tool_name = ACTIONS[body.action]
 
     if device.type != device_type:
-        raise HTTPException(status_code=422, detail=f"'{body.action}' is not an action of a {device.type}.")
+        raise HTTPException(
+            status_code=422, detail=f"'{body.action}' is not an action of a {device.type}."
+        )
 
     arguments: Dict[str, Any] = {"device": device.id}
     if tool_name == "home_set_light":
@@ -292,7 +298,9 @@ async def command(
     try:
         spec = tool_spec(tool_name)
     except ValueError as exc:
-        raise HTTPException(status_code=409, detail=f"The home tools are not available: {exc}") from exc
+        raise HTTPException(
+            status_code=409, detail=f"The home tools are not available: {exc}"
+        ) from exc
 
     if needs_approval(spec) and not body.confirm:
         raise HTTPException(status_code=428, detail="This action needs your confirmation.")
@@ -326,14 +334,18 @@ async def command(
         )
 
         if decision == "DENY":
-            raise HTTPException(status_code=428, detail="This action needs your confirmation.") from exc
+            raise HTTPException(
+                status_code=428, detail="This action needs your confirmation."
+            ) from exc
 
         result = await execute()
 
     if not result.success:
         error = result.error or "The command failed."
         if error.startswith("Unauthorized"):
-            raise HTTPException(status_code=403, detail="The tool is off or not allowed: check STRUMENTI.")
+            raise HTTPException(
+                status_code=403, detail="The tool is off or not allowed: check STRUMENTI."
+            )
         raise HTTPException(status_code=502, detail=error)
 
     state = {"on": "on", "off": "off", "lock": "locked", "unlock": "unlocked"}[body.action]

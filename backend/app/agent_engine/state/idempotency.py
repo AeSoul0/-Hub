@@ -70,11 +70,7 @@ class IdempotencyManager:
         expires_at = utc_now() + ttl
 
         with SessionLocal() as db:
-            record = (
-                db.query(IdempotencyKey)
-                .filter(IdempotencyKey.key == idem_key)
-                .first()
-            )
+            record = db.query(IdempotencyKey).filter(IdempotencyKey.key == idem_key).first()
 
             if record is None:
                 record = IdempotencyKey(
@@ -149,11 +145,7 @@ class IdempotencyManager:
         cls._validate_key(idem_key)
 
         with SessionLocal() as db:
-            record = (
-                db.query(IdempotencyKey)
-                .filter(IdempotencyKey.key == idem_key)
-                .first()
-            )
+            record = db.query(IdempotencyKey).filter(IdempotencyKey.key == idem_key).first()
 
             if record is None:
                 return None

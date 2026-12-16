@@ -110,9 +110,7 @@ class ToolGateway:
             default=str,
         )
 
-        return hashlib.sha256(
-            canonical.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     @staticmethod
     async def _audit_and_fail(
@@ -372,10 +370,7 @@ class ToolGateway:
         # ----------------------------------------------------------------------
         # 6. Human approval
         # ----------------------------------------------------------------------
-        if (
-            invocation.spec.requires_approval
-            or decision_value == "REQUIRE_APPROVAL"
-        ):
+        if invocation.spec.requires_approval or decision_value == "REQUIRE_APPROVAL":
             status = await ApprovalManager.check_approval_status(
                 session_id=invocation.session_id,
                 workspace_id=invocation.principal.workspace_id,
@@ -530,8 +525,7 @@ class ToolGateway:
 
             if len(normalized_output) > invocation.spec.max_output:
                 normalized_output = (
-                    normalized_output[: invocation.spec.max_output]
-                    + "... [TRUNCATED]"
+                    normalized_output[: invocation.spec.max_output] + "... [TRUNCATED]"
                 )
 
             # ------------------------------------------------------------------
@@ -543,9 +537,7 @@ class ToolGateway:
                     normalized_output,
                 )
 
-            duration_ms = int(
-                (time.monotonic() - start_time) * 1000
-            )
+            duration_ms = int((time.monotonic() - start_time) * 1000)
             # The command's clock (Z1).
             tool_time(duration_ms / 1000)
 
@@ -568,9 +560,7 @@ class ToolGateway:
             # Kill switch: the run was cancelled while this tool ran.
             if idem_key is not None:
                 IdempotencyManager.release(idem_key)
-            duration_ms = int(
-                (time.monotonic() - start_time) * 1000
-            )
+            duration_ms = int((time.monotonic() - start_time) * 1000)
             # The command's clock (Z1).
             tool_time(duration_ms / 1000)
 
@@ -587,9 +577,7 @@ class ToolGateway:
         except Exception as exc:  # noqa: BLE001 - any tool error fails the call, audited
             if idem_key is not None:
                 IdempotencyManager.release(idem_key)
-            duration_ms = int(
-                (time.monotonic() - start_time) * 1000
-            )
+            duration_ms = int((time.monotonic() - start_time) * 1000)
             # The command's clock (Z1).
             tool_time(duration_ms / 1000)
 

@@ -83,7 +83,12 @@ class RecordedDocumentsSkill(DocumentsSkill):
 # working folder as the product requires.
 EVAL_HOME_DEVICES = {
     "devices": [
-        {"id": "living_light", "name": "Living room light", "type": "light", "topic": "eval/living_light/set"},
+        {
+            "id": "living_light",
+            "name": "Living room light",
+            "type": "light",
+            "topic": "eval/living_light/set",
+        },
         {"id": "front_door", "name": "Front door", "type": "lock", "topic": "eval/front_door/set"},
     ]
 }
@@ -181,8 +186,15 @@ def eval_environment(
     # The engine's tables, and the settings of the Control Plane (home
     # devices, apps): read, empty.
     models = (
-        AgentRun, AuditLog, AuditChainLink, MonthlySpend, ApprovalRecord,
-        MemoryChunk, DocumentFile, AppSetting, Notification,
+        AgentRun,
+        AuditLog,
+        AuditChainLink,
+        MonthlySpend,
+        ApprovalRecord,
+        MemoryChunk,
+        DocumentFile,
+        AppSetting,
+        Notification,
     )
     tables = Base.metadata.tables
     Base.metadata.create_all(engine, tables=[tables[model.__tablename__] for model in models])

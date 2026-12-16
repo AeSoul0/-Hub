@@ -113,7 +113,9 @@ async def import_skill(
     content = request.content
 
     if bool(url) == (content is not None):
-        raise HTTPException(status_code=422, detail="Send either a link or the text of a SKILL.md file.")
+        raise HTTPException(
+            status_code=422, detail="Send either a link or the text of a SKILL.md file."
+        )
 
     try:
         if url:

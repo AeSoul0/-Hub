@@ -172,10 +172,7 @@ async def browse_and_extract(url: str) -> str:
         )
 
         if len(text) > 10_000:
-            return (
-                text[:10_000]
-                + "\n\n[Content truncated by browser skill]"
-            )
+            return text[:10_000] + "\n\n[Content truncated by browser skill]"
 
         return text
 
@@ -196,7 +193,10 @@ def browser_available() -> bool:
     """False in a Docker image built without the browser (AEHUB_BROWSER=0), or without Playwright."""
     import importlib.util
 
-    if os.getenv("AEHUB_IN_CONTAINER") == "1" and (os.getenv("AEHUB_BROWSER") or "1").strip() != "1":
+    if (
+        os.getenv("AEHUB_IN_CONTAINER") == "1"
+        and (os.getenv("AEHUB_BROWSER") or "1").strip() != "1"
+    ):
         return False
     return importlib.util.find_spec("playwright") is not None
 
@@ -236,10 +236,20 @@ class BrowserSkill(BaseSkill):
         return {
             "browse_and_extract": ToolMetadata(
                 name="browse_and_extract",
-                examples=["apri il sito", "leggi la pagina web", "pagina", "sito", "link", "url", "open the website", "read the web page", "page", "site"],
+                examples=[
+                    "apri il sito",
+                    "leggi la pagina web",
+                    "pagina",
+                    "sito",
+                    "link",
+                    "url",
+                    "open the website",
+                    "read the web page",
+                    "page",
+                    "site",
+                ],
                 description=(
-                    "Navigate to a validated URL and extract visible "
-                    "text from the rendered page."
+                    "Navigate to a validated URL and extract visible text from the rendered page."
                 ),
                 risk_level=RiskLevel.MEDIUM,
                 requires_approval=False,
@@ -270,6 +280,7 @@ class BrowserSkill(BaseSkill):
                 audit_policy="standard",
             )
         }
+
 
 def get_skill() -> BaseSkill:
     """

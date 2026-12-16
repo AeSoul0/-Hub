@@ -53,22 +53,16 @@ class SkillRegistry:
         skill_name = skill.metadata.name
 
         if not skill_name:
-            raise ValueError(
-                "Skill name cannot be empty."
-            )
+            raise ValueError("Skill name cannot be empty.")
 
         if skill_name in self._skills:
-            raise ValueError(
-                f"Skill '{skill_name}' is already registered."
-            )
+            raise ValueError(f"Skill '{skill_name}' is already registered.")
 
         metadata_map = skill.get_tool_metadata()
 
         for tool_name, metadata in metadata_map.items():
             if not tool_name:
-                raise ValueError(
-                    f"Skill '{skill_name}' declared an empty tool name."
-                )
+                raise ValueError(f"Skill '{skill_name}' declared an empty tool name.")
 
             if metadata.name != tool_name:
                 raise ValueError(
@@ -77,9 +71,7 @@ class SkillRegistry:
                 )
 
             if tool_name in self._tool_metadata:
-                raise ValueError(
-                    f"Tool '{tool_name}' is already registered."
-                )
+                raise ValueError(f"Tool '{tool_name}' is already registered.")
 
         self._skills[skill_name] = skill
 
@@ -96,32 +88,21 @@ class SkillRegistry:
         application runs (imported SKILL.md skills, F5). The same checks as
         registration apply; on error nothing changes.
         """
-        skill = self._skills.get(
-            skill_name
-        )
+        skill = self._skills.get(skill_name)
 
         if skill is None:
-            raise ValueError(
-                f"Skill '{skill_name}' is not registered."
-            )
+            raise ValueError(f"Skill '{skill_name}' is not registered.")
 
         metadata_map = skill.get_tool_metadata()
 
         for tool_name, metadata in metadata_map.items():
             if not tool_name or metadata.name != tool_name:
-                raise ValueError(
-                    f"Skill '{skill_name}' declared an invalid tool "
-                    f"'{tool_name}'."
-                )
+                raise ValueError(f"Skill '{skill_name}' declared an invalid tool '{tool_name}'.")
 
-            owner = self._tool_owner.get(
-                tool_name
-            )
+            owner = self._tool_owner.get(tool_name)
 
             if owner is not None and owner != skill_name:
-                raise ValueError(
-                    f"Tool '{tool_name}' is already registered."
-                )
+                raise ValueError(f"Tool '{tool_name}' is already registered.")
 
         tool_metadata = {
             name: metadata
@@ -129,9 +110,7 @@ class SkillRegistry:
             if self._tool_owner.get(name) != skill_name
         }
         tool_owner = {
-            name: owner
-            for name, owner in self._tool_owner.items()
-            if owner != skill_name
+            name: owner for name, owner in self._tool_owner.items() if owner != skill_name
         }
 
         for tool_name, metadata in metadata_map.items():
@@ -156,17 +135,13 @@ class SkillRegistry:
         A module is considered a skill module only when it exposes a
         zero-argument `get_skill()` factory returning BaseSkill.
         """
-        package = importlib.import_module(
-            package_name
-        )
+        package = importlib.import_module(package_name)
 
         if not hasattr(
             package,
             "__path__",
         ):
-            raise ValueError(
-                f"Package '{package_name}' is not a package."
-            )
+            raise ValueError(f"Package '{package_name}' is not a package.")
 
         excluded_modules = {
             "base",
@@ -175,32 +150,20 @@ class SkillRegistry:
         }
 
         discovered_modules = sorted(
-            pkgutil.iter_modules(
-                package.__path__
-            ),
+            pkgutil.iter_modules(package.__path__),
             key=lambda item: item[1],
         )
 
         for _, module_name, is_package in discovered_modules:
-            if (
-                module_name in excluded_modules
-                or is_package
-            ):
+            if module_name in excluded_modules or is_package:
                 continue
 
-            full_module_name = (
-                f"{package_name}.{module_name}"
-            )
+            full_module_name = f"{package_name}.{module_name}"
 
             try:
-                module = importlib.import_module(
-                    full_module_name
-                )
+                module = importlib.import_module(full_module_name)
             except Exception as exc:
-                raise RuntimeError(
-                    f"Failed to import skill module "
-                    f"'{full_module_name}'."
-                ) from exc
+                raise RuntimeError(f"Failed to import skill module '{full_module_name}'.") from exc
 
             factory = getattr(
                 module,
@@ -215,8 +178,7 @@ class SkillRegistry:
                 skill = factory()
             except Exception as exc:
                 raise RuntimeError(
-                    f"Skill factory '{full_module_name}.get_skill' "
-                    "failed during initialization."
+                    f"Skill factory '{full_module_name}.get_skill' failed during initialization."
                 ) from exc
 
             if not isinstance(
@@ -228,9 +190,7 @@ class SkillRegistry:
                     "did not return a BaseSkill instance."
                 )
 
-            self.register_skill(
-                skill
-            )
+            self.register_skill(skill)
 
     # ==========================================================================
     # SKILL LOOKUP
@@ -243,17 +203,13 @@ class SkillRegistry:
         """
         Return a registered skill by name.
         """
-        return self._skills.get(
-            name
-        )
+        return self._skills.get(name)
 
     def get_registered_skill_names(self) -> List[str]:
         """
         Return registered skill names in deterministic order.
         """
-        return sorted(
-            self._skills
-        )
+        return sorted(self._skills)
 
     # ==========================================================================
     # TOOL LOOKUP
@@ -263,9 +219,7 @@ class SkillRegistry:
         """
         Return registered tool names in deterministic order.
         """
-        return sorted(
-            self._tool_metadata
-        )
+        return sorted(self._tool_metadata)
 
     def get_skill_tool_names(
         self,
@@ -274,11 +228,7 @@ class SkillRegistry:
         """
         The tools a skill declares, in deterministic order.
         """
-        return sorted(
-            name
-            for name, owner in self._tool_owner.items()
-            if owner == skill_name
-        )
+        return sorted(name for name, owner in self._tool_owner.items() if owner == skill_name)
 
     def get_tool_metadata(
         self,
@@ -287,9 +237,7 @@ class SkillRegistry:
         """
         Return metadata for one registered tool.
         """
-        return self._tool_metadata.get(
-            tool_name
-        )
+        return self._tool_metadata.get(tool_name)
 
     def get_tool(
         self,
@@ -302,26 +250,21 @@ class SkillRegistry:
         become executable merely by being present on a Skill object, and
         only the skill that declared the tool is searched.
         """
-        owner = self._tool_owner.get(
-            tool_name
-        )
+        owner = self._tool_owner.get(tool_name)
 
         if tool_name not in self._tool_metadata or owner is None:
             return None
 
         # Only the skill that declared the tool may implement it.
         for tool in self._skills[owner].tools:
-            candidate_name = (
-                getattr(
-                    tool,
-                    "name",
-                    None,
-                )
-                or getattr(
-                    tool,
-                    "__name__",
-                    None,
-                )
+            candidate_name = getattr(
+                tool,
+                "name",
+                None,
+            ) or getattr(
+                tool,
+                "__name__",
+                None,
             )
 
             if candidate_name == tool_name:

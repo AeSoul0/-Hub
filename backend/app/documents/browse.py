@@ -15,7 +15,16 @@ from app.core.guardrails import GuardrailException, allowed_directories, validat
 from app.documents.index import SUPPORTED_SUFFIXES
 
 # What a command can attach (app.agents.command.attachments).
-ATTACHABLE = SUPPORTED_SUFFIXES | {".png", ".jpg", ".jpeg", ".webp", ".csv", ".tsv", ".json", ".log"}
+ATTACHABLE = SUPPORTED_SUFFIXES | {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".csv",
+    ".tsv",
+    ".json",
+    ".log",
+}
 # A folder with more entries shows the first ones, sorted by name.
 MAX_ENTRIES = 400
 
@@ -57,4 +66,10 @@ def browse(raw_path: str = "") -> Dict[str, Any]:
     parent: Optional[str] = None
     if folder not in roots:
         parent = str(folder.parent)
-    return {"path": str(folder), "parent": parent, "folders": folders, "files": files, "truncated": truncated}
+    return {
+        "path": str(folder),
+        "parent": parent,
+        "folders": folders,
+        "files": files,
+        "truncated": truncated,
+    }

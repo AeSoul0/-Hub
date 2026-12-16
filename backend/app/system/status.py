@@ -164,7 +164,11 @@ def _postgres_pid() -> Optional[int]:
         return None
 
     try:
-        first = (Path(data_dir) / "pgdata" / "postmaster.pid").read_text(encoding="utf-8").splitlines()[0]
+        first = (
+            (Path(data_dir) / "pgdata" / "postmaster.pid")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )
         return int(first.strip())
     except (OSError, ValueError, IndexError):
         return None
@@ -197,7 +201,8 @@ def memory_status() -> Dict[str, Any]:
     import psutil
 
     groups: Dict[str, Dict[str, int]] = {
-        kind: {"bytes": 0, "processes": 0} for kind in ("backend", "postgres", "browser", "window", "other")
+        kind: {"bytes": 0, "processes": 0}
+        for kind in ("backend", "postgres", "browser", "window", "other")
     }
 
     def add(kind: str, process: Any) -> None:
@@ -282,13 +287,22 @@ async def check_updates(endpoint: str = UPDATE_ENDPOINT) -> Dict[str, Any]:
     current = os.getenv("AEHUB_APP_VERSION") or None
 
     try:
-        async with httpx.AsyncClient(timeout=UPDATE_TIMEOUT_SECONDS, follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            timeout=UPDATE_TIMEOUT_SECONDS, follow_redirects=True
+        ) as client:
             response = await client.get(endpoint)
         response.raise_for_status()
         data = response.json()
         latest = str(data["version"]).lstrip("v")
     except Exception as exc:  # noqa: BLE001 - a status probe reports the error instead of raising
-        return {"current": current, "latest": None, "newer": None, "published_at": None, "notes": None, "error": _short_error(exc)}
+        return {
+            "current": current,
+            "latest": None,
+            "newer": None,
+            "published_at": None,
+            "notes": None,
+            "error": _short_error(exc),
+        }
 
     newer = _version_key(latest) > _version_key(current) if current else None
 

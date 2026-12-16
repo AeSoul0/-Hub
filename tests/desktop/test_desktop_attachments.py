@@ -176,19 +176,33 @@ def _nucleo(browser: Any, language: str, width: int, asks: List[bytes]) -> Any:
                 "language": language,
                 "languages": ["en", "it"],
                 "voice_language_warning": False,
-                "voice": {"enabled": False, "engine": "piper", "name": "", "language": language, "barge_in": False},
+                "voice": {
+                    "enabled": False,
+                    "engine": "piper",
+                    "name": "",
+                    "language": language,
+                    "barge_in": False,
+                },
                 "wake": {"word": "off", "label": "", "threshold": 0.5},
                 "attachments": {"max_files": 4, "max_file_mb": 5, "max_total_mb": 10},
             },
             "/api/runs/live": {"halted": False, "halt_reason": None, "limits": LIMITS, "runs": []},
             "/api/runs/stats": {"budget": {"month_spent": 0, "monthly_budget": 30}},
             "/api/documents": {"files": []},
-            "/api/documents/browse": {"path": None, "parent": None, "folders": [], "files": [], "truncated": False},
+            "/api/documents/browse": {
+                "path": None,
+                "parent": None,
+                "folders": [],
+                "files": [],
+                "truncated": False,
+            },
         }
         if path == "/api/orchestrator/ask":
             asks.append(request.post_data_buffer or b"")
             reply = {"transcription": "Done.", "audio_base64": ""}
-            return route.fulfill(status=200, content_type="application/json", body=json.dumps(reply))
+            return route.fulfill(
+                status=200, content_type="application/json", body=json.dumps(reply)
+            )
         if path.startswith("/api/"):
             body = replies.get(path, [])
             return route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
@@ -260,7 +274,11 @@ def test_the_plus_menu_from_the_keyboard(browser, language, width):
         # Into the search and back.
         page.keyboard.press("Enter")
         expect(page.get_by_role("searchbox")).to_be_focused()
-        back = page.locator("button[aria-label]").filter(has=page.locator("path[d='M15 6l-6 6 6 6']")).first
+        back = (
+            page.locator("button[aria-label]")
+            .filter(has=page.locator("path[d='M15 6l-6 6 6 6']"))
+            .first
+        )
         back.click()
         expect(items.nth(1)).to_be_focused()
 
@@ -337,14 +355,19 @@ def test_files_chosen_dropped_and_pasted_reach_the_command(browser, tmp_path, la
         expect(alert).to_contain_text(text["empty"])
 
         # Dragged onto the conversation: the dock shows where they go.
-        result = page.evaluate(DROP, [[["notes.md", 120], ["huge.pdf", 6 * 1024 * 1024]], "main, body"])
+        result = page.evaluate(
+            DROP, [[["notes.md", 120], ["huge.pdf", 6 * 1024 * 1024]], "main, body"]
+        )
         assert result["entered"] and result["over"] and result["dropped"], result
         assert text["drop"] in result["hint"], result["hint"]
         expect(page.get_by_text(text["drop"])).to_have_count(0)
         expect(page.get_by_text("notes.md", exact=True)).to_be_visible()
         expect(page.get_by_role("alert").filter(has_text="huge.pdf")).to_contain_text(text["size"])
         # A refusal shows above the field where the text is typed.
-        refusal, field = page.get_by_role("alert").filter(has_text="huge.pdf").bounding_box(), command.bounding_box()
+        refusal, field = (
+            page.get_by_role("alert").filter(has_text="huge.pdf").bounding_box(),
+            command.bounding_box(),
+        )
         assert refusal["y"] + refusal["height"] <= field["y"], (refusal, field)
 
         # A short paste stays typed; a long one becomes a file.
@@ -358,7 +381,10 @@ def test_files_chosen_dropped_and_pasted_reach_the_command(browser, tmp_path, la
         # The attached files, their refusals and the paste note sit above the
         # field where the text is typed, all inside the window.
         field = command.bounding_box()
-        for shown in (page.get_by_role("list", name=text["strip"]), page.get_by_text(text["pasted"])):
+        for shown in (
+            page.get_by_role("list", name=text["strip"]),
+            page.get_by_text(text["pasted"]),
+        ):
             box = shown.bounding_box()
             assert box is not None and box["y"] >= 0, box
             assert box["y"] + box["height"] <= field["y"], (box, field)
@@ -439,7 +465,10 @@ def test_a_file_dropped_where_the_page_takes_none_is_not_opened(browser):
     context.add_init_script(script)
     page = context.new_page()
     try:
-        page.route(f"{ORIGIN}/", lambda route: route.fulfill(status=200, content_type="text/html", body=GUARD_PAGE))
+        page.route(
+            f"{ORIGIN}/",
+            lambda route: route.fulfill(status=200, content_type="text/html", body=GUARD_PAGE),
+        )
         page.goto(f"{ORIGIN}/")
         # Plain text takes no file: refused, so the window does not open it.
         nowhere = page.evaluate(DRAG, ["text", "file"])
@@ -481,7 +510,9 @@ def test_a_large_attachment_shows_its_upload_and_reaches_the_model(browser, tmp_
                 page.goto(engine.launch_url)
                 page.wait_for_url(f"{engine.origin}/control-plane**")
                 configure_models(
-                    lambda path, body: context.request.put(f"{engine.origin}{path}", data=body).json(),
+                    lambda path, body: context.request.put(
+                        f"{engine.origin}{path}", data=body
+                    ).json(),
                     lambda path: context.request.post(f"{engine.origin}{path}").json(),
                 )
                 page.goto(f"{engine.origin}/")
@@ -492,25 +523,41 @@ def test_a_large_attachment_shows_its_upload_and_reaches_the_model(browser, tmp_
                 cdp.send("Network.enable")
                 cdp.send(
                     "Network.emulateNetworkConditions",
-                    {"offline": False, "latency": 20, "downloadThroughput": -1, "uploadThroughput": 400_000},
+                    {
+                        "offline": False,
+                        "latency": 20,
+                        "downloadThroughput": -1,
+                        "uploadThroughput": 400_000,
+                    },
                 )
 
                 page.locator("input[type=file]").set_input_files(str(big))
                 expect(page.get_by_text("report.txt", exact=True)).to_be_visible()
-                page.get_by_role("textbox", name="Command").fill("What is the first line of the report?")
+                page.get_by_role("textbox", name="Command").fill(
+                    "What is the first line of the report?"
+                )
                 page.get_by_role("button", name="SEND").click()
 
                 bar = page.get_by_role("progressbar")
                 expect(bar).to_be_visible(timeout=5_000)
-                expect(page.get_by_text(re.compile(r"Uploading the attachments: \d+%"))).to_be_visible()
+                expect(
+                    page.get_by_text(re.compile(r"Uploading the attachments: \d+%"))
+                ).to_be_visible()
                 expect(bar).to_have_count(0, timeout=60_000)
                 cdp.send(
                     "Network.emulateNetworkConditions",
-                    {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1},
+                    {
+                        "offline": False,
+                        "latency": 0,
+                        "downloadThroughput": -1,
+                        "uploadThroughput": -1,
+                    },
                 )
 
                 wait_for(
-                    lambda: any(marker in json.dumps(request) for request in model.requests) or None,
+                    lambda: (
+                        any(marker in json.dumps(request) for request in model.requests) or None
+                    ),
                     60,
                     "the model to read the attachment",
                 )

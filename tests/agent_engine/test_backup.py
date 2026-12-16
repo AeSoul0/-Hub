@@ -29,7 +29,9 @@ FAST = 2**14
 
 @pytest.fixture
 def engine():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
     with sessionmaker(bind=engine)() as db:
         open_admin_session(db)
@@ -89,7 +91,9 @@ def test_a_restore_brings_back_every_row_and_closes_the_sessions(engine):
 
     assert restored["app_settings"] == 1 and restored["users"] == 1
     with sessionmaker(bind=engine)() as db:
-        assert [(row.key, row.value) for row in db.query(AppSetting)] == [("AEHUB_MONTHLY_BUDGET", "30")]
+        assert [(row.key, row.value) for row in db.query(AppSetting)] == [
+            ("AEHUB_MONTHLY_BUDGET", "30")
+        ]
         assert db.execute(select(User.id, User.created_at)).one() == before["user"]
         assert db.get(VaultSecret, "GROQ_API_KEY").sealed == before["vault"]
         assert db.query(Session).count() == 0
@@ -97,7 +101,10 @@ def test_a_restore_brings_back_every_row_and_closes_the_sessions(engine):
 
 def test_a_backup_of_another_revision_changes_nothing(engine):
     data = _make(engine, revision="0003")
-    with engine.begin() as connection, pytest.raises(backup.BackupError, match="database version 0003"):
+    with (
+        engine.begin() as connection,
+        pytest.raises(backup.BackupError, match="database version 0003"),
+    ):
         backup.restore_backup(connection, data, PASSPHRASE, "0004")
     with sessionmaker(bind=engine)() as db:
         assert db.query(Session).count() == 1
@@ -137,9 +144,22 @@ def test_the_routes_need_the_owner_and_a_confirmation(engine, monkeypatch):
     assert 'filename="aehub-backup-' in made.headers["content-disposition"]
 
     files = {"file": ("b.aehub", made.content)}
-    assert client.post("/api/system/backup/restore", files=files, data={"passphrase": PASSPHRASE}).status_code == 428
-    wrong = client.post("/api/system/backup/restore", files=files, data={"passphrase": "sbagliata sbagliata", "confirm": "true"})
+    assert (
+        client.post(
+            "/api/system/backup/restore", files=files, data={"passphrase": PASSPHRASE}
+        ).status_code
+        == 428
+    )
+    wrong = client.post(
+        "/api/system/backup/restore",
+        files=files,
+        data={"passphrase": "sbagliata sbagliata", "confirm": "true"},
+    )
     assert wrong.status_code == 422
-    done = client.post("/api/system/backup/restore", files=files, data={"passphrase": PASSPHRASE, "confirm": "true"})
+    done = client.post(
+        "/api/system/backup/restore",
+        files=files,
+        data={"passphrase": PASSPHRASE, "confirm": "true"},
+    )
     assert done.status_code == 200 and done.json()["tables"]["app_settings"] == 1
     assert "aehub_session_token" in done.headers.get("set-cookie", "")

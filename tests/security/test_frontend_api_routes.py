@@ -63,7 +63,8 @@ _START = r"(?:/api/|\$\{\w+\}/)"
 _TEXT = r"""(?:"(?P<string>""" + _START + r"""[^"]*)"|`(?P<template>""" + _START + r"""[^`]*)`)"""
 _LITERAL = re.compile(_TEXT)
 _CALL = re.compile(
-    r"""\b(?P<helper>getJson|postJson|postForm|putJson|deleteJson|fetchApi)\s*(?:<[^()]*?>)?\(\s*""" + _TEXT
+    r"""\b(?P<helper>getJson|postJson|postForm|putJson|deleteJson|fetchApi)\s*(?:<[^()]*?>)?\(\s*"""
+    + _TEXT
 )
 _METHOD_OPTION = re.compile(r"""method:\s*["']([A-Z]+)["']""")
 _CONSTANT = re.compile(r"""\bconst\s+(\w+)\s*=\s*(["`])(/api/[^"`]*)\2""")
@@ -195,7 +196,11 @@ def test_the_frontend_calls_addresses():
 def test_every_address_the_frontend_calls_is_a_route():
     routes = _routes()
     missing = sorted(
-        {f"{name}: {address}" for name, address, _ in _addresses() if _matching(address, routes) is None}
+        {
+            f"{name}: {address}"
+            for name, address, _ in _addresses()
+            if _matching(address, routes) is None
+        }
     )
     assert not missing, f"The frontend calls addresses the backend does not serve: {missing}"
 
@@ -210,7 +215,9 @@ def test_every_direct_call_uses_a_method_of_its_route():
         if method and methods is not None and method not in methods:
             wrong.append(f"{name}: {method} {address} (the route takes {sorted(methods)})")
 
-    assert not wrong, f"The frontend calls routes with a method they do not take: {sorted(set(wrong))}"
+    assert not wrong, (
+        f"The frontend calls routes with a method they do not take: {sorted(set(wrong))}"
+    )
 
 
 def test_the_normalization():
@@ -227,7 +234,11 @@ def test_the_normalization():
 
 def _callers(route: str, addresses) -> List[Tuple[str, Optional[str]]]:
     pattern = _pattern(route)
-    return [(address, method) for _, address, method in addresses if pattern.match(address.replace("{}", "x"))]
+    return [
+        (address, method)
+        for _, address, method in addresses
+        if pattern.match(address.replace("{}", "x"))
+    ]
 
 
 def test_every_route_has_a_caller_in_the_frontend_or_a_reason():
@@ -259,4 +270,3 @@ def test_the_reasons_are_for_real_routes_the_frontend_does_not_call():
     for route in NOT_FROM_THE_FRONTEND:
         assert route in routes, f"{route} is not a route any more"
         assert not _callers(route, addresses), f"{route} has a caller now: remove its reason"
-

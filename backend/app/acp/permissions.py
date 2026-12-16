@@ -93,7 +93,9 @@ def tool_locations(arguments: Any) -> list[dict[str, str]]:
 
 
 def _absolute(path: str) -> bool:
-    return path.startswith("/") or bool(re.match(r"^[A-Za-z]:[\\/]", path)) or path.startswith("\\\\")
+    return (
+        path.startswith("/") or bool(re.match(r"^[A-Za-z]:[\\/]", path)) or path.startswith("\\\\")
+    )
 
 
 def can_ask_here(approval: dict[str, Any]) -> bool:
@@ -106,7 +108,9 @@ def describe(approval: dict[str, Any], language: str) -> str:
     tool = str(approval.get("tool") or "?")
     risk = str(approval.get("risk") or "?").upper()
     lines = [text["asks"].format(tool=tool, risk=risk), "", text["arguments"]]
-    lines.append(json.dumps(approval.get("arguments"), ensure_ascii=False, indent=2, sort_keys=True))
+    lines.append(
+        json.dumps(approval.get("arguments"), ensure_ascii=False, indent=2, sort_keys=True)
+    )
     estimate = approval.get("estimate")
     if isinstance(estimate, dict) and estimate:
         lines += ["", text["estimate"], json.dumps(estimate, ensure_ascii=False, sort_keys=True)]
@@ -132,7 +136,9 @@ def permission_request(
         "kind": tool_kind(tool),
         "status": "pending",
         "rawInput": approval.get("arguments"),
-        "content": [{"type": "content", "content": {"type": "text", "text": describe(approval, language)}}],
+        "content": [
+            {"type": "content", "content": {"type": "text", "text": describe(approval, language)}}
+        ],
     }
     locations = tool_locations(approval.get("arguments"))
     if locations:

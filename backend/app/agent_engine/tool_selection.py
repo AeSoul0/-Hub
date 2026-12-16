@@ -139,13 +139,17 @@ class SkillIndex:
         signature = _signature(documents)
 
         with self._lock:
-            row = self._connection.execute("SELECT value FROM meta WHERE key = 'signature'").fetchone()
+            row = self._connection.execute(
+                "SELECT value FROM meta WHERE key = 'signature'"
+            ).fetchone()
             if row and row[0] == signature:
                 return
 
             with self._connection:
                 self._connection.execute("DELETE FROM tools")
-                self._connection.executemany("INSERT INTO tools (name, body) VALUES (?, ?)", documents)
+                self._connection.executemany(
+                    "INSERT INTO tools (name, body) VALUES (?, ?)", documents
+                )
                 self._connection.execute(
                     "INSERT INTO meta (key, value) VALUES ('signature', ?) "
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",

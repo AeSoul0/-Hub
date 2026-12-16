@@ -158,9 +158,15 @@ async def wake_model(
     except wake.WakeModelUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"The wake word model could not be downloaded: {exc}") from exc
+        raise HTTPException(
+            status_code=502, detail=f"The wake word model could not be downloaded: {exc}"
+        ) from exc
 
-    return FileResponse(path, media_type="application/octet-stream", headers={"Cache-Control": "private, max-age=86400"})
+    return FileResponse(
+        path,
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "private, max-age=86400"},
+    )
 
 
 @router.get("/elevenlabs/voices", response_model=CloudVoices)
@@ -207,7 +213,9 @@ async def speak_text(
             detail=f"The voice did not answer within {SPEAK_TIMEOUT_SECONDS:g} seconds.",
         ) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=failure_detail("The voice failed", exc)) from exc
+        raise HTTPException(
+            status_code=500, detail=failure_detail("The voice failed", exc)
+        ) from exc
 
     response.headers["Server-Timing"] = f"synthesis;dur={(perf_counter() - started) * 1000:.2f}"
     return {"audio_base64": audio, "audio_mime": mime}

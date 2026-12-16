@@ -90,7 +90,9 @@ def _run(job: IndexJob, index_factory: Callable[[str], DocumentIndex]) -> None:
 
 def start(
     workspace_id: str,
-    index_factory: Callable[[str], DocumentIndex] = lambda workspace: DocumentIndex(workspace_id=workspace),
+    index_factory: Callable[[str], DocumentIndex] = lambda workspace: DocumentIndex(
+        workspace_id=workspace
+    ),
 ) -> IndexJob:
     """Start indexing in the background, or return the job already running."""
     with _lock:
@@ -100,7 +102,9 @@ def start(
         job = IndexJob(workspace_id, state=RUNNING, started_at=utc_now().isoformat())
         _jobs[workspace_id] = job
 
-    threading.Thread(target=_run, args=(job, index_factory), name="document-index", daemon=True).start()
+    threading.Thread(
+        target=_run, args=(job, index_factory), name="document-index", daemon=True
+    ).start()
     return job
 
 

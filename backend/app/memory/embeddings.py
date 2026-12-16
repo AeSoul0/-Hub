@@ -187,7 +187,10 @@ class SentenceTransformerEmbedder:
                     # download), the next tries answer at once for a while:
                     # each memory write or search would otherwise wait for the
                     # same download to fail again (ADR-095).
-                    if self._failed is not None and time.monotonic() - self._failed[0] < LOAD_RETRY_SECONDS:
+                    if (
+                        self._failed is not None
+                        and time.monotonic() - self._failed[0] < LOAD_RETRY_SECONDS
+                    ):
                         raise RuntimeError(self._failed[1])
                     try:
                         self._model = self._open()
@@ -221,7 +224,9 @@ class SentenceTransformerEmbedder:
         options = onnxruntime.SessionOptions()
         # One sentence at a time on a desktop: a thread or two is plenty.
         options.intra_op_num_threads = 2
-        session = onnxruntime.InferenceSession(model_path, options, providers=["CPUExecutionProvider"])
+        session = onnxruntime.InferenceSession(
+            model_path, options, providers=["CPUExecutionProvider"]
+        )
         return tokenizer, session, {item.name for item in session.get_inputs()}
 
     def embed(self, text: str) -> List[float]:
@@ -235,7 +240,9 @@ class SentenceTransformerEmbedder:
             "attention_mask": numpy.array([encoding.attention_mask], dtype=numpy.int64),
             "token_type_ids": numpy.array([encoding.type_ids], dtype=numpy.int64),
         }
-        hidden = session.run(None, {name: value for name, value in feed.items() if name in inputs})[0]
+        hidden = session.run(None, {name: value for name, value in feed.items() if name in inputs})[
+            0
+        ]
 
         # Mean of the token vectors (padding excluded), then unit length.
         mask = feed["attention_mask"][..., None].astype(hidden.dtype)
@@ -272,7 +279,11 @@ def get_embedder() -> Embedder:
     """
     global _embedder, _embedder_key
 
-    kind = (config_value("AEHUB_EMBEDDER", "sentence-transformers") or "sentence-transformers").strip().lower()
+    kind = (
+        (config_value("AEHUB_EMBEDDER", "sentence-transformers") or "sentence-transformers")
+        .strip()
+        .lower()
+    )
     model_name = config_value("AEHUB_EMBEDDING_MODEL", "all-MiniLM-L6-v2") or "all-MiniLM-L6-v2"
     key = f"{kind}:{model_name}"
 
@@ -284,8 +295,7 @@ def get_embedder() -> Embedder:
                 _embedder = SentenceTransformerEmbedder(model_name)
             else:
                 raise ValueError(
-                    f"Unknown AEHUB_EMBEDDER '{kind}': use "
-                    "'sentence-transformers' or 'hash'."
+                    f"Unknown AEHUB_EMBEDDER '{kind}': use 'sentence-transformers' or 'hash'."
                 )
             _embedder_key = key
 
@@ -322,7 +332,11 @@ def loaded_embedder(now: Optional[float] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(embedder, SentenceTransformerEmbedder) or not embedder.loaded:
         return None
     now = time.monotonic() if now is None else now
-    return {"kind": "embedder", "config": [embedder.model_name], "idle_seconds": round(now - embedder.last_used, 1)}
+    return {
+        "kind": "embedder",
+        "config": [embedder.model_name],
+        "idle_seconds": round(now - embedder.last_used, 1),
+    }
 
 
 def cosine_similarity(left: List[float], right: List[float]) -> float:

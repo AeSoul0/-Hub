@@ -85,8 +85,13 @@ def test_the_login_route_refuses_even_the_right_key_while_blocked(clock, monkeyp
     client = TestClient(app)
 
     with patch.object(auth_api, "open_admin_session", return_value="token"):
-        assert client.post("/api/auth/login", json={"key": settings.AEHUB_SECRET_KEY}).status_code == 200
-        codes = [client.post("/api/auth/login", json={"key": "sbagliata"}).status_code for _ in range(5)]
+        assert (
+            client.post("/api/auth/login", json={"key": settings.AEHUB_SECRET_KEY}).status_code
+            == 200
+        )
+        codes = [
+            client.post("/api/auth/login", json={"key": "sbagliata"}).status_code for _ in range(5)
+        ]
         assert codes == [401, 401, 401, 401, 429]
 
         blocked = client.post("/api/auth/login", json={"key": settings.AEHUB_SECRET_KEY})
@@ -95,5 +100,7 @@ def test_the_login_route_refuses_even_the_right_key_while_blocked(clock, monkeyp
         assert blocked.json()["detail"] == "Troppe chiavi di accesso sbagliate: riprova tra 5 min."
 
         clock.now += 301
-        assert client.post("/api/auth/login", json={"key": settings.AEHUB_SECRET_KEY}).status_code == 200
-
+        assert (
+            client.post("/api/auth/login", json={"key": settings.AEHUB_SECRET_KEY}).status_code
+            == 200
+        )

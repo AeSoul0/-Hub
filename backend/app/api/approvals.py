@@ -132,9 +132,7 @@ async def resume_after_decision(
 def _schedule_resume(
     approval: Dict[str, Any],
 ) -> None:
-    task = asyncio.create_task(
-        resume_after_decision(approval)
-    )
+    task = asyncio.create_task(resume_after_decision(approval))
     _resume_tasks.add(task)
     task.add_done_callback(_resume_tasks.discard)
 
@@ -171,11 +169,7 @@ def _parked_call(
         return None
 
     with SessionLocal() as db:
-        row = (
-            db.query(DbAgentRun)
-            .filter(DbAgentRun.id == approval["run_id"])
-            .first()
-        )
+        row = db.query(DbAgentRun).filter(DbAgentRun.id == approval["run_id"]).first()
 
     if row is None:
         return None
@@ -213,9 +207,7 @@ async def list_pending_approvals(
     """
     Return the pending approval requests of the caller's workspace.
     """
-    pending = await ApprovalManager.list_pending(
-        principal.workspace_id
-    )
+    pending = await ApprovalManager.list_pending(principal.workspace_id)
 
     for approval in pending:
         approval.setdefault("workspace_id", principal.workspace_id)
@@ -298,7 +290,9 @@ async def decide_approval(
         pending = await ApprovalManager.list_pending(principal.workspace_id)
         candidate = next((item for item in pending if item["id"] == approval_id), None)
         if candidate and candidate.get("requires_screen") and _parked_call(candidate) is None:
-            raise HTTPException(status_code=409, detail="The exact action is unavailable for review.")
+            raise HTTPException(
+                status_code=409, detail="The exact action is unavailable for review."
+            )
     try:
         approval = await record_decision(approval_id, body.decision, principal)
     except ApprovalClosedError as exc:

@@ -86,12 +86,18 @@ def _restore(data: bytes, passphrase: str) -> Dict[str, int]:
 @router.post(
     "",
     response_class=Response,
-    responses={200: {"content": {"application/octet-stream": {}}, "description": "The encrypted backup."}},
+    responses={
+        200: {"content": {"application/octet-stream": {}}, "description": "The encrypted backup."}
+    },
 )
-async def make_backup(payload: BackupRequest, principal: Principal = Depends(resolve_principal)) -> Response:
+async def make_backup(
+    payload: BackupRequest, principal: Principal = Depends(resolve_principal)
+) -> Response:
     _require_owner(principal)
     if principal.device_id is not None:
-        raise HTTPException(status_code=403, detail="Sign in with the owner's access key to manage backups.")
+        raise HTTPException(
+            status_code=403, detail="Sign in with the owner's access key to manage backups."
+        )
     try:
         backup.check_passphrase(payload.passphrase)
     except backup.BackupError as exc:
@@ -99,12 +105,17 @@ async def make_backup(payload: BackupRequest, principal: Principal = Depends(res
 
     data = await asyncio.to_thread(_make, payload.passphrase)
     header = backup.read_header(data)
-    await asyncio.to_thread(_audit, principal, "system.backup", {"bytes": len(data), "tables": header["tables"]})
+    await asyncio.to_thread(
+        _audit, principal, "system.backup", {"bytes": len(data), "tables": header["tables"]}
+    )
     day = header["created_at"][:10]
     return Response(
         content=data,
         media_type="application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="aehub-backup-{day}.aehub"', "Cache-Control": "no-store"},
+        headers={
+            "Content-Disposition": f'attachment; filename="aehub-backup-{day}.aehub"',
+            "Cache-Control": "no-store",
+        },
     )
 
 
@@ -117,9 +128,14 @@ async def restore(
 ) -> Any:
     _require_owner(principal)
     if principal.device_id is not None:
-        raise HTTPException(status_code=403, detail="Sign in with the owner's access key to manage backups.")
+        raise HTTPException(
+            status_code=403, detail="Sign in with the owner's access key to manage backups."
+        )
     if not confirm:
-        raise HTTPException(status_code=428, detail="Confirm the restore: every table is replaced and every session closed.")
+        raise HTTPException(
+            status_code=428,
+            detail="Confirm the restore: every table is replaced and every session closed.",
+        )
 
     data = await file.read(backup.MAX_BACKUP_BYTES + 1)
     try:

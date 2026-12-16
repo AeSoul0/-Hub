@@ -59,7 +59,7 @@ SECRETS: Dict[str, str] = {
     "AEHUB_LOCAL_API_KEY": "local OpenAI-compatible server (optional)",
     "ELEVENLABS_API_KEY": "ElevenLabs cloud voice (optional, ADR-024)",
     "XAI_API_KEY": "SpaceXAI (xAI) cloud voice (optional, ADR-038)",
-    "AEHUB_MCP_TOKENS": "MCP servers that need a login, as host=token,host=token or {\"host\": \"token\"} (optional, ADR-033)",
+    "AEHUB_MCP_TOKENS": 'MCP servers that need a login, as host=token,host=token or {"host": "token"} (optional, ADR-033)',
     "GOOGLE_CLIENT_ID": "Google OAuth client for Calendar and Gmail (optional, ADR-046)",
     "GOOGLE_CLIENT_SECRET": "Google OAuth client secret (optional, ADR-046)",
     "GOOGLE_REFRESH_TOKEN": "connected Google account, as STRUMENTI → Google shows it once (optional, ADR-046)",
@@ -295,7 +295,9 @@ def set_env_value(path: Path, key: str, value: str, note: str) -> None:
 
     lines = path.read_text(encoding="utf-8").splitlines()
     updated = [
-        f"{key}={value}" if line.strip().split("=", 1)[0].strip() == key and not line.strip().startswith("#") else line
+        f"{key}={value}"
+        if line.strip().split("=", 1)[0].strip() == key and not line.strip().startswith("#")
+        else line
         for line in lines
     ]
     path.write_text("\n".join(updated) + "\n", encoding="utf-8")
@@ -378,7 +380,9 @@ def ensure_vault_key(store: SecretStore) -> bool:
     if store.get("AEHUB_VAULT_KEY"):
         return False
 
-    store.set("AEHUB_VAULT_KEY", base64.urlsafe_b64encode(token_source.token_bytes(32)).decode("ascii"))
+    store.set(
+        "AEHUB_VAULT_KEY", base64.urlsafe_b64encode(token_source.token_bytes(32)).decode("ascii")
+    )
     return True
 
 
@@ -408,14 +412,20 @@ def ensure_sandbox_token(path: Path = ROOT_ENV) -> bool:
     # containers read it, like the database password, so it stays in .env;
     # it opens only the sandbox, on a network only those two share.
     return _ensure_env_secret(
-        path, "AEHUB_SANDBOX_TOKEN", "Created by the ÆHub launcher: token between the backend and the sandbox service."
+        path,
+        "AEHUB_SANDBOX_TOKEN",
+        "Created by the ÆHub launcher: token between the backend and the sandbox service.",
     )
 
 
 def ensure_redis_password(path: Path = ROOT_ENV) -> bool:
     # Redis asks for a password (ADR-063). Redis and the backend read it, so
     # it stays in .env like the database password.
-    return _ensure_env_secret(path, "REDIS_PASSWORD", "Created by the ÆHub launcher: password of the local Redis container.")
+    return _ensure_env_secret(
+        path,
+        "REDIS_PASSWORD",
+        "Created by the ÆHub launcher: password of the local Redis container.",
+    )
 
 
 def has_model_key(store: SecretStore) -> bool:
@@ -452,7 +462,9 @@ def setup(
         print(f"  moved {', '.join(moved)} from {backend_env.name} into the keyring")
 
     if ensure_login_key(store):
-        print("  created the Control Plane login key (show it with: python scripts/aehub.py login-key)")
+        print(
+            "  created the Control Plane login key (show it with: python scripts/aehub.py login-key)"
+        )
 
     if ensure_vault_key(store):
         print("  created the key that encrypts the keys changed from the Control Plane")
@@ -476,7 +488,9 @@ def setup(
             print("  saved AEHUB_MQTT_PASSWORD in the keyring")
 
     if not store.get("ELEVENLABS_API_KEY"):
-        value = ask("  ELEVENLABS_API_KEY for the optional cloud voice (hidden, Enter to skip): ", True)
+        value = ask(
+            "  ELEVENLABS_API_KEY for the optional cloud voice (hidden, Enter to skip): ", True
+        )
         if value:
             store.set("ELEVENLABS_API_KEY", value)
             print("  saved ELEVENLABS_API_KEY in the keyring")
@@ -524,7 +538,9 @@ def compose_env(store: SecretStore, base: Optional[Dict[str, str]] = None) -> Di
 
     if env.get("AEHUB_DOCKER_SOCKET") or read_env(ROOT_ENV).get("AEHUB_DOCKER_SOCKET"):
         profiles = env.get("COMPOSE_PROFILES") or read_env(ROOT_ENV).get("COMPOSE_PROFILES", "")
-        env["COMPOSE_PROFILES"] = ",".join(dict.fromkeys(filter(None, (*profiles.split(","), "sandbox"))))
+        env["COMPOSE_PROFILES"] = ",".join(
+            dict.fromkeys(filter(None, (*profiles.split(","), "sandbox")))
+        )
         env["AEHUB_SANDBOX_URL"] = "http://sandbox:8090"
 
     return env
@@ -539,7 +555,9 @@ def compose(args: List[str], env: Dict[str, str], root: Path = ROOT) -> None:
     subprocess.run(command, cwd=root, env=env, check=True)
 
 
-def up(store: SecretStore, build: bool = True, services: Optional[List[str]] = None) -> Dict[str, str]:
+def up(
+    store: SecretStore, build: bool = True, services: Optional[List[str]] = None
+) -> Dict[str, str]:
     """
     Start the stack with the keys from the keyring. Returns the environment
     handed to compose (for callers that need the login key).
@@ -547,7 +565,11 @@ def up(store: SecretStore, build: bool = True, services: Optional[List[str]] = N
     if not store.get("AEHUB_SECRET_KEY"):
         raise LauncherError("No login key yet: run python scripts/aehub.py setup first.")
 
-    leftovers = [key for key in SECRETS if read_env(BACKEND_ENV).get(key, "").strip().lower() not in PLACEHOLDERS]
+    leftovers = [
+        key
+        for key in SECRETS
+        if read_env(BACKEND_ENV).get(key, "").strip().lower() not in PLACEHOLDERS
+    ]
     if leftovers:
         print(
             f"  ! {', '.join(leftovers)} still in backend/.env: the keyring values are used. "
@@ -587,12 +609,22 @@ def container_usage() -> List[str]:
     if not ids:
         return ["  The stack is not running: python scripts/aehub.py up"]
     rows = subprocess.run(
-        ["docker", "stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}", *ids],
+        [
+            "docker",
+            "stats",
+            "--no-stream",
+            "--format",
+            "{{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}",
+            *ids,
+        ],
         capture_output=True,
         text=True,
         check=True,
     ).stdout.splitlines()
-    return [f"  {name:<28} RAM {memory:<24} CPU {cpu}" for name, memory, cpu in (row.split("\t") for row in rows if row)]
+    return [
+        f"  {name:<28} RAM {memory:<24} CPU {cpu}"
+        for name, memory, cpu in (row.split("\t") for row in rows if row)
+    ]
 
 
 def _api(path: str, cookie: str = "", body: Optional[Dict[str, Any]] = None) -> Tuple[Any, str]:
@@ -600,7 +632,9 @@ def _api(path: str, cookie: str = "", body: Optional[Dict[str, Any]] = None) -> 
     headers = {"Content-Type": "application/json"} if data else {}
     if cookie:
         headers["Cookie"] = cookie
-    call = urllib_request.Request(BACKEND_URL + path, data=data, headers=headers, method="POST" if data else "GET")
+    call = urllib_request.Request(
+        BACKEND_URL + path, data=data, headers=headers, method="POST" if data else "GET"
+    )
     with urllib_request.urlopen(call, timeout=15) as answer:  # nosec B310 - the local backend
         set_cookie = answer.headers.get("Set-Cookie", "")
         return json.loads(answer.read() or b"null"), set_cookie.split(";", 1)[0]
@@ -622,7 +656,9 @@ def live_timings(key: str) -> List[str]:
         )
     voice = view.get("voice") or {}
     if voice.get("count"):
-        lines.append(f"  voice     {voice['count']:>3} commands  first word p95 {voice.get('p95')} s")
+        lines.append(
+            f"  voice     {voice['count']:>3} commands  first word p95 {voice.get('p95')} s"
+        )
     return lines
 
 

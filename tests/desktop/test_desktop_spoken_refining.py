@@ -227,7 +227,9 @@ class App:
         self.command_box().wait_for(timeout=30_000)
 
     def command_box(self) -> Any:
-        return self.page.get_by_role("textbox", name="Comando" if self.language == "it" else "Command")
+        return self.page.get_by_role(
+            "textbox", name="Comando" if self.language == "it" else "Command"
+        )
 
     def ask(self, text: str) -> str:
         before = len(self.asked)
@@ -250,7 +252,9 @@ class App:
 
     def lines(self) -> List[str]:
         # The text as written, not as the style shows it (uppercase).
-        return [text.strip() for text in self.page.get_by_test_id("answer-draft").all_text_contents()]
+        return [
+            text.strip() for text in self.page.get_by_test_id("answer-draft").all_text_contents()
+        ]
 
     def html(self) -> str:
         return self.page.content()
@@ -301,7 +305,9 @@ def test_spoken_shows_only_refining_never_the_draft(app, language):
     working.wait_for()
 
     # processing: the working line stays, the draft is nowhere.
-    window.emit("answer.delta", {"text": "Penso a un piano", "command_id": command, "state": "processing"})
+    window.emit(
+        "answer.delta", {"text": "Penso a un piano", "command_id": command, "state": "processing"}
+    )
     window.settle()
     assert window.lines() == []
     assert working.is_visible()
@@ -312,7 +318,10 @@ def test_spoken_shows_only_refining_never_the_draft(app, language):
     window.page.get_by_test_id("answer-draft").wait_for()
     assert window.lines() == ["ÆHub · refining"]
     assert window.page.get_by_test_id("command-working").count() == 0
-    window.emit("answer.delta", {"text": "Penso a un piano per domani", "command_id": command, "state": "refining"})
+    window.emit(
+        "answer.delta",
+        {"text": "Penso a un piano per domani", "command_id": command, "state": "refining"},
+    )
     window.settle()
     assert window.lines() == ["ÆHub · refining"]
     _no_draft_text(window, "Penso a un piano", "bozza ·", "draft ·")
@@ -428,7 +437,9 @@ def test_written_still_shows_the_draft_and_its_state(app):
     # Voice off, remembered from an earlier start of the app.
     window = app("it", voice="off")
     command = window.ask("scrivi una lista")
-    window.emit("answer.delta", {"text": "Ecco la lista", "command_id": command, "state": "processing"})
+    window.emit(
+        "answer.delta", {"text": "Ecco la lista", "command_id": command, "state": "processing"}
+    )
     window.page.get_by_test_id("answer-draft").wait_for()
     window.page.get_by_test_id("answer-draft").get_by_text("Ecco la lista").wait_for()
     assert "processing" in window.lines()[0]
@@ -440,7 +451,9 @@ def test_written_still_shows_the_draft_and_its_state(app):
 def test_switching_the_voice_on_mid_answer_hides_the_draft(app):
     window = app("it", voice="off")
     command = window.ask("scrivi una lista")
-    window.emit("answer.delta", {"text": "Ecco la lista", "command_id": command, "state": "refining"})
+    window.emit(
+        "answer.delta", {"text": "Ecco la lista", "command_id": command, "state": "refining"}
+    )
     window.page.get_by_test_id("answer-draft").get_by_text("Ecco la lista").wait_for()
 
     window.page.locator('button[aria-pressed="false"][title^="Voce spenta"]').click()
@@ -513,7 +526,9 @@ def test_a_click_on_a_link_asks_for_a_new_window(app):
     # In the desktop app a new window is the system browser; here, a popup.
     window = app("it", voice="on")
     # The page itself is not fetched from the internet in a test.
-    window.context.route("https://aehub.it/**", lambda route: route.fulfill(status=200, body="guida"))
+    window.context.route(
+        "https://aehub.it/**", lambda route: route.fulfill(status=200, body="guida")
+    )
     command = window.ask("link?")
     window.answer(command, {"transcription": f"Ecco: {LINK}", "speak": "sentences"})
     link = window.page.get_by_role("link", name=LINK, exact=True)
@@ -532,7 +547,10 @@ def test_another_scheme_is_never_a_link(app):
     command = window.ask("prova")
     window.answer(
         command,
-        {"transcription": "Non cliccare javascript:alert(1) né file:///C:/Windows.", "speak": "sentences"},
+        {
+            "transcription": "Non cliccare javascript:alert(1) né file:///C:/Windows.",
+            "speak": "sentences",
+        },
     )
     window.page.get_by_text("Non cliccare", exact=False).first.wait_for()
     assert window.page.locator("ol a").count() == 0

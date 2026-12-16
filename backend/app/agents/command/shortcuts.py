@@ -45,7 +45,11 @@ async def _instant_reply(
         f"[System] Instant command {instant['tool']} in {instant['ms']} ms",
     )
     reply = clean_text_for_speech(instant["text"])
-    if instant["success"] and input_channel == "voice" and instant["tool"] != "clarify_installed_app":
+    if (
+        instant["success"]
+        and input_channel == "voice"
+        and instant["tool"] != "clarify_installed_app"
+    ):
         # ADR-079: a spoken command is answered "Fatto: ...", by the fast
         # worker when it answers in time, else with the command's own line.
         from app.agent_engine.reply.voice_version import done_line
@@ -65,7 +69,9 @@ async def _instant_reply(
     }
 
 
-async def _announce_class(intent: str, role: Optional[str], session_id: str, principal: Any) -> None:
+async def _announce_class(
+    intent: str, role: Optional[str], session_id: str, principal: Any
+) -> None:
     """
     Z1-B: what the command looks like before any model call ("simple" or
     "long", from the triage's role) and how long such commands took so far,
@@ -100,7 +106,9 @@ async def _decision_reply(
     from app.instant.approvals import try_decision
 
     try:
-        decided = await try_decision(text, principal, interface_language(), input_channel=input_channel)
+        decided = await try_decision(
+            text, principal, interface_language(), input_channel=input_channel
+        )
     except Exception:  # noqa: BLE001 - a failed check must never cost the command: the engine takes it
         logger.exception("Approval answer failed; the engine takes the text")
         return None
@@ -117,7 +125,11 @@ async def _decision_reply(
         "transcription": decided["text"],
         "audio_base64": base64_audio,
         "audio_mime": audio_mime,
-        "instant": {"tool": "approval", "ms": decided["ms"], "success": decided["decision"] is not None},
+        "instant": {
+            "tool": "approval",
+            "ms": decided["ms"],
+            "success": decided["decision"] is not None,
+        },
         "decision": decided["decision"],
     }
 

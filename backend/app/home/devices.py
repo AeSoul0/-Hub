@@ -220,7 +220,14 @@ def state_request(device: Device) -> Optional[Tuple[str, str, str]]:
     return None
 
 
-_STATES = {"ON": "on", "OFF": "off", "LOCK": "locked", "UNLOCK": "unlocked", "LOCKED": "locked", "UNLOCKED": "unlocked"}
+_STATES = {
+    "ON": "on",
+    "OFF": "off",
+    "LOCK": "locked",
+    "UNLOCK": "unlocked",
+    "LOCKED": "locked",
+    "UNLOCKED": "unlocked",
+}
 
 
 def parse_state(device: Device, payload: str) -> Dict[str, object]:
@@ -241,7 +248,11 @@ def parse_state(device: Device, payload: str) -> Dict[str, object]:
             data = {}
         raw = data.get("state")
         level = data.get("brightness")
-        if device.type == "light" and isinstance(level, (int, float)) and not isinstance(level, bool):
+        if (
+            device.type == "light"
+            and isinstance(level, (int, float))
+            and not isinstance(level, bool)
+        ):
             brightness = round(max(0, min(254, level)) * 100 / 254)
 
     state = _STATES.get(str(raw).strip().upper()) if isinstance(raw, str) else None

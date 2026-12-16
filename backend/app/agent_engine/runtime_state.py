@@ -124,7 +124,8 @@ class StateMixin(RuntimeHost):
             seen = {hit.id for hit in recent}
             return (
                 [hit.to_dict() for hit in preferences],
-                [hit.to_dict() for hit in recent] + [hit.to_dict() for hit in recalled if hit.id not in seen],
+                [hit.to_dict() for hit in recent]
+                + [hit.to_dict() for hit in recalled if hit.id not in seen],
             )
 
         try:
@@ -221,61 +222,25 @@ class StateMixin(RuntimeHost):
                     }
                 )
             else:
-                observations.append(
-                    observation
-                )
+                observations.append(observation)
 
         persisted_worker_context = {
-            "run_id": worker_context.get(
-                "run_id"
-            ),
-            "session_id": worker_context.get(
-                "session_id"
-            ),
-            "workspace_id": worker_context.get(
-                "workspace_id"
-            ),
-            "principal_id": worker_context.get(
-                "principal_id"
-            ),
-            "principal_role": worker_context.get(
-                "principal_role"
-            ),
-            "task": worker_context.get(
-                "task"
-            ),
-            "feedback": worker_context.get(
-                "feedback"
-            ),
-            "resuming": worker_context.get(
-                "resuming"
-            ),
-            "pending_tool_call": worker_context.get(
-                "pending_tool_call"
-            ),
-            "queued_tool_calls": worker_context.get(
-                "queued_tool_calls"
-            ) or [],
-            "subagent_capabilities": worker_context.get(
-                "subagent_capabilities"
-            ),
-            "max_cost": worker_context.get(
-                "max_cost"
-            ),
-            "untrusted_context": bool(
-                worker_context.get(
-                    "untrusted_context"
-                )
-            ),
-            "exposed_tools": worker_context.get(
-                "exposed_tools"
-            ),
-            "preferences": worker_context.get(
-                "preferences"
-            ) or [],
-            "recalled": worker_context.get(
-                "recalled"
-            ) or [],
+            "run_id": worker_context.get("run_id"),
+            "session_id": worker_context.get("session_id"),
+            "workspace_id": worker_context.get("workspace_id"),
+            "principal_id": worker_context.get("principal_id"),
+            "principal_role": worker_context.get("principal_role"),
+            "task": worker_context.get("task"),
+            "feedback": worker_context.get("feedback"),
+            "resuming": worker_context.get("resuming"),
+            "pending_tool_call": worker_context.get("pending_tool_call"),
+            "queued_tool_calls": worker_context.get("queued_tool_calls") or [],
+            "subagent_capabilities": worker_context.get("subagent_capabilities"),
+            "max_cost": worker_context.get("max_cost"),
+            "untrusted_context": bool(worker_context.get("untrusted_context")),
+            "exposed_tools": worker_context.get("exposed_tools"),
+            "preferences": worker_context.get("preferences") or [],
+            "recalled": worker_context.get("recalled") or [],
             # The plan and the steps done (N7): a resumed run goes on from there.
             "plan": worker_context.get("plan") or {},
             # What the user heard of the accepted answer (Z2b).
@@ -296,6 +261,4 @@ class StateMixin(RuntimeHost):
             3,
         )
 
-        AgentStateManager.save_agent_run(
-            agent_run
-        )
+        AgentStateManager.save_agent_run(agent_run)

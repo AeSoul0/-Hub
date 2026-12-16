@@ -39,9 +39,7 @@ logger = logging.getLogger(__name__)
 PYTHON_VERSION = "3.14.9"
 WASI_SDK = "24"
 RUNTIME_ARCHIVE = f"python-{PYTHON_VERSION}-wasi_sdk-{WASI_SDK}.zip"
-RUNTIME_URL = (
-    f"https://github.com/brettcannon/cpython-wasi-build/releases/download/v{PYTHON_VERSION}/{RUNTIME_ARCHIVE}"
-)
+RUNTIME_URL = f"https://github.com/brettcannon/cpython-wasi-build/releases/download/v{PYTHON_VERSION}/{RUNTIME_ARCHIVE}"
 RUNTIME_SHA256 = "8de7834105edef8db8a13299e2587cf8945021dd8764f2691d83bbc25129dfa2"
 # A bigger archive is not ours: the download stops there.
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
@@ -86,13 +84,17 @@ def _download(target: Path) -> None:
 
     digest = hashlib.sha256()
     size = 0
-    with httpx.stream("GET", RUNTIME_URL, follow_redirects=True, timeout=DOWNLOAD_TIMEOUT_SECONDS) as answer:
+    with httpx.stream(
+        "GET", RUNTIME_URL, follow_redirects=True, timeout=DOWNLOAD_TIMEOUT_SECONDS
+    ) as answer:
         answer.raise_for_status()
         with target.open("wb") as handle:
             for block in answer.iter_bytes(1 << 20):
                 size += len(block)
                 if size > MAX_ARCHIVE_BYTES:
-                    raise RuntimeError("the Python runtime download is larger than expected; it was not used")
+                    raise RuntimeError(
+                        "the Python runtime download is larger than expected; it was not used"
+                    )
                 digest.update(block)
                 handle.write(block)
     if digest.hexdigest() != RUNTIME_SHA256:
@@ -119,7 +121,9 @@ def unpack(archive: Path, target: Path) -> None:
                 raise RuntimeError(f"the Python runtime holds a link: {entry.filename!r}")
             total += entry.file_size
             if total > MAX_UNPACKED_BYTES:
-                raise RuntimeError("the Python runtime unpacks to more than expected; it was not used")
+                raise RuntimeError(
+                    "the Python runtime unpacks to more than expected; it was not used"
+                )
             destination = target.joinpath(*parts)
             if entry.is_dir():
                 destination.mkdir(parents=True, exist_ok=True)
@@ -147,7 +151,9 @@ def ensure_runtime(download: Any = None) -> Path:
             except RuntimeError:
                 raise
             except Exception as exc:  # noqa: BLE001 - said in words: offline, a proxy, a refused download
-                raise RuntimeError(f"the Python runtime could not be downloaded ({type(exc).__name__})") from exc
+                raise RuntimeError(
+                    f"the Python runtime could not be downloaded ({type(exc).__name__})"
+                ) from exc
             unpacked = work / "runtime"
             unpack(archive, unpacked)
             if not runtime_ready(unpacked):

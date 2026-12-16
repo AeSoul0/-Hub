@@ -42,7 +42,11 @@ def _differences(engine) -> list:
     with engine.connect() as conn:
         context = MigrationContext.configure(
             conn,
-            opts={"compare_type": True, "compare_server_default": True, "include_object": include_object},
+            opts={
+                "compare_type": True,
+                "compare_server_default": True,
+                "include_object": include_object,
+            },
         )
         return compare_metadata(context, Base.metadata)
 
@@ -69,9 +73,16 @@ def test_the_revisions_build_exactly_the_models(empty_database):
     assert "alembic_version" in names
 
     with empty_database.connect() as conn:
-        assert conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).scalar() == 1
+        assert (
+            conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).scalar() == 1
+        )
         # The GIN index autogenerate cannot see.
-        assert conn.execute(text("SELECT 1 FROM pg_indexes WHERE indexname = 'ix_memory_chunks_fts'")).scalar() == 1
+        assert (
+            conn.execute(
+                text("SELECT 1 FROM pg_indexes WHERE indexname = 'ix_memory_chunks_fts'")
+            ).scalar()
+            == 1
+        )
 
 
 def test_a_second_start_changes_nothing(empty_database):
@@ -115,7 +126,9 @@ def test_a_create_all_database_is_marked_and_keeps_its_rows(empty_database):
     with empty_database.begin() as conn:
         conn.execute(text("DROP TABLE imported_skills"))
         conn.execute(
-            text("INSERT INTO app_settings (key, value, updated_at) VALUES ('AEHUB_MONTHLY_BUDGET', '42', now())")
+            text(
+                "INSERT INTO app_settings (key, value, updated_at) VALUES ('AEHUB_MONTHLY_BUDGET', '42', now())"
+            )
         )
         conn.execute(
             text(
@@ -129,11 +142,21 @@ def test_a_create_all_database_is_marked_and_keeps_its_rows(empty_database):
 
     with empty_database.connect() as conn:
         assert current_revision(conn) == head_revision()
-        assert conn.execute(text("SELECT value FROM app_settings WHERE key = 'AEHUB_MONTHLY_BUDGET'")).scalar() == "42"
-        assert conn.execute(text("SELECT content FROM memory_chunks WHERE id = 'm1'")).scalar() == "The cat is called Miso."
+        assert (
+            conn.execute(
+                text("SELECT value FROM app_settings WHERE key = 'AEHUB_MONTHLY_BUDGET'")
+            ).scalar()
+            == "42"
+        )
+        assert (
+            conn.execute(text("SELECT content FROM memory_chunks WHERE id = 'm1'")).scalar()
+            == "The cat is called Miso."
+        )
         # The lexical index still finds it.
         found = conn.execute(
-            text("SELECT id FROM memory_chunks WHERE to_tsvector('simple'::regconfig, content) @@ plainto_tsquery('simple', 'Miso')")
+            text(
+                "SELECT id FROM memory_chunks WHERE to_tsvector('simple'::regconfig, content) @@ plainto_tsquery('simple', 'Miso')"
+            )
         ).scalar()
         assert found == "m1"
 
@@ -154,7 +177,10 @@ def test_the_revisions_form_one_line():
 
 
 def test_only_the_offline_evals_use_create_all():
-    allowed = {BACKEND / "app" / "evaluation" / "environment.py", BACKEND / "app" / "evaluation" / "retrieval.py"}
+    allowed = {
+        BACKEND / "app" / "evaluation" / "environment.py",
+        BACKEND / "app" / "evaluation" / "retrieval.py",
+    }
     found = set()
 
     for path in [*(BACKEND / "app").rglob("*.py"), *BACKEND.glob("*.py")]:

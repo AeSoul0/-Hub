@@ -4,6 +4,7 @@
 command to the first word read back, measured by the Nucleo and kept with
 the command timings against its promise of 2 s.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -33,7 +34,13 @@ def _client(principal: Principal) -> TestClient:
 
 
 def test_no_spoken_command_yet():
-    assert timings.stats()["voice"] == {"count": 0, "median": None, "p95": None, "target": 2.0, "within": None}
+    assert timings.stats()["voice"] == {
+        "count": 0,
+        "median": None,
+        "p95": None,
+        "target": 2.0,
+        "within": None,
+    }
 
 
 def test_the_measures_against_the_promise():

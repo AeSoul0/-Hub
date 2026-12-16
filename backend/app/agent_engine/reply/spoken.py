@@ -62,7 +62,7 @@ def split_spoken(text: str) -> Tuple[str, Optional[str]]:
     match = _BLOCK.search(text or "")
     if match is None:
         return (text or "").strip(), None
-    full = (text[: match.start()] + text[match.end():]).strip()
+    full = (text[: match.start()] + text[match.end() :]).strip()
     spoken = " ".join(match.group(1).split())
     return full, spoken or None
 
@@ -101,7 +101,11 @@ def first_sentence(text: str) -> str:
     plain = " ".join(plain.split())
     match = _SENTENCE.match(plain)
     sentence = match.group(1) if match else plain
-    return sentence if len(sentence) <= SPEAKABLE_CHARS else sentence[: SPEAKABLE_CHARS - 1].rstrip() + "…"
+    return (
+        sentence
+        if len(sentence) <= SPEAKABLE_CHARS
+        else sentence[: SPEAKABLE_CHARS - 1].rstrip() + "…"
+    )
 
 
 def spoken_answer(text: str, language: str) -> Tuple[str, str, bool]:

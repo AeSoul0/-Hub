@@ -78,7 +78,9 @@ def test_the_header_follows_the_real_engine(tmp_path, how):
                     page.goto(engine.launch_url)
                     page.wait_for_url(f"{engine.origin}/control-plane**")
                     configure_models(
-                        lambda path, body: context.request.put(f"{engine.origin}{path}", data=body).json(),
+                        lambda path, body: context.request.put(
+                            f"{engine.origin}{path}", data=body
+                        ).json(),
                         lambda path: context.request.post(f"{engine.origin}{path}").json(),
                     )
                     page.goto(f"{engine.origin}/")
@@ -176,7 +178,13 @@ def _nucleo(browser: Any, language: str, width: int) -> Any:
                 "language": language,
                 "languages": ["en", "it"],
                 "voice_language_warning": False,
-                "voice": {"enabled": False, "engine": "piper", "name": "", "language": language, "barge_in": False},
+                "voice": {
+                    "enabled": False,
+                    "engine": "piper",
+                    "name": "",
+                    "language": language,
+                    "barge_in": False,
+                },
                 "wake": {"word": "off", "label": "", "threshold": 0.5},
             },
             "/api/runs/live": {"halted": False, "halt_reason": None, "limits": LIMITS, "runs": []},

@@ -56,7 +56,12 @@ class FakeResponse:
 
 @pytest.fixture(autouse=True)
 def clean_voice(monkeypatch, tmp_path):
-    for name in ("AEHUB_TTS_ENGINE", "AEHUB_SPACEXAI_VOICE", "AEHUB_SPACEXAI_LANGUAGE", "XAI_API_KEY"):
+    for name in (
+        "AEHUB_TTS_ENGINE",
+        "AEHUB_SPACEXAI_VOICE",
+        "AEHUB_SPACEXAI_LANGUAGE",
+        "XAI_API_KEY",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("AEHUB_VOICE", "local")
     monkeypatch.setenv("AEHUB_VOICE_MODELS_DIR", str(tmp_path / "voice"))
@@ -83,7 +88,11 @@ def test_only_the_two_voices_and_three_languages(name, value):
 
 
 def test_the_engine_follows_the_settings():
-    changes = {"AEHUB_TTS_ENGINE": "spacexai", "AEHUB_SPACEXAI_VOICE": "altair", "AEHUB_SPACEXAI_LANGUAGE": "fr"}
+    changes = {
+        "AEHUB_TTS_ENGINE": "spacexai",
+        "AEHUB_SPACEXAI_VOICE": "altair",
+        "AEHUB_SPACEXAI_LANGUAGE": "fr",
+    }
     assert validate_changes(changes) == changes
 
     replace_stored({"AEHUB_TTS_ENGINE": "spacexai"})
@@ -154,7 +163,13 @@ def test_piper_speaks_when_spacexai_cannot(monkeypatch):
 
 
 def test_status_interface_and_check(monkeypatch):
-    replace_stored({"AEHUB_TTS_ENGINE": "spacexai", "AEHUB_SPACEXAI_VOICE": "altair", "AEHUB_SPACEXAI_LANGUAGE": "en"})
+    replace_stored(
+        {
+            "AEHUB_TTS_ENGINE": "spacexai",
+            "AEHUB_SPACEXAI_VOICE": "altair",
+            "AEHUB_SPACEXAI_LANGUAGE": "en",
+        }
+    )
 
     app = FastAPI()
     app.include_router(voice_api.router)

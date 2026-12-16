@@ -47,7 +47,9 @@ def line_count(path: Path) -> int:
     return len(path.read_text(encoding="utf-8").splitlines())
 
 
-def _check(sources: Path, suffixes: set[str], limit: int, larger: dict[str, int], name: str) -> list[str]:
+def _check(
+    sources: Path, suffixes: set[str], limit: int, larger: dict[str, int], name: str
+) -> list[str]:
     found: list[str] = []
     seen: set[str] = set()
     for path in sorted(sources.rglob("*")):
@@ -65,7 +67,9 @@ def _check(sources: Path, suffixes: set[str], limit: int, larger: dict[str, int]
             continue
         seen.add(relative)
         if lines > allowed:
-            found.append(f"{relative}: {lines} lines, it may not grow past {allowed} until it is split")
+            found.append(
+                f"{relative}: {lines} lines, it may not grow past {allowed} until it is split"
+            )
         elif lines <= limit:
             found.append(f"{relative}: {lines} lines, now within {limit}: remove it from {name}")
     for relative in sorted(set(larger) - seen):
@@ -80,7 +84,9 @@ def problems() -> list[str]:
 
 def backend_problems() -> list[str]:
     """The backend modules over BACKEND_LIMIT, or grown past their entry in BACKEND_LARGER."""
-    return _check(BACKEND_SOURCES, BACKEND_SUFFIXES, BACKEND_LIMIT, BACKEND_LARGER, "BACKEND_LARGER")
+    return _check(
+        BACKEND_SOURCES, BACKEND_SUFFIXES, BACKEND_LIMIT, BACKEND_LARGER, "BACKEND_LARGER"
+    )
 
 
 def main() -> int:

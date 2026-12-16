@@ -235,11 +235,7 @@ def run_history(
     from app.core.db import SessionLocal
     from app.domain.models.runtime_state import AgentRun as DbAgentRun
 
-    statuses = {
-        item.strip().lower()
-        for item in (status or "").split(",")
-        if item.strip()
-    }
+    statuses = {item.strip().lower() for item in (status or "").split(",") if item.strip()}
     unknown = statuses - RUN_STATUSES
 
     if unknown:
@@ -275,7 +271,9 @@ def run_history(
                 continue
 
             task = _task_of(snapshot)
-            task_data = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get("task")
+            task_data = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get(
+                "task"
+            )
 
             if needle and needle not in row.id.lower() and needle not in (task or "").lower():
                 continue
@@ -303,7 +301,7 @@ def run_history(
         "total": len(matches),
         "limit": limit,
         "offset": offset,
-        "runs": matches[offset:offset + limit],
+        "runs": matches[offset : offset + limit],
     }
 
 

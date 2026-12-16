@@ -65,7 +65,11 @@ def seal(name: str, value: str, key: bytes) -> bytes:
 
 def unseal(name: str, sealed: bytes, key: bytes) -> str:
     try:
-        return AESGCM(key).decrypt(sealed[:NONCE_BYTES], sealed[NONCE_BYTES:], name.encode("utf-8")).decode("utf-8")
+        return (
+            AESGCM(key)
+            .decrypt(sealed[:NONCE_BYTES], sealed[NONCE_BYTES:], name.encode("utf-8"))
+            .decode("utf-8")
+        )
     except InvalidTag as exc:
         raise VaultError(f"{name} cannot be read with this {VAULT_KEY}.") from exc
 

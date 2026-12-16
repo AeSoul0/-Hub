@@ -31,6 +31,7 @@ Z5 (ADR-061), after the external audit:
   network, no host file, the same output cap and timeout. Shell commands stay
   Docker-only. Still never on the host's own interpreter.
 """
+
 import asyncio
 import logging
 import os
@@ -107,7 +108,10 @@ def _probe_daemon() -> bool:
     try:
         answer = subprocess.run(  # nosec B603 - the docker found on the PATH, fixed arguments, no shell
             [program, "version", "--format", "{{.Server.Version}}"],
-            capture_output=True, text=True, timeout=DOCKER_PROBE_TIMEOUT_SECONDS, check=False,
+            capture_output=True,
+            text=True,
+            timeout=DOCKER_PROBE_TIMEOUT_SECONDS,
+            check=False,
         )
     except Exception as exc:  # noqa: BLE001 - no answer is "not running"
         logger.debug("Docker did not answer: %s", type(exc).__name__)
@@ -184,10 +188,14 @@ async def _reap(process: asyncio.subprocess.Process) -> None:
     try:
         await asyncio.wait_for(process.wait(), timeout=REAP_TIMEOUT_SECONDS)
     except Exception as exc:  # noqa: BLE001 - cleanup: a process that will not die is logged, not raised
-        logger.warning("Sandbox process %s did not exit after a kill: %s", process.pid, type(exc).__name__)
+        logger.warning(
+            "Sandbox process %s did not exit after a kill: %s", process.pid, type(exc).__name__
+        )
 
 
-async def _read_capped(stream: Optional[asyncio.StreamReader], limit: int, overflow: asyncio.Event) -> bytes:
+async def _read_capped(
+    stream: Optional[asyncio.StreamReader], limit: int, overflow: asyncio.Event
+) -> bytes:
     """Read a stream to its end, keeping up to `limit` bytes; past it, flag the overflow."""
     if stream is None:
         return b""
@@ -268,17 +276,27 @@ class EphemeralSandboxManager:
         try:
             listed = subprocess.run(  # nosec B603 B607 - fixed command, no shell
                 ["docker", "ps", "-aq", "--filter", f"label={SANDBOX_LABEL}"],
-                capture_output=True, text=True, timeout=REMOVE_TIMEOUT_SECONDS, check=False,
+                capture_output=True,
+                text=True,
+                timeout=REMOVE_TIMEOUT_SECONDS,
+                check=False,
             )
         except Exception as exc:  # noqa: BLE001 - best effort: no docker
             logger.debug("Sandbox leftovers not listed: %s", exc)
             return 0
-        ids = [line.strip() for line in listed.stdout.splitlines() if re.fullmatch(r"[0-9a-f]{12,64}", line.strip())]
+        ids = [
+            line.strip()
+            for line in listed.stdout.splitlines()
+            if re.fullmatch(r"[0-9a-f]{12,64}", line.strip())
+        ]
         if listed.returncode != 0 or not ids:
             return 0
         try:
             subprocess.run(  # nosec B603 B607 - fixed command, ids checked above
-                ["docker", "rm", "-f", *ids], capture_output=True, timeout=REMOVE_TIMEOUT_SECONDS * 4, check=False
+                ["docker", "rm", "-f", *ids],
+                capture_output=True,
+                timeout=REMOVE_TIMEOUT_SECONDS * 4,
+                check=False,
             )
         except Exception as exc:  # noqa: BLE001 - best effort: a slow docker
             logger.warning("Sandbox leftovers not removed: %s", type(exc).__name__)
@@ -388,10 +406,20 @@ class EphemeralSandboxManager:
                 await _reap(process)
                 await asyncio.sleep(0)
 
-        outcome.stdout = readers[0].result() if readers and readers[0].done() and not readers[0].cancelled() else b""
-        outcome.stderr = readers[1].result() if readers and readers[1].done() and not readers[1].cancelled() else b""
+        outcome.stdout = (
+            readers[0].result()
+            if readers and readers[0].done() and not readers[0].cancelled()
+            else b""
+        )
+        outcome.stderr = (
+            readers[1].result()
+            if readers and readers[1].done() and not readers[1].cancelled()
+            else b""
+        )
         returncode = process.returncode if finished and process else None
-        outcome.exit_code = 124 if outcome.timed_out else (returncode if returncode is not None else 1)
+        outcome.exit_code = (
+            124 if outcome.timed_out else (returncode if returncode is not None else 1)
+        )
         return outcome
 
     def _result(self, outcome: _Outcome) -> SandboxResult:
@@ -412,17 +440,33 @@ class EphemeralSandboxManager:
         try:
             async with httpx.AsyncClient(timeout=timeout + 30) as client:
                 answer = await client.post(
-                    url.rstrip("/") + "/run", json={"kind": kind, "code": code, "timeout": timeout}, headers=headers
+                    url.rstrip("/") + "/run",
+                    json={"kind": kind, "code": code, "timeout": timeout},
+                    headers=headers,
                 )
             if answer.status_code != 200:
-                detail = answer.json().get("detail", answer.text[:200]) if answer.content else answer.reason_phrase
-                return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service answered {answer.status_code}: {detail}", exit_code=1)
+                detail = (
+                    answer.json().get("detail", answer.text[:200])
+                    if answer.content
+                    else answer.reason_phrase
+                )
+                return SandboxResult(
+                    stdout="",
+                    stderr=f"Sandbox Error: the sandbox service answered {answer.status_code}: {detail}",
+                    exit_code=1,
+                )
             return SandboxResult.model_validate(answer.json())
         except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
             logger.warning("Sandbox service failed: %s", exc)
-            return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service did not answer ({type(exc).__name__}).", exit_code=1)
+            return SandboxResult(
+                stdout="",
+                stderr=f"Sandbox Error: the sandbox service did not answer ({type(exc).__name__}).",
+                exit_code=1,
+            )
 
-    async def _execute(self, entry: List[str], timeout: int, env: Sequence[str] = ()) -> SandboxResult:
+    async def _execute(
+        self, entry: List[str], timeout: int, env: Sequence[str] = ()
+    ) -> SandboxResult:
         # Without Docker nothing is started, and nothing runs on the host
         # instead: the answer says what to do (ADR-094).
         state = await asyncio.to_thread(sandbox_state)
@@ -430,7 +474,9 @@ class EphemeralSandboxManager:
             return SandboxResult(stdout="", stderr=UNAVAILABLE[state], exit_code=127)
         name = f"aehub-sandbox-{secrets.token_hex(6)}"
         try:
-            outcome = await self._run_process(self._docker_command(name, entry, env), timeout, container=name)
+            outcome = await self._run_process(
+                self._docker_command(name, entry, env), timeout, container=name
+            )
             return self._result(outcome)
         except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
             logger.warning("Sandbox command failed: %s", exc)
@@ -471,11 +517,15 @@ class EphemeralSandboxManager:
             command = wasi_python.runner_command(root, scratch, timeout)
             # The runner stops the guest at `timeout`; the process gets a few
             # seconds more for loading, then it is killed as a container is.
-            outcome = await self._run_process(command, timeout + WASI_GRACE_SECONDS, stdin=code.encode("utf-8"))
+            outcome = await self._run_process(
+                command, timeout + WASI_GRACE_SECONDS, stdin=code.encode("utf-8")
+            )
             result = self._result(outcome)
         except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
             logger.warning("Python without Docker failed: %s", exc)
-            return SandboxResult(stdout="", stderr=f"Sandbox Error: {type(exc).__name__}", exit_code=1)
+            return SandboxResult(
+                stdout="", stderr=f"Sandbox Error: {type(exc).__name__}", exit_code=1
+            )
         finally:
             await asyncio.to_thread(shutil.rmtree, scratch, True)
         if result.exit_code != 0 and "ModuleNotFoundError" in result.stderr:

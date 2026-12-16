@@ -80,7 +80,10 @@ def engine(agent_infrastructure, fake_model):
     agent_infrastructure.use_skills(skill)
 
     def build(paths=("C:\\Users\\me\\Documenti\\vecchio.txt",)) -> AgentEngine:
-        calls = [fake_model.function_call(f"call_{index}", "delete_path", {"path": path}) for index, path in enumerate(paths)]
+        calls = [
+            fake_model.function_call(f"call_{index}", "delete_path", {"path": path})
+            for index, path in enumerate(paths)
+        ]
         return AgentEngine(
             model_provider=fake_model.adapter(calls),
             checker_provider=fake_model.checker([]),
@@ -93,7 +96,9 @@ def engine(agent_infrastructure, fake_model):
 
 async def ask(text: str, channel: str = "voice") -> Dict[str, Any]:
     with patch.object(speech, "speak", AsyncMock(return_value=("", ""))):
-        return await orchestrator.generate_ai_response(text, "", "", SESSION_ID, principal=OWNER, input_channel=channel)
+        return await orchestrator.generate_ai_response(
+            text, "", "", SESSION_ID, principal=OWNER, input_channel=channel
+        )
 
 
 async def park(engine: AgentEngine, channel: str = "voice") -> Dict[str, Any]:
@@ -148,16 +153,25 @@ def test_a_shared_word_follows_the_interface_language():
 
 def test_the_question_is_short_and_names_the_file():
     # N5: deleting and overwriting ask for their own words.
-    assert approval_question("delete_path", {"path": "C:\\Users\\me\\Documenti\\vecchio.txt"}, "it") == (
-        "Posso eliminare vecchio.txt? Per confermare di' «sì, elimina», altrimenti no."
+    assert approval_question(
+        "delete_path", {"path": "C:\\Users\\me\\Documenti\\vecchio.txt"}, "it"
+    ) == ("Posso eliminare vecchio.txt? Per confermare di' «sì, elimina», altrimenti no.")
+    assert approval_question(
+        "replace_file", {"path": "/home/me/piano.md", "content": "x"}, "en"
+    ) == ('May I overwrite piano.md? To confirm say "yes, overwrite", otherwise no.')
+    assert (
+        approval_question("write_file", {"path": "/home/me/nuovo.md", "content": "x"}, "it")
+        == "Posso scrivere nuovo.md? Sì o no."
     )
-    assert approval_question("replace_file", {"path": "/home/me/piano.md", "content": "x"}, "en") == (
-        'May I overwrite piano.md? To confirm say "yes, overwrite", otherwise no.'
+    assert (
+        approval_question("execute_shell_script", {"command": "ls"}, "it")
+        == "Posso eseguire un comando nella sandbox? Sì o no."
     )
-    assert approval_question("write_file", {"path": "/home/me/nuovo.md", "content": "x"}, "it") == "Posso scrivere nuovo.md? Sì o no."
-    assert approval_question("execute_shell_script", {"command": "ls"}, "it") == "Posso eseguire un comando nella sandbox? Sì o no."
     assert approval_question("mcp_tool_x", {}, "it") == "Posso usare mcp tool x? Sì o no."
-    assert approval_question("mcp_tool_x", {"query": "meteo"}, "en") == "May I use mcp tool x on meteo? Yes or no."
+    assert (
+        approval_question("mcp_tool_x", {"query": "meteo"}, "en")
+        == "May I use mcp tool x on meteo? Yes or no."
+    )
 
 
 # ==============================================================================
@@ -168,12 +182,17 @@ def test_the_question_is_short_and_names_the_file():
 async def test_a_waiting_run_asks_one_short_question(engine):
     reply = await park(engine())
 
-    assert reply["transcription"] == "Posso eliminare vecchio.txt? Controlla i dettagli e conferma sullo schermo."
+    assert (
+        reply["transcription"]
+        == "Posso eliminare vecchio.txt? Controlla i dettagli e conferma sullo schermo."
+    )
     assert reply["awaiting_approval"] is True
     assert engine.skill.calls == []
 
 
-async def test_a_high_risk_voice_action_waits_for_an_explicit_screen_decision(engine, agent_infrastructure):
+async def test_a_high_risk_voice_action_waits_for_an_explicit_screen_decision(
+    engine, agent_infrastructure
+):
     await park(engine())
     [pending] = await ApprovalManager.list_pending(OWNER.workspace_id)
 
@@ -186,12 +205,18 @@ async def test_a_high_risk_voice_action_waits_for_an_explicit_screen_decision(en
         assert await try_decision("sovrascrivi", OWNER, "it") is None
         for channel in ("voice", "text"):
             assert (await ask("Aurora, sì, elimina", channel))["decision"] is None
-        reply = await approvals_api.decide_approval(pending["id"], approvals_api.ApprovalDecision(decision="allow"), OWNER)
+        reply = await approvals_api.decide_approval(
+            pending["id"], approvals_api.ApprovalDecision(decision="allow"), OWNER
+        )
 
     assert reply["decision"] == "ALLOW"
     assert await ApprovalManager.list_pending(OWNER.workspace_id) == []
-    decided = [data for _, kind, data in agent_infrastructure.published if kind == "approval.decided"]
-    assert decided == [{"approval_id": pending["id"], "run_id": pending["run_id"], "decision": "ALLOW"}]
+    decided = [
+        data for _, kind, data in agent_infrastructure.published if kind == "approval.decided"
+    ]
+    assert decided == [
+        {"approval_id": pending["id"], "run_id": pending["run_id"], "decision": "ALLOW"}
+    ]
     schedule.assert_called_once()
 
 
@@ -202,7 +227,11 @@ async def test_a_typed_no_denies(engine, agent_infrastructure):
         reply = await ask("no, lascia stare", channel="text")
 
     assert reply["transcription"] in REPLIES["it"]["deny"]
-    decided = [data["decision"] for _, kind, data in agent_infrastructure.published if kind == "approval.decided"]
+    decided = [
+        data["decision"]
+        for _, kind, data in agent_infrastructure.published
+        if kind == "approval.decided"
+    ]
     assert decided == ["DENY"]
     assert engine.skill.calls == []
 
@@ -216,7 +245,9 @@ async def test_the_oldest_is_decided_and_the_others_are_counted(engine):
         reply = await ask("elimina", channel="text")
 
     assert reply["transcription"].endswith("Ne resta un'altra.")
-    assert [item["id"] for item in await ApprovalManager.list_pending(OWNER.workspace_id)] == [second["id"]]
+    assert [item["id"] for item in await ApprovalManager.list_pending(OWNER.workspace_id)] == [
+        second["id"]
+    ]
 
 
 async def test_a_plain_yes_deletes_when_the_owner_turned_the_words_off(engine, monkeypatch):

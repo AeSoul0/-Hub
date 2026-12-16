@@ -102,7 +102,6 @@ def test_execute_success():
     async def executor(**kwargs):
         return "success_output"
 
-
     with (
         patch(
             "app.runtime.tool_gateway.PolicyEngine.authorize_tool",
@@ -216,9 +215,7 @@ def test_idempotency_key_is_scoped_to_execution_identity():
 
     second.tool_call_id = "call-other"
 
-    assert ToolGateway._idempotency_key(first) != (
-        ToolGateway._idempotency_key(second)
-    )
+    assert ToolGateway._idempotency_key(first) != (ToolGateway._idempotency_key(second))
 
 
 def test_execute_requires_approval():
@@ -232,9 +229,7 @@ def test_execute_requires_approval():
     )
 
     async def executor(**kwargs):
-        raise AssertionError(
-            "Approval-gated executor must not run"
-        )
+        raise AssertionError("Approval-gated executor must not run")
 
     check_approval = AsyncMock(return_value="NONE")
     request_approval = AsyncMock(return_value="approval-1")
@@ -412,7 +407,6 @@ def test_execute_budget_is_consumed_only_after_approval():
     async def executor(**kwargs):
         return "executed"
 
-
     with (
         patch(
             "app.runtime.tool_gateway.PolicyEngine.authorize_tool",
@@ -452,6 +446,7 @@ def test_execute_budget_is_consumed_only_after_approval():
         "tester",
         2.5,
     )
+
 
 def test_execute_refuses_an_invocation_without_principal():
     """The contract refuses a missing principal; one built without validation is refused by the gateway (fail closed)."""

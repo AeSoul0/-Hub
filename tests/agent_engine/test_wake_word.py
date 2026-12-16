@@ -43,7 +43,10 @@ def models(monkeypatch, tmp_path) -> List[str]:
         return url.rsplit("/", 1)[-1].encode()
 
     pins = {
-        name: {"file": pinned["file"], "sha256": hashlib.sha256(pinned["file"].encode()).hexdigest()}
+        name: {
+            "file": pinned["file"],
+            "sha256": hashlib.sha256(pinned["file"].encode()).hexdigest(),
+        }
         for name, pinned in wake.PINNED.items()
     }
     monkeypatch.setattr(wake, "PINNED", pins)
@@ -77,7 +80,13 @@ def test_the_pins_are_the_release_files():
         "file": "hey_jarvis_v0.1.onnx",
         "sha256": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb",
     }
-    assert set(wake.PINNED) == {"melspectrogram", "embedding_model", "hey_jarvis", "alexa", "hey_mycroft"}
+    assert set(wake.PINNED) == {
+        "melspectrogram",
+        "embedding_model",
+        "hey_jarvis",
+        "alexa",
+        "hey_mycroft",
+    }
     assert all(len(pinned["sha256"]) == 64 for pinned in wake.PINNED.values())
 
 
@@ -157,4 +166,8 @@ def test_a_damaged_aurora_gen2_model_is_refused(models, monkeypatch, tmp_path):
 def test_every_page_knows_the_word(models):
     assert interface_state()["wake"] == {"word": "off", "label": "", "threshold": 0.5}
     replace_stored({"AEHUB_WAKE_WORD": "hey_jarvis", "AEHUB_WAKE_SENSITIVITY": "low"})
-    assert interface_state()["wake"] == {"word": "hey_jarvis", "label": "Hey Jarvis", "threshold": 0.7}
+    assert interface_state()["wake"] == {
+        "word": "hey_jarvis",
+        "label": "Hey Jarvis",
+        "threshold": 0.7,
+    }

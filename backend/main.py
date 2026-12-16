@@ -80,23 +80,15 @@ from app.skills.registry import skill_registry
 load_dotenv()
 
 if sys.platform == "win32":
-    asyncio.set_event_loop_policy(
-        asyncio.WindowsProactorEventLoopPolicy()
-    )
+    asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
 from app.core.config import settings  # noqa: E402 - must follow the event-loop policy above
 from app.core.security import MIN_ACCESS_KEY_LENGTH, is_short_access_key  # noqa: E402 - must follow the event-loop policy above
 
 AEHUB_SECRET_KEY = settings.AEHUB_SECRET_KEY
 
-if (
-    not AEHUB_SECRET_KEY
-    or AEHUB_SECRET_KEY == "default-unsafe-key"
-):
-    print(
-        "[CRITICAL] AEHUB_SECRET_KEY is not configured securely. "
-        "Application startup aborted."
-    )
+if not AEHUB_SECRET_KEY or AEHUB_SECRET_KEY == "default-unsafe-key":
+    print("[CRITICAL] AEHUB_SECRET_KEY is not configured securely. Application startup aborted.")
 
     sys.exit(1)
 
@@ -128,17 +120,11 @@ def startup_db() -> None:
     from app.core.migrations import upgrade_database
     from app.core.telemetry import instrument_sqlalchemy
 
-    instrument_sqlalchemy(
-        engine
-    )
+    instrument_sqlalchemy(engine)
 
-    revision = upgrade_database(
-        engine
-    )
+    revision = upgrade_database(engine)
 
-    print(
-        f"[OK] Database schema at revision {revision}."
-    )
+    print(f"[OK] Database schema at revision {revision}.")
 
 
 # How often idle voice models are looked for (F9).
@@ -179,9 +165,7 @@ async def lifespan(
     # Skill modules import heavy dependencies (vision, browser), so discovery
     # runs off the event loop. Without it the agent has no tools to call.
     if not skill_registry.get_registered_skill_names():
-        await asyncio.to_thread(
-            skill_registry.load_from_package
-        )
+        await asyncio.to_thread(skill_registry.load_from_package)
 
     # Settings edited from the Control Plane win over the environment (M12).
     from app.core.db import SessionLocal
@@ -273,9 +257,8 @@ async def translated_http_error(request: Request, exc: StarletteHTTPException) -
     exc.detail = translate_detail(exc.detail)
     return await http_exception_handler(request, exc)
 
-setup_telemetry(
-    app
-)
+
+setup_telemetry(app)
 
 
 # ==============================================================================
@@ -306,9 +289,7 @@ async def verify_api_key(
     accepted as an authentication authority.
     """
     if request.method == "OPTIONS":
-        return await call_next(
-            request
-        )
+        return await call_next(request)
 
     protected_api_path = (
         request.url.path.startswith("/api/")
@@ -324,9 +305,7 @@ async def verify_api_key(
         # The HttpOnly session cookie is the only credential, as in
         # resolve_session: a Bearer header would pass here and then be
         # rejected by every route.
-        session_token = request.cookies.get(
-            "aehub_session_token"
-        )
+        session_token = request.cookies.get("aehub_session_token")
 
         # A database that stopped under the app (a crash, an antivirus) is
         # said in a sentence: unhandled here, the connection was just cut.
@@ -355,12 +334,7 @@ async def verify_api_key(
         if not session:
             return JSONResponse(
                 status_code=401,
-                content={
-                    "detail": translate(
-                        "Unauthorized access. "
-                        "Invalid or missing session."
-                    )
-                },
+                content={"detail": translate("Unauthorized access. Invalid or missing session.")},
             )
 
         path = request.url.path
@@ -369,47 +343,29 @@ async def verify_api_key(
         window = 60
         limit_key = "api"
 
-        if (
-            path.startswith(
-                "/api/orchestrator/listen"
-            )
-            or "upload" in path
-        ):
+        if path.startswith("/api/orchestrator/listen") or "upload" in path:
             limit = UPLOADS_PER_MINUTE
             window = 60
             limit_key = "upload"
 
-        elif path.startswith(
-            "/api/orchestrator/ask"
-        ):
+        elif path.startswith("/api/orchestrator/ask"):
             limit = COMMANDS_PER_MINUTE
             window = 60
             limit_key = "llm"
 
-        is_allowed = (
-            await CacheService.check_rate_limit(
-                identifier=(
-                    f"{limit_key}:{user_id}"
-                ),
-                limit=limit,
-                window_seconds=window,
-            )
+        is_allowed = await CacheService.check_rate_limit(
+            identifier=(f"{limit_key}:{user_id}"),
+            limit=limit,
+            window_seconds=window,
         )
 
         if not is_allowed:
             return JSONResponse(
                 status_code=429,
-                content={
-                    "detail": translate(
-                        "Too Many Requests. "
-                        "Rate limit exceeded."
-                    )
-                },
+                content={"detail": translate("Too Many Requests. Rate limit exceeded.")},
             )
 
-    return await call_next(
-        request
-    )
+    return await call_next(request)
 
 
 # ==============================================================================
@@ -420,9 +376,7 @@ async def verify_api_key(
 from app.core.security import allowed_origins  # noqa: E402 - imported with the middleware it configures
 from app.core.security_middleware import AdvancedSecurityMiddleware  # noqa: E402 - imported with the middleware it configures
 
-app.add_middleware(
-    AdvancedSecurityMiddleware
-)
+app.add_middleware(AdvancedSecurityMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -441,23 +395,13 @@ async def add_security_headers(
     """
     Add browser-facing response security headers.
     """
-    response = await call_next(
-        request
-    )
+    response = await call_next(request)
 
-    response.headers[
-        "X-Content-Type-Options"
-    ] = "nosniff"
+    response.headers["X-Content-Type-Options"] = "nosniff"
 
-    response.headers[
-        "X-Frame-Options"
-    ] = "DENY"
+    response.headers["X-Frame-Options"] = "DENY"
 
-    response.headers[
-        "Strict-Transport-Security"
-    ] = (
-        "max-age=31536000; includeSubDomains"
-    )
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
     return response
 
@@ -474,9 +418,7 @@ async def check_host_and_origin(
     """
     from app.core.security import is_cross_origin_write, is_host_allowed
 
-    if not is_host_allowed(
-        request.headers.get("host")
-    ):
+    if not is_host_allowed(request.headers.get("host")):
         return JSONResponse(
             status_code=400,
             content={
@@ -493,14 +435,10 @@ async def check_host_and_origin(
     ):
         return JSONResponse(
             status_code=403,
-            content={
-                "detail": translate("Cross-origin request refused.")
-            },
+            content={"detail": translate("Cross-origin request refused.")},
         )
 
-    return await call_next(
-        request
-    )
+    return await call_next(request)
 
 
 # ==============================================================================
@@ -527,54 +465,32 @@ async def health_check() -> dict[str, str]:
 # ==============================================================================
 
 
-app.include_router(
-    auth.router
-)
+app.include_router(auth.router)
 
 app.include_router(access_devices.router)
 app.include_router(auth.client_router)
 app.include_router(notifications.router)
 
-app.include_router(
-    orchestrator.router
-)
+app.include_router(orchestrator.router)
 
-app.include_router(
-    realtime.router
-)
+app.include_router(realtime.router)
 
-app.include_router(
-    approvals.router
-)
+app.include_router(approvals.router)
 
-app.include_router(
-    runs.router
-)
+app.include_router(runs.router)
 
-app.include_router(
-    memory.router
-)
+app.include_router(memory.router)
 
-app.include_router(
-    documents.router
-)
+app.include_router(documents.router)
 
-app.include_router(
-    conversations.router
-)
+app.include_router(conversations.router)
 
-app.include_router(
-    google_api.router
-)
+app.include_router(google_api.router)
 
-app.include_router(
-    mcp_oauth_api.router
-)
+app.include_router(mcp_oauth_api.router)
 
 # ADR-097: "Connect" an MCP service in one step (allowlist + sign-in).
-app.include_router(
-    mcp_connect_api.router
-)
+app.include_router(mcp_connect_api.router)
 
 # The ChatGPT plan as a model provider (ADR-092); OpenAI's callback is
 # /auth/callback, outside /api/.
@@ -584,45 +500,25 @@ app.include_router(claude_code_api.router)
 app.include_router(vibe_api.router)
 app.include_router(gemini_plan_api.router)
 
-app.include_router(
-    audit.router
-)
+app.include_router(audit.router)
 
-app.include_router(
-    settings_api.router
-)
+app.include_router(settings_api.router)
 
-app.include_router(
-    desktop.router
-)
+app.include_router(desktop.router)
 
-app.include_router(
-    voice_api.router
-)
+app.include_router(voice_api.router)
 
-app.include_router(
-    tools_api.router
-)
+app.include_router(tools_api.router)
 
-app.include_router(
-    skills_api.router
-)
+app.include_router(skills_api.router)
 
-app.include_router(
-    home_api.router
-)
+app.include_router(home_api.router)
 
-app.include_router(
-    system_api.router
-)
+app.include_router(system_api.router)
 
-app.include_router(
-    backup_api.router
-)
+app.include_router(backup_api.router)
 
-app.include_router(
-    interface_api.router
-)
+app.include_router(interface_api.router)
 
 
 # ==============================================================================

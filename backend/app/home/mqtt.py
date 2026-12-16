@@ -43,7 +43,9 @@ def broker() -> Dict[str, Any]:
     url = (config_value("AEHUB_MQTT_URL", "") or "").strip()
 
     if not url:
-        raise MqttNotConfigured("No MQTT broker: set AEHUB_MQTT_URL (e.g. mqtt://192.168.1.10:1883).")
+        raise MqttNotConfigured(
+            "No MQTT broker: set AEHUB_MQTT_URL (e.g. mqtt://192.168.1.10:1883)."
+        )
 
     parts = urlsplit(url)
 
@@ -53,7 +55,9 @@ def broker() -> Dict[str, Any]:
         port = -1
 
     if parts.scheme not in ("mqtt", "mqtts") or not parts.hostname or port == -1:
-        raise MqttNotConfigured("AEHUB_MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883.")
+        raise MqttNotConfigured(
+            "AEHUB_MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883."
+        )
 
     secure = parts.scheme == "mqtts"
     username = (config_value("AEHUB_MQTT_USERNAME", "") or "").strip() or None
@@ -125,7 +129,9 @@ def _session(on_ready: Callable[[Any, threading.Event], None], timeout: float) -
     connected: List[bool] = []
     refused: List[str] = []
 
-    def on_connect(client: Any, userdata: Any, flags: Any, reason_code: Any, properties: Any) -> None:
+    def on_connect(
+        client: Any, userdata: Any, flags: Any, reason_code: Any, properties: Any
+    ) -> None:
         if reason_code.is_failure:
             refused.append(str(reason_code))
             done.set()
@@ -169,7 +175,9 @@ def check_broker(timeout: float = STATE_TIMEOUT_SECONDS) -> None:
     _session(lambda client, done: done.set(), timeout)
 
 
-def request_state(watch: str, ask: str, payload: str, timeout: float = STATE_TIMEOUT_SECONDS) -> Optional[str]:
+def request_state(
+    watch: str, ask: str, payload: str, timeout: float = STATE_TIMEOUT_SECONDS
+) -> Optional[str]:
     """
     Subscribe to `watch`, publish `payload` on `ask`, and return the first
     message on `watch` (a retained state counts), or None after the timeout.

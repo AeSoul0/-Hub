@@ -102,7 +102,9 @@ def test_without_the_block_a_technical_or_long_answer_says_where_the_rest_is(ans
 
 
 def test_the_first_sentence_has_no_markdown():
-    assert first_sentence("## Result\n**42** is the answer. More text.") == "Result 42 is the answer."
+    assert (
+        first_sentence("## Result\n**42** is the answer. More text.") == "Result 42 is the answer."
+    )
 
 
 def test_the_draft_never_shows_the_block():
@@ -161,7 +163,9 @@ async def test_a_run_keeps_the_full_answer_and_hands_over_the_spoken_one(
     )
 
     with collecting_spoken() as slot:
-        result = await engine.run(session_id=SESSION_ID, task="Area under x^2 from 0 to 2?", principal=OWNER)
+        result = await engine.run(
+            session_id=SESSION_ID, task="Area under x^2 from 0 to 2?", principal=OWNER
+        )
 
     answer = result["messages"][0].content
     assert "<spoken>" not in answer and "\\int" in answer
@@ -230,7 +234,10 @@ async def test_without_the_runtime_spoken_answer_the_rule_decides(monkeypatch, q
 
     class Engine:
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
-            return {"messages": [{"content": "Ecco il codice.\n```\nprint(1)\n```"}], "run_id": "run-8"}
+            return {
+                "messages": [{"content": "Ecco il codice.\n```\nprint(1)\n```"}],
+                "run_id": "run-8",
+            }
 
     monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
     reply = await orchestrator.generate_ai_response("codice?", "", "", "s", principal=OWNER)

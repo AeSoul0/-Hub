@@ -2,6 +2,7 @@
 @file backend/app/domain/models/memory.py
 @description Memory model: the long-term memory chunks of the agent (M6).
 """
+
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -74,7 +75,9 @@ class MemoryChunk(Base):
     embedder: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     trusted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     source: Mapped[Optional[str]] = mapped_column(String, nullable=True)
-    created_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, default=created_now, index=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        UTCDateTime, default=created_now, index=True
+    )
 
 
 def memory_tsvector(content_column: ColumnExpressionArgument[str]) -> ColumnElement[Any]:

@@ -52,7 +52,9 @@ pytestmark = pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 def test_install_to_first_approved_run(tmp_path):
     frontend = tmp_path / "out"
     frontend.mkdir()
-    (frontend / "index.html").write_text("<!doctype html><title>ÆHub</title><p>desktop</p>", encoding="utf-8")
+    (frontend / "index.html").write_text(
+        "<!doctype html><title>ÆHub</title><p>desktop</p>", encoding="utf-8"
+    )
 
     with running_sidecar(tmp_path, frontend) as app:
         origin, launch_url, model = app.origin, app.launch_url, app.model
@@ -135,7 +137,6 @@ def test_install_to_first_approved_run(tmp_path):
 # ==============================================================================
 
 
-
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 def test_browser_smoke(tmp_path):
     """
@@ -151,7 +152,10 @@ def test_browser_smoke(tmp_path):
         context = browser.new_context()
         page = context.new_page()
         console_errors: List[str] = []
-        page.on("console", lambda message: message.type == "error" and console_errors.append(message.text))
+        page.on(
+            "console",
+            lambda message: message.type == "error" and console_errors.append(message.text),
+        )
 
         try:
             # 1. The launch URL opens the Control Plane, logged in.
@@ -168,7 +172,9 @@ def test_browser_smoke(tmp_path):
             # 3. A typed command in the Nucleo, the home page (F1), once its
             # live stream is open.
             page.goto(f"{app.origin}/")
-            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
+            expect(
+                page.get_by_test_id("engine-state").locator("[data-state='live']")
+            ).to_be_visible(timeout=30_000)
             command = page.get_by_role("textbox", name="Command")
             command.fill("Run echo hello in the sandbox shell.")
             # The run parks on the approval before the request returns.
@@ -262,7 +268,9 @@ def test_browser_smoke_every_page_fits(tmp_path):
             )
 
             page.goto(f"{app.origin}/")
-            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
+            expect(
+                page.get_by_test_id("engine-state").locator("[data-state='live']")
+            ).to_be_visible(timeout=30_000)
             command = page.get_by_role("textbox", name="Command")
             command.fill("Run echo hello in the sandbox shell.")
             with page.expect_response("**/api/orchestrator/ask", timeout=120_000):
@@ -284,12 +292,18 @@ def test_browser_smoke_every_page_fits(tmp_path):
                     path = path or f"/control-plane/runs/view/?id={run_id}"
                     view = sized.new_page()
                     seen: List[str] = []
-                    view.on("pageerror", lambda error, seen=seen: seen.append(f"script error: {error}"))
+                    view.on(
+                        "pageerror", lambda error, seen=seen: seen.append(f"script error: {error}")
+                    )
                     view.on(
                         "response",
-                        lambda response, seen=seen: response.status >= 400
-                        and not any(part in response.url for part in EXPECTED_FAILURES)
-                        and seen.append(f"{response.status} {response.url.replace(app.origin, '')}"),
+                        lambda response, seen=seen: (
+                            response.status >= 400
+                            and not any(part in response.url for part in EXPECTED_FAILURES)
+                            and seen.append(
+                                f"{response.status} {response.url.replace(app.origin, '')}"
+                            )
+                        ),
                     )
                     view.goto(f"{app.origin}{path}")
                     view.wait_for_load_state("networkidle")
@@ -386,9 +400,10 @@ def test_browser_tools_page_fits_a_phone_in_every_docker_state(tmp_path):
             browser.close()
 
     # Every state really reached the page, in both languages.
-    assert sorted(set(served)) == sorted(f"{lang} {state}" for lang in ("en", "it") for state in DOCKER_STATES)
+    assert sorted(set(served)) == sorted(
+        f"{lang} {state}" for lang in ("en", "it") for state in DOCKER_STATES
+    )
     assert problems == [], "\n".join(problems)
-
 
 
 DOCUMENT = b"# Field notes\n\nThe zebra gate code is 4417. It opens the north paddock.\n"
@@ -428,19 +443,26 @@ def test_browser_smoke_daily_use(tmp_path):
             page.goto(app.launch_url)
             page.wait_for_url(f"{app.origin}/control-plane/setup**")
             expect(page.get_by_role("heading", name="FIRST START")).to_be_visible()
-            roles = {r: [f"local:{WORKER}"] for r in ("architect", "research", "fast_worker", "triage")}
+            roles = {
+                r: [f"local:{WORKER}"] for r in ("architect", "research", "fast_worker", "triage")
+            }
             roles["critic"] = [f"local:{CRITIC}"]
             put_settings(
                 {
                     "AEHUB_MODEL_ROLES": json.dumps(roles),
                     "AEHUB_MODEL_PRICES": json.dumps(
-                        {WORKER: {"input": 1.0, "output": 2.0}, CRITIC: {"input": 0.5, "output": 1.0}}
+                        {
+                            WORKER: {"input": 1.0, "output": 2.0},
+                            CRITIC: {"input": 0.5, "output": 1.0},
+                        }
                     ),
                 }
             )
             page.get_by_role("button", name="Check again").click()
             page.get_by_role("button", name="Continue", exact=True).click()
-            expect(page.get_by_role("button", name="2. Folders")).to_have_attribute("aria-current", "step")
+            expect(page.get_by_role("button", name="2. Folders")).to_have_attribute(
+                "aria-current", "step"
+            )
             page.get_by_role("button", name="Continue", exact=True).click()
             finish = page.get_by_role("button", name="Finish the first start")
             expect(finish).to_be_enabled(timeout=30_000)
@@ -473,23 +495,27 @@ def test_browser_smoke_daily_use(tmp_path):
 
             # 4. A command from the Nucleo, allowed there, and its answer.
             page.goto(f"{app.origin}/")
-            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
+            expect(
+                page.get_by_test_id("engine-state").locator("[data-state='live']")
+            ).to_be_visible(timeout=30_000)
             send("Run echo hello in the sandbox shell.")
             allow = page.get_by_role("button", name="Allow", exact=True)
             expect(allow).to_be_visible(timeout=60_000)
             allow.click()
             expect(allow).to_be_hidden(timeout=60_000)
             conversation = page.get_by_role("complementary", name="Conversation")
-            expect(conversation.get_by_text("The command ran after your approval.").first).to_be_visible(
-                timeout=120_000
-            )
+            expect(
+                conversation.get_by_text("The command ran after your approval.").first
+            ).to_be_visible(timeout=120_000)
 
             # 5. The conversation is in the history.
             conversation.get_by_role("button", name="HISTORY").click()
-            expect(conversation.get_by_text("Run echo hello in the sandbox shell.").first).to_be_visible(
-                timeout=30_000
-            )
-            conversation.get_by_role("group", name="Conversation view").get_by_role("button").first.click()
+            expect(
+                conversation.get_by_text("Run echo hello in the sandbox shell.").first
+            ).to_be_visible(timeout=30_000)
+            conversation.get_by_role("group", name="Conversation view").get_by_role(
+                "button"
+            ).first.click()
 
             # 6. STOP EVERYTHING on a run waiting for approval, then resume.
             send("Run echo bye in the sandbox shell.")
@@ -501,7 +527,8 @@ def test_browser_smoke_daily_use(tmp_path):
             runs = wait_for(
                 lambda: (
                     listed
-                    if len(listed := context.request.get(f"{app.origin}/api/runs").json()["runs"]) >= 2
+                    if len(listed := context.request.get(f"{app.origin}/api/runs").json()["runs"])
+                    >= 2
                     and all(run["status"] not in ("running", "waiting_approval") for run in listed)
                     else None
                 ),
@@ -511,16 +538,22 @@ def test_browser_smoke_daily_use(tmp_path):
             assert sorted(run["status"] for run in runs) == ["cancelled", "completed"], runs
             resume.click()
             expect(resume).to_be_hidden(timeout=30_000)
-            expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
+            expect(
+                page.get_by_test_id("engine-state").locator("[data-state='live']")
+            ).to_be_visible(timeout=30_000)
 
             # 7. Both runs on the RUN page, with their outcome.
             page.goto(f"{app.origin}/control-plane/runs/")
             history = page.get_by_role("table")
             expect(
-                history.get_by_role("row").filter(has_text="Run echo hello").filter(has_text="completed")
+                history.get_by_role("row")
+                .filter(has_text="Run echo hello")
+                .filter(has_text="completed")
             ).to_be_visible(timeout=30_000)
             expect(
-                history.get_by_role("row").filter(has_text="Run echo bye").filter(has_text="stopped")
+                history.get_by_role("row")
+                .filter(has_text="Run echo bye")
+                .filter(has_text="stopped")
             ).to_be_visible()
         finally:
             context.close()

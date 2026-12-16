@@ -57,12 +57,18 @@ def _linux_menus(folder: Path) -> list[Path]:
         "materialgram.desktop": "Name=Materialgram\nGenericName=Telegram client\nComment=Telegram Desktop fork\nKeywords=telegram;chat;messages;",
     }
     for file, body in entries.items():
-        (folder / file).write_text(f"[Desktop Entry]\nType=Application\nExec=x\n{body}\n", encoding="utf-8")
+        (folder / file).write_text(
+            f"[Desktop Entry]\nType=Application\nExec=x\n{body}\n", encoding="utf-8"
+        )
     return [folder]
 
 
 def _windows_menus(folder: Path) -> list[Path]:
-    for name in ("Windows Terminal/Windows Terminal.lnk", "PowerShell/PowerShell 7.lnk", "Telegram Desktop/Telegram.lnk"):
+    for name in (
+        "Windows Terminal/Windows Terminal.lnk",
+        "PowerShell/PowerShell 7.lnk",
+        "Telegram Desktop/Telegram.lnk",
+    ):
         shortcut = folder / name
         shortcut.parent.mkdir(parents=True, exist_ok=True)
         shortcut.write_bytes(b"")
@@ -71,7 +77,11 @@ def _windows_menus(folder: Path) -> list[Path]:
 
 @pytest.fixture(params=["linux", "win32"])
 def menu_apps(request, tmp_path, monkeypatch) -> list[InstalledApp]:
-    menus = _linux_menus(tmp_path / "menus") if request.param == "linux" else _windows_menus(tmp_path / "Programs")
+    menus = (
+        _linux_menus(tmp_path / "menus")
+        if request.param == "linux"
+        else _windows_menus(tmp_path / "Programs")
+    )
     apps = scan(menus, platform=request.param)
     assert apps, "the fake menus list some apps"
     monkeypatch.setattr(installed_apps, "installed", lambda path=None, fresh=False: apps)

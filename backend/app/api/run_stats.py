@@ -127,7 +127,9 @@ def efficiency_of(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
             written += call_written
             if call_read or call_written:
                 price = price_for(str(call.get("model") or "unknown"))[0] / 1_000_000
-                saved += call_read * price * (1 - CACHE_READ_SHARE) - call_written * price * (CACHE_WRITE_SHARE - 1)
+                saved += call_read * price * (1 - CACHE_READ_SHARE) - call_written * price * (
+                    CACHE_WRITE_SHARE - 1
+                )
         if "peak_context_fill" in usage:
             fills.append(float(usage.get("peak_context_fill") or 0.0))
 
@@ -144,9 +146,13 @@ def efficiency_of(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
         "compact_at": threshold,
         "terse_style": terse_style_enabled(),
         "short_runs": first_try["short"][0],
-        "short_first_try": round(first_try["short"][1] / first_try["short"][0], 4) if first_try["short"][0] else 0.0,
+        "short_first_try": round(first_try["short"][1] / first_try["short"][0], 4)
+        if first_try["short"][0]
+        else 0.0,
         "long_runs": first_try["long"][0],
-        "long_first_try": round(first_try["long"][1] / first_try["long"][0], 4) if first_try["long"][0] else 0.0,
+        "long_first_try": round(first_try["long"][1] / first_try["long"][0], 4)
+        if first_try["long"][0]
+        else 0.0,
     }
 
 
@@ -182,18 +188,10 @@ def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
 
     return {
         "days": days,
-        "inferences_per_day": {
-            day: dict(models) for day, models in sorted(inferences.items())
-        },
-        "cost_by_session": {
-            session: round(cost, 6) for session, cost in cost_by_session.items()
-        },
-        "cost_by_role": {
-            role: round(cost, 6) for role, cost in cost_by_role.items()
-        },
-        "cost_by_model": {
-            model: round(cost, 6) for model, cost in cost_by_model.items()
-        },
+        "inferences_per_day": {day: dict(models) for day, models in sorted(inferences.items())},
+        "cost_by_session": {session: round(cost, 6) for session, cost in cost_by_session.items()},
+        "cost_by_role": {role: round(cost, 6) for role, cost in cost_by_role.items()},
+        "cost_by_model": {model: round(cost, 6) for model, cost in cost_by_model.items()},
         "runs": [
             {
                 "run_id": run["run_id"],

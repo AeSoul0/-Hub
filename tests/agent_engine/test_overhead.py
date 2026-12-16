@@ -40,7 +40,9 @@ OVERHEAD_PER_TURN = 0.4
 class TimedModel(ScriptedModel):
     """The scripted model, taking `delay` seconds per request, timed like the real adapter."""
 
-    def __init__(self, name: str, steps: List[Dict[str, Any]], delay: float = MODEL_SECONDS) -> None:
+    def __init__(
+        self, name: str, steps: List[Dict[str, Any]], delay: float = MODEL_SECONDS
+    ) -> None:
         super().__init__(name, steps, _fake_secrets())
         self.delay = delay
 
@@ -65,7 +67,13 @@ def environment(monkeypatch):
 
 async def _command(text: str, command_id: str) -> Dict[str, Any]:
     return await orchestrator.generate_ai_response(
-        text, "", "", f"session-{command_id}", principal=OWNER, delivery="live", command_id=command_id
+        text,
+        "",
+        "",
+        f"session-{command_id}",
+        principal=OWNER,
+        delivery="live",
+        command_id=command_id,
     )
 
 
@@ -105,9 +113,14 @@ async def test_a_simple_answer_adds_little_to_the_model(monkeypatch, environment
     assert _overhead(record) < OVERHEAD_PER_TURN * turns, record
 
 
-async def test_an_answer_with_a_tool_adds_little_to_the_model_and_the_tool(monkeypatch, environment):
+async def test_an_answer_with_a_tool_adds_little_to_the_model_and_the_tool(
+    monkeypatch, environment
+):
     engine = _engine(
-        [{"call": "get_weather", "args": {"city": "London"}}, {"text": "A Londra ci sono 14°C con pioggia leggera."}]
+        [
+            {"call": "get_weather", "args": {"city": "London"}},
+            {"text": "A Londra ci sono 14°C con pioggia leggera."},
+        ]
     )
     monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
 

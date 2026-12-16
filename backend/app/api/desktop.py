@@ -45,7 +45,9 @@ _EXPIRED_PAGE = (
 
 
 @router.get("/desktop/launch/{token}", include_in_schema=False, response_model=None)
-async def launch(token: str, request: Request, db: Session = Depends(get_db)) -> HTMLResponse | RedirectResponse:
+async def launch(
+    token: str, request: Request, db: Session = Depends(get_db)
+) -> HTMLResponse | RedirectResponse:
     if consume_launch_token(token):
         response = RedirectResponse(APP_PATH, status_code=303)
         set_session_cookie(response, open_admin_session(db))
@@ -106,7 +108,9 @@ async def save_secrets(
             errors[name] = "Unknown key."
         elif not isinstance(value, str) or not value.strip():
             errors[name] = "Must be a non-empty string."
-        elif len(value) > LONG_SECRETS.get(name, MAX_SECRET_LENGTH) or any(ch.isspace() for ch in value.strip()):
+        elif len(value) > LONG_SECRETS.get(name, MAX_SECRET_LENGTH) or any(
+            ch.isspace() for ch in value.strip()
+        ):
             errors[name] = "Does not look like a key."
         else:
             values[name] = value.strip()

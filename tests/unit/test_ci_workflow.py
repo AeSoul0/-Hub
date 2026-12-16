@@ -105,7 +105,10 @@ def test_the_gate_and_the_test_jobs_agree():
     """`tested` and release.yml check exactly the test jobs ci.yml runs."""
     test_jobs = set().union(*(CALLED[name] for name in TESTS))
     assert test_jobs == set(_gate().REQUIRED)
-    assert "scripts/ci_tested.py" in _steps("tested")["The four test jobs succeeded on this commit"]["run"]
+    assert (
+        "scripts/ci_tested.py"
+        in _steps("tested")["The four test jobs succeeded on this commit"]["run"]
+    )
     release = _load("release.yml")["jobs"]["decide"]["steps"]
     green = next(step for step in release if step.get("id") == "green")
     assert "scripts/ci_tested.py" in green["run"]
@@ -184,7 +187,10 @@ def test_every_gate_is_still_a_step_of_its_own():
         missing = names - set(_steps(job))
         assert not missing, f"{job} lost {sorted(missing)}"
     # The coverage floor and the services the backend tests need.
-    assert "--cov-fail-under=85" in _steps("build-and-test")["Run Unit and E2E Tests (M16 Gates)"]["run"]
+    assert (
+        "--cov-fail-under=85"
+        in _steps("build-and-test")["Run Unit and E2E Tests (M16 Gates)"]["run"]
+    )
     assert {"postgres", "redis"} <= set(ALL_JOBS["build-and-test"]["services"])
 
 
@@ -234,7 +240,9 @@ def test_only_the_publishing_job_can_write():
     assert CALLED["publish"]["updater-manifest"]["permissions"] == {"contents": "read"}
     assert CALLED["publish"]["desktop-release"]["permissions"] == {"contents": "write"}
     # desktop-release runs no code from the repository: it never checks it out.
-    assert not any("checkout" in str(step.get("uses", "")) for step in ALL_JOBS["desktop-release"]["steps"])
+    assert not any(
+        "checkout" in str(step.get("uses", "")) for step in ALL_JOBS["desktop-release"]["steps"]
+    )
 
 
 def test_a_new_push_cancels_only_the_superseded_pull_request_run():
@@ -260,7 +268,9 @@ def test_windows_shows_the_ae_name_and_the_installer_is_tried():
     """
     import json
 
-    config = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    config = json.loads(
+        (ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8")
+    )
     assert config["productName"] == "AEHub"
     hooks = ROOT / "desktop" / "src-tauri" / config["bundle"]["windows"]["nsis"]["installerHooks"]
     text = hooks.read_text(encoding="utf-8")
@@ -288,7 +298,9 @@ def test_the_installer_and_the_release_page_say_aehub_with_the_ae():
     assert 'Name "${AEHUB_SHOWN_NAME}"' in template
     assert 'Name "${PRODUCTNAME}"' not in template
     # The hooks, which define the name, are included before it is used.
-    assert template.index('!include "{{installer_hooks}}"') < template.index('Name "${AEHUB_SHOWN_NAME}"')
+    assert template.index('!include "{{installer_hooks}}"') < template.index(
+        'Name "${AEHUB_SHOWN_NAME}"'
+    )
     assert "tauri-bundler 2.10.2" in template
 
     package = json.loads((desktop / "package.json").read_text(encoding="utf-8"))
@@ -298,4 +310,7 @@ def test_the_installer_and_the_release_page_say_aehub_with_the_ae():
     )
 
     publish = _steps("desktop-release")["Publish to the GitHub Release"]
-    assert '"$setup#ÆHub $TAG for Windows' in publish["run"] and '"$rpm#ÆHub $TAG for Fedora' in publish["run"]
+    assert (
+        '"$setup#ÆHub $TAG for Windows' in publish["run"]
+        and '"$rpm#ÆHub $TAG for Fedora' in publish["run"]
+    )

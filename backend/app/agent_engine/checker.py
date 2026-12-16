@@ -93,7 +93,9 @@ class AgentChecker:
             if recovery:
                 evidence.append(recovery_evidence_block(recovery, budget.cap("L3")))
         prompt = self._build_prompt(
-            task={key: value for key, value in task.items() if key not in {"attachments", "recovery"}},
+            task={
+                key: value for key, value in task.items() if key not in {"attachments", "recovery"}
+            },
             result=result,
             trace=normalized_trace,
         )
@@ -116,7 +118,9 @@ class AgentChecker:
                     }
                 )
         except Exception as exc:  # noqa: BLE001 - fail closed: any provider error rejects the result
-            logger.warning("Critic provider failed (%s): the result is not accepted.", type(exc).__name__)
+            logger.warning(
+                "Critic provider failed (%s): the result is not accepted.", type(exc).__name__
+            )
             return self._failure(
                 code="CHECKER_PROVIDER_ERROR",
                 instruction=PROVIDER_ERROR_MESSAGE,
@@ -265,9 +269,7 @@ Rules:
             issues.append(CheckerIssue(code=code.strip(), severity=severity.strip().upper()))
 
         retry_instruction = payload.get("retry_instruction")
-        if retry_instruction is not None and not isinstance(
-            retry_instruction, str
-        ):
+        if retry_instruction is not None and not isinstance(retry_instruction, str):
             return cls._failure(
                 code="CHECKER_INVALID_RETRY_INSTRUCTION",
                 instruction="The retry instruction must be a string when provided.",

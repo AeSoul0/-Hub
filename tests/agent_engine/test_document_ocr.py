@@ -24,7 +24,9 @@ from app.documents.index import DocumentIndex, extract_chunks
 
 SCAN = Path(__file__).resolve().parents[1] / "fixtures" / "scanned-receipt.pdf"
 WORKSPACE = "workspace-ocr"
-needs_tesseract = pytest.mark.skipif(ocr.tesseract_path() is None, reason="Tesseract is not installed")
+needs_tesseract = pytest.mark.skipif(
+    ocr.tesseract_path() is None, reason="Tesseract is not installed"
+)
 
 
 @pytest.fixture
@@ -60,7 +62,9 @@ def test_a_scan_indexed_before_is_read_once_ocr_is_on(agent_infrastructure, fold
     assert index.sync().unchanged == 1
 
 
-def test_a_scan_without_text_even_with_ocr_is_not_read_at_every_sync(agent_infrastructure, folder, monkeypatch):
+def test_a_scan_without_text_even_with_ocr_is_not_read_at_every_sync(
+    agent_infrastructure, folder, monkeypatch
+):
     monkeypatch.setenv("AEHUB_DOCUMENTS_OCR", "on")
     monkeypatch.setattr(ocr, "tesseract_path", lambda: "/usr/bin/tesseract")
     reads = []
@@ -86,26 +90,50 @@ class FakeImage(dict):
 
 
 def test_raw_pictures_become_pnm_files():
-    gray = FakeImage(bytes(range(6)), **{"/Width": 3, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray"})
+    gray = FakeImage(
+        bytes(range(6)),
+        **{"/Width": 3, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray"},
+    )
     assert ocr._pnm(gray) == b"P5 3 2 255\n" + bytes(range(6))
 
-    rgb = FakeImage(b"\x01" * 6, **{"/Width": 1, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceRGB"})
+    rgb = FakeImage(
+        b"\x01" * 6,
+        **{"/Width": 1, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceRGB"},
+    )
     assert ocr._pnm(rgb).startswith(b"P6 1 2 255\n")
 
     # 1 bit: a PDF 0 (black) is a PBM 1 (black).
-    bits = FakeImage(b"\x00\xff", **{"/Width": 8, "/Height": 2, "/BitsPerComponent": 1, "/ColorSpace": "/DeviceGray"})
+    bits = FakeImage(
+        b"\x00\xff",
+        **{"/Width": 8, "/Height": 2, "/BitsPerComponent": 1, "/ColorSpace": "/DeviceGray"},
+    )
     assert ocr._pnm(bits) == b"P4 8 2\n\xff\x00"
 
-    cmyk = FakeImage(b"\x00" * 8, **{"/Width": 1, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceCMYK"})
+    cmyk = FakeImage(
+        b"\x00" * 8,
+        **{"/Width": 1, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceCMYK"},
+    )
     assert ocr._pnm(cmyk) is None
 
 
 def test_the_pictures_of_a_page_are_taken_out():
-    jpeg = FakeImage(b"\xff\xd8jpeg", **{"/Subtype": "/Image", "/Width": 900, "/Height": 300, "/Filter": "/DCTDecode"})
-    icon = FakeImage(b"\xff\xd8tiny", **{"/Subtype": "/Image", "/Width": 16, "/Height": 16, "/Filter": "/DCTDecode"})
-    jbig2 = FakeImage(b"jb2", **{"/Subtype": "/Image", "/Width": 900, "/Height": 900, "/Filter": "/JBIG2Decode"})
+    jpeg = FakeImage(
+        b"\xff\xd8jpeg",
+        **{"/Subtype": "/Image", "/Width": 900, "/Height": 300, "/Filter": "/DCTDecode"},
+    )
+    icon = FakeImage(
+        b"\xff\xd8tiny",
+        **{"/Subtype": "/Image", "/Width": 16, "/Height": 16, "/Filter": "/DCTDecode"},
+    )
+    jbig2 = FakeImage(
+        b"jb2", **{"/Subtype": "/Image", "/Width": 900, "/Height": 900, "/Filter": "/JBIG2Decode"}
+    )
     form = FakeImage(b"", **{"/Subtype": "/Form"})
-    page = {"/Resources": {"/XObject": FakeImage(b"", **{"/A": jpeg, "/B": icon, "/C": jbig2, "/D": form})}}
+    page = {
+        "/Resources": {
+            "/XObject": FakeImage(b"", **{"/A": jpeg, "/B": icon, "/C": jbig2, "/D": form})
+        }
+    }
 
     assert ocr.page_images(page) == [b"\xff\xd8jpeg"]
     assert ocr.page_images({}) == []
@@ -116,9 +144,11 @@ def test_a_failing_tesseract_gives_no_text(monkeypatch):
     monkeypatch.setattr(
         subprocess,
         "run",
-        lambda args, **kwargs: SimpleNamespace(returncode=1, stdout=b"", stderr=b"bad image")
-        if "stdin" in args
-        else SimpleNamespace(stdout="List of languages:\neng\nita\nosd\n"),
+        lambda args, **kwargs: (
+            SimpleNamespace(returncode=1, stdout=b"", stderr=b"bad image")
+            if "stdin" in args
+            else SimpleNamespace(stdout="List of languages:\neng\nita\nosd\n")
+        ),
     )
     assert ocr.languages("/x/tesseract") == "ita+eng"
     assert ocr.read_picture("/x/tesseract", b"picture") == ""
@@ -139,9 +169,14 @@ def test_the_page_says_whether_ocr_can_run(agent_infrastructure, folder, monkeyp
     monkeypatch.setattr(ocr, "tesseract_path", lambda: None)
     app = FastAPI()
     app.include_router(documents_api.router)
-    app.dependency_overrides[resolve_principal] = lambda: Principal(id="o", role=RoleEnum.ADMIN, workspace_id=WORKSPACE)
+    app.dependency_overrides[resolve_principal] = lambda: Principal(
+        id="o", role=RoleEnum.ADMIN, workspace_id=WORKSPACE
+    )
 
-    assert TestClient(app).get("/api/documents").json()["ocr"] == {"enabled": True, "available": False}
+    assert TestClient(app).get("/api/documents").json()["ocr"] == {
+        "enabled": True,
+        "available": False,
+    }
     # Without the program, OCR does not run: the scan stays without text, with no error.
     report = DocumentIndex(WORKSPACE, root=folder).sync()
     assert report.added == ["ricevuta.pdf"] and report.failed == []

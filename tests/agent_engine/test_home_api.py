@@ -41,9 +41,25 @@ WORKSPACE = "workspace-f7"
 ADMIN = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id=WORKSPACE)
 MEMBER = Principal(id="member", role=RoleEnum.MEMBER, workspace_id=WORKSPACE)
 
-LIGHT = {"id": "living_light", "name": "Luce del soggiorno", "type": "light", "topic": "z2m/living_light/set"}
-LAMP = {"id": "desk_lamp", "name": "Lampada", "type": "light", "topic": "cmnd/desk_lamp/POWER", "format": "tasmota"}
-DOOR = {"id": "front_door", "name": "Porta d'ingresso", "type": "lock", "topic": "z2m/front_door/set"}
+LIGHT = {
+    "id": "living_light",
+    "name": "Luce del soggiorno",
+    "type": "light",
+    "topic": "z2m/living_light/set",
+}
+LAMP = {
+    "id": "desk_lamp",
+    "name": "Lampada",
+    "type": "light",
+    "topic": "cmnd/desk_lamp/POWER",
+    "format": "tasmota",
+}
+DOOR = {
+    "id": "front_door",
+    "name": "Porta d'ingresso",
+    "type": "lock",
+    "topic": "z2m/front_door/set",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -159,7 +175,10 @@ def test_how_a_state_is_asked():
     assert state_request(light) == ("z2m/a", "z2m/a/get", json.dumps({"state": ""}))
     assert state_request(lamp) == ("stat/b/POWER", "cmnd/b/POWER", "")
     assert state_request(Device(id="c", name="c", type="light", topic="custom/c")) is None
-    assert state_request(Device(id="d", name="d", type="light", topic="other/d", format="tasmota")) is None
+    assert (
+        state_request(Device(id="d", name="d", type="light", topic="other/d", format="tasmota"))
+        is None
+    )
 
 
 def test_how_an_answer_is_read():
@@ -167,7 +186,10 @@ def test_how_an_answer_is_read():
     lamp = Device(id="b", name="b", type="light", topic="cmnd/b/POWER", format="tasmota")
     door = Device(id="c", name="c", type="lock", topic="z2m/c/set")
 
-    assert parse_state(light, '{"state": "ON", "brightness": 127}') == {"state": "on", "brightness": 50}
+    assert parse_state(light, '{"state": "ON", "brightness": 127}') == {
+        "state": "on",
+        "brightness": 50,
+    }
     assert parse_state(lamp, "OFF\n") == {"state": "off"}
     assert parse_state(door, '{"state": "LOCK"}') == {"state": "locked"}
     assert parse_state(door, '{"state": "UNLOCK"}') == {"state": "unlocked"}
@@ -194,7 +216,10 @@ def test_devices_from_the_control_plane_reach_the_agent(home, db_session_factory
     assert home.registry.get_tool_metadata("home_unlock").risk_level.value.upper() == "HIGH"
 
     view = client.get("/api/home").json()
-    assert [(d["id"], d["source"]) for d in view["devices"]] == [("front_door", "app"), ("living_light", "app")]
+    assert [(d["id"], d["source"]) for d in view["devices"]] == [
+        ("front_door", "app"),
+        ("living_light", "app"),
+    ]
     assert view["tools"]["home_unlock"] == {"registered": True, "disabled": False}
 
     entries = _audit(db_session_factory, "home.devices.update")
@@ -237,12 +262,17 @@ def test_an_id_lives_in_one_place_only(home, tmp_path, monkeypatch, db_session_f
     _declare(LIGHT)
 
     view = client.get("/api/home").json()
-    assert [(d["id"], d["source"]) for d in view["devices"]] == [("living_light", "app"), ("desk_lamp", "file")]
+    assert [(d["id"], d["source"]) for d in view["devices"]] == [
+        ("living_light", "app"),
+        ("desk_lamp", "file"),
+    ]
     assert view["file"].endswith("home.json")
 
     # The same id added to the file afterwards turns the devices off, and
     # says why, instead of silently picking one.
-    (tmp_path / "config" / "home.json").write_text(json.dumps({"devices": [LAMP, LIGHT]}), encoding="utf-8")
+    (tmp_path / "config" / "home.json").write_text(
+        json.dumps({"devices": [LAMP, LIGHT]}), encoding="utf-8"
+    )
 
     with pytest.raises(DeviceConfigError):
         load_devices()
@@ -276,7 +306,9 @@ def test_a_command_is_the_tool_through_the_gateway(home, db_session_factory):
     )
 
     assert response.status_code == 200, response.text
-    assert home.messages == [("z2m/living_light/set", json.dumps({"state": "ON", "brightness": 127}))]
+    assert home.messages == [
+        ("z2m/living_light/set", json.dumps({"state": "ON", "brightness": 127}))
+    ]
 
     device = response.json()["device"]
     assert device["command"]["state"] == "on"
@@ -489,7 +521,9 @@ def test_only_an_admin_controls_the_home(home, method, path, body):
 # ==============================================================================
 
 
-@pytest.mark.skipif(not os.getenv("AEHUB_TEST_MQTT_URL"), reason="no MQTT broker (AEHUB_TEST_MQTT_URL)")
+@pytest.mark.skipif(
+    not os.getenv("AEHUB_TEST_MQTT_URL"), reason="no MQTT broker (AEHUB_TEST_MQTT_URL)"
+)
 def test_a_real_broker_answers(monkeypatch):
     from paho.mqtt import publish
 
@@ -503,12 +537,21 @@ def test_a_real_broker_answers(monkeypatch):
     mqtt.check_broker()
 
     # The state a device keeps retained on its topic counts as the answer.
-    publish.single(topic, '{"state": "ON"}', qos=1, retain=True, hostname=parts.hostname, port=parts.port or 1883)
+    publish.single(
+        topic,
+        '{"state": "ON"}',
+        qos=1,
+        retain=True,
+        hostname=parts.hostname,
+        port=parts.port or 1883,
+    )
     try:
         assert mqtt.request_state(topic, f"{topic}/get", '{"state": ""}') == '{"state": "ON"}'
         assert mqtt.request_state(f"{topic}/silent", f"{topic}/silent/get", "", timeout=0.5) is None
     finally:
-        publish.single(topic, "", qos=1, retain=True, hostname=parts.hostname, port=parts.port or 1883)
+        publish.single(
+            topic, "", qos=1, retain=True, hostname=parts.hostname, port=parts.port or 1883
+        )
 
 
 def test_an_unreachable_broker_is_an_error(monkeypatch):

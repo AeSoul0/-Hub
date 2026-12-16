@@ -65,7 +65,9 @@ MCP_NOTE = {
 
 def is_absolute(path: Any) -> bool:
     """An absolute path on POSIX or Windows (drive or UNC), as ACP requires for cwd."""
-    return isinstance(path, str) and (path.startswith("/") or _WINDOWS_ABSOLUTE.match(path) is not None)
+    return isinstance(path, str) and (
+        path.startswith("/") or _WINDOWS_ABSOLUTE.match(path) is not None
+    )
 
 
 def _attachment_name(uri: str, fallback: str) -> str:
@@ -98,7 +100,11 @@ def prompt_parts(blocks: Any) -> tuple[str, list[tuple[str, bytes, str]]]:
             uri = str(resource.get("uri") or "")
             if isinstance(resource.get("text"), str):
                 files.append(
-                    (_attachment_name(uri, f"file-{len(files) + 1}"), resource["text"].encode("utf-8"), "text/plain")
+                    (
+                        _attachment_name(uri, f"file-{len(files) + 1}"),
+                        resource["text"].encode("utf-8"),
+                        "text/plain",
+                    )
                 )
             else:
                 texts.append(f"[file: {uri}]")
@@ -205,7 +211,11 @@ class AcpAgent:
                 "mcpCapabilities": {"http": False, "sse": False},
                 "sessionCapabilities": {"close": {}},
             },
-            "agentInfo": {"name": "aehub-aurora", "title": "Aurora (ÆHub)", "version": self.version},
+            "agentInfo": {
+                "name": "aehub-aurora",
+                "title": "Aurora (ÆHub)",
+                "version": self.version,
+            },
             "authMethods": self._auth_methods(),
         }
 
@@ -294,7 +304,9 @@ class AcpAgent:
         try:
             await asyncio.wait_for(self._stream_open.wait(), STREAM_WAIT_SECONDS)
         except asyncio.TimeoutError as error:
-            raise RpcError(INVALID_REQUEST, f"ÆHub is not sending its live events ({self.url}).") from error
+            raise RpcError(
+                INVALID_REQUEST, f"ÆHub is not sending its live events ({self.url})."
+            ) from error
 
     async def _pump(self) -> None:
         """The workspace's events to the turns, reconnecting while the bridge lives."""

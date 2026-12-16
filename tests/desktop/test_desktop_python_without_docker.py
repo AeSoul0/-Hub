@@ -42,7 +42,9 @@ def _no_docker(monkeypatch) -> None:
     monkeypatch.delenv("AEHUB_SANDBOX_URL", raising=False)
     monkeypatch.delenv("AEHUB_IN_CONTAINER", raising=False)
     monkeypatch.setattr(sandbox, "docker_cli", lambda: None)
-    monkeypatch.setattr(sandbox, "_probe_daemon", lambda: pytest.fail("Docker was asked without a docker program"))
+    monkeypatch.setattr(
+        sandbox, "_probe_daemon", lambda: pytest.fail("Docker was asked without a docker program")
+    )
     sandbox.forget_docker_probe()
 
 
@@ -153,7 +155,9 @@ async def test_docker_stopped_sends_python_to_webassembly(monkeypatch, wasi):
 
 
 async def test_output_exit_code_and_the_tool_answer(wasi):
-    result = await run("import sys, math; print(round(math.pi, 4)); print('warn', file=sys.stderr); sys.exit(3)")
+    result = await run(
+        "import sys, math; print(round(math.pi, 4)); print('warn', file=sys.stderr); sys.exit(3)"
+    )
 
     assert result.exit_code == 3
     assert result.stdout.strip() == "3.1416"
@@ -284,7 +288,9 @@ async def test_an_endless_loop_stops_at_the_timeout(wasi):
 
 
 async def test_memory_beyond_the_limit_fails_inside_the_guest(wasi):
-    result = await run(f"x = bytearray({(wasi_python.MEMORY_MB + 64) * 1024 * 1024})\nprint('allocated')")
+    result = await run(
+        f"x = bytearray({(wasi_python.MEMORY_MB + 64) * 1024 * 1024})\nprint('allocated')"
+    )
 
     assert result.exit_code != 0
     assert "allocated" not in result.stdout
@@ -340,7 +346,7 @@ def _zip(entries: dict[str, bytes], links: tuple[str, ...] = ()) -> bytes:
             bundle.writestr(name, data)
         for name in links:
             info = zipfile.ZipInfo(name)
-            info.external_attr = (0o120777 << 16)
+            info.external_attr = 0o120777 << 16
             bundle.writestr(info, "/etc/passwd")
     return buffer.getvalue()
 
@@ -365,7 +371,9 @@ async def test_offline_the_call_says_so_and_starts_nothing(monkeypatch, tmp_path
     assert "could not be downloaded" in result.stderr
     assert "never runs code outside the sandbox" in result.stderr
     assert not wasi_python.runtime_ready()
-    assert not [path for path in (tmp_path / "python-wasi").iterdir() if path.name.startswith(".partial-")]
+    assert not [
+        path for path in (tmp_path / "python-wasi").iterdir() if path.name.startswith(".partial-")
+    ]
 
 
 def test_a_tampered_download_is_refused_and_removed(monkeypatch, tmp_path):
@@ -434,7 +442,9 @@ def test_an_archive_without_the_interpreter_is_refused(monkeypatch, tmp_path):
     monkeypatch.setenv("AEHUB_DATA_DIR", str(tmp_path))
 
     with pytest.raises(RuntimeError, match="no python.wasm"):
-        wasi_python.ensure_runtime(download=lambda target: target.write_bytes(_zip({"README": b""})))
+        wasi_python.ensure_runtime(
+            download=lambda target: target.write_bytes(_zip({"README": b""}))
+        )
 
 
 def test_a_ready_runtime_is_not_downloaded_again(monkeypatch, tmp_path):
@@ -469,9 +479,18 @@ def test_the_sandbox_service_image_still_imports_with_only_its_two_files(tmp_pat
         shutil.copy2(workers / name, target / name)
 
     probe = subprocess.run(
-        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import app.workers.sandbox_service; "
-         "from app.workers import sandbox; print(sandbox._wasi_enabled())", str(tmp_path)],
-        capture_output=True, text=True, timeout=60, check=False,
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import sys; sys.path.insert(0, sys.argv[1]); import app.workers.sandbox_service; "
+            "from app.workers import sandbox; print(sandbox._wasi_enabled())",
+            str(tmp_path),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
     )
 
     assert probe.returncode == 0, probe.stderr

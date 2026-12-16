@@ -78,13 +78,17 @@ class Aehub:
         if response.status_code == 429:
             raise BackendError(_detail(response) or "Too many wrong keys: try again later.")
         if response.status_code >= 400:
-            raise BackendError(_detail(response) or f"ÆHub refused the sign-in ({response.status_code}).")
+            raise BackendError(
+                _detail(response) or f"ÆHub refused the sign-in ({response.status_code})."
+            )
         cookie = response.cookies.get(SESSION_COOKIE)
         if not cookie:
             raise BackendError("ÆHub did not open a session.")
         self._cookie = cookie
 
-    async def _call(self, method: str, path: str, *, retry: bool = True, **kwargs: Any) -> httpx.Response:
+    async def _call(
+        self, method: str, path: str, *, retry: bool = True, **kwargs: Any
+    ) -> httpx.Response:
         """One request; a lapsed session is signed in again once."""
         if not self._cookie:
             await self.sign_in()
@@ -126,7 +130,9 @@ class Aehub:
             timeout=ASK_TIMEOUT_SECONDS,
         )
         if response.status_code >= 400:
-            raise BackendError(_detail(response) or f"ÆHub could not run the command ({response.status_code}).")
+            raise BackendError(
+                _detail(response) or f"ÆHub could not run the command ({response.status_code})."
+            )
         body = response.json()
         return body if isinstance(body, dict) else {}
 
@@ -139,7 +145,9 @@ class Aehub:
 
     async def decide(self, approval_id: str, decision: str) -> bool:
         """Record allow or deny; False when the request was already closed or is gone."""
-        response = await self._call("POST", f"/api/approvals/{approval_id}", json={"decision": decision})
+        response = await self._call(
+            "POST", f"/api/approvals/{approval_id}", json={"decision": decision}
+        )
         if response.status_code in (404, 409):
             return False
         if response.status_code >= 400:

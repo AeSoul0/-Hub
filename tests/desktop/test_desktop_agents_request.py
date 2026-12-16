@@ -78,7 +78,9 @@ class AgentsModel(FakeModelServer):
         if body["model"] == CRITIC:
             return reply
         messages = body["messages"]
-        system = " ".join(str(item.get("content") or "") for item in messages if item.get("role") == "system")
+        system = " ".join(
+            str(item.get("content") or "") for item in messages if item.get("role") == "system"
+        )
         message: dict[str, Any] = {"role": "assistant", "content": None}
         if any(item.get("role") == "tool" for item in messages):
             message["content"] = DELEGATED_ANSWER
@@ -124,7 +126,9 @@ def test_asked_for_agents_aurora_uses_them_or_says_why_not(tmp_path):
                     def put(path: str, body: dict[str, Any]) -> Any:
                         return context.request.put(f"{engine.origin}{path}", data=body).json()
 
-                    configure_models(put, lambda path: context.request.post(f"{engine.origin}{path}").json())
+                    configure_models(
+                        put, lambda path: context.request.post(f"{engine.origin}{path}").json()
+                    )
                     page.goto(f"{engine.origin}/")
                     command = page.get_by_role("textbox", name="Command")
                     expect(command).to_be_editable(timeout=30_000)
@@ -146,10 +150,14 @@ def test_asked_for_agents_aurora_uses_them_or_says_why_not(tmp_path):
                     ask("Use agents to summarise why the sky is blue.", DELEGATED_ANSWER)
                     sent = model.requests[seen:]
                     first = next(request for request in sent if request["model"] != CRITIC)
-                    assert "delegate_task" in json.dumps(first.get("tools") or []), "the run may delegate"
+                    assert "delegate_task" in json.dumps(first.get("tools") or []), (
+                        "the run may delegate"
+                    )
                     assert ASKED in json.dumps(first["messages"]), "the worker is told to delegate"
                     assert any(
-                        str(request["messages"][-1].get("content") or "").rstrip().endswith(SUBAGENT_TASK)
+                        str(request["messages"][-1].get("content") or "")
+                        .rstrip()
+                        .endswith(SUBAGENT_TASK)
                         and ASKED not in json.dumps(request["messages"])
                         for request in sent
                     ), "a subagent ran, and it is not told to delegate again"
@@ -168,16 +176,24 @@ def test_asked_for_agents_aurora_uses_them_or_says_why_not(tmp_path):
                     seen = len(model.requests)
                     ask("Split the work between subagents: why is the sky blue?", ALONE_ANSWER)
                     expect(line(TURNED_OFF)).to_be_visible(timeout=30_000)
-                    first = next(request for request in model.requests[seen:] if request["model"] != CRITIC)
+                    first = next(
+                        request for request in model.requests[seen:] if request["model"] != CRITIC
+                    )
                     assert "delegate_task" not in json.dumps(first.get("tools") or []), "off is off"
 
                     # 4. No agents named: answered as before.
                     shown = line(TURNED_OFF).count() + line(NOT_USED).count()
                     seen = len(model.requests)
                     ask("Summarise why the sky is blue, briefly.", ALONE_ANSWER)
-                    first = next(request for request in model.requests[seen:] if request["model"] != CRITIC)
+                    first = next(
+                        request for request in model.requests[seen:] if request["model"] != CRITIC
+                    )
                     assert ASKED not in json.dumps(first["messages"])
-                    wait_for(lambda: not page.get_by_text("THINKING").count() or None, 30, "the answer to end")
+                    wait_for(
+                        lambda: not page.get_by_text("THINKING").count() or None,
+                        30,
+                        "the answer to end",
+                    )
                     after = line(TURNED_OFF).count() + line(NOT_USED).count()
                     assert after == shown, "a request without agents gets no line"
                 finally:

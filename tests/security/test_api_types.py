@@ -67,7 +67,11 @@ def _operations():
     schema = _schema()
     for path, item in schema["paths"].items():
         for method, operation in item.items():
-            yield f"{method.upper()} {path}", operation, schema.get("components", {}).get("schemas", {})
+            yield (
+                f"{method.upper()} {path}",
+                operation,
+                schema.get("components", {}).get("schemas", {}),
+            )
 
 
 def test_every_json_route_declares_its_body():
@@ -125,4 +129,6 @@ def test_no_hand_written_type_takes_the_name_of_a_body():
         for name, rest in HAND_TYPE.findall(text)
         if name in names and "Schemas[" not in rest
     ]
-    assert not clashes, f'A type with the name of a body must be that body, Schemas["..."]: {clashes}'
+    assert not clashes, (
+        f'A type with the name of a body must be that body, Schemas["..."]: {clashes}'
+    )

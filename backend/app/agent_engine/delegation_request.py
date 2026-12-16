@@ -115,7 +115,12 @@ def notice(reason: str, language: str) -> str:
 
 
 def with_delegation_notice(
-    answer: str, context: Mapping[str, Any], usage: Mapping[str, Any], *, max_subagents: int, language: str
+    answer: str,
+    context: Mapping[str, Any],
+    usage: Mapping[str, Any],
+    *,
+    max_subagents: int,
+    language: str,
 ) -> str:
     """The accepted answer, with the line that says why no subagent was used."""
     reason = missing_delegation_reason(context, usage, max_subagents=max_subagents)

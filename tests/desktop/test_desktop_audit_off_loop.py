@@ -75,7 +75,9 @@ def _invocation(call: str = "call_1") -> ToolInvocation:
 
 @pytest.fixture
 def audit_db():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine, tables=[AuditLog.__table__, AuditChainLink.__table__])
     try:
         yield sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -136,7 +138,9 @@ async def test_calls_at_the_same_time_write_one_valid_chain(audit_db):
         return "written"
 
     with patch("app.core.db.SessionLocal", audit_db):
-        results = await asyncio.gather(*(ToolGateway.execute(_invocation(f"call_{n}"), executor) for n in range(8)))
+        results = await asyncio.gather(
+            *(ToolGateway.execute(_invocation(f"call_{n}"), executor) for n in range(8))
+        )
 
     assert all(result.success for result in results)
     with audit_db() as db:
@@ -158,7 +162,10 @@ async def test_a_cancellation_during_the_write_does_not_lose_the_record(audit_db
     async def executor(**kwargs: Any) -> str:
         return "written"
 
-    with patch("app.core.db.SessionLocal", audit_db), patch.object(ToolGateway, "_log_audit", side_effect=slow_write):
+    with (
+        patch("app.core.db.SessionLocal", audit_db),
+        patch.object(ToolGateway, "_log_audit", side_effect=slow_write),
+    ):
         task = asyncio.create_task(ToolGateway.execute(_invocation(), executor))
         await asyncio.to_thread(started.wait, 5)
         task.cancel()

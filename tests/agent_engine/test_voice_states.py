@@ -76,7 +76,10 @@ async def write(draft: DraftStream, *pieces: str) -> None:
 async def test_a_draft_says_its_state(published):
     draft = DraftStream("s", "w", "c-1")
     await draft.delta("Penso")
-    assert published[-1] == ("answer.delta", {"text": "Penso", "state": PROCESSING, "command_id": "c-1"})
+    assert published[-1] == (
+        "answer.delta",
+        {"text": "Penso", "state": PROCESSING, "command_id": "c-1"},
+    )
 
     await draft.set_state(REFINING)
     await draft.set_state(REFINING)
@@ -98,7 +101,10 @@ def test_the_state_of_the_text_the_worker_writes(monkeypatch):
     # A simple question with nothing changed: the Critic is skipped, the
     # answer is final as it is written.
     assert runtime._draft_state(worker(Role.TRIAGE), {}) == FINAL
-    assert runtime._draft_state(worker(Role.FAST_WORKER), {"tools_used": ["search_documents"]}) == FINAL
+    assert (
+        runtime._draft_state(worker(Role.FAST_WORKER), {"tools_used": ["search_documents"]})
+        == FINAL
+    )
     # A tool that changes something, untrusted context, a research task:
     # the Critic checks it first.
     assert runtime._draft_state(worker(Role.TRIAGE), {"tools_used": ["write_file"]}) == REFINING
@@ -309,7 +315,11 @@ def quiet(monkeypatch):
 
 
 async def test_a_reply_said_live_is_not_said_again(monkeypatch, published, quiet):
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine("Sono ÆHub.", live_text="Sono ÆHub.")))
+    monkeypatch.setattr(
+        respond,
+        "get_aurora_app",
+        AsyncMock(return_value=engine("Sono ÆHub.", live_text="Sono ÆHub.")),
+    )
     reply = await orchestrator.generate_ai_response(
         "chi sei?", "", "", "s", principal=OWNER, delivery="live", command_id="c-1"
     )
@@ -320,7 +330,12 @@ async def test_a_reply_said_live_is_not_said_again(monkeypatch, published, quiet
 async def test_a_report_without_a_spoken_version_is_rewritten(monkeypatch, published, quiet, fast):
     report = "## Risultato\n\n- file A sistemato\n- file B sistemato\n- test verdi"
     fast(FastWorker("Ho sistemato due file e i test sono verdi."))
-    slot = {"spoken": "Risultato. Il resto è nello storico della run.", "more": True, "full": report, "by_rule": True}
+    slot = {
+        "spoken": "Risultato. Il resto è nello storico della run.",
+        "more": True,
+        "full": report,
+        "by_rule": True,
+    }
     monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine(report, slot)))
     reply = await orchestrator.generate_ai_response(
         "sistema i file", "", "", "s", principal=OWNER, delivery="live", command_id="c-2"
@@ -339,7 +354,9 @@ async def test_a_report_without_a_spoken_version_is_rewritten(monkeypatch, publi
 
 
 async def test_an_instant_voice_command_says_done(monkeypatch, fast):
-    async def instant(text: str, principal: Any, session_id: str, input_channel: str) -> Dict[str, Any]:
+    async def instant(
+        text: str, principal: Any, session_id: str, input_channel: str
+    ) -> Dict[str, Any]:
         return {"tool": "lights", "ms": 12, "success": True, "text": "Luce accesa."}
 
     monkeypatch.setattr("app.instant.runner.try_instant", instant)

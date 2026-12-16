@@ -41,9 +41,7 @@ def hash_session_token(session_token: str) -> str:
     row cannot be replayed as a cookie. The hash doubles as the stable,
     non-secret session identifier (distinct from the user id).
     """
-    return hashlib.sha256(
-        session_token.encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(session_token.encode("utf-8")).hexdigest()
 
 
 class IdentityService:
@@ -67,11 +65,7 @@ class IdentityService:
         *,
         device_id: str | None = None,
     ) -> str:
-        user = (
-            db.query(User)
-            .filter(User.id == user_id)
-            .first()
-        )
+        user = db.query(User).filter(User.id == user_id).first()
 
         if not user or not user.is_active:
             raise HTTPException(
@@ -91,19 +85,13 @@ class IdentityService:
         if not membership:
             raise HTTPException(
                 status_code=403,
-                detail=(
-                    "User is not a member of the requested "
-                    "workspace."
-                ),
+                detail=("User is not a member of the requested workspace."),
             )
 
         if membership.role != role:
             raise HTTPException(
                 status_code=403,
-                detail=(
-                    "Requested role does not match "
-                    "workspace membership."
-                ),
+                detail=("Requested role does not match workspace membership."),
             )
 
         session_token = secrets.token_urlsafe(32)
@@ -114,10 +102,7 @@ class IdentityService:
             workspace_id=workspace_id,
             role=role,
             device_id=device_id,
-            expires_at=(
-                utc_now()
-                + timedelta(days=7)
-            ),
+            expires_at=(utc_now() + timedelta(days=7)),
         )
 
         db.add(session)
@@ -137,10 +122,7 @@ class IdentityService:
 
         session = (
             db.query(SessionModel)
-            .filter(
-                SessionModel.id
-                == hash_session_token(session_token)
-            )
+            .filter(SessionModel.id == hash_session_token(session_token))
             .first()
         )
 
@@ -152,11 +134,7 @@ class IdentityService:
             db.commit()
             return None
 
-        user = (
-            db.query(User)
-            .filter(User.id == session.user_id)
-            .first()
-        )
+        user = db.query(User).filter(User.id == session.user_id).first()
 
         if not user or not user.is_active:
             return None
@@ -164,10 +142,8 @@ class IdentityService:
         membership = (
             db.query(WorkspaceMembership)
             .filter(
-                WorkspaceMembership.user_id
-                == session.user_id,
-                WorkspaceMembership.workspace_id
-                == session.workspace_id,
+                WorkspaceMembership.user_id == session.user_id,
+                WorkspaceMembership.workspace_id == session.workspace_id,
             )
             .first()
         )
@@ -188,10 +164,7 @@ class IdentityService:
     ) -> None:
         session = (
             db.query(SessionModel)
-            .filter(
-                SessionModel.id
-                == hash_session_token(session_token)
-            )
+            .filter(SessionModel.id == hash_session_token(session_token))
             .first()
         )
 
@@ -211,9 +184,7 @@ def resolve_session(
     as X-Session-ID are ignored.
     """
 
-    session_token = request.cookies.get(
-        SESSION_COOKIE
-    )
+    session_token = request.cookies.get(SESSION_COOKIE)
 
     if not session_token:
         raise HTTPException(

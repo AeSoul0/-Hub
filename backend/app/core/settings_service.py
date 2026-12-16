@@ -55,13 +55,27 @@ SECRETS = (
     ("AEHUB_LOCAL_API_KEY", "Local server key", "models with the local provider (optional)"),
     ("ELEVENLABS_API_KEY", "ElevenLabs API key", "the cloud voice (optional)"),
     ("XAI_API_KEY", "SpaceXAI (xAI) API key", "the SpaceXAI cloud voice (optional, ADR-038)"),
-    ("AEHUB_MCP_TOKENS", "MCP server tokens", "MCP servers that need a login, as host=token (optional, ADR-033)"),
+    (
+        "AEHUB_MCP_TOKENS",
+        "MCP server tokens",
+        "MCP servers that need a login, as host=token (optional, ADR-033)",
+    ),
     ("GOOGLE_CLIENT_ID", "Google OAuth client id", "Google Calendar and Gmail (optional, ADR-046)"),
-    ("GOOGLE_CLIENT_SECRET", "Google OAuth client secret", "Google Calendar and Gmail (optional, ADR-046)"),
-    ("GOOGLE_REFRESH_TOKEN", "Google account token", "the connected Google account; STRUMENTI → Google writes it (optional, ADR-046)"),
+    (
+        "GOOGLE_CLIENT_SECRET",
+        "Google OAuth client secret",
+        "Google Calendar and Gmail (optional, ADR-046)",
+    ),
+    (
+        "GOOGLE_REFRESH_TOKEN",
+        "Google account token",
+        "the connected Google account; STRUMENTI → Google writes it (optional, ADR-046)",
+    ),
 )
 
-SETUP_HINT = "Add it with: python scripts/aehub.py setup, then restart with: python scripts/aehub.py up."
+SETUP_HINT = (
+    "Add it with: python scripts/aehub.py setup, then restart with: python scripts/aehub.py up."
+)
 
 Severity = Literal["error", "warning", "info"]
 
@@ -137,7 +151,11 @@ def _check_value(name: str, value: str) -> Optional[str]:
         elif spec.kind == "folders":
             from app.core.guardrails import parse_agent_folders
 
-            missing = [folder for folder in parse_agent_folders(value) if not os.path.isdir(os.path.expanduser(folder))]
+            missing = [
+                folder
+                for folder in parse_agent_folders(value)
+                if not os.path.isdir(os.path.expanduser(folder))
+            ]
             if missing:
                 return f"These folders do not exist here: {', '.join(missing)}."
 
@@ -358,7 +376,11 @@ def check_configuration() -> List[ConfigIssue]:
     try:
         routing = RoutingConfig.from_env()
     except RoutingConfigError as exc:
-        issues.append(ConfigIssue("routing_invalid", "error", str(exc), "AEHUB_MODEL_ROLES", {"error": str(exc)}))
+        issues.append(
+            ConfigIssue(
+                "routing_invalid", "error", str(exc), "AEHUB_MODEL_ROLES", {"error": str(exc)}
+            )
+        )
         routing = None
 
     if routing is not None:
@@ -366,7 +388,11 @@ def check_configuration() -> List[ConfigIssue]:
         try:
             validate_critic_independence(routing)
         except RoutingConfigError as exc:
-            issues.append(ConfigIssue("routing_invalid", "error", str(exc), "AEHUB_CHECKER_MODEL", {"error": str(exc)}))
+            issues.append(
+                ConfigIssue(
+                    "routing_invalid", "error", str(exc), "AEHUB_CHECKER_MODEL", {"error": str(exc)}
+                )
+            )
 
     if routing is not None:
         roles_by_provider: Dict[str, List[str]] = {}
@@ -579,7 +605,14 @@ def check_configuration() -> List[ConfigIssue]:
     try:
         devices = load_devices()
     except DeviceConfigError as exc:
-        issues.append(ConfigIssue("home_devices_invalid", "error", f"Home devices are off: {exc}", params={"error": str(exc)}))
+        issues.append(
+            ConfigIssue(
+                "home_devices_invalid",
+                "error",
+                f"Home devices are off: {exc}",
+                params={"error": str(exc)},
+            )
+        )
         devices = {}
 
     if devices:
@@ -606,7 +639,9 @@ def log_configuration_issues() -> List[ConfigIssue]:
     issues = check_configuration()
 
     for issue in issues:
-        level = {"error": logging.ERROR, "warning": logging.WARNING}.get(issue.severity, logging.INFO)
+        level = {"error": logging.ERROR, "warning": logging.WARNING}.get(
+            issue.severity, logging.INFO
+        )
         logger.log(level, "Configuration %s: %s", issue.severity, issue.message)
         print(f"[CONFIG {issue.severity.upper()}] {issue.message}")
 
@@ -718,7 +753,10 @@ def provider_view() -> Dict[str, Dict[str, object]]:
     the local one, the server address.
     """
     return {
-        **{provider: {"key": _env_set(variable), "needs_key": True} for provider, variable in PROVIDER_KEYS.items()},
+        **{
+            provider: {"key": _env_set(variable), "needs_key": True}
+            for provider, variable in PROVIDER_KEYS.items()
+        },
         "local": {
             "key": _env_set("AEHUB_LOCAL_API_KEY"),
             "needs_key": False,

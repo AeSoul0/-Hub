@@ -93,7 +93,7 @@ def plain_path(text: str) -> str:
     """
     for prefix, unc in (("\\\\?\\", "\\\\"), ("//?/", "//")):
         if text.startswith(prefix):
-            rest = text[len(prefix):]
+            rest = text[len(prefix) :]
             return unc + rest[4:] if rest[:4].upper() in ("UNC\\", "UNC/") else rest
     return text
 
@@ -147,7 +147,9 @@ class EmbeddedPostgres:
         parent = self.data_dir.parent
         return str(parent) if parent.is_dir() else None
 
-    def _run(self, args: List[str], timeout: int = START_TIMEOUT_SECONDS) -> subprocess.CompletedProcess[str]:
+    def _run(
+        self, args: List[str], timeout: int = START_TIMEOUT_SECONDS
+    ) -> subprocess.CompletedProcess[str]:
         # The server must not inherit the console of the app: on Windows a
         # console window would open for every child.
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -179,7 +181,14 @@ class EmbeddedPostgres:
         if not account:
             return
 
-        self._run(["icacls", str(folder), "/grant", f"{domain}\\{account}:(OI)(CI)F" if domain else f"{account}:(OI)(CI)F"])
+        self._run(
+            [
+                "icacls",
+                str(folder),
+                "/grant",
+                f"{domain}\\{account}:(OI)(CI)F" if domain else f"{account}:(OI)(CI)F",
+            ]
+        )
 
     @property
     def log_file(self) -> Path:
@@ -207,8 +216,10 @@ class EmbeddedPostgres:
             result = self._run(
                 [
                     self._exe("initdb"),
-                    "-D", str(self.data_dir),
-                    "-U", USER,
+                    "-D",
+                    str(self.data_dir),
+                    "-U",
+                    USER,
                     "--auth=scram-sha-256",
                     f"--pwfile={password_file}",
                     "--encoding=UTF8",
@@ -285,11 +296,15 @@ class EmbeddedPostgres:
                 [
                     self._exe("pg_ctl"),
                     "start",
-                    "-D", str(self.data_dir),
-                    "-l", str(self.log_file),
+                    "-D",
+                    str(self.data_dir),
+                    "-l",
+                    str(self.log_file),
                     "-w",
-                    "-t", str(START_TIMEOUT_SECONDS),
-                    "-o", f"-p {self.port}",
+                    "-t",
+                    str(START_TIMEOUT_SECONDS),
+                    "-o",
+                    f"-p {self.port}",
                 ],
                 stdin=subprocess.DEVNULL,
                 stdout=output,
@@ -339,8 +354,15 @@ class EmbeddedPostgres:
             try:
                 self._run(
                     [
-                        self._exe("pg_ctl"), "stop", "-D", str(self.data_dir),
-                        "-m", mode, "-w", "-t", str(STOP_WAIT_SECONDS),
+                        self._exe("pg_ctl"),
+                        "stop",
+                        "-D",
+                        str(self.data_dir),
+                        "-m",
+                        mode,
+                        "-w",
+                        "-t",
+                        str(STOP_WAIT_SECONDS),
                     ],
                     timeout=STOP_WAIT_SECONDS + 10,
                 )
@@ -363,7 +385,9 @@ class EmbeddedPostgres:
             )
 
     def url(self, database: str = DATABASE) -> str:
-        return f"postgresql://{USER}:{quote(self.password, safe='')}@127.0.0.1:{self.port}/{database}"
+        return (
+            f"postgresql://{USER}:{quote(self.password, safe='')}@127.0.0.1:{self.port}/{database}"
+        )
 
 
 __all__ = ["EmbeddedPostgres", "PostgresError", "find_bin_dir", "free_port"]

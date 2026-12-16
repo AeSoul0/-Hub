@@ -78,7 +78,10 @@ RECENT = 500
 _BUCKETS = (0.1, 0.3, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0, 30.0, 60.0, 120.0, 300.0, 900.0)
 
 COMMAND_SECONDS = Histogram(
-    "aehub_command_seconds", "How long a command of the Nucleo took.", ["request_class"], buckets=_BUCKETS
+    "aehub_command_seconds",
+    "How long a command of the Nucleo took.",
+    ["request_class"],
+    buckets=_BUCKETS,
 )
 FIRST_VISIBLE_SECONDS = Histogram(
     "aehub_command_first_visible_seconds",
@@ -104,7 +107,9 @@ class CommandTiming:
     # The class guessed when the command arrived (Z1-B); "" when none.
     guess: str = ""
     request_class: str = "simple"
-    phases: Dict[str, float] = field(default_factory=lambda: {"model": 0.0, "critic": 0.0, "tools": 0.0})
+    phases: Dict[str, float] = field(
+        default_factory=lambda: {"model": 0.0, "critic": 0.0, "tools": 0.0}
+    )
     first_visible: Optional[float] = None
     first_word: Optional[float] = None
     # Kept out of the medians: a decided approval resumes someone else's work.
@@ -129,7 +134,11 @@ class CommandTiming:
             self.visible()
         if event_type == "plan.updated":
             self.request_class = "agentic"
-        elif event_type == "tool.proposed" and tool not in PLAN_TOOLS and self.request_class == "simple":
+        elif (
+            event_type == "tool.proposed"
+            and tool not in PLAN_TOOLS
+            and self.request_class == "simple"
+        ):
             self.request_class = "tools"
 
     def add(self, phase: str, seconds: float) -> None:
@@ -280,21 +289,34 @@ def stats() -> Dict[str, Any]:
     records = recent()
     classes: Dict[str, Any] = {}
     for name in CLASSES:
-        done = [record for record in records if record["request_class"] == name and record["outcome"] == "ok"]
+        done = [
+            record
+            for record in records
+            if record["request_class"] == name and record["outcome"] == "ok"
+        ]
         totals = [record["total"] for record in done]
-        visible = [record["first_visible"] for record in done if record["first_visible"] is not None]
+        visible = [
+            record["first_visible"] for record in done if record["first_visible"] is not None
+        ]
         words = [record["first_word"] for record in done if record["first_word"] is not None]
         target = TARGETS[name]
         visible_p95 = _percentile(visible, 0.95)
         total_p95 = _percentile(totals, 0.95)
         within = None
         if done:
-            within = (target["visible"] is None or (visible_p95 is not None and visible_p95 <= target["visible"])) and (
+            within = (
+                target["visible"] is None
+                or (visible_p95 is not None and visible_p95 <= target["visible"])
+            ) and (
                 target["total"] is None or (total_p95 is not None and total_p95 <= target["total"])
             )
         classes[name] = {
             "count": len(done),
-            "failed": sum(1 for record in records if record["request_class"] == name and record["outcome"] != "ok"),
+            "failed": sum(
+                1
+                for record in records
+                if record["request_class"] == name and record["outcome"] != "ok"
+            ),
             "total_median": _median(totals),
             "total_p95": total_p95,
             "visible_median": _median(visible),
@@ -312,7 +334,11 @@ def stats() -> Dict[str, Any]:
 
 def estimate(guess: str) -> Optional[float]:
     """The median time of the finished commands that arrived with the same guess; None without any."""
-    totals = [record["total"] for record in recent() if record["guess"] == guess and record["outcome"] == "ok"]
+    totals = [
+        record["total"]
+        for record in recent()
+        if record["guess"] == guess and record["outcome"] == "ok"
+    ]
     return _median(totals)
 
 

@@ -215,7 +215,11 @@ def test_elevenlabs_voice_list_keeps_only_safe_ids(monkeypatch):
             200,
             body={
                 "voices": [
-                    {"voice_id": VOICE_ID, "name": "Bianca", "labels": {"gender": "female", "accent": "italian"}},
+                    {
+                        "voice_id": VOICE_ID,
+                        "name": "Bianca",
+                        "labels": {"gender": "female", "accent": "italian"},
+                    },
                     {"voice_id": "../bad", "name": "Bad"},
                 ],
                 "has_more": False,
@@ -224,7 +228,9 @@ def test_elevenlabs_voice_list_keeps_only_safe_ids(monkeypatch):
 
     monkeypatch.setattr("httpx.get", get)
 
-    assert engines.elevenlabs_voices() == [{"id": VOICE_ID, "name": "Bianca", "labels": "female, italian"}]
+    assert engines.elevenlabs_voices() == [
+        {"id": VOICE_ID, "name": "Bianca", "labels": "female, italian"}
+    ]
     assert seen["url"] == "https://api.elevenlabs.io/v2/voices"
     assert seen["headers"] == {"xi-api-key": FAKE_KEY}
 
@@ -295,4 +301,3 @@ def test_configuration_check_explains_the_cloud_voice(monkeypatch):
     replace_stored({"AEHUB_TTS_ENGINE": "elevenlabs", "AEHUB_ELEVENLABS_VOICE": VOICE_ID})
     codes = {issue.code for issue in check_configuration()}
     assert not {"voice_cloud_key_missing", "voice_cloud_voice_missing"} & codes
-

@@ -56,7 +56,9 @@ def has_pgvector(bin_dir: Path) -> bool:
     candidates = [bin_dir.parent / "share" / "extension"]
 
     if pg_config.is_file():
-        share = subprocess.run([str(pg_config), "--sharedir"], capture_output=True, text=True, check=False).stdout.strip()
+        share = subprocess.run(
+            [str(pg_config), "--sharedir"], capture_output=True, text=True, check=False
+        ).stdout.strip()
         if share:
             candidates.append(Path(share) / "extension")
 
@@ -161,7 +163,7 @@ class FakeModelServer:
         self.server.server_close()
 
 
-FAKE_LAUNCHER = '''
+FAKE_LAUNCHER = """
 import json
 from pathlib import Path
 
@@ -196,7 +198,7 @@ def open_store():
 def ensure_login_key(store):
     if not store.get("AEHUB_SECRET_KEY"):
         store.set("AEHUB_SECRET_KEY", "desktop-test-login-key")
-'''
+"""
 
 
 # ==============================================================================
@@ -257,7 +259,12 @@ def pg_ctl_status(data_dir: Path) -> bool:
     """True while a Postgres server runs on the data folder's cluster."""
     assert PG_BIN is not None
     status = subprocess.run(
-        [str(PG_BIN / ("pg_ctl.exe" if sys.platform == "win32" else "pg_ctl")), "status", "-D", str(data_dir / "pgdata")],
+        [
+            str(PG_BIN / ("pg_ctl.exe" if sys.platform == "win32" else "pg_ctl")),
+            "status",
+            "-D",
+            str(data_dir / "pgdata"),
+        ],
         check=False,
         capture_output=True,
         text=True,
@@ -300,7 +307,9 @@ class Engine:
 
     @property
     def keyring(self) -> Dict[str, str]:
-        values: Dict[str, str] = json.loads((self.root / "launcher" / "keyring.json").read_text(encoding="utf-8"))
+        values: Dict[str, str] = json.loads(
+            (self.root / "launcher" / "keyring.json").read_text(encoding="utf-8")
+        )
         return values
 
     @property
@@ -313,7 +322,11 @@ class Engine:
         return url
 
     def log_tail(self) -> str:
-        return self.log.read_text(encoding="utf-8", errors="replace")[-4000:] if self.log.exists() else ""
+        return (
+            self.log.read_text(encoding="utf-8", errors="replace")[-4000:]
+            if self.log.exists()
+            else ""
+        )
 
     def launch(self) -> subprocess.Popen[str]:
         """Start the process only: the caller reads what it announces."""
@@ -325,9 +338,12 @@ class Engine:
                 [
                     sys.executable,
                     str(BACKEND / "desktop.py"),
-                    "--data-dir", str(self.data_dir),
-                    "--pg-bin", str(PG_BIN),
-                    "--frontend-dir", str(self.frontend),
+                    "--data-dir",
+                    str(self.data_dir),
+                    "--pg-bin",
+                    str(PG_BIN),
+                    "--frontend-dir",
+                    str(self.frontend),
                 ],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
@@ -369,7 +385,9 @@ class Engine:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(timeout=30)
-            raise AssertionError(f"The engine did not stop within {timeout} seconds.\n{self.log_tail()}") from None
+            raise AssertionError(
+                f"The engine did not stop within {timeout} seconds.\n{self.log_tail()}"
+            ) from None
         finally:
             if process.stdout:
                 process.stdout.close()
@@ -434,7 +452,9 @@ def configure_models(put: Callable[[str, Dict[str, Any]], Any], post: Callable[[
     """
     Onboarding as the setup page sends it: local models, prices, budget.
     """
-    roles = {role: [f"local:{WORKER}"] for role in ("architect", "research", "fast_worker", "triage")}
+    roles = {
+        role: [f"local:{WORKER}"] for role in ("architect", "research", "fast_worker", "triage")
+    }
     roles["critic"] = [f"local:{CRITIC}"]
     configured = put(
         "/api/settings",
@@ -477,4 +497,9 @@ def approved_run(client: httpx.Client, text: str = COMMAND) -> Dict[str, Any]:
     assert decided.status_code == 200, decided.text
     run = wait_for(lambda: finished(client, approval["run_id"]), 120, "the run to finish")
 
-    return {**run, "run_id": approval["run_id"], "to_approval": to_approval, "to_end": time.monotonic() - allowed}
+    return {
+        **run,
+        "run_id": approval["run_id"],
+        "to_approval": to_approval,
+        "to_end": time.monotonic() - allowed,
+    }

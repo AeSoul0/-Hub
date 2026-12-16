@@ -77,7 +77,9 @@ class KeyStore:
 
 @pytest.fixture
 def sessions():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine, tables=[MemoryChunk.__table__])
     yield sessionmaker(autocommit=False, autoflush=False, bind=engine)
     engine.dispose()
@@ -100,7 +102,9 @@ def _use(monkeypatch, embedder) -> None:
 def _seed(sessions, scopes) -> None:
     """Memories written by 1.0.1's desktop: "hash" vectors, and one with none."""
     for workspace, principal in scopes:
-        store = MemoryStore(workspace, principal, embedder=HashingEmbedder(), session_factory=sessions)
+        store = MemoryStore(
+            workspace, principal, embedder=HashingEmbedder(), session_factory=sessions
+        )
         for n in range(3):
             store.add(f"fact {n} of {principal}: the boiler is serviced in March", kind="fact")
     with sessions() as db:
@@ -123,7 +127,9 @@ def _embedders(sessions) -> set:
 def test_the_desktop_uses_the_same_model_as_docker_and_keeps_it_in_the_data_folder(tmp_path):
     data = tmp_path / "Utente Müller Ø" / "AEHub"
 
-    env = sidecar.desktop_environment(KeyStore(), [], "postgresql://x", 6000, None, base={}, data_dir=data)
+    env = sidecar.desktop_environment(
+        KeyStore(), [], "postgresql://x", 6000, None, base={}, data_dir=data
+    )
 
     assert env["AEHUB_EMBEDDER"] == "sentence-transformers"
     assert Path(env["HF_HOME"]) == data / "models"
@@ -131,7 +137,13 @@ def test_the_desktop_uses_the_same_model_as_docker_and_keeps_it_in_the_data_fold
 
 def test_the_owners_choice_still_wins(tmp_path):
     env = sidecar.desktop_environment(
-        KeyStore(), [], "postgresql://x", 6000, None, base={"AEHUB_EMBEDDER": "hash", "HF_HOME": "/cache"}, data_dir=tmp_path
+        KeyStore(),
+        [],
+        "postgresql://x",
+        6000,
+        None,
+        base={"AEHUB_EMBEDDER": "hash", "HF_HOME": "/cache"},
+        data_dir=tmp_path,
     )
 
     assert env["AEHUB_EMBEDDER"] == "hash"
@@ -221,7 +233,9 @@ async def test_the_background_task_retries_and_stops_with_the_engine(sessions, m
     monkeypatch.setattr(catch_up, "PAUSE_SECONDS", 0)
     monkeypatch.setattr(catch_up, "memory_enabled", lambda: True)
 
-    task = asyncio.create_task(catch_up.catch_up_vectors(first=0, every=0.05, session_factory=sessions))
+    task = asyncio.create_task(
+        catch_up.catch_up_vectors(first=0, every=0.05, session_factory=sessions)
+    )
     await asyncio.sleep(0.2)
     assert _embedders(sessions) == {"hash-v1", None}
 
@@ -243,7 +257,9 @@ async def test_with_the_memory_off_nothing_is_embedded(sessions, monkeypatch):
     _use(monkeypatch, model)
     monkeypatch.setattr(catch_up, "memory_enabled", lambda: False)
 
-    task = asyncio.create_task(catch_up.catch_up_vectors(first=0, every=0.05, session_factory=sessions))
+    task = asyncio.create_task(
+        catch_up.catch_up_vectors(first=0, every=0.05, session_factory=sessions)
+    )
     await asyncio.sleep(0.2)
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
@@ -258,7 +274,10 @@ async def test_with_the_memory_off_nothing_is_embedded(sessions, monkeypatch):
 
 @pytest.fixture(scope="module")
 def minilm(tmp_path_factory):
-    if importlib.util.find_spec("onnxruntime") is None or importlib.util.find_spec("tokenizers") is None:
+    if (
+        importlib.util.find_spec("onnxruntime") is None
+        or importlib.util.find_spec("tokenizers") is None
+    ):
         pytest.skip("onnxruntime is not installed")
 
     previous = os.environ.get("HF_HOME")
@@ -289,7 +308,9 @@ FACTS = [
 
 def _rank(embedder, query: str) -> List[str]:
     vector = embedder.embed(query)
-    scored = sorted(FACTS, key=lambda fact: -embeddings.cosine_similarity(vector, embedder.embed(fact)))
+    scored = sorted(
+        FACTS, key=lambda fact: -embeddings.cosine_similarity(vector, embedder.embed(fact))
+    )
     return scored
 
 
@@ -332,7 +353,9 @@ async def test_a_stop_waits_for_the_batch_in_its_thread(sessions, monkeypatch):
 
     monkeypatch.setattr(catch_up, "catch_up_once", slow)
     monkeypatch.setattr(catch_up, "memory_enabled", lambda: True)
-    task = asyncio.create_task(catch_up.catch_up_vectors(first=0, every=60, session_factory=sessions))
+    task = asyncio.create_task(
+        catch_up.catch_up_vectors(first=0, every=60, session_factory=sessions)
+    )
     await asyncio.to_thread(started.wait, 5)
 
     task.cancel()

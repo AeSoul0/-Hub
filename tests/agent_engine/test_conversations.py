@@ -43,8 +43,19 @@ def rows(db_session_factory, monkeypatch):
     monkeypatch.setattr("app.core.db.SessionLocal", db_session_factory)
     minute = iter(range(1000))
 
-    def add(session_id, task, result=None, *, status="completed", error=None, principal="owner",
-            workspace="workspace-n6", parent=None, channel="text", spoken=None):
+    def add(
+        session_id,
+        task,
+        result=None,
+        *,
+        status="completed",
+        error=None,
+        principal="owner",
+        workspace="workspace-n6",
+        parent=None,
+        channel="text",
+        spoken=None,
+    ):
         snapshot = {
             "workspace_id": workspace,
             "parent_run_id": parent,
@@ -82,8 +93,18 @@ def _get(conversation_id):
 
 def test_conversations_are_listed_searched_and_read(rows):
     rows("owner", "Che ore sono?", "Sono le 9.")
-    rows("owner~trip", "Organizza il viaggio a Lisbona", "Ecco un piano in tre giorni.", channel="voice")
-    rows("owner~trip", "Aggiungi un museo", {"status": "CANCELLED", "reason": "by the user"}, status="cancelled")
+    rows(
+        "owner~trip",
+        "Organizza il viaggio a Lisbona",
+        "Ecco un piano in tre giorni.",
+        channel="voice",
+    )
+    rows(
+        "owner~trip",
+        "Aggiungi un museo",
+        {"status": "CANCELLED", "reason": "by the user"},
+        status="cancelled",
+    )
     rows("owner~trip", "child work", "secret", parent="run-parent")
     rows("owner~notes", "Riassumi le note", None, status="failed", error="model unreachable")
     rows("owner~trip", "not mine", "x", principal="guest")
@@ -94,7 +115,11 @@ def test_conversations_are_listed_searched_and_read(rows):
     listed = _list()
     assert [item["id"] for item in listed["conversations"]] == ["notes", "trip", ""]
     trip = listed["conversations"][1]
-    assert (trip["title"], trip["turns"], trip["match"]) == ("Organizza il viaggio a Lisbona", 2, None)
+    assert (trip["title"], trip["turns"], trip["match"]) == (
+        "Organizza il viaggio a Lisbona",
+        2,
+        None,
+    )
 
     assert [item["id"] for item in _list("LISBONA")["conversations"]] == ["trip"]
     # The answers are searched too, and the turn that matched is shown.
@@ -119,8 +144,12 @@ def test_conversations_are_listed_searched_and_read(rows):
 
 def test_a_conversation_shows_what_was_said_and_points_to_the_run(rows):
     """Z2b: the spoken answer in the conversation; the full one stays in the run."""
-    rows("owner~maths", "Area under x^2 from 0 to 2?", "Integrate step by step: ... = 8/3.",
-         spoken="The area is eight thirds.")
+    rows(
+        "owner~maths",
+        "Area under x^2 from 0 to 2?",
+        "Integrate step by step: ... = 8/3.",
+        spoken="The area is eight thirds.",
+    )
     rows("owner~maths", "Chi sei?", "Sono Aurora.", spoken="Sono Aurora.")
     rows("owner~maths", "Before Z2b", "An answer saved without a spoken one.")
 
@@ -185,15 +214,21 @@ def test_a_command_goes_on_in_its_conversation(monkeypatch):
 
     async def ask(conversation):
         return await orchestrator.process_orchestration_text(
-            request=SimpleNamespace(), text="ciao", ui_context="", role="", delivery="live",
-            command_id="c1", conversation=conversation, image=None, x_session_id="ignored",
+            request=SimpleNamespace(),
+            text="ciao",
+            ui_context="",
+            role="",
+            delivery="live",
+            command_id="c1",
+            conversation=conversation,
+            image=None,
+            x_session_id="ignored",
         )
 
     asyncio.run(ask("trip"))
     asyncio.run(ask(""))
     asyncio.run(ask("no way/../"))
     assert seen == ["owner~trip", "owner", "owner"]
-
 
 
 def test_a_run_a_restart_interrupted_says_so_in_the_conversation(rows, db_session_factory):
@@ -216,10 +251,17 @@ def test_a_run_a_restart_interrupted_says_so_in_the_conversation(rows, db_sessio
         ("failed", "Interrupted: ÆHub restarted while the run was working.")
     }
     # A run parked on an approval keeps its state: the approval still resumes it.
-    assert sorted(status for status, _ in states.values()) == ["completed", "failed", "failed", "waiting_approval"]
+    assert sorted(status for status, _ in states.values()) == [
+        "completed",
+        "failed",
+        "failed",
+        "waiting_approval",
+    ]
 
     answers = [(turn["task"], turn["answer"], turn["status"]) for turn in _get("work")["turns"]]
-    interrupted = "Command interrupted: ÆHub restarted while working on it. Ask again if you still need it."
+    interrupted = (
+        "Command interrupted: ÆHub restarted while working on it. Ask again if you still need it."
+    )
     assert answers == [
         ("Riassumi i documenti", interrupted, "failed"),
         ("Aspetta la mia decisione", "", "waiting_approval"),

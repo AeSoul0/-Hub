@@ -53,8 +53,16 @@ def bundle_python(out: Path) -> Path:
         target = out / "python-packages"
         subprocess.run(  # nosec B603 - runs the build interpreter only
             [
-                sys.executable, "-I", "-m", "pip", "install", "--disable-pip-version-check",
-                "--target", str(target), "-r", str(ROOT / "backend" / "requirements-desktop.txt"),
+                sys.executable,
+                "-I",
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "--target",
+                str(target),
+                "-r",
+                str(ROOT / "backend" / "requirements-desktop.txt"),
                 "keyring==25.7.0",
             ],
             check=True,
@@ -76,10 +84,13 @@ def bundle_python(out: Path) -> Path:
     subprocess.run([*run, "ensurepip", "--upgrade"], check=True)  # nosec B603
     subprocess.run(  # nosec B603
         [
-            *run, "pip", "install",
+            *run,
+            "pip",
+            "install",
             "--no-warn-script-location",
             "--disable-pip-version-check",
-            "-r", str(ROOT / "backend" / "requirements-desktop.txt"),
+            "-r",
+            str(ROOT / "backend" / "requirements-desktop.txt"),
         ],
         check=True,
     )
@@ -97,7 +108,9 @@ def bundle_backend(out: Path) -> Path:
         shutil.copy2(ROOT / "backend" / name, target / name)
 
     # The version acp.py tells an editor (agentInfo): tauri.conf.json is not shipped.
-    conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    conf = json.loads(
+        (ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8")
+    )
     (target / "version.json").write_text(json.dumps({"version": conf["version"]}), encoding="utf-8")
 
     shutil.copy2(ROOT / "scripts" / "aehub.py", target / "aehub_launcher.py")
@@ -108,7 +121,9 @@ def bundle_frontend(out: Path) -> Path:
     source = ROOT / "frontend" / "out"
 
     if not (source / "index.html").is_file():
-        raise SystemExit("frontend/out is missing: build it with AEHUB_STATIC_EXPORT=1 npm run build")
+        raise SystemExit(
+            "frontend/out is missing: build it with AEHUB_STATIC_EXPORT=1 npm run build"
+        )
 
     target = out / "frontend"
     shutil.copytree(source, target)
@@ -117,7 +132,9 @@ def bundle_frontend(out: Path) -> Path:
 
 def bundle_postgres(out: Path, pg_root: Path) -> Path:
     if not list((pg_root / "share").rglob("vector.control")):
-        raise SystemExit(f"pgvector is not installed in {pg_root}: build it first (nmake /F Makefile.win install)")
+        raise SystemExit(
+            f"pgvector is not installed in {pg_root}: build it first (nmake /F Makefile.win install)"
+        )
 
     target = out / "postgres"
 

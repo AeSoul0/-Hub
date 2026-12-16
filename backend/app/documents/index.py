@@ -80,7 +80,10 @@ def max_file_bytes() -> int:
 
 def _max_file_bytes() -> int:
     try:
-        megabytes = float(config_value("AEHUB_DOCUMENTS_MAX_FILE_MB", str(DEFAULT_MAX_FILE_MB)) or DEFAULT_MAX_FILE_MB)
+        megabytes = float(
+            config_value("AEHUB_DOCUMENTS_MAX_FILE_MB", str(DEFAULT_MAX_FILE_MB))
+            or DEFAULT_MAX_FILE_MB
+        )
     except ValueError:
         megabytes = DEFAULT_MAX_FILE_MB
 
@@ -128,7 +131,7 @@ def parse_source(source: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
     if not source or not source.startswith(SOURCE_PREFIX):
         return None, None
 
-    path, separator, locator = source[len(SOURCE_PREFIX):].rpartition("#")
+    path, separator, locator = source[len(SOURCE_PREFIX) :].rpartition("#")
 
     if not separator:
         return None, None
@@ -234,10 +237,17 @@ def extract_chunks(path: str, data: bytes) -> List[Tuple[str, str]]:
     if suffix == ".docx":
         text = "\n".join(docx_lines(data))
     elif suffix in (".pptx", ".xlsx"):
-        pages = pptx_slides(data) if suffix == ".pptx" else [
-            f"{name}\n{rows}" if name else rows for name, rows in xlsx_sheets(data)
+        pages = (
+            pptx_slides(data)
+            if suffix == ".pptx"
+            else [f"{name}\n{rows}" if name else rows for name, rows in xlsx_sheets(data)]
+        )
+        return [
+            (f"p{number}", chunk)
+            for number, page in enumerate(pages, start=1)
+            for chunk in chunk_text(page)
+            if page.strip()
         ]
-        return [(f"p{number}", chunk) for number, page in enumerate(pages, start=1) for chunk in chunk_text(page) if page.strip()]
     else:
         text = data.decode("utf-8-sig", errors="replace").replace("\x00", "")
 
@@ -593,7 +603,9 @@ class DocumentIndex:
             files = self._walk(report)
             known = {
                 row.path: row
-                for row in db.query(DocumentFile).filter(DocumentFile.workspace_id == self.workspace_id)
+                for row in db.query(DocumentFile).filter(
+                    DocumentFile.workspace_id == self.workspace_id
+                )
             }
             seen = set()
             ocr_on = ocr.ocr_ready()
@@ -616,10 +628,19 @@ class DocumentIndex:
 
                 # A scanned PDF indexed without text is read again once OCR is on.
                 unread_scan = (
-                    row is not None and not row.chunks and not row.error and path.lower().endswith(".pdf") and ocr_on
+                    row is not None
+                    and not row.chunks
+                    and not row.error
+                    and path.lower().endswith(".pdf")
+                    and ocr_on
                 )
 
-                if row is not None and row.size == stat.st_size and row.mtime == stat.st_mtime and not unread_scan:
+                if (
+                    row is not None
+                    and row.size == stat.st_size
+                    and row.mtime == stat.st_mtime
+                    and not unread_scan
+                ):
                     report.unchanged += 1
                     continue
 
@@ -651,7 +672,9 @@ class DocumentIndex:
             path, locator = parse_source(hit.source)
 
             if path and locator:
-                hits.append(DocumentHit(path=path, locator=locator, content=hit.content, score=hit.score))
+                hits.append(
+                    DocumentHit(path=path, locator=locator, content=hit.content, score=hit.score)
+                )
 
         return hits
 
@@ -728,7 +751,9 @@ class DocumentIndex:
             raise ValueError("Use a plain file name.")
 
         if Path(name).suffix.lower() not in SUPPORTED_SUFFIXES:
-            raise ValueError("Only .txt, .md, .markdown, .pdf, .docx, .xlsx and .pptx files are indexed.")
+            raise ValueError(
+                "Only .txt, .md, .markdown, .pdf, .docx, .xlsx and .pptx files are indexed."
+            )
 
         if size > _max_file_bytes():
             raise ValueError("The file is larger than the document size limit.")

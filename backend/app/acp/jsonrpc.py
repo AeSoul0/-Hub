@@ -177,7 +177,11 @@ class Connection:
         if has_id and ("result" in message or "error" in message):
             self._resolve(message)
             return
-        self._write(_error(message.get("id") if has_id else None, RpcError(INVALID_REQUEST, "Invalid request.")))
+        self._write(
+            _error(
+                message.get("id") if has_id else None, RpcError(INVALID_REQUEST, "Invalid request.")
+            )
+        )
 
     def _resolve(self, message: dict[str, Any]) -> None:
         future = self._pending.get(message["id"]) if isinstance(message["id"], int) else None
@@ -186,7 +190,11 @@ class Connection:
         error = message.get("error")
         if isinstance(error, dict):
             future.set_exception(
-                RpcError(int(error.get("code") or INTERNAL_ERROR), str(error.get("message") or ""), error.get("data"))
+                RpcError(
+                    int(error.get("code") or INTERNAL_ERROR),
+                    str(error.get("message") or ""),
+                    error.get("data"),
+                )
             )
         elif error is not None:
             future.set_exception(RpcError(INTERNAL_ERROR, "Malformed error."))

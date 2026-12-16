@@ -97,7 +97,10 @@ def docx_lines(data: bytes) -> List[str]:
             lines.append(_paragraph(block))
         elif block.tag == f"{_W}tbl":
             for row in block.iter(f"{_W}tr"):
-                cells = [" ".join(_paragraph(p) for p in cell.iter(f"{_W}p")).strip() for cell in row.iter(f"{_W}tc")]
+                cells = [
+                    " ".join(_paragraph(p) for p in cell.iter(f"{_W}p")).strip()
+                    for cell in row.iter(f"{_W}tc")
+                ]
                 if any(cells):
                     lines.append(" | ".join(cells))
     return lines
@@ -147,7 +150,11 @@ def xlsx_sheets(data: bytes) -> List[Tuple[str, str]]:
     if "xl/_rels/workbook.xml.rels" in package.names:
         for rel in package.xml("xl/_rels/workbook.xml.rels").iter(f"{_REL}Relationship"):
             target = rel.get("Target", "")
-            path = target.lstrip("/") if target.startswith("/") else posixpath.normpath(posixpath.join("xl", target))
+            path = (
+                target.lstrip("/")
+                if target.startswith("/")
+                else posixpath.normpath(posixpath.join("xl", target))
+            )
             targets[rel.get("Id", "")] = path
 
     sheets: List[Tuple[str, str]] = []
@@ -173,7 +180,9 @@ def office_text(suffix: str, data: bytes) -> str:
     if suffix == ".docx":
         return "\n".join(docx_lines(data))
     if suffix == ".pptx":
-        return "\n\n".join(f"[slide {number}]\n{text}" for number, text in enumerate(pptx_slides(data), start=1))
+        return "\n\n".join(
+            f"[slide {number}]\n{text}" for number, text in enumerate(pptx_slides(data), start=1)
+        )
     if suffix == ".xlsx":
         return "\n\n".join(f"[sheet {name}]\n{text}" for name, text in xlsx_sheets(data))
     raise OfficeFileError(f"not an Office suffix: {suffix}")

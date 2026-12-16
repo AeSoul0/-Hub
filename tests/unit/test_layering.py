@@ -40,7 +40,11 @@ def _imports(path: Path) -> Iterator[Tuple[str, int]]:
                 yield alias.name, node.lineno
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             # "from pkg import sub" imports the submodule, not the package.
-            subs = [f"{node.module}.{alias.name}" for alias in node.names if f"{node.module}.{alias.name}" in MODULES]
+            subs = [
+                f"{node.module}.{alias.name}"
+                for alias in node.names
+                if f"{node.module}.{alias.name}" in MODULES
+            ]
             for name in subs:
                 yield name, node.lineno
             if len(subs) < len(node.names):
@@ -111,13 +115,20 @@ def test_the_core_never_imports_the_engine():
 
 def test_the_shared_layers_import_nothing_above_them():
     above = ("app.agent_engine", "app.agents", "app.api", "app.skills", "app.runtime")
-    assert _offending("app.contracts", above + (
-        "app.core.security",
-        "app.core.principal",
-        "app.core.identity_service",
-        "app.core.policy_engine",
-        "app.core.settings_service",
-    )) == []
+    assert (
+        _offending(
+            "app.contracts",
+            above
+            + (
+                "app.core.security",
+                "app.core.principal",
+                "app.core.identity_service",
+                "app.core.policy_engine",
+                "app.core.settings_service",
+            ),
+        )
+        == []
+    )
     assert _offending("app.llm_config", above) == []
 
 

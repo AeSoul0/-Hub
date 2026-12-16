@@ -172,7 +172,11 @@ def test_role_and_provider_views(monkeypatch):
     providers = provider_view()
     assert providers["openrouter"]["key"] is True
     assert providers["openai"]["key"] is False
-    assert providers["local"] == {"key": False, "needs_key": False, "base_url": "http://localhost:11434/v1"}
+    assert providers["local"] == {
+        "key": False,
+        "needs_key": False,
+        "base_url": "http://localhost:11434/v1",
+    }
 
 
 # ==============================================================================
@@ -209,7 +213,11 @@ def test_openrouter_catalog_keeps_tool_models_with_prices(monkeypatch):
                         "pricing": {"prompt": "0", "completion": "0"},
                         "supported_parameters": ["temperature"],
                     },
-                    {"id": "meta/free", "pricing": {"prompt": "abc"}, "supported_parameters": ["tools"]},
+                    {
+                        "id": "meta/free",
+                        "pricing": {"prompt": "abc"},
+                        "supported_parameters": ["tools"],
+                    },
                 ]
             },
         )
@@ -244,12 +252,17 @@ def test_openai_needs_its_key_and_lists_chat_models(monkeypatch):
 
     def get(url, **kwargs):
         seen.update(url=url, **kwargs)
-        return FakeResponse(200, {"data": [{"id": "gpt-5.5"}, {"id": "text-embedding-3-large"}, {"id": "o4-mini"}]})
+        return FakeResponse(
+            200, {"data": [{"id": "gpt-5.5"}, {"id": "text-embedding-3-large"}, {"id": "o4-mini"}]}
+        )
 
     monkeypatch.setattr("httpx.get", get)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-real")
 
-    ids = [model["id"] for model in client().get("/api/settings/provider-models/openai").json()["models"]]
+    ids = [
+        model["id"]
+        for model in client().get("/api/settings/provider-models/openai").json()["models"]
+    ]
     assert ids == ["gpt-5.5", "o4-mini"]
     assert seen["headers"] == {"Authorization": "Bearer sk-test-not-real"}
 

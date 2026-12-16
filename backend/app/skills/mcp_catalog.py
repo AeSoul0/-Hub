@@ -24,6 +24,7 @@ serves every Google service. It is kept in the keyring or the vault
 (`AEHUB_MCP_GOOGLE_CLIENT`), else the GOOGLE_CLIENT_ID and
 GOOGLE_CLIENT_SECRET keys of ADR-046 are used.
 """
+
 from __future__ import annotations
 
 import json
@@ -73,11 +74,41 @@ CATALOG: Tuple[Service, ...] = (
     Service("stripe", "Stripe", "https://mcp.stripe.com"),
     Service("huggingface", "Hugging Face", "https://huggingface.co/mcp"),
     Service("gmail", "Gmail", "https://gmailmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
-    Service("google-drive", "Google Drive", "https://drivemcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
-    Service("google-calendar", "Google Calendar", "https://calendarmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
-    Service("google-docs", "Google Docs", "https://docsmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
-    Service("google-sheets", "Google Sheets", "https://sheetsmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
-    Service("google-tasks", "Google Tasks", "https://tasksmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
+    Service(
+        "google-drive",
+        "Google Drive",
+        "https://drivemcp.googleapis.com/mcp/v1self",
+        GOOGLE,
+        GOOGLE_ISSUER,
+    ),
+    Service(
+        "google-calendar",
+        "Google Calendar",
+        "https://calendarmcp.googleapis.com/mcp/v1self",
+        GOOGLE,
+        GOOGLE_ISSUER,
+    ),
+    Service(
+        "google-docs",
+        "Google Docs",
+        "https://docsmcp.googleapis.com/mcp/v1self",
+        GOOGLE,
+        GOOGLE_ISSUER,
+    ),
+    Service(
+        "google-sheets",
+        "Google Sheets",
+        "https://sheetsmcp.googleapis.com/mcp/v1self",
+        GOOGLE,
+        GOOGLE_ISSUER,
+    ),
+    Service(
+        "google-tasks",
+        "Google Tasks",
+        "https://tasksmcp.googleapis.com/mcp/v1self",
+        GOOGLE,
+        GOOGLE_ISSUER,
+    ),
 )
 
 _BY_ID: Dict[str, Service] = {service.id: service for service in CATALOG}
@@ -143,7 +174,9 @@ def google_setup_url() -> str:
 
 def set_google_client(client_id: str, secret: Optional[str]) -> None:
     """Keep the owner's Google client; None forgets it."""
-    value = json.dumps({"id": client_id, "secret": secret}, separators=(",", ":")) if secret else None
+    value = (
+        json.dumps({"id": client_id, "secret": secret}, separators=(",", ":")) if secret else None
+    )
     split_secret.write_secret(GOOGLE_CLIENT_SECRET_NAME, value)
 
 

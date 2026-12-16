@@ -61,7 +61,12 @@ HOST_SESSION_VARIABLES = (
     "CLAUDE_AGENT_SDK_VERSION",
 )
 # The windows Claude Code reports, by its names.
-WINDOW_MINUTES = {"five_hour": 300, "seven_day": 7 * 24 * 60, "seven_day_opus": 7 * 24 * 60, "seven_day_sonnet": 7 * 24 * 60}
+WINDOW_MINUTES = {
+    "five_hour": 300,
+    "seven_day": 7 * 24 * 60,
+    "seven_day_opus": 7 * 24 * 60,
+    "seven_day_sonnet": 7 * 24 * 60,
+}
 
 
 class NotAvailable(RuntimeError):
@@ -84,7 +89,12 @@ def install_dirs() -> List[str]:
             dirs.append(os.path.join(os.environ["APPDATA"], "npm"))
         return dirs
     brew = "/opt/homebrew/bin" if sys.platform == "darwin" else "/home/linuxbrew/.linuxbrew/bin"
-    return [os.path.join(home, ".local", "bin"), os.path.join(home, ".claude", "local"), brew, "/usr/local/bin"]
+    return [
+        os.path.join(home, ".local", "bin"),
+        os.path.join(home, ".claude", "local"),
+        brew,
+        "/usr/local/bin",
+    ]
 
 
 def cli_path() -> Optional[str]:
@@ -170,7 +180,11 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     with what (a Claude plan or another method). Cached STATUS_CACHE_SECONDS.
     """
     with _lock:
-        if not refresh and _state.status is not None and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS:
+        if (
+            not refresh
+            and _state.status is not None
+            and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS
+        ):
             return dict(_state.status)
 
     path = cli_path()
@@ -195,7 +209,10 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
                 status["auth_method"] = method
                 # A Claude plan signs in through claude.ai; a Console key or
                 # a cloud provider is billed per token instead.
-                per_token = any(word in method.lower() for word in ("key", "console", "bedrock", "vertex", "foundry"))
+                per_token = any(
+                    word in method.lower()
+                    for word in ("key", "console", "bedrock", "vertex", "foundry")
+                )
                 status["plan"] = status["signed_in"] and not per_token
         except (OSError, ValueError, asyncio.TimeoutError) as exc:
             status["error"] = type(exc).__name__
@@ -281,7 +298,9 @@ def windows() -> List[Window]:
             name=name,
             used_percent=window["used_percent"],
             window_minutes=WINDOW_MINUTES[name],
-            resets_in_seconds=max(0, int(window["resets_at"] - now)) if window["resets_at"] else None,
+            resets_in_seconds=max(0, int(window["resets_at"] - now))
+            if window["resets_at"]
+            else None,
             status=window["status"],
         )
         for name, window in sorted(seen.items())
@@ -313,7 +332,13 @@ def login_command() -> str:
 
 def reset_for_tests() -> None:
     with _lock:
-        _state.status, _state.checked, _state.windows, _state.windows_at, _state.limit = None, 0.0, {}, None, None
+        _state.status, _state.checked, _state.windows, _state.windows_at, _state.limit = (
+            None,
+            0.0,
+            {},
+            None,
+            None,
+        )
 
 
 __all__ = [

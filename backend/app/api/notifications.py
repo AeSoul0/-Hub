@@ -59,7 +59,9 @@ def inbox(
     response.headers["Cache-Control"] = "no-store"
     recipient = _recipient(session)
     now = utc_now()
-    received = select(NotificationReceipt.notification_id).where(NotificationReceipt.recipient_id == recipient)
+    received = select(NotificationReceipt.notification_id).where(
+        NotificationReceipt.recipient_id == recipient
+    )
     notices: list[Notice] = []
     if kind in (None, "reminder"):
         reminders = db.scalars(
@@ -76,8 +78,11 @@ def inbox(
         )
         notices.extend(
             Notice(
-                id="reminder:" + row.id, kind="reminder", text=str(row.payload["text"]),
-                due_at=row.due_at, expires_at=row.expires_at,
+                id="reminder:" + row.id,
+                kind="reminder",
+                text=str(row.payload["text"]),
+                due_at=row.due_at,
+                expires_at=row.expires_at,
             )
             for row in reminders
         )
@@ -95,8 +100,12 @@ def inbox(
         )
         notices.extend(
             Notice(
-                id="approval:" + row.id, kind="approval", text=row.tool,
-                due_at=row.requested_at, expires_at=row.expires_at, approval_id=row.id,
+                id="approval:" + row.id,
+                kind="approval",
+                text=row.tool,
+                due_at=row.requested_at,
+                expires_at=row.expires_at,
+                approval_id=row.id,
             )
             for row in approvals
         )
@@ -109,15 +118,20 @@ def _unexpired(db: DBSession, workspace_id: str, notice_id: str) -> datetime | N
     if kind == "reminder":
         return db.scalar(
             select(Notification.expires_at).where(
-                Notification.id == key, Notification.workspace_id == workspace_id, Notification.kind == kind,
-                Notification.due_at <= now, Notification.expires_at > now,
+                Notification.id == key,
+                Notification.workspace_id == workspace_id,
+                Notification.kind == kind,
+                Notification.due_at <= now,
+                Notification.expires_at > now,
             )
         )
     if kind == "approval":
         return db.scalar(
             select(ApprovalRecord.expires_at).where(
-                ApprovalRecord.id == key, ApprovalRecord.workspace_id == workspace_id,
-                ApprovalRecord.decision.is_(None), ApprovalRecord.expires_at > now,
+                ApprovalRecord.id == key,
+                ApprovalRecord.workspace_id == workspace_id,
+                ApprovalRecord.decision.is_(None),
+                ApprovalRecord.expires_at > now,
             )
         )
     return None
@@ -137,7 +151,9 @@ def acknowledge(
     expiry = _unexpired(db, session.workspace_id, notice_id)
     if expiry is None:
         raise HTTPException(status_code=404, detail="Notification expired or unavailable.")
-    db.add(NotificationReceipt(notification_id=notice_id, recipient_id=recipient, expires_at=expiry))
+    db.add(
+        NotificationReceipt(notification_id=notice_id, recipient_id=recipient, expires_at=expiry)
+    )
     try:
         db.commit()
     except IntegrityError:

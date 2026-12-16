@@ -47,7 +47,9 @@ EXE = ".exe" if os.name == "nt" else ""
 
 def _function(source: str, name: str) -> str:
     start = source.index(f"fn {name}(")
-    ends = [i for i in (source.find("\nfn ", start + 1), source.find("\n///", start + 1)) if i != -1]
+    ends = [
+        i for i in (source.find("\nfn ", start + 1), source.find("\n///", start + 1)) if i != -1
+    ]
     return source[start : min(ends) if ends else len(source)]
 
 
@@ -156,12 +158,24 @@ def payloads(tmp_path_factory) -> list[str]:
 
 def test_the_payloads_are_json_and_only_three_answers_count(payloads):
     offer, bare, error, hostile = (json.loads(line) for line in payloads[:4])
-    assert offer == {"stage": "offer", "version": "1.0.4", "current": "1.0.3", "notes": "• Progress window\n• Check now"}
+    assert offer == {
+        "stage": "offer",
+        "version": "1.0.4",
+        "current": "1.0.3",
+        "notes": "• Progress window\n• Check now",
+    }
     assert bare["notes"] is None
     assert error["kind"] == "error" and error["text"].startswith("No connection.\n\n")
     assert hostile["text"].startswith("</script><img")
     assert "</script>" not in payloads[3], "the payload cannot close a script"
-    assert payloads[4:] == ['Some("install")', 'Some("later")', 'Some("ok")', "None", "None", "None"]
+    assert payloads[4:] == [
+        'Some("install")',
+        'Some("later")',
+        'Some("ok")',
+        "None",
+        "None",
+        "None",
+    ]
 
 
 # ==============================================================================
@@ -237,14 +251,25 @@ def _show(page, state: dict) -> None:
     page.evaluate("state => window.aehubUpdate.show(state)", state)
 
 
-OFFER = {"stage": "offer", "version": "1.0.4", "current": "1.0.3", "notes": "• Progress window\n• Check now"}
+OFFER = {
+    "stage": "offer",
+    "version": "1.0.4",
+    "current": "1.0.3",
+    "notes": "• Progress window\n• Check now",
+}
 
 
 @pytest.mark.parametrize(
     "locale,title,install,later,text",
     [
         ("en-US", "ÆHub 1.0.4 is available", "Install", "Later", "You have 1.0.3. Install it now?"),
-        ("it-IT", "È disponibile ÆHub 1.0.4", "Installa", "Più tardi", "Hai la 1.0.3. Installarla ora?"),
+        (
+            "it-IT",
+            "È disponibile ÆHub 1.0.4",
+            "Installa",
+            "Più tardi",
+            "Hai la 1.0.3. Installarla ora?",
+        ),
     ],
 )
 def test_the_offer_from_the_keyboard(browser, locale, title, install, later, text):
@@ -273,13 +298,24 @@ def test_the_offer_from_the_keyboard(browser, locale, title, install, later, tex
         assert answers == ["choice=later", "choice=later", "choice=install"]
 
         # Installing: the question goes, the progress comes, no button left.
-        _show(page, {"stage": "downloading", "version": "1.0.4", "downloaded": 0, "total": None, "percent": None})
+        _show(
+            page,
+            {
+                "stage": "downloading",
+                "version": "1.0.4",
+                "downloaded": 0,
+                "total": None,
+                "percent": None,
+            },
+        )
         expect(page.locator("#actions")).to_be_hidden()
         expect(page.locator("#notes")).to_be_hidden()
         expect(page.locator("#track")).to_be_visible()
         page.keyboard.press("Escape")
         page.wait_for_timeout(200)
-        assert answers == ["choice=later", "choice=later", "choice=install"], "Esc no longer answers"
+        assert answers == ["choice=later", "choice=later", "choice=install"], (
+            "Esc no longer answers"
+        )
         assert errors == []
     finally:
         context.close()
@@ -292,7 +328,9 @@ def test_an_offer_without_notes_and_long_notes_fit_the_window(browser):
     try:
         _show(page, {**OFFER, "notes": None})
         expect(page.locator("#notes")).to_be_hidden()
-        long_notes = "\n".join(f"• Point {i} with a longer description of what changed" for i in range(1, 15))
+        long_notes = "\n".join(
+            f"• Point {i} with a longer description of what changed" for i in range(1, 15)
+        )
         _show(page, {**OFFER, "notes": long_notes})
         # The notes scroll inside their box; the buttons stay in the window.
         box = page.get_by_role("button", name="Later").bounding_box()
@@ -327,7 +365,15 @@ def test_a_message_with_ok_and_a_hostile_text(browser):
         page.wait_for_timeout(200)
         assert answers == ["choice=ok"]
 
-        _show(page, {"stage": "message", "kind": "info", "title": "x", "text": "<img src=x onerror=alert(1)>"})
+        _show(
+            page,
+            {
+                "stage": "message",
+                "kind": "info",
+                "title": "x",
+                "text": "<img src=x onerror=alert(1)>",
+            },
+        )
         expect(page.locator("#text")).to_have_text("<img src=x onerror=alert(1)>")
         assert page.locator("#text img").count() == 0
         page.keyboard.press("Escape")

@@ -17,6 +17,7 @@
 - **The text of a result**, for the model: images and binary resources are
   named, not passed on, and hidden characters are removed (ADR-094).
 """
+
 from __future__ import annotations
 
 import json
@@ -36,7 +37,10 @@ _INPUT_REQUIRED_SIGNS = (
 
 
 def known_listing(
-    client: Any, remote_name: str, input_schema: Dict[str, Any], output_schema: Optional[Dict[str, Any]]
+    client: Any,
+    remote_name: str,
+    input_schema: Dict[str, Any],
+    output_schema: Optional[Dict[str, Any]],
 ) -> bool:
     """
     Give a fresh connection the tool as it was listed and checked. False
@@ -50,7 +54,11 @@ def known_listing(
     if absorb is None:
         logger.warning("This MCP SDK cannot take a known tool listing: the server is listed again.")
         return False
-    tool = Tool(name=remote_name, input_schema=input_schema or {"type": "object"}, output_schema=output_schema)
+    tool = Tool(
+        name=remote_name,
+        input_schema=input_schema or {"type": "object"},
+        output_schema=output_schema,
+    )
     absorb(ListToolsResult(tools=[tool]), complete=False)
     return True
 
@@ -111,7 +119,9 @@ def _result_text(result: Any) -> str:
         elif kind == "resource_link":
             parts.append(f"[link {item.uri}]")
         else:
-            parts.append(f"[{kind or 'content'} {getattr(item, 'mime_type', '')}]".replace(" ]", "]"))
+            parts.append(
+                f"[{kind or 'content'} {getattr(item, 'mime_type', '')}]".replace(" ]", "]")
+            )
         parts[-1] = parts[-1][: limit + 1]
         size += len(parts[-1])
 

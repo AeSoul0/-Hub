@@ -44,13 +44,49 @@ live = _module()
 def connected() -> Dict[str, Any]:
     return {
         "/api/system": {"app": {"version": "1.0.2"}, "database": {"ok": True, "revision": "abc"}},
-        "/api/models/chatgpt": {"connected": True, "email": "samuele@example.com", "storage": "keyring", "limit": None},
-        "/api/google": {"client_configured": True, "connected": True, "account": "sàmu@gmail.com", "problem": None, "scopes": ["a", "b"]},
-        "/api/tools": {
-            "mcp": {"servers": [{"name": "notion", "url": "https://mcp.notion.com/mcp", "state": "connected", "tools": ["search"], "error": None}]},
-            "sandbox": {"state": "not_installed", "python_without_docker": {"available": True, "downloaded": True, "python": "3.14.9"}},
+        "/api/models/chatgpt": {
+            "connected": True,
+            "email": "samuele@example.com",
+            "storage": "keyring",
+            "limit": None,
         },
-        "/api/memory": {"status": {"enabled": True, "embedder": "st:all-MiniLM-L6-v2", "embedder_kind": "sentence-transformers", "stale_vectors": 0, "total": 12}},
+        "/api/google": {
+            "client_configured": True,
+            "connected": True,
+            "account": "sàmu@gmail.com",
+            "problem": None,
+            "scopes": ["a", "b"],
+        },
+        "/api/tools": {
+            "mcp": {
+                "servers": [
+                    {
+                        "name": "notion",
+                        "url": "https://mcp.notion.com/mcp",
+                        "state": "connected",
+                        "tools": ["search"],
+                        "error": None,
+                    }
+                ]
+            },
+            "sandbox": {
+                "state": "not_installed",
+                "python_without_docker": {
+                    "available": True,
+                    "downloaded": True,
+                    "python": "3.14.9",
+                },
+            },
+        },
+        "/api/memory": {
+            "status": {
+                "enabled": True,
+                "embedder": "st:all-MiniLM-L6-v2",
+                "embedder_kind": "sentence-transformers",
+                "stale_vectors": 0,
+                "total": 12,
+            }
+        },
     }
 
 
@@ -85,7 +121,9 @@ def app():
             if "aehub_session_token=s" not in (self.headers.get("Cookie") or ""):
                 return self._send(401, {"detail": "no session"})
             code = state["status"].get(self.path, 200)
-            self._send(code, state["pages"].get(self.path, {}) if code == 200 else {"detail": "boom"})
+            self._send(
+                code, state["pages"].get(self.path, {}) if code == 200 else {"detail": "boom"}
+            )
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -102,7 +140,17 @@ def run(app, monkeypatch, capsys, *args: str, key: str = KEY):
 
 
 def test_everything_connected_passes(app, monkeypatch, capsys):
-    code, out = run(app, monkeypatch, capsys, "--expect-version", "1.0.2", "--require", "chatgpt", "google", "mcp")
+    code, out = run(
+        app,
+        monkeypatch,
+        capsys,
+        "--expect-version",
+        "1.0.2",
+        "--require",
+        "chatgpt",
+        "google",
+        "mcp",
+    )
 
     assert code == 0, out
     assert "FAIL" not in out and "SKIP" not in out
@@ -126,10 +174,32 @@ def test_nothing_set_up_is_skipped_unless_required(app, monkeypatch, capsys):
 @pytest.mark.parametrize(
     "page, value, expected",
     [
-        ("/api/models/chatgpt", {"connected": True, "limit": {"kind": "weekly"}}, "limit reached (weekly)"),
-        ("/api/google", {"client_configured": True, "connected": True, "problem": "token revoked"}, "token revoked"),
-        ("/api/memory", {"status": {"enabled": True, "embedder_kind": "hash"}}, "MEMORY → Embedder"),
-        ("/api/memory", {"status": {"enabled": True, "embedder_kind": "sentence-transformers", "stale_vectors": 7}}, "7 memory vector(s)"),
+        (
+            "/api/models/chatgpt",
+            {"connected": True, "limit": {"kind": "weekly"}},
+            "limit reached (weekly)",
+        ),
+        (
+            "/api/google",
+            {"client_configured": True, "connected": True, "problem": "token revoked"},
+            "token revoked",
+        ),
+        (
+            "/api/memory",
+            {"status": {"enabled": True, "embedder_kind": "hash"}},
+            "MEMORY → Embedder",
+        ),
+        (
+            "/api/memory",
+            {
+                "status": {
+                    "enabled": True,
+                    "embedder_kind": "sentence-transformers",
+                    "stale_vectors": 7,
+                }
+            },
+            "7 memory vector(s)",
+        ),
     ],
     ids=["chatgpt-limit", "google-problem", "memory-hash", "memory-stale"],
 )
@@ -161,7 +231,10 @@ def test_mcp_servers_one_line_each(app, monkeypatch, capsys, server, expected):
 
 
 def test_no_way_to_run_code_fails(app, monkeypatch, capsys):
-    app["pages"]["/api/tools"]["sandbox"] = {"state": "not_installed", "python_without_docker": {"available": False}}
+    app["pages"]["/api/tools"]["sandbox"] = {
+        "state": "not_installed",
+        "python_without_docker": {"available": False},
+    }
 
     code, out = run(app, monkeypatch, capsys)
 
@@ -174,7 +247,9 @@ def test_the_wrong_version_is_said(app, monkeypatch, capsys):
     assert code == 1 and "expected 1.0.3" in out
 
 
-@pytest.mark.parametrize("status, expected", [(401, "the key was refused"), (429, "too many wrong keys")])
+@pytest.mark.parametrize(
+    "status, expected", [(401, "the key was refused"), (429, "too many wrong keys")]
+)
 def test_a_refused_key(app, monkeypatch, capsys, status, expected):
     app["login"] = status
 

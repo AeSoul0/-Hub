@@ -82,13 +82,17 @@ def parse_apps(raw: str) -> Dict[str, List[str]]:
     for name, target in data.items():
         key = str(name).strip().lower()
         if not NAME.fullmatch(key):
-            raise AppConfigError(f"'{name}' is not a valid app name (letters, digits, spaces; at most 40).")
+            raise AppConfigError(
+                f"'{name}' is not a valid app name (letters, digits, spaces; at most 40)."
+            )
         if isinstance(target, str):
             command = [target.strip()]
         elif isinstance(target, list) and target and all(isinstance(part, str) for part in target):
             command = [part for part in target]
         else:
-            raise AppConfigError(f"'{name}': give a path or command, or a list of program and arguments.")
+            raise AppConfigError(
+                f"'{name}': give a path or command, or a list of program and arguments."
+            )
         if not command[0].strip():
             raise AppConfigError(f"'{name}': the program is empty.")
         if key in apps:
@@ -159,16 +163,24 @@ def launch_desktop_entry(entry: Path) -> None:
     if gtk:
         _detached([gtk, entry.stem])
         return
-    raise LaunchError("Neither gio nor gtk-launch is installed: apps from the menu cannot be opened here.")
+    raise LaunchError(
+        "Neither gio nor gtk-launch is installed: apps from the menu cannot be opened here."
+    )
 
 
 def launch(command: List[str]) -> None:
     """Open one configured app. Raises LaunchError when it cannot start."""
     if in_container():
-        raise LaunchError("ÆHub runs in a container here: it can open apps only when it runs on your computer.")
+        raise LaunchError(
+            "ÆHub runs in a container here: it can open apps only when it runs on your computer."
+        )
     program = command[0]
     try:
-        if len(command) == 1 and sys.platform != "win32" and Path(program).suffix.lower() == ".desktop":
+        if (
+            len(command) == 1
+            and sys.platform != "win32"
+            and Path(program).suffix.lower() == ".desktop"
+        ):
             if not Path(program).is_file():
                 raise LaunchError(f"'{program}' was not found on this computer.")
             launch_desktop_entry(Path(program))
@@ -200,7 +212,9 @@ def folder_path(name: str) -> Path:
 def open_folder(name: str) -> Path:
     """Open a known folder in the file manager. Raises LaunchError."""
     if in_container():
-        raise LaunchError("ÆHub runs in a container here: it can open folders only when it runs on your computer.")
+        raise LaunchError(
+            "ÆHub runs in a container here: it can open folders only when it runs on your computer."
+        )
     path = folder_path(name)
     if not path.is_dir():
         raise LaunchError(f"The folder {path} does not exist.")

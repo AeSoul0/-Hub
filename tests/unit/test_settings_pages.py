@@ -25,6 +25,7 @@ PAGES = [SOURCES / "app", SOURCES / "components"]
 SETTINGS_PAGE = SOURCES / "app" / "control-plane" / "settings" / "page.tsx"
 SETTINGS_FORM = SOURCES / "components" / "control-plane" / "SettingsForm.tsx"
 
+
 def _text() -> str:
     return "\n".join(
         path.read_text(encoding="utf-8")
@@ -51,7 +52,9 @@ def _picked() -> set:
 
 def _error_beside(name: str, text: str) -> bool:
     return bool(
-        re.search(r"""<FieldError[^>]*name="%s"|errors\.%s\b|errors\["%s"\]""" % (name, name, name), text)
+        re.search(
+            r"""<FieldError[^>]*name="%s"|errors\.%s\b|errors\["%s"\]""" % (name, name, name), text
+        )
     )
 
 
@@ -77,4 +80,6 @@ def test_every_setting_has_a_field_with_its_error_beside_it():
             without_error.append(spec.name)
 
     assert not missing, f"Settings no page can change: {missing}"
-    assert not without_error, f"Settings whose backend error is not shown beside the field: {without_error}"
+    assert not without_error, (
+        f"Settings whose backend error is not shown beside the field: {without_error}"
+    )

@@ -36,7 +36,9 @@ def _handler(bodies: List[Dict[str, Any]]):
         # A refusal ends the call at once: only the request matters here.
         if type(request).__module__.startswith("httpx2"):
             return _httpx2_response()
-        return httpx.Response(400, json={"error": {"type": "invalid_request_error", "message": "test"}})
+        return httpx.Response(
+            400, json={"error": {"type": "invalid_request_error", "message": "test"}}
+        )
 
     return handle
 
@@ -44,14 +46,19 @@ def _handler(bodies: List[Dict[str, Any]]):
 def _httpx2_response() -> Any:
     import httpx2
 
-    return httpx2.Response(400, json={"error": {"type": "invalid_request_error", "message": "test"}})
+    return httpx2.Response(
+        400, json={"error": {"type": "invalid_request_error", "message": "test"}}
+    )
 
 
 def _client(provider: str, bodies: List[Dict[str, Any]]) -> Any:
     if provider in ("openai", "openrouter", "local"):
         from openai import AsyncOpenAI
 
-        base = {"openrouter": "https://openrouter.ai/api/v1", "local": "http://localhost:11434/v1"}.get(provider)
+        base = {
+            "openrouter": "https://openrouter.ai/api/v1",
+            "local": "http://localhost:11434/v1",
+        }.get(provider)
         return AsyncOpenAI(
             api_key="test-only",
             base_url=base,
@@ -86,8 +93,12 @@ def _client(provider: str, bodies: List[Dict[str, Any]]) -> Any:
     )
 
 
-async def _sent(provider: str, model: str, bodies: List[Dict[str, Any]], effort: str | None = None) -> Dict[str, Any]:
-    adapter = PydanticAIAdapter(model, provider, api_key="test-only", client=_client(provider, bodies))
+async def _sent(
+    provider: str, model: str, bodies: List[Dict[str, Any]], effort: str | None = None
+) -> Dict[str, Any]:
+    adapter = PydanticAIAdapter(
+        model, provider, api_key="test-only", client=_client(provider, bodies)
+    )
     context = dict(CONTEXT, effort=effort) if effort else CONTEXT
     before = len(bodies)
     with pytest.raises(Exception):  # noqa: B017 - any failure counts: the body must differ from the previous call
@@ -222,7 +233,10 @@ def test_auto_picks_the_lowest_effort_that_does_each_step(monkeypatch):
     # The last tool call failed.
     failed = {"observations": [{"succeeded": True}, {"succeeded": False}]}
     assert auto_effort("research", failed) == "high"
-    assert auto_effort("research", {"observations": [{"succeeded": False}, {"succeeded": True}]}) == "medium"
+    assert (
+        auto_effort("research", {"observations": [{"succeeded": False}, {"succeeded": True}]})
+        == "medium"
+    )
 
     monkeypatch.setenv("AEHUB_MODEL_EFFORT", "auto")
     assert PydanticAIAdapter._effort({"model_role": "triage"}) == "low"

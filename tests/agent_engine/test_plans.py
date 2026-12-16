@@ -58,22 +58,33 @@ def _scope(plan: Dict[str, Any] | None) -> DelegationScope:
 
 def test_writing_and_marking_a_plan(monkeypatch):
     published: List[Any] = []
-    monkeypatch.setattr("app.agent_engine.events.EventDispatcher.dispatch", lambda self, event, **kw: published.append((event, kw["details"]["steps"])))
+    monkeypatch.setattr(
+        "app.agent_engine.events.EventDispatcher.dispatch",
+        lambda self, event, **kw: published.append((event, kw["details"]["steps"])),
+    )
     plan: Dict[str, Any] = {}
     set_delegation_scope(_scope(plan))
     try:
-        answer = asyncio.run(plan_skill.plan_steps(["Trova i file", "Riassumili", "Scrivi il report"]))
+        answer = asyncio.run(
+            plan_skill.plan_steps(["Trova i file", "Riassumili", "Scrivi il report"])
+        )
         assert "1. [pending] Trova i file" in answer and answer.endswith("Go on with step 1.")
         asyncio.run(plan_skill.plan_step(1, "done", "3 file trovati"))
         assert "1. [done] Trova i file — 3 file trovati" in plan_skill.render(plan)
         assert plan_skill.next_step(plan) == 2
 
         # Written again (a step changed): the step done stays done.
-        asyncio.run(plan_skill.plan_steps(["Trova i file", "Riassumili in italiano", "Scrivi il report"]))
+        asyncio.run(
+            plan_skill.plan_steps(["Trova i file", "Riassumili in italiano", "Scrivi il report"])
+        )
         assert [step["status"] for step in plan["steps"]] == ["done", "pending", "pending"]
 
-        for wrong in (lambda: plan_skill.plan_steps(["uno"]), lambda: plan_skill.plan_steps([str(i) for i in range(13)]),
-                      lambda: plan_skill.plan_step(9, "done"), lambda: plan_skill.plan_step(1, "pending")):
+        for wrong in (
+            lambda: plan_skill.plan_steps(["uno"]),
+            lambda: plan_skill.plan_steps([str(i) for i in range(13)]),
+            lambda: plan_skill.plan_step(9, "done"),
+            lambda: plan_skill.plan_step(1, "pending"),
+        ):
             with pytest.raises(ValueError):
                 asyncio.run(wrong())
         asyncio.run(plan_skill.plan_step(2, "skipped"))
@@ -96,7 +107,12 @@ def test_every_run_sees_the_plan_tools(monkeypatch):
 
         def get_tool_metadata(self):
             return {
-                f"tool_{word}": ToolMetadata(name=f"tool_{word}", description=f"Does {word} things.", risk_level=RiskLevel.LOW, examples=[word])
+                f"tool_{word}": ToolMetadata(
+                    name=f"tool_{word}",
+                    description=f"Does {word} things.",
+                    risk_level=RiskLevel.LOW,
+                    examples=[word],
+                )
                 for word in ("weather", "music", "lights", "mail", "notes", "maps", "news", "files")
             }
 
@@ -121,11 +137,24 @@ def test_every_run_sees_the_plan_tools(monkeypatch):
 
 
 def test_the_model_reads_the_plan_and_gets_more_turns():
-    plan = {"steps": [{"text": "A", "status": "done", "note": ""}, {"text": "B", "status": "pending", "note": ""}]}
-    context, _ = ContextManager().build({"task": {"description": "Do A and B"}, "plan": plan, "observations": []})
+    plan = {
+        "steps": [
+            {"text": "A", "status": "done", "note": ""},
+            {"text": "B", "status": "pending", "note": ""},
+        ]
+    }
+    context, _ = ContextManager().build(
+        {"task": {"description": "Do A and B"}, "plan": plan, "observations": []}
+    )
     [block] = [block for block in context["context_blocks"] if block["level"] == "L1"]
-    assert "2. [pending] B" in block["content"] and "Go on with step 2." in block["content"] and block["trusted"]
-    untrusted, _ = ContextManager().build({"task": "x", "plan": plan, "observations": [], "untrusted_context": True})
+    assert (
+        "2. [pending] B" in block["content"]
+        and "Go on with step 2." in block["content"]
+        and block["trusted"]
+    )
+    untrusted, _ = ContextManager().build(
+        {"task": "x", "plan": plan, "observations": [], "untrusted_context": True}
+    )
     assert untrusted["context_blocks"][0]["trusted"] is False
 
     assert _turn_limit({}, DEFAULT_MAX_TURNS) == DEFAULT_MAX_TURNS
@@ -158,7 +187,12 @@ class Work(BaseSkill):
                 name="ping",
                 description="Ping a target.",
                 risk_level=RiskLevel.LOW,
-                input_schema={"type": "object", "properties": {"target": {"type": "string"}}, "required": ["target"], "additionalProperties": False},
+                input_schema={
+                    "type": "object",
+                    "properties": {"target": {"type": "string"}},
+                    "required": ["target"],
+                    "additionalProperties": False,
+                },
             )
         }
 
@@ -170,7 +204,9 @@ def _calls(response_id: str, *calls: tuple) -> Response:
         model="fake",
         object="response",
         output=[
-            ResponseFunctionToolCall(type="function_call", call_id=call_id, name=name, arguments=json.dumps(arguments))
+            ResponseFunctionToolCall(
+                type="function_call", call_id=call_id, name=name, arguments=json.dumps(arguments)
+            )
             for call_id, name, arguments in calls
         ],
         parallel_tool_calls=True,
@@ -180,7 +216,9 @@ def _calls(response_id: str, *calls: tuple) -> Response:
     )
 
 
-async def test_a_run_writes_works_and_keeps_its_plan(agent_infrastructure, fake_model, db_session_factory, monkeypatch):
+async def test_a_run_writes_works_and_keeps_its_plan(
+    agent_infrastructure, fake_model, db_session_factory, monkeypatch
+):
     monkeypatch.setenv("AEHUB_CRITIC_SIMPLE", "check")
     work = Work()
     agent_infrastructure.use_skills(work, PlanSkill())
@@ -188,8 +226,16 @@ async def test_a_run_writes_works_and_keeps_its_plan(agent_infrastructure, fake_
         [
             fake_model.function_call("c1", "plan_steps", {"steps": ["Ping a", "Ping b"]}),
             # The plan's calls ride along with the work, in the same turn.
-            _calls("r2", ("c2", "plan_step", {"step": 1, "status": "doing"}), ("c3", "ping", {"target": "a"})),
-            _calls("r3", ("c4", "plan_step", {"step": 1, "status": "done", "note": "pong a"}), ("c5", "ping", {"target": "b"})),
+            _calls(
+                "r2",
+                ("c2", "plan_step", {"step": 1, "status": "doing"}),
+                ("c3", "ping", {"target": "a"}),
+            ),
+            _calls(
+                "r3",
+                ("c4", "plan_step", {"step": 1, "status": "done", "note": "pong a"}),
+                ("c5", "ping", {"target": "b"}),
+            ),
             fake_model.text("Pinged a and b."),
             # After the Critic's retry the plan is still there.
             fake_model.function_call("c6", "plan_step", {"step": 2, "status": "done"}),
@@ -198,13 +244,19 @@ async def test_a_run_writes_works_and_keeps_its_plan(agent_infrastructure, fake_
     )
     critic = fake_model.checker(
         [
-            fake_model.text(json.dumps({"decision": "RETRY", "issues": [], "retry_instruction": "Mark step 2 done."})),
+            fake_model.text(
+                json.dumps(
+                    {"decision": "RETRY", "issues": [], "retry_instruction": "Mark step 2 done."}
+                )
+            ),
             fake_model.accept(),
         ]
     )
     engine = AgentEngine(model_provider=worker, checker_provider=critic, runtime=AgentRuntime())
 
-    result = await engine.run(session_id="s-n7", task="Ping a, then b, and tell me.", principal=USER)
+    result = await engine.run(
+        session_id="s-n7", task="Ping a, then b, and tell me.", principal=USER
+    )
     for _ in range(5):
         await asyncio.sleep(0)
 
@@ -215,7 +267,10 @@ async def test_a_run_writes_works_and_keeps_its_plan(agent_infrastructure, fake_
         row = db.query(DbAgentRun).one()
         snapshot = json.loads(row.input_data)
     plan = snapshot["current_state"]["worker_context"]["plan"]
-    assert [(step["text"], step["status"]) for step in plan["steps"]] == [("Ping a", "done"), ("Ping b", "done")]
+    assert [(step["text"], step["status"]) for step in plan["steps"]] == [
+        ("Ping a", "done"),
+        ("Ping b", "done"),
+    ]
     # The plan's calls count for no limit: only the two pings.
     assert snapshot["usage"]["tool_calls"] == 2
 

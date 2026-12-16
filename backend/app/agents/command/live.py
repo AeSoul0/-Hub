@@ -41,8 +41,9 @@ def _answer_timeout() -> float:
     return value if value > 0 else ANSWER_TIMEOUT_SECONDS
 
 
-
-async def _publish_outcome(args: tuple[Any, ...], kwargs: dict[str, Any], event_type: str, data: dict[str, Any]) -> None:
+async def _publish_outcome(
+    args: tuple[Any, ...], kwargs: dict[str, Any], event_type: str, data: dict[str, Any]
+) -> None:
     """
     The end of a live command on the workspace channel: the Nucleo still
     gets the answer (answer.final) or the error (answer.failed) when the
@@ -90,7 +91,9 @@ def _clock_out(timing: CommandTiming, work: "asyncio.Future[dict[str, Any]]") ->
         logger.warning("The time of a command was not recorded.", exc_info=True)
 
 
-async def _publish_reply(args: tuple[Any, ...], kwargs: dict[str, Any], reply: dict[str, Any]) -> None:
+async def _publish_reply(
+    args: tuple[Any, ...], kwargs: dict[str, Any], reply: dict[str, Any]
+) -> None:
     """The answer of a live command on the workspace channel, without the audio: the Nucleo speaks it."""
     if not reply.get("written"):
         reply["speak"] = "sentences"
@@ -98,16 +101,26 @@ async def _publish_reply(args: tuple[Any, ...], kwargs: dict[str, Any], reply: d
         args,
         kwargs,
         "answer.final",
-        {"reply": {key: value for key, value in reply.items() if key not in ("audio_base64", "audio_mime")}},
+        {
+            "reply": {
+                key: value
+                for key, value in reply.items()
+                if key not in ("audio_base64", "audio_mime")
+            }
+        },
     )
 
 
-async def _finish_later(work: "asyncio.Future[dict[str, Any]]", args: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
+async def _finish_later(
+    work: "asyncio.Future[dict[str, Any]]", args: tuple[Any, ...], kwargs: dict[str, Any]
+) -> None:
     """A live command whose request stopped waiting: its end still reaches the Nucleo."""
     try:
         reply = await work
     except asyncio.CancelledError:
-        await _publish_outcome(args, kwargs, "answer.failed", {"detail": "The command was cancelled."})
+        await _publish_outcome(
+            args, kwargs, "answer.failed", {"detail": "The command was cancelled."}
+        )
         raise
     except Exception as exc:  # noqa: BLE001 - reported to the Nucleo as answer.failed
         logger.warning("A live command failed after its request: %s", exc)
@@ -116,7 +129,9 @@ async def _finish_later(work: "asyncio.Future[dict[str, Any]]", args: tuple[Any,
     await _publish_reply(args, kwargs, reply)
 
 
-def _follow(work: "asyncio.Future[dict[str, Any]]", args: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
+def _follow(
+    work: "asyncio.Future[dict[str, Any]]", args: tuple[Any, ...], kwargs: dict[str, Any]
+) -> None:
     # Created while the command's context (draft, command id) is set: the
     # task keeps a copy of it.
     follower = asyncio.ensure_future(_finish_later(work, args, kwargs))
@@ -125,7 +140,12 @@ def _follow(work: "asyncio.Future[dict[str, Any]]", args: tuple[Any, ...], kwarg
 
 
 # The reply of a live command still running when its request stops waiting.
-STILL_WORKING: dict[str, Any] = {"transcription": "", "audio_base64": "", "audio_mime": "", "working": True}
+STILL_WORKING: dict[str, Any] = {
+    "transcription": "",
+    "audio_base64": "",
+    "audio_mime": "",
+    "working": True,
+}
 
 
 __all__ = ["ANSWER_TIMEOUT_SECONDS", "STILL_WORKING"]

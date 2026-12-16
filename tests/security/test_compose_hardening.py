@@ -7,6 +7,7 @@
 - Redis asks for a password, and the backend's URL carries it;
 - the backend image runs as a user that is not root.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -21,7 +22,9 @@ def _compose():
 
 
 def _members(services, network):
-    return sorted(name for name, service in services.items() if network in service.get("networks", []))
+    return sorted(
+        name for name, service in services.items() if network in service.get("networks", [])
+    )
 
 
 def test_the_database_and_redis_sit_on_a_closed_network_with_the_backend_only():
@@ -40,15 +43,24 @@ def test_redis_asks_for_the_password_the_backend_sends():
     services = _compose()["services"]
     command = " ".join(services["redis"]["command"])
     assert "--requirepass ${REDIS_PASSWORD:?" in command
-    redis_url = next(item for item in services["backend"]["environment"] if item.startswith("REDIS_URL="))
-    assert redis_url.startswith("REDIS_URL=redis://:${REDIS_PASSWORD:?") and redis_url.endswith("@redis:6379/0")
+    redis_url = next(
+        item for item in services["backend"]["environment"] if item.startswith("REDIS_URL=")
+    )
+    assert redis_url.startswith("REDIS_URL=redis://:${REDIS_PASSWORD:?") and redis_url.endswith(
+        "@redis:6379/0"
+    )
 
 
 def test_the_backend_image_does_not_run_as_root():
-    lines = [line.strip() for line in (ROOT / "backend" / "dockerfile").read_text(encoding="utf-8").splitlines()]
+    lines = [
+        line.strip()
+        for line in (ROOT / "backend" / "dockerfile").read_text(encoding="utf-8").splitlines()
+    ]
     users = [line.split()[1] for line in lines if line.startswith("USER ")]
     assert users and users[-1] == "aehub"
-    assert lines.index(f"USER {users[-1]}") > max(i for i, line in enumerate(lines) if line.startswith("COPY "))
+    assert lines.index(f"USER {users[-1]}") > max(
+        i for i, line in enumerate(lines) if line.startswith("COPY ")
+    )
     assert any("AEHUB_FLIGHT_RECORDER_PATH=/app/state/" in line for line in lines)
 
 

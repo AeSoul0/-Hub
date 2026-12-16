@@ -167,8 +167,12 @@ def decide(
         why_kind = f"{why_kind}; tauri.conf.json asks for {configured}"
     version = "{}.{}.{}".format(*proposed)
 
-    why = "a security fix" if urgent else "forced by hand" if force and days_since_last < MIN_DAYS else (
-        f"{len(shipped)} shipped change(s)"
+    why = (
+        "a security fix"
+        if urgent
+        else "forced by hand"
+        if force and days_since_last < MIN_DAYS
+        else (f"{len(shipped)} shipped change(s)")
     )
     return Decision(True, version, f"{why} since {last_tag or 'the start'}; {kind} ({why_kind})")
 
@@ -217,8 +221,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[2] if __doc__ else None)
     parser.add_argument("--last-tag", default="")
     parser.add_argument("--days", type=float, default=1e9, help="days since the last release")
-    parser.add_argument("--log", required=True, help="git log --name-status --format='@@%%s' since the last tag")
-    parser.add_argument("--numstat", default="", help="git diff --numstat since the last tag (the size of the change)")
+    parser.add_argument(
+        "--log", required=True, help="git log --name-status --format='@@%%s' since the last tag"
+    )
+    parser.add_argument(
+        "--numstat",
+        default="",
+        help="git diff --numstat since the last tag (the size of the change)",
+    )
     parser.add_argument("--tauri-config", default="")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)

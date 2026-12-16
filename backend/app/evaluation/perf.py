@@ -43,12 +43,18 @@ STEPS: Dict[str, Dict[str, Any]] = {
     "simple": {"task": "Say hello.", "script": [{"text": "Hello!"}]},
     "tools": {
         "task": "What's the weather in London right now?",
-        "script": [{"call": "get_weather", "args": {"city": "London"}}, {"text": "In London it is 14°C."}],
+        "script": [
+            {"call": "get_weather", "args": {"city": "London"}},
+            {"text": "In London it is 14°C."},
+        ],
     },
     "agentic": {
         "task": "Plan the trip: weather in London, the capital of Italy, then a summary.",
         "script": [
-            {"call": "plan_steps", "args": {"steps": ["Weather in London", "Capital of Italy", "Summary"]}},
+            {
+                "call": "plan_steps",
+                "args": {"steps": ["Weather in London", "Capital of Italy", "Summary"]},
+            },
             {"call": "get_weather", "args": {"city": "London"}},
             {"call": "plan_step", "args": {"step": 1, "status": "done"}},
             {"call": "lookup_capital", "args": {"country": "Italy"}},
@@ -85,7 +91,9 @@ async def _timed_run(step: Dict[str, Any]) -> float:
     outcome = await _run_step(step, f"perf-{uuid.uuid4().hex[:8]}", live=False)
     elapsed = time.perf_counter() - started
     if outcome.get("status") != "COMPLETED":
-        raise RuntimeError(f"The {step['task']!r} run ended {outcome.get('status')}: {outcome.get('error')}")
+        raise RuntimeError(
+            f"The {step['task']!r} run ended {outcome.get('status')}: {outcome.get('error')}"
+        )
     return elapsed
 
 
@@ -104,7 +112,9 @@ async def _instant(sentence: str) -> float:
     # timer would be refused, and the measure would time the refusal.
     waiting = reminders.pending(principal.workspace_id)
     if not waiting:
-        raise RuntimeError(f"{sentence!r} answered without setting a timer: the sample would time nothing.")
+        raise RuntimeError(
+            f"{sentence!r} answered without setting a timer: the sample would time nothing."
+        )
     for reminder in waiting:
         reminders.cancel(reminder.id, principal.workspace_id)
     return elapsed
@@ -127,7 +137,11 @@ async def _measure(repeat: int, concurrent: int) -> Dict[str, Any]:
     # Cold: the first command of a fresh engine (imports, the skill index,
     # the first database session), then whether a local model was loaded.
     first = await _timed_run(STEPS["simple"])
-    cold = {"first_command_seconds": round(first, 4), "done_at": time.time(), "models_loaded": _loaded_models()}
+    cold = {
+        "first_command_seconds": round(first, 4),
+        "done_at": time.time(),
+        "models_loaded": _loaded_models(),
+    }
     # One run of each class, not measured: its first time pays for loading
     # its own path (the tools, the plan), which the cold start already
     # counts; with few repeats that one sample would be the 95th percentile.
@@ -177,7 +191,9 @@ def run_bench(repeat: int = REPEAT, concurrent: int = CONCURRENT) -> Dict[str, A
     from app.evaluation.engine import _principal
     from app.instant import reminders
 
-    with eval_environment(EvalSkill({}), extra_skills=[PlanSkill(), SystemSkill()], concurrent=True):
+    with eval_environment(
+        EvalSkill({}), extra_skills=[PlanSkill(), SystemSkill()], concurrent=True
+    ):
         times = asyncio.run(_measure(repeat, concurrent))
         # Read inside the measure's own database, which goes with it.
         timers_left = len(reminders.pending(_principal().workspace_id))
@@ -227,7 +243,9 @@ def verdict(report: Dict[str, Any]) -> List[str]:
             )
     cold = report["cold_start"]
     if cold["first_command_seconds"] > PROMISES["simple"]:
-        problems.append(f"the first command after start took {cold['first_command_seconds']} s, over {PROMISES['simple']} s")
+        problems.append(
+            f"the first command after start took {cold['first_command_seconds']} s, over {PROMISES['simple']} s"
+        )
     if cold["models_loaded"]:
         problems.append(f"local models loaded without being needed: {cold['models_loaded']}")
     for name, summary in report["times"]["under_load"]["classes"].items():
@@ -239,7 +257,9 @@ def verdict(report: Dict[str, Any]) -> List[str]:
     if memory["rss_mb"] > RSS_CEILING_MB:
         problems.append(f"memory {memory['rss_mb']} MB over the ceiling of {RSS_CEILING_MB} MB")
     if memory["growth_mb"] > RSS_GROWTH_MB:
-        problems.append(f"memory grew {memory['growth_mb']} MB during the measure (at most {RSS_GROWTH_MB} MB)")
+        problems.append(
+            f"memory grew {memory['growth_mb']} MB during the measure (at most {RSS_GROWTH_MB} MB)"
+        )
     return problems
 
 
@@ -278,15 +298,21 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description="ÆHub performance: RAM, CPU and the times of Z1.")
-    parser.add_argument("--repeat", type=int, default=REPEAT, help="runs of each class, one after the other")
-    parser.add_argument("--concurrent", type=int, default=CONCURRENT, help="commands at the same time under load")
+    parser.add_argument(
+        "--repeat", type=int, default=REPEAT, help="runs of each class, one after the other"
+    )
+    parser.add_argument(
+        "--concurrent", type=int, default=CONCURRENT, help="commands at the same time under load"
+    )
     parser.add_argument("--report", type=Path, help="write the JSON report here")
     args = parser.parse_args(argv)
 
     report = run_bench(repeat=args.repeat, concurrent=args.concurrent)
     print(format_report(report))
     if args.report:
-        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        args.report.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
     problems = verdict(report)
     for problem in problems:
         print(f"\nFAILED: {problem}")

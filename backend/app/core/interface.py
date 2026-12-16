@@ -12,6 +12,7 @@ the two differ, and the context the agent gets about the app itself.
   and the interface speak different languages; off hides it. The notice's
   "do not show again" turns it off; IMPOSTAZIONI or Aurora turn it back on.
 """
+
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
@@ -34,6 +35,7 @@ LANGUAGE_NAMES = {
     "de": "German",
     "pt": "Portuguese",
 }
+
 
 def interface_language() -> str:
     value = (config_value(LANGUAGE_SETTING, DEFAULT_LANGUAGE) or DEFAULT_LANGUAGE).strip().lower()
@@ -80,8 +82,10 @@ def interface_state() -> Dict[str, Any]:
 
     engine = config_value("AEHUB_TTS_ENGINE", "piper") or "piper"
     name = (
-        config_value("AEHUB_ELEVENLABS_VOICE", "") if engine == "elevenlabs"
-        else config_value("AEHUB_SPACEXAI_VOICE", "eve") if engine == "spacexai"
+        config_value("AEHUB_ELEVENLABS_VOICE", "")
+        if engine == "elevenlabs"
+        else config_value("AEHUB_SPACEXAI_VOICE", "eve")
+        if engine == "spacexai"
         else config_value("AEHUB_TTS_VOICE", "it_IT-paola-medium")
     ) or ""
 

@@ -66,10 +66,13 @@ def _operation(method: str, path: str, operation: Dict[str, Any]) -> List[str]:
     for media, content in body.items():
         lines += [f"**Takes** ({media}): {_ref(content.get('schema', {}))}", ""]
     for status, response in sorted((operation.get("responses") or {}).items()):
-        content = (response.get("content") or {})
+        content = response.get("content") or {}
         shape = next((_ref(item.get("schema", {})) for item in content.values()), "")
         if status.startswith("2"):
-            lines += [f"**Answers** {status}: {shape or _one_line(response.get('description', ''))}", ""]
+            lines += [
+                f"**Answers** {status}: {shape or _one_line(response.get('description', ''))}",
+                "",
+            ]
     return lines
 
 
@@ -84,7 +87,9 @@ def _schemas(components: Dict[str, Any]) -> List[str]:
             required = set(schema.get("required") or [])
             lines += ["| Field | Type | Required |", "| --- | --- | --- |"]
             for field, spec in properties.items():
-                lines.append(f"| `{field}` | {_ref(spec)} | {'yes' if field in required else 'no'} |")
+                lines.append(
+                    f"| `{field}` | {_ref(spec)} | {'yes' if field in required else 'no'} |"
+                )
             lines.append("")
         elif "enum" in schema:
             lines += [_ref(schema), ""]
@@ -120,12 +125,16 @@ def render(schema: Dict[str, Any]) -> str:
 
 def main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(description="The API reference from the OpenAPI schema (Z11).")
-    parser.add_argument("--check", action="store_true", help="exit 1 if docs/developers/api.md is out of date")
+    parser.add_argument(
+        "--check", action="store_true", help="exit 1 if docs/developers/api.md is out of date"
+    )
     args = parser.parse_args(argv)
     text = render(json.loads(SCHEMA.read_text(encoding="utf-8")))
     if args.check:
         if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != text:
-            print(f"{TARGET.relative_to(ROOT)} is out of date: run python scripts/api_docs.py and commit it.")
+            print(
+                f"{TARGET.relative_to(ROOT)} is out of date: run python scripts/api_docs.py and commit it."
+            )
             return 1
         print(f"{TARGET.relative_to(ROOT)} matches the schema.")
         return 0

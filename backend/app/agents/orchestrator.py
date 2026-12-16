@@ -82,9 +82,7 @@ async def process_orchestration_voice(
     delivery: str = Form(default="full"),
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
-    x_session_id: str = Header(
-        default="default-session"
-    ),
+    x_session_id: str = Header(default="default-session"),
 ) -> dict[str, Any]:
     """
     Authenticate the request, transcribe the audio locally and execute
@@ -104,15 +102,11 @@ async def process_orchestration_voice(
             db,
         )
 
-    audio_bytes = await file.read(
-        MAX_AUDIO_BYTES + 1
-    )
+    audio_bytes = await file.read(MAX_AUDIO_BYTES + 1)
 
     transcribe_started = perf_counter()
     try:
-        transcript = await transcribe_audio(
-            audio_bytes
-        )
+        transcript = await transcribe_audio(audio_bytes)
     except AudioTooLarge as exc:
         raise HTTPException(
             status_code=413,
@@ -157,7 +151,9 @@ async def process_orchestration_voice(
             detail=failure_detail("Voice node failure", exc),
         ) from exc
 
-    response.headers["Server-Timing"] += f", agent;dur={(perf_counter() - agent_started) * 1000:.2f}"
+    response.headers["Server-Timing"] += (
+        f", agent;dur={(perf_counter() - agent_started) * 1000:.2f}"
+    )
     return {
         "heard": transcript,
         **reply,
@@ -183,9 +179,7 @@ async def process_orchestration_text(
     attachments: Annotated[list[UploadFile] | None, File()] = None,
     document_paths: Annotated[list[str] | None, Form()] = None,
     file_paths: Annotated[list[str] | None, Form()] = None,
-    x_session_id: str = Header(
-        default="default-session"
-    ),
+    x_session_id: str = Header(default="default-session"),
 ) -> dict[str, Any]:
     """
     Authenticate the request and execute a text command with uploaded or indexed attachments.

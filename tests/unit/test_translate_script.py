@@ -133,7 +133,9 @@ def test_the_language_code_is_checked(capsys):
 def test_the_index_without_generated_languages(tmp_path):
     (tmp_path / "en.json").write_text("{}", encoding="utf-8")
     assert translate.write_index(tmp_path) == []
-    assert "GENERATED: Record<string, Table> = {};" in (tmp_path / "index.ts").read_text(encoding="utf-8")
+    assert "GENERATED: Record<string, Table> = {};" in (tmp_path / "index.ts").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_the_real_english_source_is_there():

@@ -38,7 +38,7 @@ WINDOWS = os.name == "nt"
 # What the fake does on a turn, by the word in the conversation. The prompt
 # arrives on stdin; the answer is one JSON envelope on stdout (the
 # diagnostics of the program, if any, go to stderr).
-FAKE = r'''
+FAKE = r"""
 import json
 import os
 import sys
@@ -87,7 +87,7 @@ if "EXIT3" in prompt:
     sys.exit(3)
 envelope("SUCCESS", "Hello from Antigravity.",
          usage={"input_tokens": 12, "output_tokens": 5, "total_tokens": 17})
-'''
+"""
 
 
 def fake_program(folder: Path) -> Path:
@@ -163,10 +163,16 @@ async def test_the_check_sees_the_quota_without_starting_a_conversation(fake):
     assert plan.config_issue(["architect"]) is None
     # The quota the usage named: the windows of the plan (ADR-099).
     windows = plan.cached_windows()
-    assert [window["name"] for window in windows] == ["gemini-4-neon-xhigh", "gemini-3.8-flash-medium"]
+    assert [window["name"] for window in windows] == [
+        "gemini-4-neon-xhigh",
+        "gemini-3.8-flash-medium",
+    ]
     assert windows[0]["used_percent"] == 12.5
     shown = plan.status()
-    assert [window["name"] for window in shown["windows"]] == ["gemini-4-neon-xhigh", "gemini-3.8-flash-medium"]
+    assert [window["name"] for window in shown["windows"]] == [
+        "gemini-4-neon-xhigh",
+        "gemini-3.8-flash-medium",
+    ]
     assert shown["windows_at"] is not None
 
 
@@ -234,7 +240,9 @@ async def test_a_turn_answers_with_the_plan_and_counts_its_tokens(fake):
     model = adapter.build_model("default", timeout=30)
     assert model.model_name == "gemini_plan:default"
     response = await model_request(model, ask("Say hello."), model_request_parameters=params())
-    assert [part.content for part in response.parts if isinstance(part, TextPart)] == ["Hello from Antigravity."]
+    assert [part.content for part in response.parts if isinstance(part, TextPart)] == [
+        "Hello from Antigravity."
+    ]
     assert response.usage == RequestUsage(input_tokens=12, output_tokens=5)
 
     given = seen(fake)
@@ -251,7 +259,9 @@ async def test_a_turn_answers_with_the_plan_and_counts_its_tokens(fake):
     assert "[user]\nSay hello." in given["prompt"]
 
     pieces: List[str] = []
-    async with model_request_stream(model, ask("Say hello."), model_request_parameters=params()) as stream:
+    async with model_request_stream(
+        model, ask("Say hello."), model_request_parameters=params()
+    ) as stream:
         async for event in stream:
             started = getattr(event, "part", None)
             delta = getattr(getattr(event, "delta", None), "content_delta", None)

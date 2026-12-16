@@ -117,7 +117,9 @@ def test_the_window_closed_while_aurora_is_thinking(tmp_path):
                 wait_for(lambda: model.requests or None, 60, "the model to be asked")
 
                 seconds = engine.close(timeout=CLOSE_SECONDS + 30)
-                assert seconds < CLOSE_SECONDS, f"Closing took {seconds:.1f} s while a command was running."
+                assert seconds < CLOSE_SECONDS, (
+                    f"Closing took {seconds:.1f} s while a command was running."
+                )
                 assert not pg_ctl_status(engine.data_dir)
                 model.delay = 0
                 asked.join(timeout=30)
@@ -141,13 +143,27 @@ def test_the_database_stopping_under_a_running_app(tmp_path):
         with running_engine(engine):
             with engine.client() as client:
                 _setup(client)
-                assert client.post("/api/memory", json={"content": "Kept through a database crash."}).status_code == 201
+                assert (
+                    client.post(
+                        "/api/memory", json={"content": "Kept through a database crash."}
+                    ).status_code
+                    == 201
+                )
 
                 # Postgres dies (a crash, an antivirus, the owner in Task Manager).
                 stop = subprocess.run(
-                    [str(PG_BIN / ("pg_ctl.exe" if sys.platform == "win32" else "pg_ctl")),
-                     "stop", "-D", str(engine.data_dir / "pgdata"), "-m", "immediate", "-w"],
-                    capture_output=True, text=True, check=False,
+                    [
+                        str(PG_BIN / ("pg_ctl.exe" if sys.platform == "win32" else "pg_ctl")),
+                        "stop",
+                        "-D",
+                        str(engine.data_dir / "pgdata"),
+                        "-m",
+                        "immediate",
+                        "-w",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 assert stop.returncode == 0, stop.stderr
 
@@ -202,7 +218,9 @@ def test_a_fixed_port_already_taken_is_said(tmp_path):
         taken.listen(1)
         port = taken.getsockname()[1]
         with FakeModelServer() as model:
-            engine = Engine(tmp_path, model, _frontend(tmp_path), env={"AEHUB_DESKTOP_PORT": str(port)})
+            engine = Engine(
+                tmp_path, model, _frontend(tmp_path), env={"AEHUB_DESKTOP_PORT": str(port)}
+            )
             refused = _refused(engine)
     assert f"Port {port}" in refused["message"] and "already in use" in refused["message"]
     assert not pg_ctl_status(engine.data_dir)
@@ -221,14 +239,18 @@ def test_no_keyring_is_said(tmp_path):
     assert "keyring" in refused["message"]
 
 
-@pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions, as a normal user")
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions, as a normal user"
+)
 def test_a_data_folder_it_may_not_write_is_said(tmp_path):
     locked = tmp_path / "locked"
     locked.mkdir()
     locked.chmod(0o500)
     try:
         with FakeModelServer() as model:
-            refused = _refused(Engine(tmp_path, model, _frontend(tmp_path), data_dir=locked / "data"))
+            refused = _refused(
+                Engine(tmp_path, model, _frontend(tmp_path), data_dir=locked / "data")
+            )
         assert "ermission" in refused["message"] or "denied" in refused["message"], refused
     finally:
         locked.chmod(0o700)
@@ -251,8 +273,12 @@ def test_two_installations_side_by_side(tmp_path):
                 _setup(luca)
                 assert anna.post("/api/memory", json={"content": "Anna's note."}).status_code == 201
                 assert luca.post("/api/memory", json={"content": "Luca's note."}).status_code == 201
-                assert [m["content"] for m in anna.get("/api/memory").json()["memories"]] == ["Anna's note."]
-                assert [m["content"] for m in luca.get("/api/memory").json()["memories"]] == ["Luca's note."]
+                assert [m["content"] for m in anna.get("/api/memory").json()["memories"]] == [
+                    "Anna's note."
+                ]
+                assert [m["content"] for m in luca.get("/api/memory").json()["memories"]] == [
+                    "Luca's note."
+                ]
 
 
 def test_text_in_any_script_survives_a_restart(tmp_path):

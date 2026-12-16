@@ -2,6 +2,7 @@
 @file backend/app/api/auth.py
 @description Login with the access key, logout and session check; the session lives only in an HttpOnly cookie.
 """
+
 import hmac
 import os
 from typing import Dict, Literal
@@ -43,6 +44,7 @@ class AuthCheck(Shape):
 class ClientLogin(Shape):
     key: SecretStr
 
+
 from app.core import login_guard  # noqa: E402 - after the shapes that document the request it serves
 
 
@@ -64,15 +66,14 @@ def open_admin_session(db: Session) -> str:
         user = User(username="admin", hashed_password=NO_PASSWORD)
         db.add(user)
         db.flush()
-        member = WorkspaceMembership(user_id=user.id, workspace_id=workspace.id, role=RoleEnum.ADMIN)
+        member = WorkspaceMembership(
+            user_id=user.id, workspace_id=workspace.id, role=RoleEnum.ADMIN
+        )
         db.add(member)
     db.commit()
 
     return IdentityService.create_session(
-        db=db,
-        user_id=user.id,
-        workspace_id=workspace.id,
-        role=RoleEnum.ADMIN
+        db=db, user_id=user.id, workspace_id=workspace.id, role=RoleEnum.ADMIN
     )
 
 
@@ -80,17 +81,27 @@ def set_session_cookie(response: Response, session_token: str) -> None:
     # The token travels only in the HttpOnly cookie, never in the body
     # where page scripts could read it.
     is_prod = os.getenv("ENVIRONMENT", "development") == "production"
-    response.set_cookie(key="aehub_session_token", value=session_token, httponly=True, samesite="lax", secure=is_prod)
+    response.set_cookie(
+        key="aehub_session_token",
+        value=session_token,
+        httponly=True,
+        samesite="lax",
+        secure=is_prod,
+    )
 
 
 @router.post("/login", response_model=AuthOk)
-async def login(request: Request, response: Response, db: Session = Depends(get_db)) -> JSONResponse:
+async def login(
+    request: Request, response: Response, db: Session = Depends(get_db)
+) -> JSONResponse:
     data = await request.json()
     return await _login(request, data.get("key") if isinstance(data, dict) else None, db)
 
 
 @client_router.post("/session", response_model=AuthOk)
-async def client_login(payload: ClientLogin, request: Request, db: Session = Depends(get_db)) -> JSONResponse:
+async def client_login(
+    payload: ClientLogin, request: Request, db: Session = Depends(get_db)
+) -> JSONResponse:
     return await _login(request, payload.key.get_secret_value(), db)
 
 
@@ -137,14 +148,17 @@ def _blocked(seconds: int) -> JSONResponse:
 
 
 @router.post("/logout", response_model=AuthOk)
-async def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> JSONResponse:
+async def logout(
+    request: Request, response: Response, db: Session = Depends(get_db)
+) -> JSONResponse:
     cookie_token = request.cookies.get("aehub_session_token")
     if cookie_token:
         IdentityService.invalidate_session(db, cookie_token)
-        
+
     response_obj = JSONResponse(content={"status": "ok"})
     response_obj.delete_cookie("aehub_session_token")
     return response_obj
+
 
 @router.get("/verify", response_model=AuthCheck)
 async def verify_auth(principal: Principal = Depends(resolve_principal)) -> Dict[str, str]:

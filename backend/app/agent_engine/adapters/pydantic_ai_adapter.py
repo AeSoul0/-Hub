@@ -66,7 +66,6 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT_SECONDS = 60.0
 
 
-
 # How hard the model thinks (IMPOSTAZIONI -> Modelli), from the least to the
 # most. Pydantic AI's `thinking` setting sends it in each provider's own form;
 # a level a model lacks goes to the nearest one it has, and a model that does
@@ -104,7 +103,9 @@ def auto_effort(role: str, context: Dict[str, Any]) -> str:
     observations = context.get("observations") or []
     last = observations[-1] if observations else None
     failed = last is not None and (
-        last.get("succeeded") is False if isinstance(last, dict) else getattr(last, "succeeded", True) is False
+        last.get("succeeded") is False
+        if isinstance(last, dict)
+        else getattr(last, "succeeded", True) is False
     )
     if context.get("feedback") or failed:
         # One level up, never past high: a step that came back gets another look, not the most expensive one.
@@ -135,7 +136,9 @@ def caches_role(role: str) -> bool:
     return role not in ONE_SHOT_ROLES
 
 
-def model_settings(timeout: float, requested_effort: Optional[str] = None, cache: bool = True) -> Dict[str, Any]:
+def model_settings(
+    timeout: float, requested_effort: Optional[str] = None, cache: bool = True
+) -> Dict[str, Any]:
     """The settings of one request: its timeout, its prompt cache and, when one is chosen, its effort."""
     settings: Dict[str, Any] = {"timeout": timeout}
     if cache and prompt_cache_enabled():
@@ -190,7 +193,9 @@ class PydanticAIAdapter(ModelProvider):
         **kwargs: Any,
     ) -> None:
         if provider not in PROVIDERS:
-            raise ValueError(f"Unknown provider '{provider}': expected one of {', '.join(PROVIDERS)}.")
+            raise ValueError(
+                f"Unknown provider '{provider}': expected one of {', '.join(PROVIDERS)}."
+            )
 
         super().__init__(model_name=model_name, **kwargs)
 
@@ -224,7 +229,9 @@ class PydanticAIAdapter(ModelProvider):
             kwargs.setdefault("base_url", config_value("AEHUB_LOCAL_BASE_URL") or LOCAL_BASE_URL)
             kwargs.setdefault("api_key", os.getenv(LOCAL_KEY_VARIABLE, "local"))
             # A model on a CPU can take minutes for one answer.
-            kwargs.setdefault("timeout", _seconds("AEHUB_LOCAL_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS))
+            kwargs.setdefault(
+                "timeout", _seconds("AEHUB_LOCAL_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS)
+            )
 
         if provider in PROVIDER_KEYS:
             kwargs.setdefault("api_key", os.getenv(PROVIDER_KEYS[provider]))
@@ -238,7 +245,9 @@ class PydanticAIAdapter(ModelProvider):
     def _require_key(self) -> str:
         if not self._api_key:
             variable = PROVIDER_KEYS.get(self.provider, LOCAL_KEY_VARIABLE)
-            raise RuntimeError(f"An API key is required for the '{self.provider}' provider ({variable}).")
+            raise RuntimeError(
+                f"An API key is required for the '{self.provider}' provider ({variable})."
+            )
         return self._api_key
 
     def _openai_client(self) -> Any:
@@ -261,7 +270,9 @@ class PydanticAIAdapter(ModelProvider):
             from pydantic_ai.models.openai import OpenAIResponsesModel
             from pydantic_ai.providers.openai import OpenAIProvider
 
-            return OpenAIResponsesModel(self.model_name, provider=OpenAIProvider(openai_client=self._openai_client()))
+            return OpenAIResponsesModel(
+                self.model_name, provider=OpenAIProvider(openai_client=self._openai_client())
+            )
 
         if provider == "chatgpt":
             from pydantic_ai.models.openai import OpenAIResponsesModel
@@ -270,7 +281,9 @@ class PydanticAIAdapter(ModelProvider):
             from app.llm_config import chatgpt_plan
 
             if self._client is not None:
-                return OpenAIResponsesModel(self.model_name, provider=OpenAIChatGPTProvider(openai_client=self._client))
+                return OpenAIResponsesModel(
+                    self.model_name, provider=OpenAIChatGPTProvider(openai_client=self._client)
+                )
             return OpenAIResponsesModel(self.model_name, provider=chatgpt_plan.provider())
 
         if provider == "claude_code":
@@ -293,9 +306,12 @@ class PydanticAIAdapter(ModelProvider):
             from pydantic_ai.providers.mistral import MistralProvider
 
             if self._client is not None:
-                return MistralModel(self.model_name, provider=MistralProvider(mistral_client=self._client))
+                return MistralModel(
+                    self.model_name, provider=MistralProvider(mistral_client=self._client)
+                )
             return MistralModel(
-                self.model_name, provider=MistralProvider(api_key=self._require_key(), base_url=self._base_url)
+                self.model_name,
+                provider=MistralProvider(api_key=self._require_key(), base_url=self._base_url),
             )
 
         if provider == "openrouter" and "/" in self.model_name:
@@ -306,14 +322,18 @@ class PydanticAIAdapter(ModelProvider):
             from pydantic_ai.models.openrouter import OpenRouterModel
             from pydantic_ai.providers.openrouter import OpenRouterProvider
 
-            return OpenRouterModel(self.model_name, provider=OpenRouterProvider(openai_client=self._openai_client()))
+            return OpenRouterModel(
+                self.model_name, provider=OpenRouterProvider(openai_client=self._openai_client())
+            )
 
         if provider in ("openrouter", "local"):
             # Plain Chat Completions on the provider's address.
             from pydantic_ai.models.openai import OpenAIChatModel
             from pydantic_ai.providers.openai import OpenAIProvider
 
-            return OpenAIChatModel(self.model_name, provider=OpenAIProvider(openai_client=self._openai_client()))
+            return OpenAIChatModel(
+                self.model_name, provider=OpenAIProvider(openai_client=self._openai_client())
+            )
 
         if provider == "groq":
             from pydantic_ai.models.groq import GroqModel
@@ -321,14 +341,19 @@ class PydanticAIAdapter(ModelProvider):
 
             if self._client is not None:
                 return GroqModel(self.model_name, provider=GroqProvider(groq_client=self._client))
-            return GroqModel(self.model_name, provider=GroqProvider(api_key=self._require_key(), base_url=self._base_url))
+            return GroqModel(
+                self.model_name,
+                provider=GroqProvider(api_key=self._require_key(), base_url=self._base_url),
+            )
 
         if provider == "anthropic":
             from pydantic_ai.models.anthropic import AnthropicModel
             from pydantic_ai.providers.anthropic import AnthropicProvider
 
             if self._client is not None:
-                return AnthropicModel(self.model_name, provider=AnthropicProvider(anthropic_client=self._client))
+                return AnthropicModel(
+                    self.model_name, provider=AnthropicProvider(anthropic_client=self._client)
+                )
             from app.llm_config.provider_limits import anthropic_http_client
 
             # The official SDK's client, keeping the rate limits each answer
@@ -336,7 +361,9 @@ class PydanticAIAdapter(ModelProvider):
             return AnthropicModel(
                 self.model_name,
                 provider=AnthropicProvider(
-                    api_key=self._require_key(), base_url=self._base_url, http_client=anthropic_http_client()
+                    api_key=self._require_key(),
+                    base_url=self._base_url,
+                    http_client=anthropic_http_client(),
                 ),
             )
 
@@ -345,7 +372,10 @@ class PydanticAIAdapter(ModelProvider):
 
         if self._client is not None:
             return GoogleModel(self.model_name, provider=GoogleProvider(client=self._client))
-        return GoogleModel(self.model_name, provider=GoogleProvider(api_key=self._require_key(), base_url=self._base_url))
+        return GoogleModel(
+            self.model_name,
+            provider=GoogleProvider(api_key=self._require_key(), base_url=self._base_url),
+        )
 
     def _get_model(self) -> Any:
         # Rebuilt when a test (or a key rotation) swaps the client.
@@ -373,7 +403,9 @@ class PydanticAIAdapter(ModelProvider):
             UserPromptPart,
         )
 
-        names = {item["call_id"]: item["name"] for item in items if item.get("type") == "function_call"}
+        names = {
+            item["call_id"]: item["name"] for item in items if item.get("type") == "function_call"
+        }
         messages: List[Any] = []
         request_parts: List[Any] = []
         response_parts: List[Any] = []
@@ -394,7 +426,11 @@ class PydanticAIAdapter(ModelProvider):
             if kind == "function_call":
                 flush_request()
                 response_parts.append(
-                    ToolCallPart(tool_name=item["name"], args=item.get("arguments") or "{}", tool_call_id=item["call_id"])
+                    ToolCallPart(
+                        tool_name=item["name"],
+                        args=item.get("arguments") or "{}",
+                        tool_call_id=item["call_id"],
+                    )
                 )
             elif kind == "function_call_output":
                 flush_response()
@@ -407,10 +443,17 @@ class PydanticAIAdapter(ModelProvider):
                 )
             elif kind == "input_image":
                 flush_response()
-                request_parts.append(UserPromptPart(content=[
-                    str(item["content"]),
-                    BinaryContent(data=base64.b64decode(item["data"], validate=True), media_type=item["media_type"]),
-                ]))
+                request_parts.append(
+                    UserPromptPart(
+                        content=[
+                            str(item["content"]),
+                            BinaryContent(
+                                data=base64.b64decode(item["data"], validate=True),
+                                media_type=item["media_type"],
+                            ),
+                        ]
+                    )
+                )
             else:
                 flush_response()
                 request_parts.append(UserPromptPart(content=str(item.get("content", ""))))
@@ -432,7 +475,8 @@ class PydanticAIAdapter(ModelProvider):
             ToolDefinition(
                 name=tool["name"],
                 description=tool.get("description") or "",
-                parameters_json_schema=tool.get("parameters") or {"type": "object", "properties": {}},
+                parameters_json_schema=tool.get("parameters")
+                or {"type": "object", "properties": {}},
                 # As before P1: no strict mode, which some OpenRouter and
                 # local models reject; the Tool Gateway validates arguments.
                 strict=False,
@@ -509,7 +553,9 @@ class PydanticAIAdapter(ModelProvider):
                     if self.provider in ("claude_code", "vibe", "gemini_plan"):
                         # The program refused the turn itself: asking again would only repeat it.
                         raise
-                    logger.info("Streaming from %s failed, asking without it: %s", self.model_name, exc)
+                    logger.info(
+                        "Streaming from %s failed, asking without it: %s", self.model_name, exc
+                    )
                     await draft.reset()
             if response is None:
                 response = await model_request(**arguments)
@@ -548,7 +594,8 @@ class PydanticAIAdapter(ModelProvider):
             "tool_proposals": tool_proposals(calls, run_id=run_id),
             "response_id": response.provider_response_id,
             "usage": usage_from_response(
-                f"{self.provider}:{self.model_name}" if self._on_plan else self.model_name, response.usage
+                f"{self.provider}:{self.model_name}" if self._on_plan else self.model_name,
+                response.usage,
             ).to_dict(),
         }
 

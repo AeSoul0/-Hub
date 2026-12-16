@@ -61,10 +61,12 @@ class FakeAehub:
         self.approvals: list[dict[str, Any]] = []
         self.decisions: list[tuple[str, str]] = []
         self.cancelled: list[str] = []
-        self.on_ask: Callable[[dict[str, str], list[tuple[str, bytes]]], dict[str, Any]] = lambda form, files: {
-            "transcription": "ok",
-            "audio_base64": "",
-        }
+        self.on_ask: Callable[[dict[str, str], list[tuple[str, bytes]]], dict[str, Any]] = (
+            lambda form, files: {
+                "transcription": "ok",
+                "audio_base64": "",
+            }
+        )
         self.on_decide: Callable[[str, str], None] = lambda approval_id, decision: None
         self._streams: list[queue.Queue[Optional[str]]] = []
         self._lock = threading.Lock()
@@ -77,7 +79,9 @@ class FakeAehub:
             def log_message(self, *args: Any) -> None:
                 pass
 
-            def _json(self, status: int, body: Any, headers: Optional[dict[str, str]] = None) -> None:
+            def _json(
+                self, status: int, body: Any, headers: Optional[dict[str, str]] = None
+            ) -> None:
                 data = json.dumps(body).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -108,7 +112,9 @@ class FakeAehub:
                     self._json(
                         200,
                         {"status": "ok"},
-                        {"Set-Cookie": f"aehub_session_token={COOKIE}; HttpOnly; Secure; SameSite=lax; Path=/"},
+                        {
+                            "Set-Cookie": f"aehub_session_token={COOKIE}; HttpOnly; Secure; SameSite=lax; Path=/"
+                        },
                     )
                     return
                 if path == "/api/auth/login":
@@ -117,7 +123,11 @@ class FakeAehub:
                     if not ok:
                         self._json(401, {"detail": "Unauthorized"})
                         return
-                    self._json(200, {"status": "ok"}, {"Set-Cookie": f"aehub_session_token={COOKIE}; HttpOnly; Path=/"})
+                    self._json(
+                        200,
+                        {"status": "ok"},
+                        {"Set-Cookie": f"aehub_session_token={COOKIE}; HttpOnly; Path=/"},
+                    )
                     return
                 if not self._signed():
                     return
@@ -126,7 +136,9 @@ class FakeAehub:
                     if json.loads(body).get("confirm") is not True:
                         self._json(428, {"detail": "Confirm."})
                         return
-                    self._json(201, {"device": {"id": "d1", "name": "Editor (ACP)"}, "key": DEVICE_KEY})
+                    self._json(
+                        201, {"device": {"id": "d1", "name": "Editor (ACP)"}, "key": DEVICE_KEY}
+                    )
                 elif path == "/api/orchestrator/ask":
                     form, files = parse_form(self.headers["Content-Type"], body)
                     harness.requests.append(("POST", path, {"form": form, "files": files}))
@@ -212,7 +224,9 @@ class FakeAehub:
                 stream.put(None)
 
     def asks(self) -> list[dict[str, Any]]:
-        return [payload for method, path, payload in self.requests if path == "/api/orchestrator/ask"]
+        return [
+            payload for method, path, payload in self.requests if path == "/api/orchestrator/ask"
+        ]
 
     def close(self) -> None:
         self.restart("closed")
@@ -274,7 +288,9 @@ class Editor:
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise AssertionError(f"No answer to request {request_id}; stderr: {self.stderr_now()}")
+                raise AssertionError(
+                    f"No answer to request {request_id}; stderr: {self.stderr_now()}"
+                )
             try:
                 message = self.messages.get(timeout=remaining)
             except queue.Empty:
@@ -299,7 +315,9 @@ class Editor:
 
     def updates(self, kind: str) -> list[dict[str, Any]]:
         return [
-            note["params"]["update"] for note in self.notifications if note["params"]["update"]["sessionUpdate"] == kind
+            note["params"]["update"]
+            for note in self.notifications
+            if note["params"]["update"]["sessionUpdate"] == kind
         ]
 
     def stderr_now(self) -> str:
@@ -307,7 +325,11 @@ class Editor:
 
     def close(self) -> int:
         """Close the pipe as an editor does; the exit code (killed after 15 s)."""
-        assert self.process.stdin is not None and self.process.stdout is not None and self.process.stderr is not None
+        assert (
+            self.process.stdin is not None
+            and self.process.stdout is not None
+            and self.process.stderr is not None
+        )
         if self.process.stdin.closed:
             return self.process.wait()
         try:

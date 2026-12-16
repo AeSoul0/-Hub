@@ -32,4 +32,8 @@ def _number(name: str) -> float:
 
 def attachment_limits() -> AttachmentLimits:
     count, file_mb, total_mb = ATTACHMENT_SETTINGS
-    return {"max_files": int(_number(count)), "max_file_mb": _number(file_mb), "max_total_mb": _number(total_mb)}
+    return {
+        "max_files": int(_number(count)),
+        "max_file_mb": _number(file_mb),
+        "max_total_mb": _number(total_mb),
+    }

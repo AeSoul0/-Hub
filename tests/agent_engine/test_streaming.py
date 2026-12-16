@@ -92,7 +92,16 @@ async def test_a_turn_with_a_tool_call_resets_the_draft(published):
             {
                 "prompt": "cosa c'è?",
                 "run_id": "run-2",
-                "tools": [{"name": "list_folder", "description": "x", "parameters": {"type": "object", "properties": {"path": {"type": "string"}}}}],
+                "tools": [
+                    {
+                        "name": "list_folder",
+                        "description": "x",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"path": {"type": "string"}},
+                        },
+                    }
+                ],
             }
         )
 
@@ -151,8 +160,15 @@ async def test_live_delivery_leaves_the_voice_to_the_nucleo(monkeypatch, publish
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
-    live = await orchestrator.generate_ai_response("accendi la luce", "", "", "s", principal=OWNER, delivery="live")
-    assert live == {"transcription": "La luce è accesa.", "audio_base64": "", "audio_mime": "", "speak": "sentences"}
+    live = await orchestrator.generate_ai_response(
+        "accendi la luce", "", "", "s", principal=OWNER, delivery="live"
+    )
+    assert live == {
+        "transcription": "La luce è accesa.",
+        "audio_base64": "",
+        "audio_mime": "",
+        "speak": "sentences",
+    }
     spoken.assert_not_called()
     # The answer also goes on the workspace channel, for a request cut by a proxy.
     assert [event for event in published if event[0] == "answer.final"][-1] == (
@@ -229,11 +245,15 @@ async def test_a_stopped_run_is_one_line_not_its_state(monkeypatch, published):
     for line, state in states.items():
 
         class Stopped:
-            async def ainvoke(self, _state: Dict[str, Any], config: Any = None, state=state) -> Dict[str, Any]:
+            async def ainvoke(
+                self, _state: Dict[str, Any], config: Any = None, state=state
+            ) -> Dict[str, Any]:
                 return {"messages": [{"content": state}]}
 
         monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Stopped()))
-        reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
+        reply = await orchestrator.generate_ai_response(
+            "x", "", "", "s", principal=OWNER, delivery="live"
+        )
         assert reply["stopped"] == line
         assert reply["transcription"] == ""
 
@@ -252,21 +272,35 @@ async def test_commands_running_together_are_told_apart(monkeypatch, published):
 
     monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
     await orchestrator.generate_ai_response(
-        "ciao", "", "", "s", principal=OWNER, delivery="live", command_id="c-1", input_channel="voice"
+        "ciao",
+        "",
+        "",
+        "s",
+        principal=OWNER,
+        delivery="live",
+        command_id="c-1",
+        input_channel="voice",
     )
     answers = [(kind, data) for kind, data, _ in published if kind.startswith("answer.")]
     # Its class first (Z1-B), then its drafts and its end: all with its id.
     assert answers[0][0] == "answer.class" and answers[0][1]["command_id"] == "c-1"
     # A draft outside a run is being worked on (ADR-079).
-    assert answers[1] == ("answer.delta", {"text": "Ciao", "state": "processing", "command_id": "c-1"})
+    assert answers[1] == (
+        "answer.delta",
+        {"text": "Ciao", "state": "processing", "command_id": "c-1"},
+    )
     assert answers[-1][1]["command_id"] == "c-1"
     # A voice command says what was heard, for a request that was cut.
     assert answers[-1][1]["heard"] == "ciao"
 
     # Anything that is not an id is dropped.
     published.clear()
-    await orchestrator.generate_ai_response("ciao", "", "", "s", principal=OWNER, delivery="live", command_id="<x>")
-    assert all("command_id" not in data for kind, data, _ in published if kind.startswith("answer."))
+    await orchestrator.generate_ai_response(
+        "ciao", "", "", "s", principal=OWNER, delivery="live", command_id="<x>"
+    )
+    assert all(
+        "command_id" not in data for kind, data, _ in published if kind.startswith("answer.")
+    )
 
 
 # ==============================================================================
@@ -311,7 +345,10 @@ async def test_a_long_live_command_goes_on_after_its_request(monkeypatch, publis
     assert [event for event in published if event[0] == "answer.final"] == [
         (
             "answer.final",
-            {"reply": {"transcription": "Il report è pronto.", "speak": "sentences"}, "command_id": "cmd-1"},
+            {
+                "reply": {"transcription": "Il report è pronto.", "speak": "sentences"},
+                "command_id": "cmd-1",
+            },
             "workspace-n1",
         )
     ]
@@ -331,7 +368,9 @@ async def test_a_long_command_that_fails_later_says_so(monkeypatch, published):
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
-    reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
+    reply = await orchestrator.generate_ai_response(
+        "x", "", "", "s", principal=OWNER, delivery="live"
+    )
     assert reply["working"] is True
     for _ in range(100):
         if any(event[0] == "answer.failed" for event in published):

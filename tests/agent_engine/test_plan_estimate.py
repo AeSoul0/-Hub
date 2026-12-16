@@ -48,7 +48,11 @@ def test_the_estimate_counts_what_is_spent_and_what_the_steps_need():
     assert estimate == {"cost_usd": 0.14, "seconds": 70.0, "steps": 3}
 
     # Nothing measured yet: no cost, and 8 s a call.
-    assert estimate_plan(2, {}, 0.0) == {"cost_usd": 0.0, "seconds": 9 * DEFAULT_CALL_SECONDS, "steps": 2}
+    assert estimate_plan(2, {}, 0.0) == {
+        "cost_usd": 0.0,
+        "seconds": 9 * DEFAULT_CALL_SECONDS,
+        "steps": 2,
+    }
 
 
 def test_the_limits_come_from_the_settings(monkeypatch):
@@ -80,8 +84,12 @@ def test_the_question_said_aloud():
 
 
 def _engine(fake_model, after_plan: List[Any], checker: List[Any]) -> AgentEngine:
-    worker = fake_model.adapter([fake_model.function_call("c1", "plan_steps", {"steps": STEPS}), *after_plan])
-    return AgentEngine(model_provider=worker, checker_provider=fake_model.checker(checker), runtime=AgentRuntime())
+    worker = fake_model.adapter(
+        [fake_model.function_call("c1", "plan_steps", {"steps": STEPS}), *after_plan]
+    )
+    return AgentEngine(
+        model_provider=worker, checker_provider=fake_model.checker(checker), runtime=AgentRuntime()
+    )
 
 
 def _snapshot(db_session_factory, run_id: str) -> Dict[str, Any]:
@@ -102,7 +110,9 @@ def _plan_events(published: List[Any]) -> List[Dict[str, Any]]:
 def calls_of_eight_seconds(monkeypatch):
     # The fake model answers at once: with no time measured a call counts
     # 8 s, so a plan of 3 steps is estimated at 12 calls, 96 s.
-    monkeypatch.setattr("app.agent_engine.runtime_tools.live_active_seconds", lambda run_id, stored: 0.0)
+    monkeypatch.setattr(
+        "app.agent_engine.runtime_tools.live_active_seconds", lambda run_id, stored: 0.0
+    )
 
 
 @pytest.fixture
@@ -119,7 +129,9 @@ async def _decide(engine: AgentEngine, approval_id: str, decision: str) -> None:
         await approvals_api.resume_after_decision(approval)
 
 
-async def test_under_the_limits_the_plan_carries_its_estimate(agent_infrastructure, fake_model, db_session_factory):
+async def test_under_the_limits_the_plan_carries_its_estimate(
+    agent_infrastructure, fake_model, db_session_factory
+):
     agent_infrastructure.use_skills(PlanSkill())
     engine = _engine(fake_model, [fake_model.text("Fatto.")], [fake_model.accept()])
 
@@ -161,7 +173,9 @@ async def test_over_a_limit_the_plan_waits_and_a_yes_goes_on(
     assert plan["estimate"]["steps"] == 3
 
 
-async def test_over_a_limit_a_no_ends_the_run(agent_infrastructure, fake_model, db_session_factory, over_the_limit):
+async def test_over_a_limit_a_no_ends_the_run(
+    agent_infrastructure, fake_model, db_session_factory, over_the_limit
+):
     agent_infrastructure.use_skills(PlanSkill())
     engine = _engine(fake_model, [], [])
 
@@ -173,6 +187,9 @@ async def test_over_a_limit_a_no_ends_the_run(agent_infrastructure, fake_model, 
     snapshot = _snapshot(db_session_factory, parked["run_id"])
     assert snapshot["status"] == "cancelled"
     detail = runs_api.run_detail(parked["run_id"], WORKSPACE)
-    assert detail["error"] == "The plan was not confirmed: its estimate is over the limits set in Settings."
+    assert (
+        detail["error"]
+        == "The plan was not confirmed: its estimate is over the limits set in Settings."
+    )
     # The plan was never written.
     assert not snapshot["current_state"]["worker_context"]["plan"].get("steps")

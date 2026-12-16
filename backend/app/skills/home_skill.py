@@ -34,7 +34,19 @@ _DEVICE_ID = {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"}
 # Words that pick these tools in the skill index (M15), Italian and English.
 EXAMPLES = {
     "home_list_devices": ["dispositivi", "casa", "quali luci", "devices", "home", "which lights"],
-    "home_set_light": ["accendi", "spegni", "luce", "luci", "lampada", "turn on", "turn off", "light", "lights", "lamp", "brightness"],
+    "home_set_light": [
+        "accendi",
+        "spegni",
+        "luce",
+        "luci",
+        "lampada",
+        "turn on",
+        "turn off",
+        "light",
+        "lights",
+        "lamp",
+        "brightness",
+    ],
     "home_lock": ["chiudi a chiave", "blocca la porta", "serratura", "lock the door", "lock"],
     "home_unlock": ["apri la porta", "sblocca", "serratura", "unlock", "open the door"],
 }
@@ -124,7 +136,14 @@ class HomeSkill(BaseSkill):
         if not self.configured():
             return {}
 
-        def meta(name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any) -> ToolMetadata:
+        def meta(
+            name: str,
+            description: str,
+            risk: RiskLevel,
+            properties: Dict[str, Any],
+            required: List[str],
+            **extra: Any,
+        ) -> ToolMetadata:
             return ToolMetadata(
                 name=name,
                 examples=EXAMPLES[name],
@@ -180,6 +199,7 @@ class HomeSkill(BaseSkill):
                 requires_approval=True,
             ),
         }
+
 
 def get_skill() -> BaseSkill:
     return HomeSkill()

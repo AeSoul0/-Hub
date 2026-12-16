@@ -87,7 +87,9 @@ async def command_timings(principal: Principal = Depends(resolve_principal)) -> 
 
 
 @router.post("/timings/voice", response_model=VoiceKept)
-async def voice_timing(sample: VoiceSample, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def voice_timing(
+    sample: VoiceSample, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     """
     The Nucleo's measure of one spoken command (Z6, ADR-066): from the end
     of the sentence to the first word read back. Kept with the timings.
@@ -201,10 +203,14 @@ async def rotate_access_key(
     """
     _require_admin(principal)
     if principal.device_id is not None:
-        raise HTTPException(status_code=403, detail="Sign in with the owner's access key to rotate it.")
+        raise HTTPException(
+            status_code=403, detail="Sign in with the owner's access key to rotate it."
+        )
 
     if not payload.confirm:
-        raise HTTPException(status_code=428, detail="Confirm the rotation: every other session will be closed.")
+        raise HTTPException(
+            status_code=428, detail="Confirm the rotation: every other session will be closed."
+        )
 
     from app.core.db import SessionLocal
     from app.runtime.audit_chain import append_audit_record

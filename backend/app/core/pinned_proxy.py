@@ -11,6 +11,7 @@ that is used. HTTPS goes through CONNECT, so TLS stays end to end with the
 site's own name (SNI and certificate unchanged); plain HTTP is forwarded to
 the same pinned address with the Host header untouched.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -94,11 +95,15 @@ class PinnedProxy:
             except asyncio.TimeoutError:
                 pass
 
-    async def _handle(self, client_reader: asyncio.StreamReader, client_writer: asyncio.StreamWriter) -> None:
+    async def _handle(
+        self, client_reader: asyncio.StreamReader, client_writer: asyncio.StreamWriter
+    ) -> None:
         upstream_writer: Optional[asyncio.StreamWriter] = None
         try:
             try:
-                head = await asyncio.wait_for(client_reader.readuntil(b"\r\n\r\n"), timeout=IDLE_SECONDS)
+                head = await asyncio.wait_for(
+                    client_reader.readuntil(b"\r\n\r\n"), timeout=IDLE_SECONDS
+                )
             except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError):
                 return
             if len(head) > MAX_HEAD:
@@ -131,14 +136,32 @@ class PinnedProxy:
                 client_writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
             else:
                 # One request per connection: the browser cannot reuse it for another host.
-                headers = [line for line in rest.split(b"\r\n") if line and line.split(b":", 1)[0].strip().lower() not in HOP_HEADERS]
-                upstream.write(b"\r\n".join([b" ".join([method, path, version]), *headers, b"Connection: close", b"", b""]))
+                headers = [
+                    line
+                    for line in rest.split(b"\r\n")
+                    if line and line.split(b":", 1)[0].strip().lower() not in HOP_HEADERS
+                ]
+                upstream.write(
+                    b"\r\n".join(
+                        [
+                            b" ".join([method, path, version]),
+                            *headers,
+                            b"Connection: close",
+                            b"",
+                            b"",
+                        ]
+                    )
+                )
             await client_writer.drain()
-            await asyncio.gather(_pipe(client_reader, upstream), _pipe(upstream_reader, client_writer))
+            await asyncio.gather(
+                _pipe(client_reader, upstream), _pipe(upstream_reader, client_writer)
+            )
         except (OSError, asyncio.TimeoutError) as exc:
             logger.debug("Browser proxy connection failed: %s", exc)
             try:
-                client_writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                client_writer.write(
+                    b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
             except Exception:  # noqa: BLE001 - client already gone
                 pass
         finally:

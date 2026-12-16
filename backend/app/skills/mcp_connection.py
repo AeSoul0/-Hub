@@ -22,6 +22,7 @@ alongside `mcp_servers.py` (the allowlist and the server's identity).
   Redirects are not followed. A request to this computer, for a server on
   this computer, goes straight.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -107,7 +108,10 @@ def _check_host(server_url: str, url: str) -> None:
 
 
 def _capped_transport(
-    limit: int, server_url: str = "", proxy_url: Optional[str] = None, budget: Optional[_Budget] = None
+    limit: int,
+    server_url: str = "",
+    proxy_url: Optional[str] = None,
+    budget: Optional[_Budget] = None,
 ) -> Any:
     """
     The HTTP transport of the MCP client, with every answer counted while it
@@ -128,7 +132,9 @@ def _capped_transport(
             async for chunk in self._stream:
                 received += len(chunk)
                 if received > limit:
-                    raise ResponseTooLarge(f"The MCP server sent more than {limit // 1024} KB in one answer.")
+                    raise ResponseTooLarge(
+                        f"The MCP server sent more than {limit // 1024} KB in one answer."
+                    )
                 if budget is not None:
                     budget.remaining -= len(chunk)
                     if budget.remaining < 0:
@@ -202,7 +208,10 @@ def _http_client(server_url: str, auth: Any = None, transport: Any = None) -> ht
 
 
 async def _with_client(
-    server_url: str, action: Callable[[Any], Awaitable[_Result]], auth: Any = None, budget: Optional[_Budget] = None
+    server_url: str,
+    action: Callable[[Any], Awaitable[_Result]],
+    auth: Any = None,
+    budget: Optional[_Budget] = None,
 ) -> _Result:
     """
     Open a connection to the server, run `action(client)`, close it.
@@ -244,18 +253,24 @@ async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
     async def list_all(client: Any) -> List[Any]:
         # The version both sides agreed: 2026-07-28 (stateless, discovered)
         # or an older one after the initialize handshake (ADR-097).
-        _protocols[_normalize_server_url(server_url)] = getattr(getattr(client, "session", None), "protocol_version", None)
+        _protocols[_normalize_server_url(server_url)] = getattr(
+            getattr(client, "session", None), "protocol_version", None
+        )
         tools: List[Any] = []
         cursor: Optional[str] = None
         for _ in range(MAX_DISCOVERY_PAGES):
             page = await client.list_tools(cursor=cursor)
             tools.extend(page.tools)
             if len(tools) > MAX_TOOLS_PER_SERVER:
-                raise DiscoveryTooLarge(f"The MCP server lists more than {MAX_TOOLS_PER_SERVER} tools.")
+                raise DiscoveryTooLarge(
+                    f"The MCP server lists more than {MAX_TOOLS_PER_SERVER} tools."
+                )
             cursor = page.next_cursor
             if not cursor:
                 return tools
-        raise DiscoveryTooLarge(f"The MCP server's tool list goes on past {MAX_DISCOVERY_PAGES} pages.")
+        raise DiscoveryTooLarge(
+            f"The MCP server's tool list goes on past {MAX_DISCOVERY_PAGES} pages."
+        )
 
     return await _with_client(server_url, list_all, auth, _Budget(MAX_DISCOVERY_BYTES))
 

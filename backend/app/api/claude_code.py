@@ -96,8 +96,13 @@ def terminal_command(arguments: List[str]) -> Optional[List[str]]:
     """
     if sys.platform == "darwin":
         line = " ".join(f"'{argument}'" for argument in arguments)
-        return ["osascript", "-e", f'tell application "Terminal" to do script "{line}"', "-e",
-                'tell application "Terminal" to activate']
+        return [
+            "osascript",
+            "-e",
+            f'tell application "Terminal" to do script "{line}"',
+            "-e",
+            'tell application "Terminal" to activate',
+        ]
     if os.name == "nt":
         return ["cmd.exe", "/c", "start", "Claude Code", "cmd.exe", "/k", *arguments]
     for name, flag in LINUX_TERMINALS:
@@ -117,7 +122,9 @@ async def claude_code_status(
 
 
 @router.post("/login", response_model=ClaudeCodeLogin)
-async def claude_code_login(request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def claude_code_login(
+    request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     if principal.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Only the owner can sign Claude Code in.")
     path = claude_code.cli_path()
@@ -126,7 +133,11 @@ async def claude_code_login(request: Request, principal: Principal = Depends(res
     command = claude_code.login_command()
     # A terminal opens on the computer this API runs on: only when it is the owner's.
     host = (request.url.hostname or "").lower()
-    terminal = terminal_command([path, *claude_code.LOGIN_COMMAND.split(" ")]) if host in LOOPBACK_HOSTS else None
+    terminal = (
+        terminal_command([path, *claude_code.LOGIN_COMMAND.split(" ")])
+        if host in LOOPBACK_HOSTS
+        else None
+    )
     if terminal is None:
         return {"opened": False, "command": command}
     try:

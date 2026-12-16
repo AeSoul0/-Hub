@@ -120,9 +120,7 @@ def test_session_token_is_stored_hashed(identity_db, login):
     with identity_db() as db:
         rows = db.query(SessionModel).all()
 
-        assert [row.id for row in rows] == [
-            hashlib.sha256(token.encode()).hexdigest()
-        ]
+        assert [row.id for row in rows] == [hashlib.sha256(token.encode()).hexdigest()]
         assert token not in {row.id for row in rows}
 
         assert IdentityService.validate_session(db, token) is not None
@@ -272,9 +270,7 @@ def _recording_bus():
         subscribe=subscribe("session"),
         subscribe_workspace=subscribe("workspace"),
         unsubscribe=lambda key, queue: calls.append(("unsubscribe", key)),
-        unsubscribe_workspace=lambda key, queue: calls.append(
-            ("unsubscribe_workspace", key)
-        ),
+        unsubscribe_workspace=lambda key, queue: calls.append(("unsubscribe_workspace", key)),
     )
     return bus, calls
 
@@ -293,7 +289,9 @@ async def test_event_stream_scopes(identity_db, login, scope):
     ):
         response = await realtime.get_events_stream(request, scope=scope)
         # Only the first event, the start of the backend (Z4): then the client left.
-        assert [chunk async for chunk in response.body_iterator] == [f"data: {realtime.stream_open()}\n\n"]
+        assert [chunk async for chunk in response.body_iterator] == [
+            f"data: {realtime.stream_open()}\n\n"
+        ]
 
     if scope == "workspace":
         # The workspace comes from the session, never from the request.

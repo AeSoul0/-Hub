@@ -35,12 +35,17 @@ EXPORT = ROOT / "frontend" / "out"
 ORIGIN = "http://127.0.0.1:47135"
 REQUIRED = os.getenv("AEHUB_BROWSER_SMOKE") == "1"
 
-NATIVE = re.compile(r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(|\bbeforeunload\b|\bshowModalDialog\b")
+NATIVE = re.compile(
+    r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(|\bbeforeunload\b|\bshowModalDialog\b"
+)
 COMMENT = re.compile(r"^\s*(//|\*|/\*|#)")
 
 
 def test_no_native_popup_in_the_code():
-    folders = [(ROOT / "frontend" / "src", (".ts", ".tsx", ".js")), (ROOT / "desktop" / "ui", (".js", ".html"))]
+    folders = [
+        (ROOT / "frontend" / "src", (".ts", ".tsx", ".js")),
+        (ROOT / "desktop" / "ui", (".js", ".html")),
+    ]
     offenders: List[str] = []
     seen = 0
     for folder, suffixes in folders:
@@ -88,7 +93,11 @@ def _tools_view(risk: Dict[str, str]) -> Dict[str, Any]:
         ],
         "disabled": [],
         "selection": {"enabled": True, "top_k": 6, "tools": 1, "active": False},
-        "boundaries": {"directories": [], "api_hosts": ["localhost"], "mcp_servers": ["https://mcp.notion.com/mcp"]},
+        "boundaries": {
+            "directories": [],
+            "api_hosts": ["localhost"],
+            "mcp_servers": ["https://mcp.notion.com/mcp"],
+        },
         "mcp": {
             "servers": [
                 {
@@ -110,7 +119,12 @@ def _tools_view(risk: Dict[str, str]) -> Dict[str, Any]:
             "image": "python:3.11-slim",
             "memory_limit": "512m",
             "network": False,
-            "python_without_docker": {"available": False, "downloaded": False, "python": "3.14.9", "memory_mb": 512},
+            "python_without_docker": {
+                "available": False,
+                "downloaded": False,
+                "python": "3.14.9",
+                "memory_mb": 512,
+            },
         },
         "sources": {},
     }
@@ -198,7 +212,13 @@ class ToolsPage:
                     "language": self.language,
                     "languages": ["en", "it"],
                     "voice_language_warning": False,
-                    "voice": {"enabled": False, "engine": "piper", "name": "", "language": self.language, "barge_in": False},
+                    "voice": {
+                        "enabled": False,
+                        "engine": "piper",
+                        "name": "",
+                        "language": self.language,
+                        "barge_in": False,
+                    },
                     "wake": {"word": "off", "label": "", "threshold": 0.5},
                 },
             )

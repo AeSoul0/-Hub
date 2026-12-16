@@ -69,7 +69,9 @@ async def _ask(system_prompt: str, prompt: str, timeout: float) -> Optional[str]
         # Never part of the draft the Nucleo shows.
         with streaming_answer(None):
             result = await asyncio.wait_for(
-                provider.generate({"system_prompt": system_prompt, "prompt": prompt, "effort": QUICK_EFFORT}),
+                provider.generate(
+                    {"system_prompt": system_prompt, "prompt": prompt, "effort": QUICK_EFFORT}
+                ),
                 timeout=timeout,
             )
     except asyncio.CancelledError:

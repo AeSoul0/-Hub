@@ -109,7 +109,7 @@ def truncate_to_tokens(text: str, max_tokens: int) -> str:
     return (
         text[:head]
         + TRUNCATION_MARKER.format(omitted=omitted)
-        + (text[len(text) - tail:] if tail else "")
+        + (text[len(text) - tail :] if tail else "")
     )
 
 
@@ -117,13 +117,19 @@ def fit_attachments(attachments: list[Attachment], max_tokens: int) -> list[Atta
     allowance = max_tokens // max(1, len(attachments))
     return [
         {**file, "text": truncate_to_tokens(file["text"], max(1, allowance - 50))}
-        if "text" in file else file
+        if "text" in file
+        else file
         for file in attachments
     ]
 
 
 def recovery_evidence_block(recovery: RecoveryContext, max_tokens: int) -> dict[str, Any]:
-    block = {"level": "L3", "title": "Evidence from the previous run", "content": "", "trusted": False}
+    block = {
+        "level": "L3",
+        "title": "Evidence from the previous run",
+        "content": "",
+        "trusted": False,
+    }
     overhead = estimate_tokens(render_block(block))
     block["content"] = truncate_to_tokens(recovery["evidence"], max(0, max_tokens - overhead))
     return block
@@ -148,9 +154,7 @@ class ContextBudget:
 
     def __post_init__(self) -> None:
         if self.total < MIN_CONTEXT_BUDGET:
-            raise ValueError(
-                f"Context budget must be at least {MIN_CONTEXT_BUDGET} tokens."
-            )
+            raise ValueError(f"Context budget must be at least {MIN_CONTEXT_BUDGET} tokens.")
 
         if self.snapshot_every <= 0:
             raise ValueError("snapshot_every must be greater than zero.")
@@ -274,10 +278,7 @@ def build_state_snapshot(
         if observation.trusted:
             outcome = _short(content, SNAPSHOT_RESULT_CHARS)
         else:
-            outcome = (
-                f"(untrusted output, {len(content)} characters, withheld "
-                "from the summary)"
-            )
+            outcome = f"(untrusted output, {len(content)} characters, withheld from the summary)"
 
         line = f"- #{number} {name} {arguments} → {outcome}"
 
@@ -290,8 +291,7 @@ def build_state_snapshot(
 
     if feedback:
         pending.append(
-            "- Address the checker feedback: "
-            + _short(feedback, SNAPSHOT_RESULT_CHARS * 2)
+            "- Address the checker feedback: " + _short(feedback, SNAPSHOT_RESULT_CHARS * 2)
         )
 
     if failed:
@@ -334,9 +334,7 @@ def build_state_snapshot(
 
     # Keep the newest calls that fit, failures first: they are what the
     # model most needs to act on.
-    remaining = max_tokens - estimate_tokens(
-        render([], len(completed), [], len(failed))
-    )
+    remaining = max_tokens - estimate_tokens(render([], len(completed), [], len(failed)))
     kept: Dict[str, List[str]] = {"failed": [], "completed": []}
 
     for key, lines in (("failed", failed), ("completed", completed)):
@@ -442,22 +440,28 @@ class ContextManager:
             model_context["task"] = bounded_goal
 
         model_context["feedback"] = bounded_feedback
-        report.tokens["L1"] = attachment_tokens + estimate_tokens(bounded_goal) + estimate_tokens(
-            str(bounded_feedback or "")
+        report.tokens["L1"] = (
+            attachment_tokens
+            + estimate_tokens(bounded_goal)
+            + estimate_tokens(str(bounded_feedback or ""))
         )
 
         blocks: List[Dict[str, Any]] = []
         recovery = task.get("recovery") if isinstance(task, dict) else None
         if recovery:
-            blocks.append({
-                "level": "L1", "title": "Recovery goal", "content": RECOVERY_INSTRUCTIONS[recovery["mode"]], "trusted": True,
-            })
+            blocks.append(
+                {
+                    "level": "L1",
+                    "title": "Recovery goal",
+                    "content": RECOVERY_INSTRUCTIONS[recovery["mode"]],
+                    "trusted": True,
+                }
+            )
 
         # L1: the run's plan and the state of each step (N7). Written by the
         # model itself; after untrusted content it is untrusted too.
         plan = worker_context.get("plan") or {}
         if plan.get("steps"):
-
             block = {
                 "level": "L1",
                 "title": "Your plan for this task (go on from the first step not done)",
@@ -532,16 +536,12 @@ class ContextManager:
         # L4: the window since the last snapshot boundary, newest first,
         # within what the other levels leave free.
         observations = [
-            _as_observation(observation)
-            for observation in worker_context.get("observations") or []
+            _as_observation(observation) for observation in worker_context.get("observations") or []
         ]
         numbered = list(enumerate(observations, start=1))
         # Compaction happens every snapshot_every calls; the call just made
         # always stays in the window.
-        boundary = (
-            (max(0, len(observations) - 1) // budget.snapshot_every)
-            * budget.snapshot_every
-        )
+        boundary = (max(0, len(observations) - 1) // budget.snapshot_every) * budget.snapshot_every
         window = numbered[boundary:]
         compacted = numbered[:boundary]
 

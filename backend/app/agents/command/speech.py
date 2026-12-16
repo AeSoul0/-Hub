@@ -13,7 +13,9 @@ from app.voice.links import URL
 from app.voice.pipeline import speak
 
 # [label](address), the address kept for the conversation.
-_MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\(\s*<?((?:https?|ftp)://[^)\s>]+|mailto:[^)\s>]+)>?\s*\)", re.IGNORECASE)
+_MARKDOWN_LINK = re.compile(
+    r"\[([^\]]*)\]\(\s*<?((?:https?|ftp)://[^)\s>]+|mailto:[^)\s>]+)>?\s*\)", re.IGNORECASE
+)
 
 
 def _clean_words(text: str) -> str:

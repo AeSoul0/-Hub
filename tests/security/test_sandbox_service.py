@@ -7,6 +7,7 @@ the backend's client talks to it as it does in Compose. The Compose file is
 checked too: only the sandbox holds the Docker socket, on a network with no
 way out that only the backend shares.
 """
+
 from __future__ import annotations
 
 import json
@@ -56,7 +57,9 @@ def service(monkeypatch):
 
 def _post(url, body, token=TOKEN):
     data = body if isinstance(body, bytes) else json.dumps(body).encode()
-    request = urllib.request.Request(url + "/run", data=data, method="POST", headers={"Content-Type": "application/json"})
+    request = urllib.request.Request(
+        url + "/run", data=data, method="POST", headers={"Content-Type": "application/json"}
+    )
     if token is not None:
         request.add_header("Authorization", f"Bearer {token}")
     try:
@@ -71,7 +74,9 @@ def test_a_run_needs_the_token(service, monkeypatch):
     assert _post(url, {"kind": "python", "code": "1"}, token=None)[0] == 401
     assert _post(url, {"kind": "python", "code": "1"}, token="wrong")[0] == 401
     monkeypatch.setattr(sandbox_service, "token", lambda: "")
-    assert _post(url, {"kind": "python", "code": "1"}, token="")[0] == 401, "no token: everything refused"
+    assert _post(url, {"kind": "python", "code": "1"}, token="")[0] == 401, (
+        "no token: everything refused"
+    )
     assert manager.calls == []
 
 
@@ -135,7 +140,9 @@ def test_only_the_sandbox_holds_the_docker_socket_on_a_closed_network():
     assert services["sandbox"]["networks"] == ["aehub-sandbox"]
     assert "ports" not in services["sandbox"]
     assert compose["networks"]["aehub-sandbox"]["internal"] is True
-    sharing = [name for name, service in services.items() if "aehub-sandbox" in service.get("networks", [])]
+    sharing = [
+        name for name, service in services.items() if "aehub-sandbox" in service.get("networks", [])
+    ]
     assert sorted(sharing) == ["backend", "sandbox"]
     backend_env = " ".join(services["backend"]["environment"])
     assert "AEHUB_SANDBOX_URL=${AEHUB_SANDBOX_URL:-}" in backend_env

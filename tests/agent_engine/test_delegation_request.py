@@ -116,7 +116,9 @@ def test_the_notice_is_in_the_interface_language():
         "myself. Try again asking to split the task into parts._"
     )
     # A generated language gets the English line.
-    assert "I did not use subagents" in with_delegation_notice("x", context, {}, max_subagents=3, language="fr")
+    assert "I did not use subagents" in with_delegation_notice(
+        "x", context, {}, max_subagents=3, language="fr"
+    )
     assert with_delegation_notice("Done.", {}, {}, max_subagents=3, language="en") == "Done."
 
 
@@ -217,7 +219,9 @@ async def test_asked_for_agents_it_delegates_and_says_nothing_more(skills, admin
         [fake_model.accept(), fake_model.accept()],
     )
 
-    result = await engine.run(session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin)
+    result = await engine.run(
+        session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin
+    )
 
     first = engine.model_requests[0]
     assert "delegate_task" in _tools(first)
@@ -228,20 +232,28 @@ async def test_asked_for_agents_it_delegates_and_says_nothing_more(skills, admin
 
 
 async def test_asked_for_agents_and_none_ran_the_answer_says_so(skills, admin, fake_model):
-    engine = _engine(fake_model, [fake_model.text("Le note parlano del giardino.")], [fake_model.accept()])
+    engine = _engine(
+        fake_model, [fake_model.text("Le note parlano del giardino.")], [fake_model.accept()]
+    )
 
-    result = await engine.run(session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin)
+    result = await engine.run(
+        session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin
+    )
 
     answer = result["messages"][0].content
     assert answer.startswith("Le note parlano del giardino.")
     assert "Non ho usato sotto-agenti, anche se li avevi chiesti" in answer
 
 
-async def test_asked_for_agents_with_delegation_off_the_answer_says_why(skills, admin, fake_model, monkeypatch):
+async def test_asked_for_agents_with_delegation_off_the_answer_says_why(
+    skills, admin, fake_model, monkeypatch
+):
     monkeypatch.setenv("AEHUB_RUN_MAX_SUBAGENTS", "0")
     engine = _engine(fake_model, [fake_model.text("Fatto da me.")], [fake_model.accept()])
 
-    result = await engine.run(session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin)
+    result = await engine.run(
+        session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin
+    )
 
     # Off is off: the tool stays hidden even when asked for.
     assert "delegate_task" not in _tools(engine.model_requests[0])
@@ -249,7 +261,9 @@ async def test_asked_for_agents_with_delegation_off_the_answer_says_why(skills, 
 
 
 async def test_a_request_without_agents_is_left_as_it_was(skills, admin, fake_model):
-    engine = _engine(fake_model, [fake_model.text("Le note parlano del giardino.")], [fake_model.accept()])
+    engine = _engine(
+        fake_model, [fake_model.text("Le note parlano del giardino.")], [fake_model.accept()]
+    )
 
     result = await engine.run(session_id=SESSION_ID, task="Riassumi le note.", principal=admin)
 

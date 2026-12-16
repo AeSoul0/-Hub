@@ -66,7 +66,11 @@ async def speak(text: str, local: bool = False) -> Tuple[str, str]:
 
     try:
         engine = text_to_speech()
-        synthesize = engine.fallback.synthesize if local and hasattr(engine, "fallback") else engine.synthesize
+        synthesize = (
+            engine.fallback.synthesize
+            if local and hasattr(engine, "fallback")
+            else engine.synthesize
+        )
         audio, mime = await asyncio.wait_for(
             asyncio.to_thread(synthesize, text),
             timeout=SPEAK_TIMEOUT_SECONDS,

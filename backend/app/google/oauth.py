@@ -138,7 +138,9 @@ def start(redirect_uri: str, return_to: str, owner_id: str = "", workspace_id: s
     verifier = secrets.token_urlsafe(48)
     now = time.monotonic()
     with _state.lock:
-        _state.flows = {key: flow for key, flow in _state.flows.items() if now - flow.created < FLOW_SECONDS}
+        _state.flows = {
+            key: flow for key, flow in _state.flows.items() if now - flow.created < FLOW_SECONDS
+        }
         _state.flows[state] = _Flow(verifier, redirect_uri, return_to, now, owner_id, workspace_id)
     query = {
         "client_id": _env(CLIENT_ID),
@@ -166,7 +168,9 @@ def _take_flow(state: str) -> _Flow:
     with _state.lock:
         flow = _state.flows.pop(state, None)
     if flow is None or time.monotonic() - flow.created >= FLOW_SECONDS:
-        raise GoogleNotConnected("This connection link has expired or was already used: start again.")
+        raise GoogleNotConnected(
+            "This connection link has expired or was already used: start again."
+        )
     return flow
 
 
@@ -181,7 +185,9 @@ async def _token_request(data: Dict[str, str]) -> Dict[str, Any]:
     if response.status_code != 200:
         error = str(body.get("error") or f"HTTP {response.status_code}")
         if error in ("invalid_grant", "unauthorized_client", "invalid_client"):
-            raise GoogleNotConnected(f"Google refused the account ({error}): connect again from STRUMENTI.")
+            raise GoogleNotConnected(
+                f"Google refused the account ({error}): connect again from STRUMENTI."
+            )
         raise GoogleError(f"Google token request failed: {error}.")
     return body
 
@@ -212,7 +218,9 @@ async def finish(state: str, code: str) -> tuple[str, _Flow]:
     )
     refresh = body.get("refresh_token")
     if not refresh:
-        raise GoogleError("Google sent no refresh token: remove ÆHub from your Google account's apps and connect again.")
+        raise GoogleError(
+            "Google sent no refresh token: remove ÆHub from your Google account's apps and connect again."
+        )
     granted = set(str(body.get("scope") or "").split())
     missing = [scope.rsplit("/", 1)[-1] for scope in SCOPES if granted and scope not in granted]
     _keep(str(refresh))

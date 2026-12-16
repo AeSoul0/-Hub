@@ -43,6 +43,8 @@ def approval_ttl() -> timedelta:
         return DEFAULT_APPROVAL_TTL
 
     return timedelta(seconds=seconds) if seconds > 0 else DEFAULT_APPROVAL_TTL
+
+
 TIMEOUT_DECIDER = "system:timeout"
 _ALLOWED_DECISIONS = {"ALLOW", "DENY"}
 
@@ -93,9 +95,7 @@ class ApprovalManager:
                     ApprovalRecord.tool == tool_name,
                     ApprovalRecord.arguments_hash == args_hash,
                 )
-                .order_by(
-                    ApprovalRecord.requested_at.desc()
-                )
+                .order_by(ApprovalRecord.requested_at.desc())
                 .first()
             )
 
@@ -137,16 +137,12 @@ class ApprovalManager:
                     ApprovalRecord.workspace_id == workspace_id,
                     ApprovalRecord.decision.is_(None),
                 )
-                .order_by(
-                    ApprovalRecord.requested_at.asc()
-                )
+                .order_by(ApprovalRecord.requested_at.asc())
                 .all()
             )
 
             return [
-                cls._to_dict(record)
-                for record in records
-                if not cls._expire_if_overdue(db, record)
+                cls._to_dict(record) for record in records if not cls._expire_if_overdue(db, record)
             ]
 
     @classmethod
@@ -246,14 +242,10 @@ class ApprovalManager:
                 return None
 
             if record.decision is not None:
-                raise ApprovalClosedError(
-                    "Approval request was already decided."
-                )
+                raise ApprovalClosedError("Approval request was already decided.")
 
             if cls._expire_if_overdue(db, record):
-                raise ApprovalClosedError(
-                    "Approval request expired and was denied by timeout."
-                )
+                raise ApprovalClosedError("Approval request expired and was denied by timeout.")
 
             now = utc_now()
 
@@ -333,9 +325,7 @@ class ApprovalManager:
             default=str,
         )
 
-        return hashlib.sha256(
-            canonical.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     @staticmethod
     def _validate_context(

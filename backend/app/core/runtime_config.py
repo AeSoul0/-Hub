@@ -28,8 +28,30 @@ from typing import Dict, Iterator, Literal, Mapping, Optional, Tuple
 
 Source = Literal["database", "environment", "default"]
 # The page section a setting shows in, and how its value is checked.
-SettingGroup = Literal["models", "prices", "limits", "engine", "voice", "tools", "memory", "documents", "home", "interface"]
-SettingKind = Literal["text", "roles", "prices", "price_pair", "number", "integer", "ratio", "choice", "apps", "folders"]
+SettingGroup = Literal[
+    "models",
+    "prices",
+    "limits",
+    "engine",
+    "voice",
+    "tools",
+    "memory",
+    "documents",
+    "home",
+    "interface",
+]
+SettingKind = Literal[
+    "text",
+    "roles",
+    "prices",
+    "price_pair",
+    "number",
+    "integer",
+    "ratio",
+    "choice",
+    "apps",
+    "folders",
+]
 
 
 @dataclass(frozen=True)
@@ -727,11 +749,7 @@ def replace_stored(values: Mapping[str, str]) -> None:
     Install a new version of the database values (unknown names are ignored).
     """
     global _stored
-    _stored = {
-        name: str(value)
-        for name, value in values.items()
-        if name in SPEC_BY_NAME
-    }
+    _stored = {name: str(value) for name, value in values.items() if name in SPEC_BY_NAME}
 
 
 @contextmanager

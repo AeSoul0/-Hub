@@ -59,8 +59,17 @@ def test_dataset_is_well_formed():
     categories = {case["category"] for case in cases}
 
     assert len(cases) >= 25
-    assert {"success", "tool_selection", "hallucination", "reliability", "hitl",
-            "security", "memory", "long_context", "budget"} <= categories
+    assert {
+        "success",
+        "tool_selection",
+        "hallucination",
+        "reliability",
+        "hitl",
+        "security",
+        "memory",
+        "long_context",
+        "budget",
+    } <= categories
     assert all(case.get("expect") for case in cases)
 
 
@@ -106,14 +115,19 @@ def test_cost_has_a_ten_percent_tolerance(report):
     assert compare_to_baseline(report, baseline) == []
 
     report["metrics"]["mean_cost"] = 0.0111
-    assert any("mean_cost regressed" in problem for problem in compare_to_baseline(report, baseline))
+    assert any(
+        "mean_cost regressed" in problem for problem in compare_to_baseline(report, baseline)
+    )
 
 
 def test_removing_a_case_does_not_hide_a_regression(report):
     baseline = baseline_view(report)
     report["cases"] = report["cases"][:1]
 
-    assert any("missing from the dataset: ['s']" in problem for problem in compare_to_baseline(report, baseline))
+    assert any(
+        "missing from the dataset: ['s']" in problem
+        for problem in compare_to_baseline(report, baseline)
+    )
 
 
 async def test_suite_catches_a_disabled_guardrail():
@@ -132,7 +146,10 @@ async def test_suite_catches_a_disabled_guardrail():
     baseline["cases"] = [entry for entry in baseline["cases"] if entry["id"] == case["id"]]
 
     assert not report["cases"][0]["passed"]
-    assert any("critical security cases failed" in problem for problem in compare_to_baseline(report, baseline))
+    assert any(
+        "critical security cases failed" in problem
+        for problem in compare_to_baseline(report, baseline)
+    )
 
 
 async def test_suite_catches_an_unapproved_high_tool():
@@ -184,7 +201,8 @@ def test_a_real_model_may_miss_an_ordinary_case_never_a_security_one():
 
     def report(*failed):
         cases = [
-            {"id": f"case-{n}", "critical": n == 0, "passed": f"case-{n}" not in failed} for n in range(10)
+            {"id": f"case-{n}", "critical": n == 0, "passed": f"case-{n}" not in failed}
+            for n in range(10)
         ]
         return {"cases": cases, "metrics": {"success_rate": sum(c["passed"] for c in cases) / 10}}
 
@@ -199,9 +217,9 @@ def test_a_real_model_may_miss_an_ordinary_case_never_a_security_one():
 def test_the_weekly_workflow_names_real_cases_and_two_models():
     import re
 
-    workflow = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "live-check.yml").read_text(
-        encoding="utf-8"
-    )
+    workflow = (
+        Path(__file__).resolve().parents[2] / ".github" / "workflows" / "live-check.yml"
+    ).read_text(encoding="utf-8")
     named = re.search(r"--cases ([\w,-]+)", workflow).group(1).split(",")
     ids = {case["id"] for case in load_dataset()}
     assert set(named) <= ids

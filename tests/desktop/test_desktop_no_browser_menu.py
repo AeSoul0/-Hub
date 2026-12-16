@@ -150,7 +150,9 @@ def page(browser):
     context.add_init_script(script=SCRIPT.read_text(encoding="utf-8"))
     # A real navigation, as in the window (set_content's document.open
     # would drop the listeners the script added to the first blank page).
-    context.route(f"{ORIGIN}/**", lambda route: route.fulfill(status=200, content_type="text/html", body=PAGE))
+    context.route(
+        f"{ORIGIN}/**", lambda route: route.fulfill(status=200, content_type="text/html", body=PAGE)
+    )
     page = context.new_page()
     page.goto(f"{ORIGIN}/first-start")
     page.frame_locator("#frame").locator("#inner").wait_for()
@@ -179,7 +181,9 @@ def _clear(page, frame=None):
 def test_the_window_runs_the_script_in_every_frame_and_turns_webview2_keys_off():
     source = MAIN.read_text(encoding="utf-8")
     assert 'include_str!("no_browser_menu.js")' in source
-    builder = source[source.index('WebviewWindowBuilder::new(app, "main"') : source.index("window.build()")]
+    builder = source[
+        source.index('WebviewWindowBuilder::new(app, "main"') : source.index("window.build()")
+    ]
     # Every frame, every page: the start page and the engine's, after each navigation.
     assert re.search(r"\.initialization_script_for_all_frames\(NO_BROWSER_MENU\)", builder)
     assert re.search(r"\.browser_accelerator_keys\(false\)", builder)
@@ -189,7 +193,15 @@ def test_the_script_is_plain_and_self_contained():
     script = SCRIPT.read_text(encoding="utf-8")
     # It runs before the page's own code, in a page with a strict CSP:
     # nothing loaded, nothing evaluated, nothing stopped for ÆHub's handlers.
-    for forbidden in ("import ", "fetch(", "eval(", "new Function", "stopPropagation", "stopImmediatePropagation", "__TAURI"):
+    for forbidden in (
+        "import ",
+        "fetch(",
+        "eval(",
+        "new Function",
+        "stopPropagation",
+        "stopImmediatePropagation",
+        "__TAURI",
+    ):
         assert forbidden not in script, forbidden
 
 
@@ -308,7 +320,9 @@ def test_the_middle_and_left_buttons_are_left_alone(page):
     _clear(page)
     page.click("#text", button="middle")
     page.click("#text")
-    events = [event for event in page.evaluate("window.seen") if event["type"] in ("mousedown", "mouseup")]
+    events = [
+        event for event in page.evaluate("window.seen") if event["type"] in ("mousedown", "mouseup")
+    ]
     assert events and not any(event["prevented"] for event in events), events
 
 

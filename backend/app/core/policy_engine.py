@@ -31,11 +31,7 @@ def disabled_tools() -> FrozenSet[str]:
     """
     configured = config_value("AEHUB_DISABLED_TOOLS", "") or ""
 
-    return frozenset(
-        name.strip()
-        for name in configured.split(",")
-        if name.strip()
-    )
+    return frozenset(name.strip() for name in configured.split(",") if name.strip())
 
 
 def workspace_policy(workspace_id: Optional[str] = None) -> WorkspacePolicy:
@@ -77,48 +73,28 @@ class PolicyEngine:
                 reason="Missing principal.",
             )
 
-        if (
-            tool_spec.name
-            != tool_proposal.tool_name
-        ):
+        if tool_spec.name != tool_proposal.tool_name:
             return PolicyDecision(
                 decision=PolicyDecisionEnum.DENY,
-                reason=(
-                    "Tool proposal does not match ToolSpec."
-                ),
+                reason=("Tool proposal does not match ToolSpec."),
             )
 
         if (
             workspace_policy.workspace_id
-            and principal.workspace_id
-            != workspace_policy.workspace_id
+            and principal.workspace_id != workspace_policy.workspace_id
         ):
             return PolicyDecision(
                 decision=PolicyDecisionEnum.DENY,
-                reason=(
-                    "Principal workspace does not match "
-                    "policy workspace."
-                ),
+                reason=("Principal workspace does not match policy workspace."),
             )
 
-        if (
-            task_context.workspace_id
-            and principal.workspace_id
-            != task_context.workspace_id
-        ):
+        if task_context.workspace_id and principal.workspace_id != task_context.workspace_id:
             return PolicyDecision(
                 decision=PolicyDecisionEnum.DENY,
-                reason=(
-                    "Principal workspace does not match "
-                    "execution workspace."
-                ),
+                reason=("Principal workspace does not match execution workspace."),
             )
 
-        if (
-            tool_spec.max_cost > 0
-            and budget_state.remaining
-            < tool_spec.max_cost
-        ):
+        if tool_spec.max_cost > 0 and budget_state.remaining < tool_spec.max_cost:
             return PolicyDecision(
                 decision=PolicyDecisionEnum.DENY,
                 reason="Insufficient execution budget.",
@@ -130,131 +106,82 @@ class PolicyEngine:
         ):
             return PolicyDecision(
                 decision=PolicyDecisionEnum.DENY,
-                reason=(
-                    f"Tool {tool_spec.name} is not among the tools "
-                    "picked for this task."
-                ),
+                reason=(f"Tool {tool_spec.name} is not among the tools picked for this task."),
             )
 
         if tool_spec.name in workspace_policy.denied_tools:
             return PolicyDecision(
                 decision=PolicyDecisionEnum.DENY,
-                reason=(
-                    f"Tool {tool_spec.name} is disabled "
-                    "in the Control Plane."
-                ),
+                reason=(f"Tool {tool_spec.name} is disabled in the Control Plane."),
             )
 
-        allowed_tools = set(
-            workspace_policy.allowed_tools
-        )
+        allowed_tools = set(workspace_policy.allowed_tools)
 
-        if (
-            "*"
-            not in allowed_tools
-            and tool_spec.name not in allowed_tools
-        ):
+        if "*" not in allowed_tools and tool_spec.name not in allowed_tools:
             return PolicyDecision(
                 decision=PolicyDecisionEnum.DENY,
-                reason=(
-                    f"Tool {tool_spec.name} denied "
-                    "by WorkspacePolicy."
-                ),
+                reason=(f"Tool {tool_spec.name} denied by WorkspacePolicy."),
             )
 
         required_permission = (
             Permission.EXECUTE_SENSITIVE_TOOL
-            if tool_spec.risk_level.upper()
-            == "HIGH"
+            if tool_spec.risk_level.upper() == "HIGH"
             else Permission.EXECUTE_SAFE_TOOL
         )
 
         if task_context.is_subagent:
-            capabilities = (
-                task_context.subagent_capabilities
-            )
+            capabilities = task_context.subagent_capabilities
 
             if capabilities is None:
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        "Subagent lacks explicit "
-                        "capability set."
-                    ),
+                    reason=("Subagent lacks explicit capability set."),
+                )
+
+            if capabilities.workspace != principal.workspace_id:
+                return PolicyDecision(
+                    decision=PolicyDecisionEnum.DENY,
+                    reason=("Subagent capability workspace mismatch."),
                 )
 
             if (
-                capabilities.workspace
-                != principal.workspace_id
+                "*" not in capabilities.allowed_tools
+                and tool_spec.name not in capabilities.allowed_tools
             ):
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        "Subagent capability "
-                        "workspace mismatch."
-                    ),
+                    reason=(f"Tool {tool_spec.name} is not delegated."),
                 )
 
-            if (
-                "*"
-                not in capabilities.allowed_tools
-                and tool_spec.name
-                not in capabilities.allowed_tools
-            ):
+            if required_permission.value not in capabilities.permissions:
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        f"Tool {tool_spec.name} "
-                        "is not delegated."
-                    ),
-                )
-
-            if (
-                required_permission.value
-                not in capabilities.permissions
-            ):
-                return PolicyDecision(
-                    decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        "Subagent lacks permission "
-                        f"'{required_permission.value}'."
-                    ),
+                    reason=(f"Subagent lacks permission '{required_permission.value}'."),
                 )
 
             for permission in tool_spec.permissions:
                 if permission not in capabilities.permissions:
                     return PolicyDecision(
                         decision=PolicyDecisionEnum.DENY,
-                        reason=(
-                            "Subagent lacks tool "
-                            f"permission '{permission}'."
-                        ),
+                        reason=(f"Subagent lacks tool permission '{permission}'."),
                     )
 
             if (
                 tool_spec.network_access
-                and Permission.NETWORK_ACCESS.value
-                not in capabilities.permissions
+                and Permission.NETWORK_ACCESS.value not in capabilities.permissions
             ):
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        "Subagent lacks NETWORK_ACCESS "
-                        "permission."
-                    ),
+                    reason=("Subagent lacks NETWORK_ACCESS permission."),
                 )
 
             if (
                 tool_spec.filesystem_access
-                and Permission.FILESYSTEM_ACCESS.value
-                not in capabilities.permissions
+                and Permission.FILESYSTEM_ACCESS.value not in capabilities.permissions
             ):
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        "Subagent lacks "
-                        "FILESYSTEM_ACCESS permission."
-                    ),
+                    reason=("Subagent lacks FILESYSTEM_ACCESS permission."),
                 )
 
         else:
@@ -265,10 +192,7 @@ class PolicyEngine:
                 )
             )
 
-            if (
-                required_permission
-                not in role_permissions
-            ):
+            if required_permission not in role_permissions:
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
                     reason=(
@@ -285,49 +209,25 @@ class PolicyEngine:
                 except ValueError:
                     return PolicyDecision(
                         decision=PolicyDecisionEnum.DENY,
-                        reason=(
-                            f"Unknown tool permission "
-                            f"'{permission}'."
-                        ),
+                        reason=(f"Unknown tool permission '{permission}'."),
                     )
 
-                if (
-                    required
-                    not in role_permissions
-                ):
+                if required not in role_permissions:
                     return PolicyDecision(
                         decision=PolicyDecisionEnum.DENY,
-                        reason=(
-                            "Principal lacks required "
-                            "tool permission "
-                            f"'{permission}'."
-                        ),
+                        reason=(f"Principal lacks required tool permission '{permission}'."),
                     )
 
-            if (
-                tool_spec.network_access
-                and Permission.NETWORK_ACCESS
-                not in role_permissions
-            ):
+            if tool_spec.network_access and Permission.NETWORK_ACCESS not in role_permissions:
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        "Principal lacks "
-                        "NETWORK_ACCESS permission."
-                    ),
+                    reason=("Principal lacks NETWORK_ACCESS permission."),
                 )
 
-            if (
-                tool_spec.filesystem_access
-                and Permission.FILESYSTEM_ACCESS
-                not in role_permissions
-            ):
+            if tool_spec.filesystem_access and Permission.FILESYSTEM_ACCESS not in role_permissions:
                 return PolicyDecision(
                     decision=PolicyDecisionEnum.DENY,
-                    reason=(
-                        "Principal lacks "
-                        "FILESYSTEM_ACCESS permission."
-                    ),
+                    reason=("Principal lacks FILESYSTEM_ACCESS permission."),
                 )
 
         if tool_spec.requires_approval:
@@ -339,33 +239,21 @@ class PolicyEngine:
         # An injected instruction can only act through the model's next
         # proposal, so after untrusted content a HIGH action always needs a
         # human, whatever the tool's own approval flag says.
-        if (
-            task_context.untrusted_context
-            and tool_spec.risk_level.upper() == "HIGH"
-        ):
+        if task_context.untrusted_context and tool_spec.risk_level.upper() == "HIGH":
             return PolicyDecision(
                 decision=PolicyDecisionEnum.REQUIRE_APPROVAL,
                 reason=(
-                    "HIGH-risk action proposed after untrusted "
-                    "content requires explicit approval."
+                    "HIGH-risk action proposed after untrusted content requires explicit approval."
                 ),
             )
 
-        if (
-            task_context.input_channel == "voice"
-            and tool_spec.risk_level.upper() == "HIGH"
-        ):
+        if task_context.input_channel == "voice" and tool_spec.risk_level.upper() == "HIGH":
             return PolicyDecision(
                 decision=PolicyDecisionEnum.REQUIRE_APPROVAL,
-                reason=(
-                    "HIGH-risk action asked by voice requires "
-                    "approval on screen."
-                ),
+                reason=("HIGH-risk action asked by voice requires approval on screen."),
             )
 
         return PolicyDecision(
             decision=PolicyDecisionEnum.ALLOW,
-            reason=(
-                "Permission granted by role and policies."
-            ),
+            reason=("Permission granted by role and policies."),
         )

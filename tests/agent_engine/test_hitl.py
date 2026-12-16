@@ -180,11 +180,7 @@ def worker_context_of(row: DbAgentRun) -> Dict[str, Any]:
 
 def approval_row(db_session_factory, approval_id: str) -> ApprovalRecord:
     with db_session_factory() as db:
-        return (
-            db.query(ApprovalRecord)
-            .filter(ApprovalRecord.id == approval_id)
-            .one()
-        )
+        return db.query(ApprovalRecord).filter(ApprovalRecord.id == approval_id).one()
 
 
 async def decide_and_resume(
@@ -216,11 +212,7 @@ async def decide_and_resume(
 
 
 def resumed_payload(published: List[Any]) -> Dict[str, Any]:
-    payloads = [
-        data
-        for _, event_type, data in published
-        if event_type == "run.resumed"
-    ]
+    payloads = [data for _, event_type, data in published if event_type == "run.resumed"]
     assert len(payloads) == 1
     return payloads[0]
 
@@ -255,9 +247,7 @@ async def test_high_tool_does_not_run_without_approval(
     assert request.decision is None
     assert request.run_id == parked["run_id"]
     assert request.requested_by == owner.id
-    assert request.arguments_hash == ApprovalManager.argument_hash(
-        {"record_id": "r1"}
-    )
+    assert request.arguments_hash == ApprovalManager.argument_hash({"record_id": "r1"})
 
     events = [event_type for _, event_type, _ in agent_infrastructure.published]
     assert "approval.requested" in events
@@ -318,9 +308,7 @@ async def test_approve_resumes_same_run_to_completion(
     worker_requests = engine.model_provider._client.responses.requests
     assert len(worker_requests) == 2
     outputs = [
-        item
-        for item in worker_requests[1]["input"]
-        if item.get("type") == "function_call_output"
+        item for item in worker_requests[1]["input"] if item.get("type") == "function_call_output"
     ]
     assert [item["call_id"] for item in outputs] == ["call_del"]
     assert outputs[0]["output"] == "deleted r1"
@@ -381,11 +369,7 @@ async def test_timeout_is_deny(
     parked = await start_parked_run(engine, owner)
 
     with db_session_factory() as db:
-        request = (
-            db.query(ApprovalRecord)
-            .filter(ApprovalRecord.id == parked["approval_id"])
-            .one()
-        )
+        request = db.query(ApprovalRecord).filter(ApprovalRecord.id == parked["approval_id"]).one()
         request.expires_at = utc_now() - timedelta(seconds=1)
         db.commit()
 
@@ -411,9 +395,7 @@ async def test_timeout_is_deny(
 
     assert outcome["status"] == "DENIED"
     assert records_skill.calls == []
-    assert run_row(db_session_factory, parked["run_id"]).status.lower() == (
-        "cancelled"
-    )
+    assert run_row(db_session_factory, parked["run_id"]).status.lower() == ("cancelled")
 
 
 # ==============================================================================
@@ -448,15 +430,21 @@ async def test_modified_arguments_invalidate_approval(
         "tool_name": "delete_record",
     }
 
-    assert await ApprovalManager.check_approval_status(
-        **context,
-        arguments={"record_id": "r1"},
-    ) == "APPROVED"
+    assert (
+        await ApprovalManager.check_approval_status(
+            **context,
+            arguments={"record_id": "r1"},
+        )
+        == "APPROVED"
+    )
 
-    assert await ApprovalManager.check_approval_status(
-        **context,
-        arguments={"record_id": "r2"},
-    ) == "NONE"
+    assert (
+        await ApprovalManager.check_approval_status(
+            **context,
+            arguments={"record_id": "r2"},
+        )
+        == "NONE"
+    )
 
     # Tamper with the parked call in durable state after the approval.
     with db_session_factory() as db:
@@ -564,15 +552,21 @@ def test_approvals_http_contract(
     assert again.status_code == 409
     schedule.assert_called_once()
 
-    assert client.post(
-        "/api/approvals/does-not-exist",
-        json={"decision": "allow"},
-    ).status_code == 404
+    assert (
+        client.post(
+            "/api/approvals/does-not-exist",
+            json={"decision": "allow"},
+        ).status_code
+        == 404
+    )
 
-    assert client.post(
-        f"/api/approvals/{approval_id}",
-        json={"decision": "maybe"},
-    ).status_code == 422
+    assert (
+        client.post(
+            f"/api/approvals/{approval_id}",
+            json={"decision": "maybe"},
+        ).status_code
+        == 422
+    )
 
     assert client.get("/api/approvals").json() == []
 
@@ -648,9 +642,9 @@ async def test_control_plane_sees_the_parked_call(
     with db_session_factory() as db:
         row = db.query(DbAgentRun).filter(DbAgentRun.id == run_id).one()
         snapshot = json.loads(row.input_data)
-        snapshot["current_state"]["worker_context"]["pending_tool_call"][
-            "arguments"
-        ] = {"record_id": "r2"}
+        snapshot["current_state"]["worker_context"]["pending_tool_call"]["arguments"] = {
+            "record_id": "r2"
+        }
         row.input_data = json.dumps(snapshot)
         db.commit()
 
@@ -674,10 +668,7 @@ async def test_run_view_and_audit_after_approval(
 
     await decide_and_resume(engine, parked["approval_id"], "allow", decider)
 
-    workspace_events = [
-        event_type
-        for _, event_type, _ in agent_infrastructure.workspace_published
-    ]
+    workspace_events = [event_type for _, event_type, _ in agent_infrastructure.workspace_published]
     assert "approval.decided" in workspace_events
     assert "run.resumed" in workspace_events
 
@@ -810,4 +801,3 @@ async def test_a_decision_while_everything_is_stopped_closes_the_run(
     assert row.status.lower() == "cancelled"
     assert worker_context_of(row)["pending_tool_call"] is None
     assert records_skill.calls == []
-

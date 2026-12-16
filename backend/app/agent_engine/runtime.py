@@ -230,10 +230,7 @@ class AgentRuntime(
             _ACTIVE_SEGMENTS.pop(run_id, None)
             _LIVE_USAGE.pop(run_id, None)
 
-            waiting = (
-                isinstance(result, dict)
-                and result.get("status") == "WAITING_APPROVAL"
-            )
+            waiting = isinstance(result, dict) and result.get("status") == "WAITING_APPROVAL"
 
             await self._emit_state(
                 session_id,
@@ -389,9 +386,7 @@ class AgentRuntime(
             loop.last_feedback,
         )
 
-        raise MaxTurnsReachedError(
-            f"Task {run_id} failed after {max_attempts} attempts."
-        )
+        raise MaxTurnsReachedError(f"Task {run_id} failed after {max_attempts} attempts.")
 
 
 __all__ = [

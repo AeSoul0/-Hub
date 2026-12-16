@@ -75,7 +75,9 @@ async def vibe_status(
 
 
 @router.post("/login", response_model=VibeLogin)
-async def vibe_login(request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def vibe_login(
+    request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     if principal.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Only the owner can sign Vibe in.")
     path = vibe.cli_path()
@@ -84,7 +86,9 @@ async def vibe_login(request: Request, principal: Principal = Depends(resolve_pr
     command = vibe.login_command()
     # A terminal opens on the computer this API runs on: only when it is the owner's.
     host = (request.url.hostname or "").lower()
-    terminal = terminal_command([path, *vibe.LOGIN_COMMAND.split(" ")]) if host in LOOPBACK_HOSTS else None
+    terminal = (
+        terminal_command([path, *vibe.LOGIN_COMMAND.split(" ")]) if host in LOOPBACK_HOSTS else None
+    )
     if terminal is None:
         return {"opened": False, "command": command}
     try:

@@ -18,6 +18,7 @@ from app.core.security import SubagentCapabilitySet
 # NATIVE WORKER
 # ==============================================================================
 
+
 class NativeWorker:
     """
     Adapter-backed worker compatible with AgentRuntime.
@@ -59,6 +60,7 @@ class NativeWorker:
 # SUBAGENT FACTORY
 # ==============================================================================
 
+
 class SubagentFactory:
     """
     Factory responsible for constructing native subagent workers.
@@ -79,9 +81,7 @@ class SubagentFactory:
             raise ValueError("role_name is required.")
 
         if not isinstance(capabilities, SubagentCapabilitySet):
-            raise TypeError(
-                "capabilities must be a SubagentCapabilitySet instance."
-            )
+            raise TypeError("capabilities must be a SubagentCapabilitySet instance.")
 
         return NativeWorker(
             role_name=role_name,

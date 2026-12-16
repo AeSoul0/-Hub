@@ -11,6 +11,7 @@ Only a server of the allowlist, and only one without a fixed token for its
 host (AEHUB_MCP_TOKENS): the fixed token wins. Signing in and out are
 written to the audit chain; the tokens never are.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -74,7 +75,9 @@ def _allowed_server(url: str) -> str:
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     if token_for(url) is not None:
-        raise HTTPException(status_code=409, detail="This server already has a fixed token (AEHUB_MCP_TOKENS).")
+        raise HTTPException(
+            status_code=409, detail="This server already has a fixed token (AEHUB_MCP_TOKENS)."
+        )
     # The URL as the allowlist spells it.
     for configured in configured_mcp_servers():
         if configured.strip().rstrip("/").lower() == url.strip().rstrip("/").lower():
@@ -110,7 +113,9 @@ async def _refresh() -> None:
 
 
 @router.post("/connect", response_model=McpSignIn)
-async def mcp_sign_in(body: McpSignInRequest, request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def mcp_sign_in(
+    body: McpSignInRequest, request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     _owner(principal)
     server = _allowed_server(body.url)
     # The page's own origin (checked by the origin guard for this POST).
@@ -119,13 +124,19 @@ async def mcp_sign_in(body: McpSignInRequest, request: Request, principal: Princ
         raise HTTPException(status_code=422, detail="The page's origin is missing.")
     # After the sign-in the browser goes back only to one of our pages (ADR-064).
     if not is_origin_allowed(origin):
-        raise HTTPException(status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).")
+        raise HTTPException(
+            status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS)."
+        )
 
     redirect = callback_url(request, mcp_oauth.CALLBACK_PATH, "AEHUB_MCP_REDIRECT_URI", "MCP")
     try:
-        page = await mcp_oauth.start(server, redirect, origin + RETURN_PATH, principal.id, principal.workspace_id)
+        page = await mcp_oauth.start(
+            server, redirect, origin + RETURN_PATH, principal.id, principal.workspace_id
+        )
     except mcp_oauth.OAuthFailed as exc:
-        raise HTTPException(status_code=502, detail=f"The server's sign-in did not start: {exc}") from exc
+        raise HTTPException(
+            status_code=502, detail=f"The server's sign-in did not start: {exc}"
+        ) from exc
 
     if page is None:
         await _refresh()

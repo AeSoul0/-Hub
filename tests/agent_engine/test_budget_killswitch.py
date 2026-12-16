@@ -182,7 +182,9 @@ def test_usage_is_priced_from_configuration():
 def test_unknown_model_uses_the_conservative_fallback(monkeypatch):
     monkeypatch.delenv("AEHUB_DEFAULT_MODEL_PRICE", raising=False)
 
-    usage = usage_from_response("mystery-model", {"prompt_tokens": 1_000_000, "completion_tokens": 0})
+    usage = usage_from_response(
+        "mystery-model", {"prompt_tokens": 1_000_000, "completion_tokens": 0}
+    )
 
     assert usage.estimated is True
     assert usage.cost == FALLBACK_PRICE[0]
@@ -199,14 +201,21 @@ def test_input_from_the_prompt_cache_is_priced_at_its_own_rate(monkeypatch):
     plain = usage_from_response("fake-model", {"input_tokens": 1_000_000, "output_tokens": 0})
     usage = usage_from_response(
         "fake-model",
-        {"input_tokens": 1_000_000, "output_tokens": 0, "cache_read_tokens": 600_000, "cache_write_tokens": 100_000},
+        {
+            "input_tokens": 1_000_000,
+            "output_tokens": 0,
+            "cache_read_tokens": 600_000,
+            "cache_write_tokens": 100_000,
+        },
     )
 
     assert usage.cache_read_tokens == 600_000 and usage.cache_write_tokens == 100_000
     assert usage.cost == pytest.approx(plain.cost * (0.3 + 0.06 + 0.125))
     assert usage.to_dict()["cache_read_tokens"] == 600_000
     # A provider that counts more cached tokens than input never makes the cost negative.
-    odd = usage_from_response("fake-model", {"input_tokens": 10, "output_tokens": 0, "cache_read_tokens": 50})
+    odd = usage_from_response(
+        "fake-model", {"input_tokens": 10, "output_tokens": 0, "cache_read_tokens": 50}
+    )
     assert odd.cost >= 0
 
 
@@ -284,9 +293,7 @@ async def test_run_budget_stops_the_loop_midway(
     assert row["snapshot"]["usage"]["cost"] == 11
 
 
-async def test_monthly_budget_blocks_before_any_model_call(
-    ops, user, fake_model, monkeypatch
-):
+async def test_monthly_budget_blocks_before_any_model_call(ops, user, fake_model, monkeypatch):
     monkeypatch.setenv("AEHUB_MONTHLY_BUDGET", "50")
     SpendLedger.add(user.id, 50)
 
@@ -322,9 +329,7 @@ async def test_a_run_cost_limit_of_zero_is_no_cap(
     assert _run_row(db_session_factory, result["run_id"])["snapshot"]["usage"]["cost"] == 204
 
 
-async def test_the_monthly_budget_applies_without_a_run_cap(
-    ops, user, fake_model, monkeypatch
-):
+async def test_the_monthly_budget_applies_without_a_run_cap(ops, user, fake_model, monkeypatch):
     monkeypatch.setenv("AEHUB_RUN_MAX_COST", "0")
     monkeypatch.setenv("AEHUB_MONTHLY_BUDGET", "10")
 
@@ -505,9 +510,7 @@ async def test_kill_switch_permissions(user, agent_infrastructure):
 # ==============================================================================
 
 
-async def test_stats_report_inferences_cost_and_failed_tools(
-    ops, user, fake_model
-):
+async def test_stats_report_inferences_cost_and_failed_tools(ops, user, fake_model):
     engine = _engine(
         fake_model,
         [
@@ -555,9 +558,7 @@ def _engine_events(agent_infrastructure, event_type: str) -> List[Dict[str, Any]
     ]
 
 
-async def test_live_events_carry_the_run_totals(
-    ops, user, fake_model, agent_infrastructure
-):
+async def test_live_events_carry_the_run_totals(ops, user, fake_model, agent_infrastructure):
     engine = _engine(
         fake_model,
         [
@@ -633,7 +634,9 @@ async def test_history_filters_by_status_and_text(ops, user, fake_model):
     assert {run["status"] for run in everything["runs"]} == {"completed"}
     assert everything["runs"][0]["usage"]["tool_calls"] == 1
 
-    assert [run["task"] for run in runs_api.run_history(user, query="ALPHA")["runs"]] == ["Ping alpha."]
+    assert [run["task"] for run in runs_api.run_history(user, query="ALPHA")["runs"]] == [
+        "Ping alpha."
+    ]
     assert runs_api.run_history(user, status="failed,cancelled")["total"] == 0
     assert runs_api.run_history(user, status="completed", subagents=False)["total"] == 2
 

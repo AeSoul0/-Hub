@@ -105,7 +105,12 @@ def test_a_result_arrives_without_hidden_text():
 )
 def test_ordinary_patterns_pass(pattern):
     assert regex_problem(pattern) is None
-    assert schema_problem({"type": "object", "properties": {"x": {"type": "string", "pattern": pattern}}}) is None
+    assert (
+        schema_problem(
+            {"type": "object", "properties": {"x": {"type": "string", "pattern": pattern}}}
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -174,7 +179,10 @@ def test_look_alike_letters_do_not_hide_a_sensitive_word(name):
     try:
         wrapper = mcp_bridge.MCPSkillWrapper("example", "https://mcp.example.com/mcp", "example")
         remote = mcp_bridge.RemoteTool(
-            name=mcp_bridge.tool_name("example", name), remote_name=name, description="", explicitly_read_only=True
+            name=mcp_bridge.tool_name("example", name),
+            remote_name=name,
+            description="",
+            explicitly_read_only=True,
         )
         wrapper.bind_remote_tool(remote)
         assert wrapper.risk_floors[remote.name] == RiskLevel.HIGH
@@ -214,7 +222,11 @@ def poisoned_server():
         return day
 
     port = _free_port()
-    runner = uvicorn.Server(uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning"))
+    runner = uvicorn.Server(
+        uvicorn.Config(
+            server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning"
+        )
+    )
     thread = threading.Thread(target=runner.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 15

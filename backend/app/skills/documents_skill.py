@@ -26,7 +26,9 @@ EXCERPT_CHARS = 700
 
 def format_results(hits: List[DocumentHit], report: SyncReport) -> str:
     if not report.root_exists:
-        return f"The working folder {report.root} does not exist, so there are no documents to search."
+        return (
+            f"The working folder {report.root} does not exist, so there are no documents to search."
+        )
 
     lines: List[str] = []
 
@@ -47,7 +49,9 @@ def format_results(hits: List[DocumentHit], report: SyncReport) -> str:
         lines.append("No document in the working folder matches the query.")
 
     if report.busy:
-        lines.append("\nNote: the documents are being indexed in the background; files not indexed yet were not searched.")
+        lines.append(
+            "\nNote: the documents are being indexed in the background; files not indexed yet were not searched."
+        )
     elif report.pending:
         lines.append(
             f"\nNote: {report.pending} changed files are still being indexed and were not searched."
@@ -96,7 +100,18 @@ class DocumentsSkill(BaseSkill):
         return {
             "search_documents": ToolMetadata(
                 name="search_documents",
-                examples=["documenti", "appunti", "note", "file", "pdf", "cartella di lavoro", "documents", "notes", "my files", "working folder"],
+                examples=[
+                    "documenti",
+                    "appunti",
+                    "note",
+                    "file",
+                    "pdf",
+                    "cartella di lavoro",
+                    "documents",
+                    "notes",
+                    "my files",
+                    "working folder",
+                ],
                 description="Search the user's documents (text, Markdown, PDF, Word, Excel, PowerPoint) in the working folder.",
                 risk_level=RiskLevel.LOW,
                 permissions_required=["fs:access"],
@@ -121,6 +136,7 @@ class DocumentsSkill(BaseSkill):
                 output_schema={"type": "string"},
             ),
         }
+
 
 def get_skill() -> BaseSkill:
     return DocumentsSkill()

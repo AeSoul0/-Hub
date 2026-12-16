@@ -46,9 +46,10 @@ ORIGIN = "http://localhost:3000"
 SERVICES = ["postgres", "redis", "backend", "frontend"]
 
 
-
 def demo_command() -> str:
-    directory = Path(aehub.read_env(aehub.ROOT_ENV).get("AEHUB_WORKSPACE_DIR", "./workspace")).expanduser()
+    directory = Path(
+        aehub.read_env(aehub.ROOT_ENV).get("AEHUB_WORKSPACE_DIR", "./workspace")
+    ).expanduser()
     if not directory.is_absolute():
         directory = aehub.ROOT / directory
     directory.mkdir(parents=True, exist_ok=True)
@@ -120,7 +121,9 @@ def ensure_models(client: "Client") -> bool:
             view = client.request(
                 "PUT",
                 "/api/settings",
-                json.dumps({"values": {"OPENAI_MODEL": worker, "AEHUB_CHECKER_MODEL": critic}}).encode("utf-8"),
+                json.dumps(
+                    {"values": {"OPENAI_MODEL": worker, "AEHUB_CHECKER_MODEL": critic}}
+                ).encode("utf-8"),
             )
         except urllib.error.HTTPError as exc:
             print(f"  Settings refused: {exc.read().decode('utf-8', 'replace')}")
@@ -142,9 +145,7 @@ def ensure_models(client: "Client") -> bool:
 class Client:
     def __init__(self) -> None:
         self.cookies = http.cookiejar.CookieJar()
-        self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(self.cookies)
-        )
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
 
     def request(
         self,
@@ -178,7 +179,7 @@ class Client:
 
         for name, value in data.items():
             parts.append(
-                f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
             )
 
         parts.append(f"--{boundary}--\r\n")
@@ -205,9 +206,7 @@ def wait_for_health(timeout: float) -> None:
 
         time.sleep(3)
 
-    raise SystemExit(
-        "  The backend did not become healthy. Check: docker compose logs backend"
-    )
+    raise SystemExit("  The backend did not become healthy. Check: docker compose logs backend")
 
 
 # ==============================================================================
@@ -281,7 +280,9 @@ def main() -> int:
 
     print("4/5 Stopped on a HIGH tool, waiting for a human")
     for request in pending:
-        print(f"  tool {request.get('tool_name')} with {json.dumps(request.get('arguments'), ensure_ascii=False)}")
+        print(
+            f"  tool {request.get('tool_name')} with {json.dumps(request.get('arguments'), ensure_ascii=False)}"
+        )
     print(f"  Approve or deny it at {UI}/control-plane/approvals")
 
     deadline = time.monotonic() + args.timeout

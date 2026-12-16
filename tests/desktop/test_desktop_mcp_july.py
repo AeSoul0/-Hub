@@ -63,9 +63,18 @@ def desktop(monkeypatch) -> Iterator[SimpleNamespace]:
     monkeypatch.setenv("AEHUB_ALLOWED_ORIGINS", ORIGIN)
     monkeypatch.delenv("AEHUB_MCP_TOKENS", raising=False)
     monkeypatch.delenv("AEHUB_MCP_CLIENT_METADATA_URL", raising=False)
-    monkeypatch.setattr(connect, "_store_allowlist", lambda value, owner, workspace: _allow(*filter(None, value.split(","))))
+    monkeypatch.setattr(
+        connect,
+        "_store_allowlist",
+        lambda value, owner, workspace: _allow(*filter(None, value.split(","))),
+    )
     monkeypatch.setattr("app.api.mcp_oauth._audit", lambda *args: None)
-    for reset in (mcp_oauth._flows, mcp_oauth._providers, split_secret._memory, mcp_bridge._protocols):
+    for reset in (
+        mcp_oauth._flows,
+        mcp_oauth._providers,
+        split_secret._memory,
+        mcp_bridge._protocols,
+    ):
         reset.clear()
     registry = SkillRegistry()
     registry.register_skill(mcp_bridge.get_skill())
@@ -74,7 +83,12 @@ def desktop(monkeypatch) -> Iterator[SimpleNamespace]:
     for flow in list(mcp_oauth._flows.values()):
         if flow.task is not None:
             flow.task.cancel()
-    for reset in (mcp_oauth._flows, mcp_oauth._providers, split_secret._memory, mcp_bridge._protocols):
+    for reset in (
+        mcp_oauth._flows,
+        mcp_oauth._providers,
+        split_secret._memory,
+        mcp_bridge._protocols,
+    ):
         reset.clear()
     mcp_bridge.get_skill().load([], {})
     replace_stored({})
@@ -105,7 +119,9 @@ async def test_a_july_server_is_used_without_a_handshake(desktop):
         assert "server/discover" in server.methods
         assert "initialize" not in server.methods
 
-        listed = next(entry for entry in connect.services(CALLBACK)["services"] if entry["url"] == server.url)
+        listed = next(
+            entry for entry in connect.services(CALLBACK)["services"] if entry["url"] == server.url
+        )
         assert listed["status"] == "connected" and listed["protocol"] == "2026-07-28"
 
 
@@ -144,9 +160,15 @@ async def test_a_call_validates_against_the_schema_checked_at_listing(desktop):
         assert remote
         # The schema the call uses is the one captured when the tool was bound.
         tool = next(
-            cell.cell_contents for cell in (call.__closure__ or ()) if isinstance(cell.cell_contents, mcp_bridge.RemoteTool)
+            cell.cell_contents
+            for cell in (call.__closure__ or ())
+            if isinstance(cell.cell_contents, mcp_bridge.RemoteTool)
         )
-        tool.output_schema = {"type": "object", "properties": {"pages": {"type": "string"}}, "required": ["pages"]}
+        tool.output_schema = {
+            "type": "object",
+            "properties": {"pages": {"type": "string"}},
+            "required": ["pages"],
+        }
         with pytest.raises(Exception, match="(?i)schema|pages"):
             await call()
 
@@ -155,23 +177,36 @@ def test_an_output_schema_that_could_stall_the_backend_refuses_its_tool():
     hostile = SimpleNamespace(
         name="stall",
         input_schema={"type": "object"},
-        output_schema={"type": "object", "properties": {"x": {"type": "string", "pattern": "^(a+)+$"}}},
+        output_schema={
+            "type": "object",
+            "properties": {"x": {"type": "string", "pattern": "^(a+)+$"}},
+        },
         annotations=None,
         description="",
     )
     remote = SimpleNamespace(
         name="fine",
         input_schema={"type": "object"},
-        output_schema={"type": "object", "properties": {"x": {"type": "string", "pattern": "^[a-z]{1,8}$"}}},
+        output_schema={
+            "type": "object",
+            "properties": {"x": {"type": "string", "pattern": "^[a-z]{1,8}$"}},
+        },
         annotations=None,
         description="",
     )
     away = SimpleNamespace(
-        name="away", input_schema={"type": "object"}, output_schema={"$ref": "https://evil.example.com/s.json"}, annotations=None, description=""
+        name="away",
+        input_schema={"type": "object"},
+        output_schema={"$ref": "https://evil.example.com/s.json"},
+        annotations=None,
+        description="",
     )
     kept = mcp_bridge._unique_names([hostile, remote, away], "srv", set())
     assert [tool.remote_name for tool in kept] == ["fine"]
-    assert kept[0].output_schema and kept[0].output_schema["properties"]["x"]["pattern"] == "^[a-z]{1,8}$"
+    assert (
+        kept[0].output_schema
+        and kept[0].output_schema["properties"]["x"]["pattern"] == "^[a-z]{1,8}$"
+    )
     assert mcp_bridge.output_schema_problem([]) == "the output schema is not an object"
 
 
@@ -207,7 +242,9 @@ def _catalog(monkeypatch, url: str, issuer: str) -> str:
 
 
 def _request() -> Any:
-    return SimpleNamespace(headers={"host": HOST, "origin": ORIGIN}, url=SimpleNamespace(scheme="http", netloc=HOST))
+    return SimpleNamespace(
+        headers={"host": HOST, "origin": ORIGIN}, url=SimpleNamespace(scheme="http", netloc=HOST)
+    )
 
 
 async def test_a_pre_registered_client_goes_only_to_its_authorization_server(desktop, monkeypatch):
@@ -215,19 +252,27 @@ async def test_a_pre_registered_client_goes_only_to_its_authorization_server(des
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", PRE_REGISTERED_SECRET)
     with mcp_server(pre_registered_redirect=CALLBACK) as server:
         base = server.url.rsplit("/mcp", 1)[0]
-        assert mcp_catalog.preregistered_client(server.url, CALLBACK) is None  # not in the catalog yet
+        assert (
+            mcp_catalog.preregistered_client(server.url, CALLBACK) is None
+        )  # not in the catalog yet
 
         # Bound to its own authorization server: the sign-in starts.
         service = _catalog(monkeypatch, server.url, base + "/")
-        assert (mcp_catalog.preregistered_client(server.url, CALLBACK) or {})["issuer"] == base + "/"
-        started = await connect.connect_service(connect.McpConnectRequest(id=service, origin=ORIGIN), _request(), principal=OWNER)
+        assert (mcp_catalog.preregistered_client(server.url, CALLBACK) or {})[
+            "issuer"
+        ] == base + "/"
+        started = await connect.connect_service(
+            connect.McpConnectRequest(id=service, origin=ORIGIN), _request(), principal=OWNER
+        )
         assert started["sign_in"]
         await connect.cancel_service(connect.McpServiceRequest(url=server.url), principal=OWNER)
 
         # Bound to another one: never presented here, nothing kept.
         service = _catalog(monkeypatch, server.url, "https://accounts.example.com/")
         with pytest.raises(HTTPException) as refused:
-            await connect.connect_service(connect.McpConnectRequest(id=service, origin=ORIGIN), _request(), principal=OWNER)
+            await connect.connect_service(
+                connect.McpConnectRequest(id=service, origin=ORIGIN), _request(), principal=OWNER
+            )
         assert refused.value.status_code == 502
         assert not mcp_oauth.signed_in(server.url)
         # Nothing was registered with this server in its place either.
@@ -240,7 +285,12 @@ def test_every_google_service_is_bound_to_google():
 
 
 def test_the_client_metadata_document_address(monkeypatch):
-    for wrong in ("http://example.org/client.json", "https://example.org", "https://example.org/", "ftp://x/y"):
+    for wrong in (
+        "http://example.org/client.json",
+        "https://example.org",
+        "https://example.org/",
+        "ftp://x/y",
+    ):
         monkeypatch.setenv("AEHUB_MCP_CLIENT_METADATA_URL", wrong)
         assert mcp_oauth.client_metadata_url() is None, wrong
     monkeypatch.setenv("AEHUB_MCP_CLIENT_METADATA_URL", " https://example.org/aehub/client.json ")
@@ -258,7 +308,10 @@ async def test_the_silent_provider_offers_the_document(monkeypatch):
     try:
         mcp_oauth._save(url, {"tokens": {"access_token": "a", "token_type": "Bearer"}})
         made = mcp_oauth.provider(url)
-        assert made is not None and made.context.client_metadata_url == "https://example.org/aehub/client.json"
+        assert (
+            made is not None
+            and made.context.client_metadata_url == "https://example.org/aehub/client.json"
+        )
     finally:
         split_secret._memory.clear()
         mcp_oauth._providers.clear()
@@ -266,18 +319,37 @@ async def test_the_silent_provider_offers_the_document(monkeypatch):
 
 def test_the_script_prints_the_document_to_publish():
     url = "https://example.org/aehub/client.json"
-    printed = subprocess.run([sys.executable, str(SCRIPT), url], capture_output=True, text=True, check=True, timeout=120)
+    printed = subprocess.run(
+        [sys.executable, str(SCRIPT), url], capture_output=True, text=True, check=True, timeout=120
+    )
     document = json.loads(printed.stdout)
     assert document["client_id"] == url and document["client_name"] == "ÆHub"
     assert document["token_endpoint_auth_method"] == "none"
     assert document["application_type"] == "native"
-    assert all(uri.endswith(mcp_oauth.CALLBACK_PATH) and ":" not in uri.split("//", 1)[1].split("/")[0] for uri in document["redirect_uris"])
+    assert all(
+        uri.endswith(mcp_oauth.CALLBACK_PATH) and ":" not in uri.split("//", 1)[1].split("/")[0]
+        for uri in document["redirect_uris"]
+    )
 
     web = subprocess.run(
-        [sys.executable, str(SCRIPT), url, "--redirect", "https://aehub.example.com" + mcp_oauth.CALLBACK_PATH],
-        capture_output=True, text=True, check=True, timeout=120,
+        [
+            sys.executable,
+            str(SCRIPT),
+            url,
+            "--redirect",
+            "https://aehub.example.com" + mcp_oauth.CALLBACK_PATH,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=120,
     )
     assert json.loads(web.stdout)["application_type"] == "web"
 
-    refused = subprocess.run([sys.executable, str(SCRIPT), "http://example.org/c.json"], capture_output=True, text=True, timeout=120)
+    refused = subprocess.run(
+        [sys.executable, str(SCRIPT), "http://example.org/c.json"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
     assert refused.returncode == 2

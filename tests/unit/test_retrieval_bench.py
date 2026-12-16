@@ -6,6 +6,7 @@ the committed corpus, the gate catches a drop, a lost question and a
 citation to the wrong place, and the stem matches word forms the same way
 in Python and in the PostgreSQL query.
 """
+
 from __future__ import annotations
 
 import json
@@ -51,7 +52,9 @@ def test_a_citation_to_the_wrong_place_is_wrong(tmp_path):
     first = "\n".join(["Garage notes: the garage door code."] + ["filler line about tools"] * 60)
     second = "\n".join(["The code itself is 4417."] + ["other filler about paint"] * 10)
     (corpus / "garage.md").write_text(first + "\n" + second, encoding="utf-8")
-    questions = [{"id": "code", "question": "garage door code", "path": "garage.md", "answer": "4417"}]
+    questions = [
+        {"id": "code", "question": "garage door code", "path": "garage.md", "answer": "4417"}
+    ]
 
     report = retrieval.run_bench(questions, corpus=corpus)
 

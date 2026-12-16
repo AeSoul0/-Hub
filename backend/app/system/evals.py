@@ -149,7 +149,9 @@ def run_suite_in_child(baseline: Optional[Path] = BASELINE_PATH) -> EvalRun:
             report = json.loads(report_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             result.status = "error"
-            result.error = output[-OUTPUT_CHARS:] or f"The suite exited with code {done.returncode}."
+            result.error = (
+                output[-OUTPUT_CHARS:] or f"The suite exited with code {done.returncode}."
+            )
             return result
 
     summary = _summary(report)
@@ -209,4 +211,11 @@ async def start(principal_id: str) -> Dict[str, Any]:
     return current()
 
 
-__all__ = ["BASELINE_PATH", "EvalRun", "child_environment", "current", "run_suite_in_child", "start"]
+__all__ = [
+    "BASELINE_PATH",
+    "EvalRun",
+    "child_environment",
+    "current",
+    "run_suite_in_child",
+    "start",
+]

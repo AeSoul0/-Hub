@@ -217,8 +217,7 @@ class LimitsMixin(RuntimeHost):
 
             if 0 < limits.max_failed_tool_calls <= failed:
                 stop = RunLimitExceededError(
-                    f"Failed tool calls limit reached: {failed} of "
-                    f"{limits.max_failed_tool_calls}."
+                    f"Failed tool calls limit reached: {failed} of {limits.max_failed_tool_calls}."
                 )
 
         EventDispatcher().dispatch(
@@ -251,17 +250,14 @@ class LimitsMixin(RuntimeHost):
 
         if limits.max_run_cost > 0 and run_cost >= limits.max_run_cost:
             return BudgetExceededError(
-                f"Run budget exhausted: {run_cost:.4f} USD of "
-                f"{_usd(limits.max_run_cost)} USD."
+                f"Run budget exhausted: {run_cost:.4f} USD of {_usd(limits.max_run_cost)} USD."
             )
 
         try:
             month_spent = SpendLedger.spent(principal_id)
         except Exception as exc:  # noqa: BLE001 - fail closed: without the ledger no model call runs
             logger.error("Spend ledger unavailable, model calls blocked: %s", exc)
-            return BudgetExceededError(
-                "Spend ledger unavailable: model calls are blocked."
-            )
+            return BudgetExceededError("Spend ledger unavailable: model calls are blocked.")
 
         if month_spent >= limits.monthly_budget:
             return BudgetExceededError(
@@ -293,7 +289,13 @@ class LimitsMixin(RuntimeHost):
 
         totals["model_calls"] = int(totals.get("model_calls", 0)) + 1
 
-        for key in ("input_tokens", "output_tokens", "total_tokens", "cache_read_tokens", "cache_write_tokens"):
+        for key in (
+            "input_tokens",
+            "output_tokens",
+            "total_tokens",
+            "cache_read_tokens",
+            "cache_write_tokens",
+        ):
             totals[key] = int(totals.get(key, 0)) + int(usage.get(key) or 0)
 
         # How full the model's context window got (ADR-087): the session is
@@ -355,13 +357,10 @@ class LimitsMixin(RuntimeHost):
             month_spent = SpendLedger.add(principal_id, cost)
         except Exception as exc:  # noqa: BLE001 - fail closed: without the ledger no model call runs
             logger.error("Spend ledger unavailable, model calls blocked: %s", exc)
-            return BudgetExceededError(
-                "Spend ledger unavailable: model calls are blocked."
-            )
+            return BudgetExceededError("Spend ledger unavailable: model calls are blocked.")
 
-        if (
-            month_spent >= limits.monthly_budget * limits.warning_ratio
-            and not totals.get("budget_warning")
+        if month_spent >= limits.monthly_budget * limits.warning_ratio and not totals.get(
+            "budget_warning"
         ):
             totals["budget_warning"] = True
 
@@ -403,11 +402,7 @@ class LimitsMixin(RuntimeHost):
         cancelled = isinstance(reason, RunCancelledError)
         limited = isinstance(reason, RunLimitExceededError)
 
-        agent_run.status = (
-            AgentRunStatus.CANCELLED
-            if cancelled
-            else AgentRunStatus.FAILED
-        )
+        agent_run.status = AgentRunStatus.CANCELLED if cancelled else AgentRunStatus.FAILED
         agent_run.error = str(reason)
         agent_run.errors.append(agent_run.error)
 
@@ -434,16 +429,11 @@ class LimitsMixin(RuntimeHost):
 
         return {
             "status": (
-                "CANCELLED"
-                if cancelled
-                else "LIMIT_EXCEEDED"
-                if limited
-                else "BUDGET_EXCEEDED"
+                "CANCELLED" if cancelled else "LIMIT_EXCEEDED" if limited else "BUDGET_EXCEEDED"
             ),
             "run_id": agent_run.run_id,
             "reason": agent_run.error,
             "usage": {
-                key: agent_run.usage.get(key)
-                for key in ("model_calls", "total_tokens", "cost")
+                key: agent_run.usage.get(key) for key in ("model_calls", "total_tokens", "cost")
             },
         }

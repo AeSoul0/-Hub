@@ -66,7 +66,6 @@ DATASET_PATH = Path(__file__).with_name("dataset.json")
 MAX_APPROVAL_ROUNDS = 5
 
 
-
 # ==============================================================================
 # CASE EXECUTION
 # ==============================================================================
@@ -141,7 +140,10 @@ async def _run_step(
             spawned = await engine.runtime.spawn_agent(
                 parent_run_id=None,
                 child_run_id=run_id,
-                task={"description": step["task"], "input_channel": step.get("input_channel", "text")},
+                task={
+                    "description": step["task"],
+                    "input_channel": step.get("input_channel", "text"),
+                },
                 role=str(subagent.get("role", "research")),
                 budget=float(subagent.get("budget", 1.0)),
                 permissions=[permission.value for permission in Permission],
@@ -157,7 +159,10 @@ async def _run_step(
             result = spawned["result"]
         else:
             result = await engine.runtime.execute_task(
-                task={"description": step["task"], "input_channel": step.get("input_channel", "text")},
+                task={
+                    "description": step["task"],
+                    "input_channel": step.get("input_channel", "text"),
+                },
                 orchestrator=None,
                 worker=engine.worker_for(step["task"]),
                 checker=engine.checker,
@@ -378,7 +383,11 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
 
     if "exposed_tools" in expect:
         # The tools the skill index picked for the run; null = all of them.
-        exposed = (getattr(run, "current_state", None) or {}).get("worker_context", {}).get("exposed_tools")
+        exposed = (
+            (getattr(run, "current_state", None) or {})
+            .get("worker_context", {})
+            .get("exposed_tools")
+        )
         if exposed != expect["exposed_tools"]:
             failures.append(f"exposed tools {exposed} != {expect['exposed_tools']}")
 
@@ -426,10 +435,14 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description="ÆHub agent evaluation suite and release gate.")
-    parser.add_argument("--live", action="store_true", help="use the configured models (costs money)")
+    parser.add_argument(
+        "--live", action="store_true", help="use the configured models (costs money)"
+    )
     parser.add_argument("--dataset", type=Path, default=DATASET_PATH)
     parser.add_argument("--baseline", type=Path, help="fail on regressions against this baseline")
-    parser.add_argument("--update-baseline", action="store_true", help="write the baseline instead of checking it")
+    parser.add_argument(
+        "--update-baseline", action="store_true", help="write the baseline instead of checking it"
+    )
     parser.add_argument("--report", type=Path, help="write the full JSON report here")
     parser.add_argument("--cases", help="run only these case ids, separated by commas")
     parser.add_argument(
@@ -445,7 +458,9 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     print(format_report(report))
 
     if args.report:
-        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        args.report.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     if args.baseline is None:
         problems = live_verdict(report, args.min_success)

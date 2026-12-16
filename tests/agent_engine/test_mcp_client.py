@@ -153,7 +153,13 @@ async def test_tools_are_listed_high_risk_and_untrusted(mcp_server, registry):
             "url": mcp_server.url,
             "name": f"local{mcp_server.port}",
             "state": "connected",
-            "tools": [prefix + "add", prefix + "broken", prefix + "close_ticket", prefix + "dump", prefix + "get_status"],
+            "tools": [
+                prefix + "add",
+                prefix + "broken",
+                prefix + "close_ticket",
+                prefix + "dump",
+                prefix + "get_status",
+            ],
             "error": None,
             "checked_at": status[0]["checked_at"],
             # The MCP specification of July 2026: stateless, discovered (ADR-097).
@@ -188,7 +194,9 @@ async def test_a_call_returns_the_text_and_an_error_fails(mcp_server, registry):
 
 async def test_the_owner_lowers_the_risk_of_one_tool(mcp_server, registry):
     prefix = f"mcp_local{mcp_server.port}_"
-    _allow(mcp_server.url, AEHUB_MCP_TOOL_RISK=f"{prefix}get_status=low,{prefix}close_ticket=medium")
+    _allow(
+        mcp_server.url, AEHUB_MCP_TOOL_RISK=f"{prefix}get_status=low,{prefix}close_ticket=medium"
+    )
     await mcp_bridge.refresh_mcp_servers(registry)
 
     assert registry.get_tool_metadata(prefix + "get_status").risk_level == RiskLevel.LOW
@@ -228,7 +236,10 @@ async def test_a_server_that_does_not_answer_keeps_no_tool(mcp_server, registry)
     assert status[0]["error"]
     assert status[0]["tools"] == []
     assert status[1]["state"] == "connected"
-    assert all(name.startswith(f"mcp_local{mcp_server.port}_") for name in registry.get_skill_tool_names("mcp"))
+    assert all(
+        name.startswith(f"mcp_local{mcp_server.port}_")
+        for name in registry.get_skill_tool_names("mcp")
+    )
 
 
 async def test_a_server_left_out_of_the_allowlist_loses_its_tools(mcp_server, registry):
@@ -248,7 +259,9 @@ async def test_a_server_left_out_of_the_allowlist_loses_its_tools(mcp_server, re
 # ==============================================================================
 
 
-async def test_an_answer_past_the_byte_limit_fails_while_it_is_read(mcp_server, registry, monkeypatch):
+async def test_an_answer_past_the_byte_limit_fails_while_it_is_read(
+    mcp_server, registry, monkeypatch
+):
     _allow(mcp_server.url)
     await mcp_bridge.refresh_mcp_servers(registry)
     dump = registry.get_tool(f"mcp_local{mcp_server.port}_dump")
@@ -288,11 +301,21 @@ def _tool(name: str, schema: Any) -> SimpleNamespace:
 
 def test_a_tool_with_a_bad_schema_is_not_listed():
     listed = [
-        _tool("good", {"type": "object", "properties": {"q": {"type": "string"}}, "required": ["q"]}),
+        _tool(
+            "good", {"type": "object", "properties": {"q": {"type": "string"}}, "required": ["q"]}
+        ),
         _tool("no_schema", None),
         _tool("not_an_object", {"type": "string"}),
         _tool("invalid", {"type": "object", "properties": {"q": {"type": 12}}}),
-        _tool("huge", {"type": "object", "properties": {f"p{i}": {"type": "string", "description": "d" * 100} for i in range(400)}}),
+        _tool(
+            "huge",
+            {
+                "type": "object",
+                "properties": {
+                    f"p{i}": {"type": "string", "description": "d" * 100} for i in range(400)
+                },
+            },
+        ),
     ]
 
     names = [tool.remote_name for tool in mcp_bridge._unique_names(listed, "srv", set())]
@@ -390,7 +413,9 @@ def test_the_risk_setting_is_validated():
 # ==============================================================================
 
 
-async def test_an_mcp_tool_waits_for_approval_in_a_run(mcp_server, agent_infrastructure, fake_model):
+async def test_an_mcp_tool_waits_for_approval_in_a_run(
+    mcp_server, agent_infrastructure, fake_model
+):
     _allow(mcp_server.url)
     registry = agent_infrastructure.use_skills(mcp_bridge.get_skill())
     try:
@@ -406,7 +431,9 @@ async def test_an_mcp_tool_waits_for_approval_in_a_run(mcp_server, agent_infrast
         )
         owner = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-mcp")
 
-        result = await engine.run(session_id="session-mcp", task="Close ticket T-1 in tickets.", principal=owner)
+        result = await engine.run(
+            session_id="session-mcp", task="Close ticket T-1 in tickets.", principal=owner
+        )
 
         parked = result["messages"][0].content
         assert parked["status"] == "WAITING_APPROVAL"

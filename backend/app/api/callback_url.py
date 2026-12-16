@@ -6,6 +6,7 @@ forwarded host only when it names a host the API serves. And where the
 browser goes once the sign-in is over: back to the page that started it, or
 in the desktop app a page that says to go back to the app's window.
 """
+
 from __future__ import annotations
 
 import html
@@ -29,7 +30,11 @@ def callback_url(request: Request, path: str, setting: str, service: str) -> str
     if scheme not in ("http", "https"):
         scheme = request.url.scheme
     forwarded = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
-    host = forwarded if forwarded and is_host_allowed(forwarded) else (request.headers.get("host") or request.url.netloc)
+    host = (
+        forwarded
+        if forwarded and is_host_allowed(forwarded)
+        else (request.headers.get("host") or request.url.netloc)
+    )
     if not is_host_allowed(host):
         raise HTTPException(status_code=400, detail=f"Host not allowed for the {service} sign-in.")
     return f"{scheme}://{host}{path}"

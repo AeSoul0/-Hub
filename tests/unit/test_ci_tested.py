@@ -39,7 +39,9 @@ SPLIT = {
 
 
 def _runs(names, conclusion="success", start=1):
-    return [{"id": start + i, "name": name, "conclusion": conclusion} for i, name in enumerate(names)]
+    return [
+        {"id": start + i, "name": name, "conclusion": conclusion} for i, name in enumerate(names)
+    ]
 
 
 def test_all_four_green_with_the_current_names():
@@ -92,13 +94,19 @@ def test_the_ids_are_compared_as_numbers():
     runs = [
         {"id": 10, "name": "windows / backend", "conclusion": "success"},
         {"id": 9, "name": "windows / backend", "conclusion": "failure"},
-    ] + _runs([NOW[job] for job in ("build-and-test", "docker-images", "windows-launcher")], start=1)
+    ] + _runs(
+        [NOW[job] for job in ("build-and-test", "docker-images", "windows-launcher")], start=1
+    )
     assert GATE.not_green(runs) == []
 
 
 def test_a_skipped_attempt_does_not_hide_a_green_one():
     """The tag run skips the tests: its skipped checks come last and must not count."""
-    runs = _runs(NOW.values()) + _runs(list(SPLIT) + list(SPLIT.values()), "skipped", start=100) + _runs(["windows"], "skipped", start=200)
+    runs = (
+        _runs(NOW.values())
+        + _runs(list(SPLIT) + list(SPLIT.values()), "skipped", start=100)
+        + _runs(["windows"], "skipped", start=200)
+    )
     assert GATE.not_green(runs) == []
 
 
@@ -128,7 +136,11 @@ def test_names_from_different_eras_mix():
 
 
 def test_other_checks_are_ignored():
-    runs = _runs(NOW.values()) + _runs(["installer / windows", "installer / linux", "installer / fedora", "tested"], "failure", start=50)
+    runs = _runs(NOW.values()) + _runs(
+        ["installer / windows", "installer / linux", "installer / fedora", "tested"],
+        "failure",
+        start=50,
+    )
     assert GATE.not_green(runs) == []
 
 

@@ -46,9 +46,25 @@ WORKSPACE_ID = "workspace-home"
 
 DEVICES = {
     "devices": [
-        {"id": "living_light", "name": "Luce del soggiorno", "type": "light", "topic": "z2m/living_light/set"},
-        {"id": "desk_lamp", "name": "Lampada", "type": "light", "topic": "cmnd/desk_lamp/POWER", "format": "tasmota"},
-        {"id": "front_door", "name": "Porta d'ingresso", "type": "lock", "topic": "z2m/front_door/set"},
+        {
+            "id": "living_light",
+            "name": "Luce del soggiorno",
+            "type": "light",
+            "topic": "z2m/living_light/set",
+        },
+        {
+            "id": "desk_lamp",
+            "name": "Lampada",
+            "type": "light",
+            "topic": "cmnd/desk_lamp/POWER",
+            "format": "tasmota",
+        },
+        {
+            "id": "front_door",
+            "name": "Porta d'ingresso",
+            "type": "lock",
+            "topic": "z2m/front_door/set",
+        },
     ]
 }
 
@@ -147,7 +163,10 @@ def test_messages():
 async def test_tools_publish_to_the_declared_topic(published):
     assert "front_door — Porta d'ingresso (lock)" in await home_skill.home_list_devices()
 
-    assert await home_skill.home_set_light("living_light", True, 30) == "Luce del soggiorno: on at 30%."
+    assert (
+        await home_skill.home_set_light("living_light", True, 30)
+        == "Luce del soggiorno: on at 30%."
+    )
     assert await home_skill.home_lock("front_door") == "Porta d'ingresso: locked."
 
     assert published == [
@@ -238,18 +257,27 @@ async def test_light_by_voice_runs(home, admin, fake_model):
     engine = _engine(
         fake_model,
         [
-            fake_model.function_call("call_1", "home_set_light", {"device": "living_light", "on": True}),
+            fake_model.function_call(
+                "call_1", "home_set_light", {"device": "living_light", "on": True}
+            ),
             fake_model.text("Luce accesa."),
         ],
     )
 
-    await engine.run(session_id="s1", task="Accendi la luce del soggiorno.", principal=admin, input_channel="voice")
+    await engine.run(
+        session_id="s1",
+        task="Accendi la luce del soggiorno.",
+        principal=admin,
+        input_channel="voice",
+    )
 
     assert home == [("z2m/living_light/set", json.dumps({"state": "ON"}))]
 
 
 @pytest.mark.parametrize("channel", ["text", "voice"])
-async def test_unlocking_a_door_waits_for_approval(home, admin, fake_model, db_session_factory, channel):
+async def test_unlocking_a_door_waits_for_approval(
+    home, admin, fake_model, db_session_factory, channel
+):
     engine = _engine(
         fake_model,
         [
@@ -258,7 +286,9 @@ async def test_unlocking_a_door_waits_for_approval(home, admin, fake_model, db_s
         ],
     )
 
-    await engine.run(session_id="s1", task="Apri la porta d'ingresso.", principal=admin, input_channel=channel)
+    await engine.run(
+        session_id="s1", task="Apri la porta d'ingresso.", principal=admin, input_channel=channel
+    )
 
     assert home == []
     with db_session_factory() as db:
@@ -271,7 +301,9 @@ async def test_unlocking_a_door_waits_for_approval(home, admin, fake_model, db_s
 # ==============================================================================
 
 
-@pytest.mark.skipif(not os.getenv("AEHUB_TEST_MQTT_URL"), reason="no MQTT broker (AEHUB_TEST_MQTT_URL)")
+@pytest.mark.skipif(
+    not os.getenv("AEHUB_TEST_MQTT_URL"), reason="no MQTT broker (AEHUB_TEST_MQTT_URL)"
+)
 async def test_message_reaches_a_real_broker(tmp_path, monkeypatch):
     from urllib.parse import urlsplit
 

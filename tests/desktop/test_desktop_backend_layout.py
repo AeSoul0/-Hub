@@ -66,41 +66,121 @@ SPLIT_MODULES = (
 # their old names: it must all still be there.
 PUBLIC_NAMES: Dict[str, List[str]] = {
     "app.agents.orchestrator": [
-        "AESOUL_SYSTEM_PROMPT", "CONVERSATION_SEPARATOR", "DELIVERIES", "INPUT_CHANNELS", "OUTPUTS",
-        "STILL_WORKING", "_STOPPED", "_stopped_note", "clean_text_for_speech", "command_id_of",
-        "conversation_session", "execute_slash_command", "generate_ai_response",
-        "process_orchestration_text", "process_orchestration_voice", "router",
+        "AESOUL_SYSTEM_PROMPT",
+        "CONVERSATION_SEPARATOR",
+        "DELIVERIES",
+        "INPUT_CHANNELS",
+        "OUTPUTS",
+        "STILL_WORKING",
+        "_STOPPED",
+        "_stopped_note",
+        "clean_text_for_speech",
+        "command_id_of",
+        "conversation_session",
+        "execute_slash_command",
+        "generate_ai_response",
+        "process_orchestration_text",
+        "process_orchestration_voice",
+        "router",
     ],
     "app.agent_engine.runtime": [
-        "AgentRuntime", "DEFAULT_MAX_ATTEMPTS", "DEFAULT_MAX_TURNS", "DEFAULT_MAX_TOOL_CALLS",
-        "DEFAULT_MAX_TOTAL_TOOL_CALLS", "ResourceManager", "_draft_state", "_usd",
-        "live_active_seconds", "live_usage",
+        "AgentRuntime",
+        "DEFAULT_MAX_ATTEMPTS",
+        "DEFAULT_MAX_TURNS",
+        "DEFAULT_MAX_TOOL_CALLS",
+        "DEFAULT_MAX_TOTAL_TOOL_CALLS",
+        "ResourceManager",
+        "_draft_state",
+        "_usd",
+        "live_active_seconds",
+        "live_usage",
     ],
     "app.memory.store": [
-        "CHUNK_MAX_CHARS", "CHUNK_OVERLAP", "DIRECTIVE_KINDS", "RECENT_TURNS", "SUMMARY_AFTER",
-        "SUMMARY_BATCH", "SUMMARY_SOURCE", "MemoryHit", "MemoryKind", "MemoryStore", "bm25_scores",
-        "chunk_text", "content_hash", "memory_enabled", "min_similarity", "query_terms", "rrf_fuse",
-        "stem", "stemmed_terms", "ts_query_text",
+        "CHUNK_MAX_CHARS",
+        "CHUNK_OVERLAP",
+        "DIRECTIVE_KINDS",
+        "RECENT_TURNS",
+        "SUMMARY_AFTER",
+        "SUMMARY_BATCH",
+        "SUMMARY_SOURCE",
+        "MemoryHit",
+        "MemoryKind",
+        "MemoryStore",
+        "bm25_scores",
+        "chunk_text",
+        "content_hash",
+        "memory_enabled",
+        "min_similarity",
+        "query_terms",
+        "rrf_fuse",
+        "stem",
+        "stemmed_terms",
+        "ts_query_text",
     ],
     "app.evaluation.engine": [
-        "CRITIC_MODEL", "DATASET_PATH", "WORKER_MODEL", "CaseResult", "EvalSkill", "SuiteReport",
-        "_fake_secrets", "_principal", "_run_step", "baseline_view", "compare_to_baseline",
-        "eval_environment", "live_verdict", "load_dataset", "run", "run_case", "run_suite",
+        "CRITIC_MODEL",
+        "DATASET_PATH",
+        "WORKER_MODEL",
+        "CaseResult",
+        "EvalSkill",
+        "SuiteReport",
+        "_fake_secrets",
+        "_principal",
+        "_run_step",
+        "baseline_view",
+        "compare_to_baseline",
+        "eval_environment",
+        "live_verdict",
+        "load_dataset",
+        "run",
+        "run_case",
+        "run_suite",
         "select_cases",
     ],
     "app.api.runs": [
-        "LONG_RUN_CALLS", "_snapshot", "build_stats", "efficiency_of", "limits_view", "live_view",
-        "router", "run_detail", "run_history", "run_timeline",
+        "LONG_RUN_CALLS",
+        "_snapshot",
+        "build_stats",
+        "efficiency_of",
+        "limits_view",
+        "live_view",
+        "router",
+        "run_detail",
+        "run_history",
+        "run_timeline",
     ],
     "app.core.security": [
-        "LOOPBACK_HOSTS", "MIN_ACCESS_KEY_LENGTH", "ROLE_PERMISSIONS", "SESSION_COOKIE",
-        "UNSAFE_METHODS", "BudgetState", "IdentityService", "Permission", "PolicyEngine",
-        "Principal", "SubagentCapabilitySet", "TaskExecutionContext", "WorkspacePolicy",
-        "allowed_hosts", "allowed_origins", "disabled_tools", "hash_session_token", "host_name",
-        "is_cross_origin_write", "is_host_allowed", "is_origin_allowed", "is_short_access_key",
-        "resolve_principal", "resolve_session", "workspace_policy",
+        "LOOPBACK_HOSTS",
+        "MIN_ACCESS_KEY_LENGTH",
+        "ROLE_PERMISSIONS",
+        "SESSION_COOKIE",
+        "UNSAFE_METHODS",
+        "BudgetState",
+        "IdentityService",
+        "Permission",
+        "PolicyEngine",
+        "Principal",
+        "SubagentCapabilitySet",
+        "TaskExecutionContext",
+        "WorkspacePolicy",
+        "allowed_hosts",
+        "allowed_origins",
+        "disabled_tools",
+        "hash_session_token",
+        "host_name",
+        "is_cross_origin_write",
+        "is_host_allowed",
+        "is_origin_allowed",
+        "is_short_access_key",
+        "resolve_principal",
+        "resolve_session",
+        "workspace_policy",
         # Imported from here before the split, though defined elsewhere.
-        "RoleEnum", "PolicyDecision", "PolicyDecisionEnum", "ToolProposal", "ToolSpec",
+        "RoleEnum",
+        "PolicyDecision",
+        "PolicyDecisionEnum",
+        "ToolProposal",
+        "ToolSpec",
     ],
 }
 
@@ -127,11 +207,7 @@ def bundled(tmp_path_factory) -> Path:
 
 
 def _sources() -> List[Path]:
-    return [
-        path
-        for path in (BACKEND / "app").rglob("*.py")
-        if "__pycache__" not in path.parts
-    ]
+    return [path for path in (BACKEND / "app").rglob("*.py") if "__pycache__" not in path.parts]
 
 
 def test_every_split_module_is_in_the_installed_app(bundled):
@@ -283,7 +359,10 @@ def test_every_module_fits_windows_max_path_in_the_per_user_install():
     too_long = {
         relative: length
         for relative, length in (
-            (path.relative_to(BACKEND).as_posix(), len(WINDOWS_BACKEND) + len(str(path.relative_to(BACKEND))) + PYC_EXTRA)
+            (
+                path.relative_to(BACKEND).as_posix(),
+                len(WINDOWS_BACKEND) + len(str(path.relative_to(BACKEND))) + PYC_EXTRA,
+            )
             for path in _sources()
         )
         if length >= WINDOWS_MAX_PATH

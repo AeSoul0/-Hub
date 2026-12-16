@@ -19,6 +19,7 @@ alongside `mcp_connection.py` (the HTTP transport of one connection).
   HIGH risk until the owner lowers it per tool (AEHUB_MCP_TOOL_RISK,
   `tool=low|medium|high`); the `mcp` skill applies the floor (ADR-091).
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -64,10 +65,7 @@ def allowed_mcp_servers() -> Set[str]:
     comma-separated URLs, editable in the Control Plane since F5). Empty
     means no MCP server is allowed.
     """
-    return {
-        _normalize_server_url(entry)
-        for entry in configured_mcp_servers()
-    }
+    return {_normalize_server_url(entry) for entry in configured_mcp_servers()}
 
 
 def configured_mcp_servers() -> List[str]:

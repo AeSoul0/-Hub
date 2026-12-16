@@ -68,25 +68,23 @@ class TurnsMixin(RuntimeHost):
         ends the attempt.
         Returns _Ended when the run ends here.
         """
-        if (
-            cancellation_token is not None
-            and getattr(
-                cancellation_token,
-                "is_cancelled",
-                False,
-            )
+        if cancellation_token is not None and getattr(
+            cancellation_token,
+            "is_cancelled",
+            False,
         ):
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                RunCancelledError(
-                    getattr(cancellation_token, "reason", None)
-                    or "Run cancelled."
-                ),
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
+            return _Ended(
+                self._stop_run(
+                    loop.agent_run,
+                    RunCancelledError(
+                        getattr(cancellation_token, "reason", None) or "Run cancelled."
+                    ),
+                    loop.current_attempt,
+                    loop.turn,
+                    loop.worker_context,
+                    loop.last_feedback,
+                )
+            )
 
         if timeout is not None:
             elapsed = _active_seconds(loop.agent_run)
@@ -102,9 +100,7 @@ class TurnsMixin(RuntimeHost):
                     loop.last_feedback,
                 )
 
-                raise TaskTimeoutError(
-                    "Task execution exceeded configured timeout."
-                )
+                raise TaskTimeoutError("Task execution exceeded configured timeout.")
 
         loop.worker_completed = False
         loop.worker_result = None
@@ -130,14 +126,16 @@ class TurnsMixin(RuntimeHost):
             )
 
             if spend_stop is not None:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    spend_stop,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run,
+                        spend_stop,
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.worker_context,
+                        loop.last_feedback,
+                    )
+                )
 
             await self._emit_state(
                 session_id,
@@ -178,36 +176,32 @@ class TurnsMixin(RuntimeHost):
 
                     step_result = await asyncio.wait_for(
                         run_interruptible(
-                            worker.generate(
-                                model_context
-                            ),
+                            worker.generate(model_context),
                             cancellation_token,
                         ),
                         timeout=remaining,
                     )
                 else:
                     step_result = await run_interruptible(
-                        worker.generate(
-                            model_context
-                        ),
+                        worker.generate(model_context),
                         cancellation_token,
                     )
 
             except RunInterrupted as exc:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    exc,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run,
+                        exc,
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.worker_context,
+                        loop.last_feedback,
+                    )
+                )
 
             except asyncio.TimeoutError as exc:
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "TaskTimeoutError"
-                )
+                loop.agent_run.errors.append("TaskTimeoutError")
 
                 self._save(
                     loop.agent_run,
@@ -217,16 +211,12 @@ class TurnsMixin(RuntimeHost):
                     loop.last_feedback,
                 )
 
-                raise TaskTimeoutError(
-                    "Worker execution exceeded configured timeout."
-                ) from exc
+                raise TaskTimeoutError("Worker execution exceeded configured timeout.") from exc
 
             except Exception as exc:  # noqa: BLE001 - the run fails with the worker's error recorded
                 logger.warning("Worker failed in run %s: %s", run_id, exc)
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    f"Worker failed: {exc}"
-                )
+                loop.agent_run.errors.append(f"Worker failed: {exc}")
 
                 self._save(
                     loop.agent_run,
@@ -240,9 +230,7 @@ class TurnsMixin(RuntimeHost):
 
             if not isinstance(step_result, dict):
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Worker returned an invalid execution payload."
-                )
+                loop.agent_run.errors.append("Worker returned an invalid execution payload.")
 
                 self._save(
                     loop.agent_run,
@@ -268,14 +256,16 @@ class TurnsMixin(RuntimeHost):
             )
 
             if usage_stop is not None:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    usage_stop,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run,
+                        usage_stop,
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.worker_context,
+                        loop.last_feedback,
+                    )
+                )
 
             proposals = step_result.get(
                 "tool_proposals",
@@ -283,9 +273,7 @@ class TurnsMixin(RuntimeHost):
             )
 
             if not proposals:
-                loop.worker_result = step_result.get(
-                    "output"
-                )
+                loop.worker_result = step_result.get("output")
                 loop.worker_completed = True
 
                 self._save(
@@ -303,9 +291,7 @@ class TurnsMixin(RuntimeHost):
 
             if len(work) > max_tool_calls:
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Exceeded max tool calls per worker turn."
-                )
+                loop.agent_run.errors.append("Exceeded max tool calls per worker turn.")
 
                 self._save(
                     loop.agent_run,
@@ -326,9 +312,7 @@ class TurnsMixin(RuntimeHost):
 
             if tool_calls_used + len(work) > max_total_tool_calls:
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Exceeded max tool calls per run."
-                )
+                loop.agent_run.errors.append("Exceeded max tool calls per run.")
 
                 self._save(
                     loop.agent_run,
@@ -340,9 +324,7 @@ class TurnsMixin(RuntimeHost):
 
                 break
 
-            loop.agent_run.usage["tool_calls"] = (
-                tool_calls_used + len(work)
-            )
+            loop.agent_run.usage["tool_calls"] = tool_calls_used + len(work)
 
             ended: Optional[_Ended] = await self._run_proposals(
                 loop,

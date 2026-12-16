@@ -98,9 +98,13 @@ def prompt_of(messages: List[Any]) -> str:
                         if isinstance(piece, str):
                             lines.append(f"[user]\n{piece}")
                         else:
-                            lines.append(f"[user] (an attachment of {getattr(piece, 'media_type', 'file')}, not shown)")
+                            lines.append(
+                                f"[user] (an attachment of {getattr(piece, 'media_type', 'file')}, not shown)"
+                            )
                 elif isinstance(part, ToolReturnPart):
-                    lines.append(f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}")
+                    lines.append(
+                        f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}"
+                    )
                 elif isinstance(part, RetryPromptPart):
                     lines.append(f"[correction]\n{_text_of(part.content)}")
         elif isinstance(message, ModelResponse):
@@ -142,17 +146,28 @@ def command(path: str, model: str) -> List[str]:
 
 def _failure(stderr: str, envelope: Optional[Dict[str, Any]], exit_code: int) -> GeminiPlanError:
     """Why a turn ended without an answer, without anything secret."""
-    said = " ".join(filter(None, [str((envelope or {}).get("error") or ""), stderr.strip()])).strip()[:MAX_ERROR_CHARS]
+    said = " ".join(
+        filter(None, [str((envelope or {}).get("error") or ""), stderr.strip()])
+    ).strip()[:MAX_ERROR_CHARS]
     lowered = said.lower()
     if "unknown model" in lowered or "invalid model" in lowered:
         return GeminiPlanError(f"Antigravity does not know this model. {said}", "error")
     if "quota" in lowered or "rate limit" in lowered or "429" in lowered:
         return GeminiPlanError(f"Antigravity: the plan's limit was reached. {said}", "limit")
-    if "authentication" in lowered or "sign in" in lowered or "sign-in" in lowered or "credential" in lowered:
-        return GeminiPlanError("Antigravity has no sign-in cached: open `agy` once and sign in.", "signed_out")
+    if (
+        "authentication" in lowered
+        or "sign in" in lowered
+        or "sign-in" in lowered
+        or "credential" in lowered
+    ):
+        return GeminiPlanError(
+            "Antigravity has no sign-in cached: open `agy` once and sign in.", "signed_out"
+        )
     if exit_code == 3:
         return GeminiPlanError(f"Antigravity: the plan's limit was reached. {said}", "limit")
-    return GeminiPlanError(f"Antigravity could not answer (exit {exit_code or 'no result'}). {said}")
+    return GeminiPlanError(
+        f"Antigravity could not answer (exit {exit_code or 'no result'}). {said}"
+    )
 
 
 def _usage_of(envelope: Dict[str, Any]) -> Dict[str, Any]:
@@ -160,6 +175,7 @@ def _usage_of(envelope: Dict[str, Any]) -> Dict[str, Any]:
     usage = envelope.get("usage")
     if not isinstance(usage, dict):
         return {}
+
     def first(*keys: str) -> Optional[int]:
         for key in keys:
             value = usage.get(key)
@@ -212,7 +228,9 @@ async def run_turn(
     path = plan.cli_path()
     if path is None:
         plan.note_failure("not_installed", "not_installed")
-        raise GeminiPlanError("The Antigravity CLI is not installed on this computer.", "not_installed")
+        raise GeminiPlanError(
+            "The Antigravity CLI is not installed on this computer.", "not_installed"
+        )
 
     turn = Turn()
     prompt = prompt_of(messages)
@@ -274,8 +292,14 @@ def build_model(model: str, timeout: float) -> Any:
         turn = await run_turn(model, info.instructions or "", messages, timeout=timeout)
         counted = turn.usage
         # `total_tokens` is computed by RequestUsage itself.
-        usage = RequestUsage(input_tokens=counted.get("input_tokens", 0), output_tokens=counted.get("output_tokens", 0))
-        return ModelResponse(parts=[TextPart(content=turn.text)] if turn.text else [TextPart(content="")], usage=usage)
+        usage = RequestUsage(
+            input_tokens=counted.get("input_tokens", 0),
+            output_tokens=counted.get("output_tokens", 0),
+        )
+        return ModelResponse(
+            parts=[TextPart(content=turn.text)] if turn.text else [TextPart(content="")],
+            usage=usage,
+        )
 
     async def stream(messages: List[Any], info: AgentInfo) -> AsyncIterator[Any]:
         pieces: asyncio.Queue[Optional[str]] = asyncio.Queue()
@@ -285,7 +309,9 @@ def build_model(model: str, timeout: float) -> Any:
 
         async def work() -> Turn:
             try:
-                return await run_turn(model, info.instructions or "", messages, timeout=timeout, on_text=written)
+                return await run_turn(
+                    model, info.instructions or "", messages, timeout=timeout, on_text=written
+                )
             finally:
                 await pieces.put(None)
 
@@ -304,4 +330,12 @@ def build_model(model: str, timeout: float) -> Any:
     return FunctionModel(answer, stream_function=stream, model_name=f"{plan.PROVIDER}:{model}")
 
 
-__all__ = ["DEFAULT_MODELS", "GeminiPlanError", "Turn", "build_model", "command", "prompt_of", "run_turn"]
+__all__ = [
+    "DEFAULT_MODELS",
+    "GeminiPlanError",
+    "Turn",
+    "build_model",
+    "command",
+    "prompt_of",
+    "run_turn",
+]

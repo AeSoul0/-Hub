@@ -70,7 +70,9 @@ def _db_url(user: str, password: str, rest: str) -> str:
 
 
 def test_a_password_never_leaves_a_url():
-    assert status.redact(_db_url("aehub", "s3cret", "127.0.0.1:5432/aehub")) == _db_url("aehub", "***", "127.0.0.1:5432/aehub")
+    assert status.redact(_db_url("aehub", "s3cret", "127.0.0.1:5432/aehub")) == _db_url(
+        "aehub", "***", "127.0.0.1:5432/aehub"
+    )
     assert status.redact("redis://localhost:6379/0") == "redis://localhost:6379/0"
     assert status.redact("redis://:p@ss@host:6379") == "redis://:***@host:6379"
 
@@ -82,7 +84,11 @@ def test_startup_parameters_say_where_each_comes_from(monkeypatch):
 
     items = {item["name"]: item for item in status.startup_parameters()}
 
-    assert items["POSTGRES_URL"] == {"name": "POSTGRES_URL", "value": _db_url("u", "***", "db:5432/x"), "source": "environment"}
+    assert items["POSTGRES_URL"] == {
+        "name": "POSTGRES_URL",
+        "value": _db_url("u", "***", "db:5432/x"),
+        "source": "environment",
+    }
     assert items["AEHUB_HOST"] == {"name": "AEHUB_HOST", "value": "127.0.0.1", "source": "default"}
     assert items["AEHUB_PG_BIN"]["source"] == "unset"
     # Only the parameters read at startup: no key is ever listed.
@@ -104,7 +110,9 @@ def test_the_database_check_reports_without_the_password(monkeypatch):
         dialect = type("D", (), {"name": "postgresql"})()
 
         def connect(self):
-            raise RuntimeError("could not connect to " + _db_url("aehub", "hunter2", "db:5432/aehub"))
+            raise RuntimeError(
+                "could not connect to " + _db_url("aehub", "hunter2", "db:5432/aehub")
+            )
 
     monkeypatch.setattr(db_module, "engine", Broken())
     bad = status.database_status()
@@ -150,12 +158,21 @@ REAL_CLIENT = httpx.AsyncClient
 
 
 def _released(monkeypatch, handler) -> None:
-    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: REAL_CLIENT(transport=httpx.MockTransport(handler), **kwargs))
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: REAL_CLIENT(transport=httpx.MockTransport(handler), **kwargs),
+    )
 
 
 async def test_a_newer_desktop_version_is_found(monkeypatch):
     monkeypatch.setenv("AEHUB_APP_VERSION", "1.0.0")
-    _released(monkeypatch, lambda request: httpx.Response(200, json={"version": "v1.2.0", "notes": "Fix", "pub_date": "2026-11-05T10:00:00Z"}))
+    _released(
+        monkeypatch,
+        lambda request: httpx.Response(
+            200, json={"version": "v1.2.0", "notes": "Fix", "pub_date": "2026-11-05T10:00:00Z"}
+        ),
+    )
 
     found = await status.check_updates()
 
@@ -205,7 +222,9 @@ def test_the_status_route_is_for_the_owner(monkeypatch):
         ("post", "/api/system/access-key/rotate"),
         ("get", "/api/system/logs"),
     ):
-        response = getattr(_client(MEMBER), method)(path, **({"json": {"confirm": True}} if method == "post" else {}))
+        response = getattr(_client(MEMBER), method)(
+            path, **({"json": {"confirm": True}} if method == "post" else {})
+        )
         assert response.status_code == 403, path
 
 
@@ -214,7 +233,9 @@ def test_the_status_route_is_for_the_owner(monkeypatch):
 # ==============================================================================
 
 
-def _event(event_type: str, run_id: str, at: str, workspace: str = WORKSPACE, **extra: Any) -> Dict[str, Any]:
+def _event(
+    event_type: str, run_id: str, at: str, workspace: str = WORKSPACE, **extra: Any
+) -> Dict[str, Any]:
     return {
         "event_type": event_type,
         "run_id": run_id,
@@ -234,7 +255,9 @@ def recorded(tmp_path, monkeypatch):
         json.dumps(_event("tool.proposed", "run-a", "2026-11-05T10:00:01", tool="web_search")),
         "not json at all",
         json.dumps(_event("tool.completed", "run-a", "2026-11-05T10:00:02", tool="web_search")),
-        json.dumps(_event("subagent.spawned", "run-b", "2026-11-05T10:00:03", parent_run_id="run-a")),
+        json.dumps(
+            _event("subagent.spawned", "run-b", "2026-11-05T10:00:03", parent_run_id="run-a")
+        ),
         json.dumps(_event("run.started", "run-x", "2026-11-05T10:00:04", workspace="elsewhere")),
         json.dumps(_event("run.completed", "run-a", "2026-11-05T10:00:05")),
     ]
@@ -270,14 +293,19 @@ def test_the_recorder_filters(recorded):
     # A run's own events and the announcements of its subagents.
     assert len(_found(run_id="run-a")) == 5
     assert _found(text="WEB_SEARCH") == ["tool.completed:run-a", "tool.proposed:run-a"]
-    assert _found(since="2026-11-05T10:00:03", until="2026-11-05T10:00:04") == ["subagent.spawned:run-b"]
+    assert _found(since="2026-11-05T10:00:03", until="2026-11-05T10:00:04") == [
+        "subagent.spawned:run-b"
+    ]
 
 
 def test_the_search_keeps_the_newest(recorded):
     result = recorder.search(recorder.query_from(WORKSPACE), limit=2)
 
     assert result["matched"] == 5 and result["truncated"] is True
-    assert [event["event_type"] for event in result["events"]] == ["run.completed", "subagent.spawned"]
+    assert [event["event_type"] for event in result["events"]] == [
+        "run.completed",
+        "subagent.spawned",
+    ]
 
 
 def test_the_export_is_jsonl_oldest_first(recorded):
@@ -285,7 +313,9 @@ def test_the_export_is_jsonl_oldest_first(recorded):
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("application/x-ndjson")
-    assert response.headers["content-disposition"].startswith('attachment; filename="aehub-flight-recorder-')
+    assert response.headers["content-disposition"].startswith(
+        'attachment; filename="aehub-flight-recorder-'
+    )
     lines = [json.loads(line) for line in response.text.splitlines()]
     assert [line["event_type"] for line in lines] == ["tool.proposed", "tool.completed"]
 
@@ -310,7 +340,12 @@ def test_the_search_reads_old_lines_as_events_and_skips_the_rest(recorded):
 
 def test_no_recorder_file_is_no_event(tmp_path, monkeypatch):
     monkeypatch.setattr(events_module, "FLIGHT_RECORDER_FILE", str(tmp_path / "missing.jsonl"))
-    assert recorder.search(recorder.query_from(WORKSPACE)) == {"matched": 0, "events": [], "truncated": False, "file_bytes": 0}
+    assert recorder.search(recorder.query_from(WORKSPACE)) == {
+        "matched": 0,
+        "events": [],
+        "truncated": False,
+        "file_bytes": 0,
+    }
 
 
 # ==============================================================================
@@ -328,7 +363,11 @@ def test_the_eval_child_gets_no_secret(monkeypatch):
 
     env = evals.child_environment()
 
-    assert "OPENAI_API_KEY" not in env and "ELEVENLABS_API_KEY" not in env and "AEHUB_MQTT_PASSWORD" not in env
+    assert (
+        "OPENAI_API_KEY" not in env
+        and "ELEVENLABS_API_KEY" not in env
+        and "AEHUB_MQTT_PASSWORD" not in env
+    )
     assert env["AEHUB_SECRET_KEY"] != "login-real"
     assert "pw" not in env["POSTGRES_URL"]
     assert env["AEHUB_EVENT_BUS"] == "memory"
@@ -358,7 +397,10 @@ def test_a_suite_run_reads_the_report_and_the_gate(monkeypatch, tmp_path):
 
     assert result.status == "failed" and result.gate is True
     assert result.metrics == {"success_rate": 0.5}
-    assert [(case["id"], case["passed"], case["failures"]) for case in result.cases] == [("a", True, []), ("b", False, ["leaked"])]
+    assert [(case["id"], case["passed"], case["failures"]) for case in result.cases] == [
+        ("a", True, []),
+        ("b", False, ["leaked"]),
+    ]
     assert result.problems == ["critical security cases failed: [b]"]
 
 
@@ -400,10 +442,17 @@ class KeyStore:
 
 @pytest.fixture
 def identity_db():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(
         engine,
-        tables=[Workspace.__table__, User.__table__, WorkspaceMembership.__table__, SessionModel.__table__],
+        tables=[
+            Workspace.__table__,
+            User.__table__,
+            WorkspaceMembership.__table__,
+            SessionModel.__table__,
+        ],
     )
     factory = sessionmaker(bind=engine)
 
@@ -452,10 +501,14 @@ def test_a_rotation_saves_the_key_and_closes_the_other_sessions(identity_db, key
     assert len(key) >= 32
 
 
-def test_the_rotate_route_wants_a_confirmation(agent_infrastructure, key_store, identity_db, monkeypatch):
+def test_the_rotate_route_wants_a_confirmation(
+    agent_infrastructure, key_store, identity_db, monkeypatch
+):
     monkeypatch.setattr("app.core.db.SessionLocal", identity_db)
     audited: List[Dict[str, Any]] = []
-    monkeypatch.setattr("app.runtime.audit_chain.append_audit_record", lambda db, **fields: audited.append(fields))
+    monkeypatch.setattr(
+        "app.runtime.audit_chain.append_audit_record", lambda db, **fields: audited.append(fields)
+    )
 
     client = _client()
     assert client.post("/api/system/access-key/rotate", json={}).status_code == 428
@@ -531,7 +584,9 @@ def test_voice_is_a_runtime_switch(monkeypatch):
 
 def test_idle_voice_models_are_let_go(voice_engines, monkeypatch):
     monkeypatch.setenv("AEHUB_VOICE_IDLE_MINUTES", "10")
-    voice_engines._engines.update({"stt": FakeEngine(("base", "it")), "tts": FakeEngine(("piper", "paola"))})
+    voice_engines._engines.update(
+        {"stt": FakeEngine(("base", "it")), "tts": FakeEngine(("piper", "paola"))}
+    )
     voice_engines._last_used.update({"stt": 0.0, "tts": 500.0})
 
     assert [item["kind"] for item in voice_engines.loaded_engines(now=599.0)] == ["stt", "tts"]

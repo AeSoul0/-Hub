@@ -27,14 +27,26 @@ _COMMANDS = {
     "riprova l ultima esecuzione": "it",
 }
 _ANALYZE = {
-    "analyze the error": "en", "analyse the error": "en", "diagnose the error": "en",
-    "analyze the last error": "en", "analizza l errore": "it", "analizza l ultimo errore": "it",
+    "analyze the error": "en",
+    "analyse the error": "en",
+    "diagnose the error": "en",
+    "analyze the last error": "en",
+    "analizza l errore": "it",
+    "analizza l ultimo errore": "it",
 }
 _REPAIR = {
-    "analyze the error and fix it": "en", "analyse the error and fix it": "en", "fix the error": "en",
-    "fix the last error": "en", "retry and fix the error": "en", "analizza l errore e correggilo": "it", "analizza l errore e risolvilo": "it",
-    "analizza l errore e correggi": "it", "correggi l errore": "it", "riprova e correggi l errore": "it",
-    "analizza e correggi l errore": "it", "riprova e risolvi l errore": "it",
+    "analyze the error and fix it": "en",
+    "analyse the error and fix it": "en",
+    "fix the error": "en",
+    "fix the last error": "en",
+    "retry and fix the error": "en",
+    "analizza l errore e correggilo": "it",
+    "analizza l errore e risolvilo": "it",
+    "analizza l errore e correggi": "it",
+    "correggi l errore": "it",
+    "riprova e correggi l errore": "it",
+    "analizza e correggi l errore": "it",
+    "riprova e risolvi l errore": "it",
 }
 _REPLIES = {
     "en": {
@@ -78,7 +90,9 @@ def saved_role(run: RecentRun) -> str | None:
 
 
 @asynccontextmanager
-async def retry_latest(principal: Principal, language: str, mode: RecoveryMode = "retry") -> AsyncIterator[RecentRun | str]:
+async def retry_latest(
+    principal: Principal, language: str, mode: RecoveryMode = "retry"
+) -> AsyncIterator[RecentRun | str]:
     """Hold the desktop backend's retry slot until the command ends."""
     messages = _REPLIES[language]
     key = (principal.workspace_id, principal.id)
@@ -89,7 +103,9 @@ async def retry_latest(principal: Principal, language: str, mode: RecoveryMode =
     _active.add(key)
     try:
         try:
-            previous = latest_run(principal.id, principal.workspace_id, recovery=True, failed_only=mode != "retry")
+            previous = latest_run(
+                principal.id, principal.workspace_id, recovery=True, failed_only=mode != "retry"
+            )
         except SQLAlchemyError:
             yield messages["unavailable"]
             return

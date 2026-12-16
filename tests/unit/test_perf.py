@@ -6,6 +6,7 @@ the first command after start loads no local model, the memory is under
 its ceiling; the gate catches each kind of breach; the launcher's `perf`
 reads the containers and the real commands' times.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -26,7 +27,14 @@ def run_in_own_process(folder: Path, concurrent: int) -> dict:
     and not with ÆHub."""
     report = folder / "perf.json"
     finished = subprocess.run(
-        [sys.executable, str(ROOT / "evals" / "run_perf.py"), "--concurrent", str(concurrent), "--report", str(report)],
+        [
+            sys.executable,
+            str(ROOT / "evals" / "run_perf.py"),
+            "--concurrent",
+            str(concurrent),
+            "--report",
+            str(report),
+        ],
         cwd=ROOT / "backend",
         check=False,
         capture_output=True,
@@ -79,7 +87,12 @@ def test_the_gate_catches_each_breach():
     fine = {"median": 0.01, "p95": 0.01, "max": 0.01, "count": 1}
     report = {
         "times": {
-            "alone": {"instant": fine, "simple": {**fine, "p95": 0.5}, "tools": fine, "agentic": fine},
+            "alone": {
+                "instant": fine,
+                "simple": {**fine, "p95": 0.5},
+                "tools": fine,
+                "agentic": fine,
+            },
             "under_load": {"commands": 10, "classes": {"agentic": {**fine, "max": 6.0}}},
         },
         "cold_start": {"first_command_seconds": 2.0, "models_loaded": ["whisper base"]},
@@ -99,7 +112,9 @@ def test_the_gate_catches_each_breach():
 
 
 def _launcher():
-    spec = importlib.util.spec_from_file_location("aehub_launcher_perf", ROOT / "scripts" / "aehub.py")
+    spec = importlib.util.spec_from_file_location(
+        "aehub_launcher_perf", ROOT / "scripts" / "aehub.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -112,10 +127,14 @@ def test_the_launcher_reads_the_containers_and_the_real_times(monkeypatch):
         if command[:3] == ["docker", "compose", "ps"]:
             return subprocess.CompletedProcess(command, 0, stdout="abc\ndef\n")
         assert command[:3] == ["docker", "stats", "--no-stream"] and command[-2:] == ["abc", "def"]
-        return subprocess.CompletedProcess(command, 0, stdout="aehub-backend-1\t310MiB / 7.7GiB\t2.5%\n")
+        return subprocess.CompletedProcess(
+            command, 0, stdout="aehub-backend-1\t310MiB / 7.7GiB\t2.5%\n"
+        )
 
     monkeypatch.setattr(aehub.subprocess, "run", run)
-    assert aehub.container_usage() == ["  aehub-backend-1              RAM 310MiB / 7.7GiB          CPU 2.5%"]
+    assert aehub.container_usage() == [
+        "  aehub-backend-1              RAM 310MiB / 7.7GiB          CPU 2.5%"
+    ]
 
     calls = []
 

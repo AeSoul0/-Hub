@@ -80,7 +80,9 @@ def over_limit(estimate: Optional[Dict[str, Any]]) -> bool:
 
 def not_confirmed() -> RunCancelledError:
     """Why a run ends when the user says no to its estimate."""
-    return RunCancelledError("The plan was not confirmed: its estimate is over the limits set in Settings.")
+    return RunCancelledError(
+        "The plan was not confirmed: its estimate is over the limits set in Settings."
+    )
 
 
 __all__ = [

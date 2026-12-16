@@ -299,9 +299,13 @@ async def reembed(
 
     try:
         memories = await asyncio.to_thread(_store(principal).reembed)
-        documents = await asyncio.to_thread(DocumentIndex(workspace_id=principal.workspace_id).reembed)
+        documents = await asyncio.to_thread(
+            DocumentIndex(workspace_id=principal.workspace_id).reembed
+        )
     except Exception as exc:
         # The model may be missing or the configuration invalid.
-        raise HTTPException(status_code=503, detail=f"The embedder is not available: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"The embedder is not available: {exc}"
+        ) from exc
 
     return {"memories": memories, "documents": documents}

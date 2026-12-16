@@ -73,7 +73,11 @@ def _text(text: str) -> Response:
 
 def _call(arguments: str) -> Response:
     return _response(
-        [ResponseFunctionToolCall(type="function_call", call_id="call-123", name="test_tool", arguments=arguments)]
+        [
+            ResponseFunctionToolCall(
+                type="function_call", call_id="call-123", name="test_tool", arguments=arguments
+            )
+        ]
     )
 
 
@@ -103,7 +107,9 @@ CONTEXT: Dict[str, Any] = {
 
 async def test_one_request_returns_the_text_and_the_usage():
     endpoint = Endpoint([_text("Plain answer.")])
-    adapter = PydanticAIAdapter("test-model", "openai", api_key="k", client=_client(responses=endpoint))
+    adapter = PydanticAIAdapter(
+        "test-model", "openai", api_key="k", client=_client(responses=endpoint)
+    )
 
     result = await adapter.generate(CONTEXT)
 
@@ -127,7 +133,9 @@ async def test_one_request_returns_the_text_and_the_usage():
 
 async def test_a_tool_call_comes_back_as_a_proposal_and_never_runs():
     endpoint = Endpoint([_call(json.dumps({"value": "x"}))])
-    adapter = PydanticAIAdapter("test-model", "openai", api_key="k", client=_client(responses=endpoint))
+    adapter = PydanticAIAdapter(
+        "test-model", "openai", api_key="k", client=_client(responses=endpoint)
+    )
 
     result = await adapter.generate(CONTEXT)
 
@@ -161,13 +169,22 @@ async def test_chat_providers_replay_the_run_in_chat_format():
             "model": "vendor/model",
             # OpenRouter names the provider that answered (ADR-079: its own model reads it).
             "provider": "Vendor",
-            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "Done."}}],
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": "Done."},
+                }
+            ],
             "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10},
         }
     )
     completions = Endpoint([answer])
     adapter = PydanticAIAdapter(
-        "vendor/model", "openrouter", api_key="k", client=_client(chat=SimpleNamespace(completions=completions))
+        "vendor/model",
+        "openrouter",
+        api_key="k",
+        client=_client(chat=SimpleNamespace(completions=completions)),
     )
 
     result = await adapter.generate(CONTEXT)
@@ -175,7 +192,12 @@ async def test_chat_providers_replay_the_run_in_chat_format():
     assert result["output"] == "Done."
     assert (result["usage"]["input_tokens"], result["usage"]["output_tokens"]) == (7, 3)
     [request] = completions.requests
-    assert [message["role"] for message in request["messages"]] == ["system", "user", "assistant", "tool"]
+    assert [message["role"] for message in request["messages"]] == [
+        "system",
+        "user",
+        "assistant",
+        "tool",
+    ]
 
 
 async def test_a_missing_key_fails_the_call(monkeypatch):
@@ -188,7 +210,12 @@ async def test_a_missing_key_fails_the_call(monkeypatch):
 
 def test_every_provider_builds_its_model(monkeypatch):
     for variable in (
-        "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "MISTRAL_API_KEY"
+        "OPENAI_API_KEY",
+        "OPENROUTER_API_KEY",
+        "GROQ_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GEMINI_API_KEY",
+        "MISTRAL_API_KEY",
     ):
         monkeypatch.setenv(variable, "test-only")
     # The ChatGPT plan is signed in, not keyed (ADR-092): tokens in memory.
@@ -199,7 +226,14 @@ def test_every_provider_builds_its_model(monkeypatch):
     monkeypatch.setitem(
         split_secret._memory,
         chatgpt_plan.SECRET,
-        json.dumps({"client_id": "c", "access_token": "a", "refresh_token": "r", "scope": "chatgpt.tokens.use.direct"}),
+        json.dumps(
+            {
+                "client_id": "c",
+                "access_token": "a",
+                "refresh_token": "r",
+                "scope": "chatgpt.tokens.use.direct",
+            }
+        ),
     )
 
     for provider in PROVIDERS:

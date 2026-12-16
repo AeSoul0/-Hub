@@ -54,7 +54,9 @@ def _result(exit_code, stdout="", stderr=""):
         (sandbox_skill.execute_shell_script, "execute_shell", "Command failed"),
     ],
 )
-async def test_the_sandbox_answers_with_the_output_or_the_failure(monkeypatch, tool, method, failed):
+async def test_the_sandbox_answers_with_the_output_or_the_failure(
+    monkeypatch, tool, method, failed
+):
     outcomes = [_result(0, stdout="42\n"), _result(1, stdout="partial", stderr="NameError: x")]
 
     async def run(code):

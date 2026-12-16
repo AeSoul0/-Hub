@@ -232,20 +232,26 @@ async def upload_document(
     index = _index(principal)
 
     if principal.role != RoleEnum.ADMIN:
-        raise HTTPException(status_code=403, detail="Only an admin can add files to the working folder.")
+        raise HTTPException(
+            status_code=403, detail="Only an admin can add files to the working folder."
+        )
 
     limit = max_file_bytes()
     data = await file.read(limit + 1)
 
     if len(data) > limit:
-        raise HTTPException(status_code=413, detail="The file is larger than the document size limit.")
+        raise HTTPException(
+            status_code=413, detail="The file is larger than the document size limit."
+        )
 
     # Checked before the audit entry, so a refused name is not recorded as
     # allowed; save_upload checks again right before writing.
     try:
         await asyncio.to_thread(index.upload_target, file.filename or "", len(data), replace)
     except FileExistsError as exc:
-        raise HTTPException(status_code=409, detail="A file with this name is already in the working folder.") from exc
+        raise HTTPException(
+            status_code=409, detail="A file with this name is already in the working folder."
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -277,7 +283,9 @@ async def upload_document(
     try:
         path = await asyncio.to_thread(index.save_upload, file.filename or "", data, replace)
     except FileExistsError as exc:
-        raise HTTPException(status_code=409, detail="A file with this name is already in the working folder.") from exc
+        raise HTTPException(
+            status_code=409, detail="A file with this name is already in the working folder."
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

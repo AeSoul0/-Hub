@@ -202,4 +202,3 @@ class InstalledApps(Shape):
     # False where ÆHub cannot open the computer's apps (in a container).
     available: bool
     apps: List[InstalledAppView]
-

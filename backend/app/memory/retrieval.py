@@ -132,7 +132,10 @@ def min_similarity() -> float:
 
 def _min_similarity() -> float:
     try:
-        return float(config_value("AEHUB_MEMORY_MIN_SIMILARITY", str(DEFAULT_MIN_SIMILARITY)) or DEFAULT_MIN_SIMILARITY)
+        return float(
+            config_value("AEHUB_MEMORY_MIN_SIMILARITY", str(DEFAULT_MIN_SIMILARITY))
+            or DEFAULT_MIN_SIMILARITY
+        )
     except ValueError:
         return DEFAULT_MIN_SIMILARITY
 
@@ -260,8 +263,7 @@ def bm25_scores(
     average_length = sum(len(tokens) for tokens in documents.values()) / count or 1.0
     frequencies = {doc_id: Counter(tokens) for doc_id, tokens in documents.items()}
     document_frequency = {
-        term: sum(1 for counts in frequencies.values() if term in counts)
-        for term in terms
+        term: sum(1 for counts in frequencies.values() if term in counts) for term in terms
     }
 
     scores: Dict[str, float] = {}
@@ -421,14 +423,18 @@ def hybrid_rank(
             active_embedder = embedder if embedder is not None else get_embedder()
             threshold = (
                 hash_min_similarity
-                if hash_min_similarity is not None and str(getattr(active_embedder, "name", "")) == "hash-v1"
+                if hash_min_similarity is not None
+                and str(getattr(active_embedder, "name", "")) == "hash-v1"
                 else min_similarity
             )
             doc_vectors: Optional[Mapping[str, Sequence[float]]] = vectors
             if doc_vectors is None and cache is not None:
-                sig = cache_signature or hashlib.sha256(
-                    "|".join(f"{k}={v}" for k, v in sorted(documents.items())).encode("utf-8")
-                ).hexdigest()
+                sig = (
+                    cache_signature
+                    or hashlib.sha256(
+                        "|".join(f"{k}={v}" for k, v in sorted(documents.items())).encode("utf-8")
+                    ).hexdigest()
+                )
                 doc_vectors = cache.vectors(documents, sig, active_embedder)
             query_vector = active_embedder.embed(query)
             for doc_id, body in documents.items():

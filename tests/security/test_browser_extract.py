@@ -103,7 +103,9 @@ def fake_playwright(record: Dict[str, Any]):
 def record(monkeypatch) -> Dict[str, Any]:
     pytest.importorskip("playwright.async_api")
     data: Dict[str, Any] = {}
-    monkeypatch.setattr(SSRFProtector, "validate_url", staticmethod(lambda url: (None, "93.184.215.14")))
+    monkeypatch.setattr(
+        SSRFProtector, "validate_url", staticmethod(lambda url: (None, "93.184.215.14"))
+    )
     monkeypatch.setattr(pinned_proxy, "PinnedProxy", FakeProxy)
     monkeypatch.setattr("playwright.async_api.async_playwright", fake_playwright(data))
     return data
@@ -152,7 +154,9 @@ def test_a_refused_address_never_starts_the_browser(record, monkeypatch):
 
 
 def test_without_playwright_the_tool_says_so(monkeypatch):
-    monkeypatch.setattr(SSRFProtector, "validate_url", staticmethod(lambda url: (None, "93.184.215.14")))
+    monkeypatch.setattr(
+        SSRFProtector, "validate_url", staticmethod(lambda url: (None, "93.184.215.14"))
+    )
     monkeypatch.setitem(sys.modules, "playwright.async_api", None)
 
     text = asyncio.run(browser_skill.browse_and_extract("https://example.org/"))

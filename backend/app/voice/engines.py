@@ -102,7 +102,10 @@ def idle_seconds_limit() -> float:
     After how long without use the voice models are let go (F9); 0: never.
     """
     try:
-        minutes = float(config_value("AEHUB_VOICE_IDLE_MINUTES", str(DEFAULT_IDLE_MINUTES)) or DEFAULT_IDLE_MINUTES)
+        minutes = float(
+            config_value("AEHUB_VOICE_IDLE_MINUTES", str(DEFAULT_IDLE_MINUTES))
+            or DEFAULT_IDLE_MINUTES
+        )
     except ValueError:
         minutes = DEFAULT_IDLE_MINUTES
     return max(0.0, minutes) * 60
@@ -147,13 +150,19 @@ def tts_config() -> Tuple[str, ...]:
         return (
             "elevenlabs",
             config_value("AEHUB_ELEVENLABS_VOICE", "") or "",
-            config_value("AEHUB_ELEVENLABS_MODEL", DEFAULT_ELEVENLABS_MODEL) or DEFAULT_ELEVENLABS_MODEL,
+            config_value("AEHUB_ELEVENLABS_MODEL", DEFAULT_ELEVENLABS_MODEL)
+            or DEFAULT_ELEVENLABS_MODEL,
             piper_voice,
         )
 
     if config_value("AEHUB_TTS_ENGINE", "piper") == "spacexai":
-        voice = config_value("AEHUB_SPACEXAI_VOICE", DEFAULT_SPACEXAI_VOICE) or DEFAULT_SPACEXAI_VOICE
-        language = config_value("AEHUB_SPACEXAI_LANGUAGE", DEFAULT_SPACEXAI_LANGUAGE) or DEFAULT_SPACEXAI_LANGUAGE
+        voice = (
+            config_value("AEHUB_SPACEXAI_VOICE", DEFAULT_SPACEXAI_VOICE) or DEFAULT_SPACEXAI_VOICE
+        )
+        language = (
+            config_value("AEHUB_SPACEXAI_LANGUAGE", DEFAULT_SPACEXAI_LANGUAGE)
+            or DEFAULT_SPACEXAI_LANGUAGE
+        )
         return (
             "spacexai",
             voice if voice in SPACEXAI_VOICES else DEFAULT_SPACEXAI_VOICE,
@@ -165,7 +174,9 @@ def tts_config() -> Tuple[str, ...]:
 
 
 class WhisperSTT:
-    def __init__(self, model_name: str = DEFAULT_STT_MODEL, language: Optional[str] = DEFAULT_STT_LANGUAGE) -> None:
+    def __init__(
+        self, model_name: str = DEFAULT_STT_MODEL, language: Optional[str] = DEFAULT_STT_LANGUAGE
+    ) -> None:
         self.model_name = model_name
         self.language = language
         self.config = (model_name, language)
@@ -276,7 +287,12 @@ class ElevenLabsTTS:
         self.voice_id = voice_id
         self.model = model
         self.fallback = fallback
-        self.config: Tuple[str, ...] = ("elevenlabs", voice_id, model, getattr(fallback, "voice_name", ""))
+        self.config: Tuple[str, ...] = (
+            "elevenlabs",
+            voice_id,
+            model,
+            getattr(fallback, "voice_name", ""),
+        )
 
     def synthesize_cloud(self, text: str) -> Tuple[bytes, str]:
         """
@@ -291,7 +307,9 @@ class ElevenLabsTTS:
             raise VoiceUnavailable("No ElevenLabs voice is selected.")
 
         if len(text) > MAX_CLOUD_CHARS:
-            raise VoiceUnavailable(f"Replies longer than {MAX_CLOUD_CHARS} characters are spoken by Piper.")
+            raise VoiceUnavailable(
+                f"Replies longer than {MAX_CLOUD_CHARS} characters are spoken by Piper."
+            )
 
         import httpx
 
@@ -304,7 +322,9 @@ class ElevenLabsTTS:
         )
 
         if response.status_code != 200:
-            raise VoiceUnavailable(f"ElevenLabs answered {response.status_code}: {_cloud_error(response)}")
+            raise VoiceUnavailable(
+                f"ElevenLabs answered {response.status_code}: {_cloud_error(response)}"
+            )
 
         return response.content, MP3_MIME
 
@@ -328,7 +348,12 @@ class SpaceXAITTS:
         self.voice = voice
         self.language = language
         self.fallback = fallback
-        self.config: Tuple[str, ...] = ("spacexai", voice, language, getattr(fallback, "voice_name", ""))
+        self.config: Tuple[str, ...] = (
+            "spacexai",
+            voice,
+            language,
+            getattr(fallback, "voice_name", ""),
+        )
 
     def synthesize_cloud(self, text: str) -> Tuple[bytes, str]:
         """
@@ -340,7 +365,9 @@ class SpaceXAITTS:
             raise VoiceUnavailable("XAI_API_KEY is not set.")
 
         if len(text) > MAX_CLOUD_CHARS:
-            raise VoiceUnavailable(f"Replies longer than {MAX_CLOUD_CHARS} characters are spoken by Piper.")
+            raise VoiceUnavailable(
+                f"Replies longer than {MAX_CLOUD_CHARS} characters are spoken by Piper."
+            )
 
         import httpx
 
@@ -357,7 +384,9 @@ class SpaceXAITTS:
         )
 
         if response.status_code != 200:
-            raise VoiceUnavailable(f"SpaceXAI answered {response.status_code}: {_spacexai_error(response)}")
+            raise VoiceUnavailable(
+                f"SpaceXAI answered {response.status_code}: {_spacexai_error(response)}"
+            )
 
         if not response.content:
             raise VoiceUnavailable("SpaceXAI answered without audio.")
@@ -430,7 +459,9 @@ def elevenlabs_voices() -> List[Dict[str, str]]:
     )
 
     if response.status_code != 200:
-        raise VoiceUnavailable(f"ElevenLabs answered {response.status_code}: {_cloud_error(response)}")
+        raise VoiceUnavailable(
+            f"ElevenLabs answered {response.status_code}: {_cloud_error(response)}"
+        )
 
     voices = []
     listed = response.json().get("voices") or []
@@ -480,7 +511,10 @@ def downloaded_models() -> Dict[str, List[Dict[str, object]]]:
         for folder in sorted(whisper_dir.glob("models--*--faster-whisper-*")):
             if folder.is_dir():
                 whisper.append(
-                    {"name": folder.name.split("faster-whisper-", 1)[1], "bytes": _folder_bytes(folder)}
+                    {
+                        "name": folder.name.split("faster-whisper-", 1)[1],
+                        "bytes": _folder_bytes(folder),
+                    }
                 )
 
     piper_dir = root / "piper"
@@ -547,7 +581,9 @@ def _engine(kind: str) -> Union[SpeechToText, TextToSpeech]:
         if engine is None or engine.config != config:
             missing = missing_packages()
             if missing:
-                raise VoiceUnavailable(f"Voice needs {', '.join(missing)}: pip install {' '.join(missing)}")
+                raise VoiceUnavailable(
+                    f"Voice needs {', '.join(missing)}: pip install {' '.join(missing)}"
+                )
 
             engine = _build(kind, config)
             _engines[kind] = engine

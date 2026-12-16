@@ -37,7 +37,6 @@ IMPLEMENTER_ROLES = (
 )
 
 
-
 class RoutingConfigError(ValueError):
     """
     Raised for an invalid or unsafe model routing configuration.
@@ -159,8 +158,12 @@ def ensure_distinct_models(implementer: Any, critic: Any) -> None:
     """
     Same rule for explicitly injected providers.
     """
-    implementer_models = set(getattr(implementer, "model_names", None) or [getattr(implementer, "model_name", None)])
-    critic_models = set(getattr(critic, "model_names", None) or [getattr(critic, "model_name", None)])
+    implementer_models = set(
+        getattr(implementer, "model_names", None) or [getattr(implementer, "model_name", None)]
+    )
+    critic_models = set(
+        getattr(critic, "model_names", None) or [getattr(critic, "model_name", None)]
+    )
     shared = (implementer_models & critic_models) - {None}
 
     if shared:

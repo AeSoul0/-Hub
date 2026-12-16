@@ -84,8 +84,15 @@ def client(monkeypatch):
 
 def test_a_state_is_asked_and_read(client):
     fake = client(state='{"state": "ON"}')
-    assert mqtt.request_state("home/lamp", "home/lamp/get", '{"state": ""}', timeout=2) == '{"state": "ON"}'
-    assert fake.calls[:3] == [("auth", "home", "pw"), ("tls", True), ("connect", "broker.local", 8883)]
+    assert (
+        mqtt.request_state("home/lamp", "home/lamp/get", '{"state": ""}', timeout=2)
+        == '{"state": "ON"}'
+    )
+    assert fake.calls[:3] == [
+        ("auth", "home", "pw"),
+        ("tls", True),
+        ("connect", "broker.local", 8883),
+    ]
     assert ("subscribe", "home/lamp") in fake.calls
     assert ("publish", "home/lamp/get", '{"state": ""}') in fake.calls
     assert fake.calls[-2:] == [("disconnect",), ("loop_stop",)]
@@ -131,7 +138,9 @@ def test_a_published_command_reaches_paho_with_the_settings(monkeypatch):
     monkeypatch.setenv("AEHUB_MQTT_URL", "mqtt://192.168.1.10")
     monkeypatch.delenv("AEHUB_MQTT_USERNAME", raising=False)
     sent = []
-    monkeypatch.setattr(paho_publish, "single", lambda topic, **kwargs: sent.append((topic, kwargs)))
+    monkeypatch.setattr(
+        paho_publish, "single", lambda topic, **kwargs: sent.append((topic, kwargs))
+    )
     mqtt.set_publisher(None)
 
     mqtt.publish("home/lamp/set", '{"state": "ON"}')
@@ -139,4 +148,9 @@ def test_a_published_command_reaches_paho_with_the_settings(monkeypatch):
     [(topic, options)] = sent
     assert topic == "home/lamp/set"
     assert options["payload"] == '{"state": "ON"}'
-    assert (options["hostname"], options["port"], options["auth"], options["tls"]) == ("192.168.1.10", 1883, None, None)
+    assert (options["hostname"], options["port"], options["auth"], options["tls"]) == (
+        "192.168.1.10",
+        1883,
+        None,
+        None,
+    )

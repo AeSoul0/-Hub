@@ -44,7 +44,9 @@ def folder(tmp_path, monkeypatch) -> Path:
     root = tmp_path / "workspace"
     root.mkdir()
     for number in range(5):
-        (root / f"note{number}.md").write_text(f"# Note {number}\nThe lemon tree number {number}.\n", encoding="utf-8")
+        (root / f"note{number}.md").write_text(
+            f"# Note {number}\nThe lemon tree number {number}.\n", encoding="utf-8"
+        )
     monkeypatch.setenv("AEHUB_ALLOWED_DIRS", str(root))
     return root
 

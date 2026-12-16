@@ -21,6 +21,7 @@ A server this route added leaves the allowlist again when its sign-in ends
 without tokens: refused, cancelled, or never finished. Nothing else changes:
 the tokens stay in the keyring or the vault, the tools start at high risk.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -154,7 +155,9 @@ async def _set_allowlist(value: str, principal_id: str, workspace_id: str) -> No
     try:
         await asyncio.to_thread(_store_allowlist, value, principal_id, workspace_id)
     except SettingsValidationError as exc:
-        raise HTTPException(status_code=422, detail=str(exc.errors.get("AEHUB_MCP_ALLOWED_SERVERS") or exc.errors)) from exc
+        raise HTTPException(
+            status_code=422, detail=str(exc.errors.get("AEHUB_MCP_ALLOWED_SERVERS") or exc.errors)
+        ) from exc
     refresh_mcp_risks()
 
 
@@ -164,7 +167,9 @@ async def _add(url: str, principal: Principal) -> bool:
 
     if is_mcp_server_allowed(url):
         return False
-    await _set_allowlist(mcp_catalog.with_server(configured_mcp_servers(), url), principal.id, principal.workspace_id)
+    await _set_allowlist(
+        mcp_catalog.with_server(configured_mcp_servers(), url), principal.id, principal.workspace_id
+    )
     return True
 
 
@@ -173,7 +178,9 @@ async def _remove(url: str, principal_id: str, workspace_id: str) -> None:
 
     if not is_mcp_server_allowed(url) or mcp_oauth.signed_in(url):
         return
-    await _set_allowlist(mcp_catalog.without_server(configured_mcp_servers(), url), principal_id, workspace_id)
+    await _set_allowlist(
+        mcp_catalog.without_server(configured_mcp_servers(), url), principal_id, workspace_id
+    )
     await _refresh()
 
 
@@ -224,7 +231,9 @@ def _status(entry: Optional[Dict[str, Any]], url: str) -> ServiceStatus:
     return "waiting"
 
 
-def _service(id_: Optional[str], name: str, url: str, entry: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def _service(
+    id_: Optional[str], name: str, url: str, entry: Optional[Dict[str, Any]]
+) -> Dict[str, Any]:
     from app.skills.mcp_servers import token_for
 
     return {
@@ -249,11 +258,16 @@ def services(redirect_uri: str = "") -> Dict[str, Any]:
     mcp_oauth.expire()
     allowed = {_normalize_server_url(entry["url"]): entry for entry in mcp_skill().status()}
     listed = [
-        _service(known.id, known.name, known.url, allowed.pop(_normalize_server_url(known.url), None))
+        _service(
+            known.id, known.name, known.url, allowed.pop(_normalize_server_url(known.url), None)
+        )
         for known in mcp_catalog.CATALOG
     ]
     # Servers the owner added by address, in allowlist order.
-    custom = [_service(None, entry.get("name") or server_name(entry["url"]), entry["url"], entry) for entry in allowed.values()]
+    custom = [
+        _service(None, entry.get("name") or server_name(entry["url"]), entry["url"], entry)
+        for entry in allowed.values()
+    ]
     return {
         "storage": mcp_oauth.storage_place(),
         "google_client": mcp_catalog.google_client_source(),
@@ -264,7 +278,9 @@ def services(redirect_uri: str = "") -> Dict[str, Any]:
 
 
 @router.get("", response_model=McpServices)
-async def list_services(request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def list_services(
+    request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     del principal
     redirect = callback_url(request, mcp_oauth.CALLBACK_PATH, "AEHUB_MCP_REDIRECT_URI", "MCP")
     return await asyncio.to_thread(services, redirect)
@@ -286,9 +302,13 @@ def _target(body: McpConnectRequest) -> str:
     url = body.url.strip()
     parts = urlsplit(url)
     if not url or parts.scheme not in ("http", "https") or not parts.hostname:
-        raise HTTPException(status_code=422, detail="Write the server's address, starting with https://.")
+        raise HTTPException(
+            status_code=422, detail="Write the server's address, starting with https://."
+        )
     if "@" in parts.netloc or "," in url or any(ch.isspace() for ch in url):
-        raise HTTPException(status_code=422, detail="That address cannot be used for an MCP server.")
+        raise HTTPException(
+            status_code=422, detail="That address cannot be used for an MCP server."
+        )
     problem = transport_problem(url)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
@@ -301,12 +321,17 @@ def _status_now(url: str) -> ServiceStatus:
     from app.skills.mcp_servers import _normalize_server_url
 
     key = _normalize_server_url(url)
-    entry = next((entry for entry in mcp_skill().status() if _normalize_server_url(entry["url"]) == key), None)
+    entry = next(
+        (entry for entry in mcp_skill().status() if _normalize_server_url(entry["url"]) == key),
+        None,
+    )
     return _status(entry, url)
 
 
 @router.post("/connect", response_model=McpConnect)
-async def connect_service(body: McpConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def connect_service(
+    body: McpConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     from app.skills.mcp_servers import token_for
 
     _owner(principal)
@@ -316,13 +341,18 @@ async def connect_service(body: McpConnectRequest, request: Request, principal: 
         raise HTTPException(status_code=422, detail="The page's origin is missing.")
     # After the sign-in the browser goes back only to one of our pages (ADR-064).
     if not is_origin_allowed(origin):
-        raise HTTPException(status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).")
+        raise HTTPException(
+            status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS)."
+        )
     redirect = callback_url(request, mcp_oauth.CALLBACK_PATH, "AEHUB_MCP_REDIRECT_URI", "MCP")
 
     client = mcp_catalog.preregistered_client(url, redirect)
     if mcp_catalog.client_kind(url) == mcp_catalog.GOOGLE and client is None:
         # Asked before anything changes: the page shows the guide instead.
-        raise HTTPException(status_code=428, detail="Google needs your OAuth client first: Tools → Connections → Google.")
+        raise HTTPException(
+            status_code=428,
+            detail="Google needs your OAuth client first: Tools → Connections → Google.",
+        )
 
     added = await _add(url, principal)
 
@@ -331,7 +361,9 @@ async def connect_service(body: McpConnectRequest, request: Request, principal: 
         await _refresh()
         return {"url": url, "sign_in": None, "status": _status_now(url)}
 
-    on_abandon = (lambda: _remove_later(url, principal.id, principal.workspace_id)) if added else None
+    on_abandon = (
+        (lambda: _remove_later(url, principal.id, principal.workspace_id)) if added else None
+    )
     try:
         page = await mcp_oauth.start(
             url,
@@ -346,7 +378,9 @@ async def connect_service(body: McpConnectRequest, request: Request, principal: 
     except mcp_oauth.OAuthFailed as exc:
         if added:
             await _remove(url, principal.id, principal.workspace_id)
-        raise HTTPException(status_code=502, detail=f"The service's sign-in did not start: {exc}") from exc
+        raise HTTPException(
+            status_code=502, detail=f"The service's sign-in did not start: {exc}"
+        ) from exc
 
     if page is None:
         # The server let ÆHub in without a sign-in.
@@ -355,7 +389,9 @@ async def connect_service(body: McpConnectRequest, request: Request, principal: 
 
 
 @router.post("/cancel", response_model=McpCancelled)
-async def cancel_service(body: McpServiceRequest, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def cancel_service(
+    body: McpServiceRequest, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     _owner(principal)
     cancelled = mcp_oauth.cancel(body.url.strip())
     # The clean-up of a server added by "Connect" runs now, not later.
@@ -382,26 +418,41 @@ async def disconnect_service(
         mcp_oauth.forget(server)
         await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "sign_out", server)
     if is_mcp_server_allowed(server):
-        await _set_allowlist(mcp_catalog.without_server(configured_mcp_servers(), server), principal.id, principal.workspace_id)
+        await _set_allowlist(
+            mcp_catalog.without_server(configured_mcp_servers(), server),
+            principal.id,
+            principal.workspace_id,
+        )
     await _refresh()
     return {"disconnected": True}
 
 
 @router.put("/google-client", response_model=McpGoogleClient)
-async def set_google_client(body: McpGoogleClientRequest, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def set_google_client(
+    body: McpGoogleClientRequest, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     from app.api.mcp_oauth import _audit
 
     _owner(principal)
     client_id, secret = body.client_id.strip(), body.client_secret.strip()
-    if not client_id.endswith(".apps.googleusercontent.com") or any(ch.isspace() for ch in client_id + secret):
-        raise HTTPException(status_code=422, detail="That is not a Google OAuth client id (…apps.googleusercontent.com).")
+    if not client_id.endswith(".apps.googleusercontent.com") or any(
+        ch.isspace() for ch in client_id + secret
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="That is not a Google OAuth client id (…apps.googleusercontent.com).",
+        )
     try:
         await asyncio.to_thread(mcp_catalog.set_google_client, client_id, secret)
     except Exception as exc:  # noqa: BLE001 - the key store refused: said without the secret
         kind = type(exc).__name__
-        raise HTTPException(status_code=503, detail=f"The Google client could not be kept ({kind}).") from exc
+        raise HTTPException(
+            status_code=503, detail=f"The Google client could not be kept ({kind})."
+        ) from exc
     # The client's id names it; its secret is never written down.
-    await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "google_client", client_id)
+    await asyncio.to_thread(
+        _audit, principal.id, principal.workspace_id, "google_client", client_id
+    )
     return {"google_client": mcp_catalog.google_client_source()}
 
 
@@ -411,7 +462,9 @@ async def forget_google_client(principal: Principal = Depends(resolve_principal)
 
     _owner(principal)
     await asyncio.to_thread(mcp_catalog.set_google_client, "", None)
-    await asyncio.to_thread(_audit, principal.id, principal.workspace_id, "google_client_forgotten", "")
+    await asyncio.to_thread(
+        _audit, principal.id, principal.workspace_id, "google_client_forgotten", ""
+    )
     return {"google_client": mcp_catalog.google_client_source()}
 
 

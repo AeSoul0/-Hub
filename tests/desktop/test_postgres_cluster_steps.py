@@ -49,7 +49,9 @@ class FakeBinaries:
             pwfile = next(arg.split("=", 1)[1] for arg in args if arg.startswith("--pwfile="))
             self.password_seen = Path(pwfile).read_text(encoding="utf-8")
             if self.initdb_fails:
-                return types.SimpleNamespace(returncode=1, stdout="", stderr="initdb: cannot be run as root")
+                return types.SimpleNamespace(
+                    returncode=1, stdout="", stderr="initdb: cannot be run as root"
+                )
             data = Path(args[args.index("-D") + 1])
             # Like initdb: an existing folder must be empty.
             assert not data.exists() or not any(data.iterdir())
@@ -61,7 +63,9 @@ class FakeBinaries:
         if program == "pg_ctl":
             action = args[1]
             if action == "status":
-                return types.SimpleNamespace(returncode=0 if self.running else 3, stdout="", stderr="")
+                return types.SimpleNamespace(
+                    returncode=0 if self.running else 3, stdout="", stderr=""
+                )
             if action == "start":
                 if self.start_fails:
                     kwargs["stdout"].write("could not bind IPv4 address: Address already in use")
@@ -76,7 +80,11 @@ class FakeBinaries:
         return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
     def ran(self, program: str, action: str = "") -> List[List[str]]:
-        return [call for call in self.calls if Path(call[0]).stem == program and (not action or call[1] == action)]
+        return [
+            call
+            for call in self.calls
+            if Path(call[0]).stem == program and (not action or call[1] == action)
+        ]
 
 
 @pytest.fixture
@@ -90,9 +98,13 @@ def binaries(monkeypatch) -> FakeBinaries:
 
 @pytest.fixture
 def cluster(tmp_path, monkeypatch) -> EmbeddedPostgres:
-    made = EmbeddedPostgres(bin_dir=tmp_path / "bin", data_dir=tmp_path / "data" / "pgdata", password="p@ss w/rd:1")
+    made = EmbeddedPostgres(
+        bin_dir=tmp_path / "bin", data_dir=tmp_path / "data" / "pgdata", password="p@ss w/rd:1"
+    )
     created: List[str] = []
-    monkeypatch.setattr(EmbeddedPostgres, "_ensure_database", lambda self: created.append(self.url()))
+    monkeypatch.setattr(
+        EmbeddedPostgres, "_ensure_database", lambda self: created.append(self.url())
+    )
     made.created = created  # type: ignore[attr-defined]
     return made
 
@@ -242,7 +254,9 @@ def test_the_database_is_created_only_when_missing(tmp_path, monkeypatch):
     fake.connect = lambda url: urls.append(url) or Connection()  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "psycopg2", fake)
 
-    cluster = EmbeddedPostgres(bin_dir=tmp_path, data_dir=tmp_path / "pgdata", password="pw", port=5544)
+    cluster = EmbeddedPostgres(
+        bin_dir=tmp_path, data_dir=tmp_path / "pgdata", password="pw", port=5544
+    )
     cluster._ensure_database()
     assert urls == ["postgresql://aehub:pw@127.0.0.1:5544/postgres"]
     assert statements[-1] == 'CREATE DATABASE "aehub"' and Connection.closed
@@ -366,7 +380,10 @@ def test_a_server_that_ignores_a_fast_stop_gets_an_immediate_one(cluster, binari
     binaries.ignored_stops = ["fast"]
 
     assert cluster.stop_leftover() is True
-    assert [call[call.index("-m") + 1] for call in binaries.ran("pg_ctl", "stop")] == ["fast", "immediate"]
+    assert [call[call.index("-m") + 1] for call in binaries.ran("pg_ctl", "stop")] == [
+        "fast",
+        "immediate",
+    ]
 
 
 def test_a_server_that_will_not_stop_is_reported(cluster, binaries):
@@ -395,11 +412,15 @@ def test_a_stop_that_times_out_moves_on_to_an_immediate_one(cluster, binaries, m
     monkeypatch.setattr(postgres.subprocess, "run", slow_fast_stop)
 
     assert cluster.stop_leftover() is True
-    assert [call[call.index("-m") + 1] for call in binaries.ran("pg_ctl", "stop")] == ["fast", "immediate"]
+    assert [call[call.index("-m") + 1] for call in binaries.ran("pg_ctl", "stop")] == [
+        "fast",
+        "immediate",
+    ]
 
 
-
-def test_the_programs_run_next_to_the_cluster_not_where_the_app_started(cluster, binaries, tmp_path, monkeypatch):
+def test_the_programs_run_next_to_the_cluster_not_where_the_app_started(
+    cluster, binaries, tmp_path, monkeypatch
+):
     """
     Run as an administrator on Windows, initdb restarts itself with a
     restricted token that may not enter the app's working folder ("The
@@ -421,13 +442,14 @@ def test_the_programs_run_next_to_the_cluster_not_where_the_app_started(cluster,
     assert list(elsewhere.iterdir()) == []
 
 
-
 def test_a_pid_file_naming_another_program_is_stale(tmp_path):
     """
     After a crash and a restart of the computer, postmaster.pid can name a
     process number some other program now has: never a server, never stopped.
     """
-    cluster = EmbeddedPostgres(bin_dir=tmp_path / "bin", data_dir=tmp_path / "pgdata", password="pw")
+    cluster = EmbeddedPostgres(
+        bin_dir=tmp_path / "bin", data_dir=tmp_path / "pgdata", password="pw"
+    )
     cluster.data_dir.mkdir()
     pid_file = cluster.data_dir / "postmaster.pid"
 
@@ -445,7 +467,9 @@ def test_a_pid_file_with_a_folder_outside_utf8_still_names_the_server(tmp_path, 
     server must still be recognised, or the window would close and leave it
     running, and the next start would delete its pid file.
     """
-    cluster = EmbeddedPostgres(bin_dir=tmp_path / "bin", data_dir=tmp_path / "pgdata", password="pw")
+    cluster = EmbeddedPostgres(
+        bin_dir=tmp_path / "bin", data_dir=tmp_path / "pgdata", password="pw"
+    )
     cluster.data_dir.mkdir()
     folder = "C:\\Users\\Utente d'\xc6\\AppData\\Local\\\xc6Hub\\data"
     (cluster.data_dir / "postmaster.pid").write_bytes(
@@ -459,17 +483,23 @@ def test_a_pid_file_with_a_folder_outside_utf8_still_names_the_server(tmp_path, 
         def name(self) -> str:
             return "postgres.exe"
 
-    monkeypatch.setitem(sys.modules, "psutil", types.SimpleNamespace(
-        Process=Server,
-        NoSuchProcess=ProcessLookupError,
-        ZombieProcess=ChildProcessError,
-        AccessDenied=PermissionError,
-    ))
+    monkeypatch.setitem(
+        sys.modules,
+        "psutil",
+        types.SimpleNamespace(
+            Process=Server,
+            NoSuchProcess=ProcessLookupError,
+            ZombieProcess=ChildProcessError,
+            AccessDenied=PermissionError,
+        ),
+    )
 
     assert cluster._pid_is_postgres() is True
 
 
-def test_a_stale_pid_of_another_program_is_removed_and_nothing_is_stopped(cluster, binaries, monkeypatch):
+def test_a_stale_pid_of_another_program_is_removed_and_nothing_is_stopped(
+    cluster, binaries, monkeypatch
+):
     cluster.init()
     pid_file = cluster.data_dir / "postmaster.pid"
     pid_file.write_text(f"{os.getpid()}\n", encoding="utf-8")

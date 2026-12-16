@@ -340,7 +340,9 @@ def test_provider_keys_go_to_the_keyring_only(identity_db, monkeypatch):
     monkeypatch.setattr(desktop_api, "rebuild_engine", lambda: rebuilt.append(True))
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
 
-    outside = desktop_client(identity_db).put("/api/desktop/secrets", json={"OPENROUTER_API_KEY": "sk-or-1"})
+    outside = desktop_client(identity_db).put(
+        "/api/desktop/secrets", json={"OPENROUTER_API_KEY": "sk-or-1"}
+    )
     assert outside.status_code == 404
 
     store = MemoryStore()
@@ -398,14 +400,27 @@ def test_the_engine_writes_only_into_its_data_folder(tmp_path):
     the folder was read-only.
     """
     data_dir = tmp_path / "data"
-    env = sidecar.desktop_environment(MemoryStore({}), [], "postgresql://x", 6000, None, base={}, data_dir=data_dir)
+    env = sidecar.desktop_environment(
+        MemoryStore({}), [], "postgresql://x", 6000, None, base={}, data_dir=data_dir
+    )
 
-    for key in ("AEHUB_FLIGHT_RECORDER_PATH", "AEHUB_SKILL_INDEX_PATH", "AEHUB_VOICE_MODELS_DIR", "AEHUB_DATA_DIR"):
+    for key in (
+        "AEHUB_FLIGHT_RECORDER_PATH",
+        "AEHUB_SKILL_INDEX_PATH",
+        "AEHUB_VOICE_MODELS_DIR",
+        "AEHUB_DATA_DIR",
+    ):
         assert Path(env[key]).is_absolute() and Path(env[key]).is_relative_to(data_dir), key
 
     # The owner's own choice still wins.
     mine = sidecar.desktop_environment(
-        MemoryStore({}), [], "postgresql://x", 6000, None, base={"AEHUB_FLIGHT_RECORDER_PATH": "/logs/events.jsonl"}, data_dir=data_dir
+        MemoryStore({}),
+        [],
+        "postgresql://x",
+        6000,
+        None,
+        base={"AEHUB_FLIGHT_RECORDER_PATH": "/logs/events.jsonl"},
+        data_dir=data_dir,
     )
     assert mine["AEHUB_FLIGHT_RECORDER_PATH"] == "/logs/events.jsonl"
 
@@ -414,9 +429,7 @@ def _requirements(name: str) -> Dict[str, str]:
     lines = (BACKEND / name).read_text(encoding="utf-8").splitlines()
     entries = [line.split("#")[0].strip() for line in lines]
     return {
-        entry.split(">")[0].split("=")[0].split("[")[0].lower(): entry
-        for entry in entries
-        if entry
+        entry.split(">")[0].split("=")[0].split("[")[0].lower(): entry for entry in entries if entry
     }
 
 
@@ -431,9 +444,13 @@ def test_desktop_requirements_follow_the_backend_ones():
     # live in requirements-dev.txt.
     desktop_only = {"wasmtime"}
     assert set(desktop) - desktop_only == set(backend)
-    assert desktop_only <= set(_requirements("requirements-dev.txt")), "the desktop-only packages are tested on CI"
+    assert desktop_only <= set(_requirements("requirements-dev.txt")), (
+        "the desktop-only packages are tested on CI"
+    )
     for name in desktop_only:
-        assert _requirements("requirements-dev.txt")[name] == desktop.pop(name), f"{name}: one pin for tests and app"
+        assert _requirements("requirements-dev.txt")[name] == desktop.pop(name), (
+            f"{name}: one pin for tests and app"
+        )
 
     # Same constraint on every shared package, so both stay in step.
     assert {name: backend[name] for name in desktop} == desktop
@@ -464,7 +481,9 @@ def _pg_bin() -> Optional[Path]:
     return None
 
 
-needs_postgres = pytest.mark.skipif(_pg_bin() is None, reason="PostgreSQL binaries not found (AEHUB_TEST_PG_BIN)")
+needs_postgres = pytest.mark.skipif(
+    _pg_bin() is None, reason="PostgreSQL binaries not found (AEHUB_TEST_PG_BIN)"
+)
 
 
 @needs_postgres
@@ -473,7 +492,9 @@ def test_managed_cluster_lifecycle(tmp_path):
 
     from app.desktop.postgres import EmbeddedPostgres
 
-    cluster = EmbeddedPostgres(bin_dir=_pg_bin(), data_dir=tmp_path / "pgdata", password="p@ss w/rd:1")
+    cluster = EmbeddedPostgres(
+        bin_dir=_pg_bin(), data_dir=tmp_path / "pgdata", password="p@ss w/rd:1"
+    )
 
     try:
         cluster.start()
@@ -487,7 +508,9 @@ def test_managed_cluster_lifecycle(tmp_path):
             assert cursor.fetchone() == ("aehub", "aehub")
 
         # Password authentication: a wrong password is refused.
-        wrong = EmbeddedPostgres(bin_dir=cluster.bin_dir, data_dir=cluster.data_dir, password="nope", port=cluster.port)
+        wrong = EmbeddedPostgres(
+            bin_dir=cluster.bin_dir, data_dir=cluster.data_dir, password="nope", port=cluster.port
+        )
         with pytest.raises(psycopg2.OperationalError):
             psycopg2.connect(wrong.url()).close()
 
@@ -516,7 +539,6 @@ def test_second_instance_on_the_same_data_is_refused(tmp_path):
             second.start()
     finally:
         cluster.stop()
-
 
 
 @needs_postgres
@@ -572,7 +594,10 @@ def test_a_windows_verbatim_path_is_made_plain():
     """
     from app.desktop.postgres import plain_path
 
-    assert plain_path("\\\\?\\C:\\Users\\a\\AEHub\\postgres\\bin") == "C:\\Users\\a\\AEHub\\postgres\\bin"
+    assert (
+        plain_path("\\\\?\\C:\\Users\\a\\AEHub\\postgres\\bin")
+        == "C:\\Users\\a\\AEHub\\postgres\\bin"
+    )
     assert plain_path("//?/C:/Users/a/AEHub/postgres/bin") == "C:/Users/a/AEHub/postgres/bin"
     assert plain_path("\\\\?\\UNC\\host\\share\\bin") == "\\\\host\\share\\bin"
     assert plain_path("C:\\AEHub") == "C:\\AEHub"
@@ -606,7 +631,14 @@ def test_sidecar_reports_errors_as_one_json_line(tmp_path):
     env.pop("AEHUB_PG_BIN", None)
 
     result = subprocess.run(
-        [sys.executable, str(BACKEND / "desktop.py"), "--data-dir", str(tmp_path / "data"), "--pg-bin", str(tmp_path)],
+        [
+            sys.executable,
+            str(BACKEND / "desktop.py"),
+            "--data-dir",
+            str(tmp_path / "data"),
+            "--pg-bin",
+            str(tmp_path),
+        ],
         check=False,
         capture_output=True,
         text=True,

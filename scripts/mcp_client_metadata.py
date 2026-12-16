@@ -35,14 +35,25 @@ LOOPBACK = [f"http://127.0.0.1{CALLBACK_PATH}", f"http://localhost{CALLBACK_PATH
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
     parser.add_argument("url", help="where the document will be published (https, with a path)")
-    parser.add_argument("--redirect", action="append", default=[], help="a return address (repeatable)")
+    parser.add_argument(
+        "--redirect", action="append", default=[], help="a return address (repeatable)"
+    )
     args = parser.parse_args(argv)
 
     parts = urlsplit(args.url)
     if parts.scheme != "https" or parts.path in ("", "/"):
-        print("The address must be https and have a path, like https://example.org/aehub/client.json.", file=sys.stderr)
+        print(
+            "The address must be https and have a path, like https://example.org/aehub/client.json.",
+            file=sys.stderr,
+        )
         return 2
-    print(json.dumps(client_metadata_document(args.url, args.redirect or LOOPBACK), indent=2, ensure_ascii=False))
+    print(
+        json.dumps(
+            client_metadata_document(args.url, args.redirect or LOOPBACK),
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 

@@ -83,7 +83,9 @@ def test_a_model_that_takes_seconds_to_build_does_not_stop_other_requests(monkey
     from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 
     # A closed port: the request fails at once, without leaving the machine.
-    adapter = PydanticAIAdapter("slow-model", "openai", api_key="test-only", base_url="http://127.0.0.1:9/v1", timeout=5)
+    adapter = PydanticAIAdapter(
+        "slow-model", "openai", api_key="test-only", base_url="http://127.0.0.1:9/v1", timeout=5
+    )
     built = adapter._build_model
 
     def slow_build() -> Any:
@@ -173,18 +175,27 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
             errors: List[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             sent: List[str] = []
-            page.on("request", lambda request: request.url.endswith("/api/orchestrator/ask") and sent.append(request.url))
+            page.on(
+                "request",
+                lambda request: (
+                    request.url.endswith("/api/orchestrator/ask") and sent.append(request.url)
+                ),
+            )
 
             try:
                 page.goto(engine.launch_url)
                 page.wait_for_url(f"{engine.origin}/control-plane**")
                 configure_models(
-                    lambda path, body: context.request.put(f"{engine.origin}{path}", data=body).json(),
+                    lambda path, body: context.request.put(
+                        f"{engine.origin}{path}", data=body
+                    ).json(),
                     lambda path: context.request.post(f"{engine.origin}{path}").json(),
                 )
 
                 page.goto(f"{engine.origin}/")
-                expect(page.get_by_test_id("engine-state").locator("[data-state='live']")).to_be_visible(timeout=30_000)
+                expect(
+                    page.get_by_test_id("engine-state").locator("[data-state='live']")
+                ).to_be_visible(timeout=30_000)
                 # Each answer of the model takes seconds: Aurora is thinking.
                 model.delay = 6
                 command = page.get_by_role("textbox", name="Command")
@@ -198,14 +209,18 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
                 sections = page.get_by_role("navigation", name="Sections")
                 expect(sections).to_be_visible(timeout=OPEN_DURING_RUN * 1000)
                 sections.get_by_role("link", name="SETTINGS").click()
-                expect(page.get_by_role("heading").first).to_be_visible(timeout=OPEN_DURING_RUN * 1000)
+                expect(page.get_by_role("heading").first).to_be_visible(
+                    timeout=OPEN_DURING_RUN * 1000
+                )
                 assert time.perf_counter() - started < OPEN_DURING_RUN * 2
                 expect(page.get_by_text("Checking the session…")).to_have_count(0)
 
                 # Back in the conversation: the run went on, the answer is there.
                 page.get_by_role("link", name="← Nucleo").click()
                 conversation = page.get_by_role("complementary", name="Conversation")
-                expect(conversation.get_by_text(THINKING_ANSWER).first).to_be_visible(timeout=90_000)
+                expect(conversation.get_by_text(THINKING_ANSWER).first).to_be_visible(
+                    timeout=90_000
+                )
                 # Once: the end event that follows the reply repeats nothing.
                 page.wait_for_timeout(5_000 if order == "reply first" else 500)
                 shown = conversation.get_by_text(THINKING_ANSWER, exact=True)
@@ -286,13 +301,21 @@ class BusyEngine:
             self.checks += 1
             if not self.answering:
                 return None  # the engine is busy: no answer, ever
-            return route.fulfill(status=200, content_type="application/json", body='{"status": "ok"}')
+            return route.fulfill(
+                status=200, content_type="application/json", body='{"status": "ok"}'
+            )
         if path == "/api/interface":
             body = {
                 "language": self.language,
                 "languages": ["en", "it"],
                 "voice_language_warning": False,
-                "voice": {"enabled": False, "engine": "piper", "name": "", "language": self.language, "barge_in": False},
+                "voice": {
+                    "enabled": False,
+                    "engine": "piper",
+                    "name": "",
+                    "language": self.language,
+                    "barge_in": False,
+                },
                 "wake": {"word": "off", "label": "", "threshold": 0.5},
             }
             return route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
@@ -333,7 +356,9 @@ def test_a_session_check_never_answered_ends_in_a_message_and_retry(browser, lan
 
         # It gives up by itself after its timeout (with a little margin).
         alert = app.page.get_by_role("alert").filter(has_text="ÆHub")
-        expect(alert).to_contain_text(TIMEOUT_TEXT[language], timeout=(SESSION_CHECK_SECONDS + 10) * 1000)
+        expect(alert).to_contain_text(
+            TIMEOUT_TEXT[language], timeout=(SESSION_CHECK_SECONDS + 10) * 1000
+        )
         retry = app.page.get_by_role("button", name=RETRY[language])
         expect(retry).to_be_visible()
         retry.focus()
@@ -342,9 +367,9 @@ def test_a_session_check_never_answered_ends_in_a_message_and_retry(browser, lan
         # The engine answers again: Retry opens the page.
         app.answering = True
         retry.click()
-        expect(app.page.get_by_role("navigation", name="Sezioni" if language == "it" else "Sections")).to_be_visible(
-            timeout=10_000
-        )
+        expect(
+            app.page.get_by_role("navigation", name="Sezioni" if language == "it" else "Sections")
+        ).to_be_visible(timeout=10_000)
         assert app.checks >= 2
         assert app.errors == []
     finally:

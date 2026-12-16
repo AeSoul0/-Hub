@@ -111,7 +111,13 @@ class PlanSkill(BaseSkill):
         return list(TOOLS)
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
-        def meta(name: str, description: str, properties: Dict[str, Any], required: List[str], examples: List[str]) -> ToolMetadata:
+        def meta(
+            name: str,
+            description: str,
+            properties: Dict[str, Any],
+            required: List[str],
+            examples: List[str],
+        ) -> ToolMetadata:
             return ToolMetadata(
                 name=name,
                 examples=examples,
@@ -122,7 +128,12 @@ class PlanSkill(BaseSkill):
                 max_output=3000,
                 # They change the plan: a cached answer would skip the change.
                 idempotent=False,
-                input_schema={"type": "object", "properties": properties, "required": required, "additionalProperties": False},
+                input_schema={
+                    "type": "object",
+                    "properties": properties,
+                    "required": required,
+                    "additionalProperties": False,
+                },
                 output_schema={"type": "string"},
             )
 
@@ -134,7 +145,14 @@ class PlanSkill(BaseSkill):
                     "things to do), write its plan first: 2 to 12 short steps. Then do them in order and "
                     "mark each with plan_step. Not for a simple question."
                 ),
-                {"steps": {"type": "array", "minItems": MIN_STEPS, "maxItems": MAX_STEPS, "items": {"type": "string", "minLength": 1, "maxLength": MAX_STEP_CHARS}}},
+                {
+                    "steps": {
+                        "type": "array",
+                        "minItems": MIN_STEPS,
+                        "maxItems": MAX_STEPS,
+                        "items": {"type": "string", "minLength": 1, "maxLength": MAX_STEP_CHARS},
+                    }
+                },
                 ["steps"],
                 ["piano", "passi", "plan", "steps"],
             ),
@@ -156,4 +174,13 @@ def get_skill() -> BaseSkill:
     return PlanSkill()
 
 
-__all__ = ["FINISHED", "PlanSkill", "STATUSES", "get_skill", "next_step", "plan_step", "plan_steps", "render"]
+__all__ = [
+    "FINISHED",
+    "PlanSkill",
+    "STATUSES",
+    "get_skill",
+    "next_step",
+    "plan_step",
+    "plan_steps",
+    "render",
+]

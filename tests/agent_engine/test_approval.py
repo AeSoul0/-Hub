@@ -48,9 +48,7 @@ def make_record(
     record.arguments_hash = ApprovalManager.argument_hash(ARGUMENTS)
     record.risk = "low"
     record.requested_at = utc_now()
-    record.expires_at = expires_at or (
-        utc_now() + timedelta(hours=1)
-    )
+    record.expires_at = expires_at or (utc_now() + timedelta(hours=1))
     record.decision = decision
     record.decided_by = None
     record.decided_at = None
@@ -66,10 +64,7 @@ def configure_query(mock_session_local, record):
     context_manager.__exit__.return_value = None
 
     (
-        mock_db.query.return_value
-        .filter.return_value
-        .order_by.return_value
-        .first.return_value
+        mock_db.query.return_value.filter.return_value.order_by.return_value.first.return_value
     ) = record
 
     return mock_db
@@ -240,9 +235,7 @@ async def test_request_approval(mock_session_local):
     assert added_record.requested_by == PRINCIPAL_ID
     assert added_record.run_id == RUN_ID
     assert added_record.tool == TOOL_NAME
-    assert added_record.arguments_hash == (
-        ApprovalManager.argument_hash(ARGUMENTS)
-    )
+    assert added_record.arguments_hash == (ApprovalManager.argument_hash(ARGUMENTS))
     assert added_record.risk == "high"
 
     mock_db.add.assert_called_once()

@@ -129,7 +129,9 @@ def test_mean_pooling_at_unit_length_and_the_same_name(hub):
 
 
 def test_long_texts_are_cut_at_256_tokens(hub):
-    SentenceTransformerEmbedder("all-MiniLM-L6-v2").embed(" ".join(f"w{index}" for index in range(300)))
+    SentenceTransformerEmbedder("all-MiniLM-L6-v2").embed(
+        " ".join(f"w{index}" for index in range(300))
+    )
     assert FakeSession.fed[-1]["input_ids"].shape == (1, embeddings.MAX_TOKENS)
 
 
@@ -153,7 +155,9 @@ def test_downloads_are_pinned_and_checked(hub, tmp_path, monkeypatch):
     # A default file that does not match its hash is not used.
     pinned = embeddings.PINNED_MODELS["all-MiniLM-L6-v2"]
     monkeypatch.setitem(
-        embeddings.PINNED_MODELS, "all-MiniLM-L6-v2", {**pinned, "files": {embeddings.ONNX_FILE: "0" * 64}}
+        embeddings.PINNED_MODELS,
+        "all-MiniLM-L6-v2",
+        {**pinned, "files": {embeddings.ONNX_FILE: "0" * 64}},
     )
     opened = FakeSession.opened
     with pytest.raises(RuntimeError, match="expected 0000"):

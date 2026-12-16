@@ -146,7 +146,10 @@ async def get_events_stream(
 
     def valid() -> bool:
         with SessionLocal() as db:
-            return IdentityService.validate_session(db, request.cookies.get(SESSION_COOKIE, "")) is not None
+            return (
+                IdentityService.validate_session(db, request.cookies.get(SESSION_COOKIE, ""))
+                is not None
+            )
 
     return StreamingResponse(
         sse_event_generator(

@@ -36,14 +36,7 @@ async def test_checker_accepts_valid_response():
     """
     A valid ACCEPT response must be preserved.
     """
-    provider = StubModelProvider(
-        response={
-            "output": (
-                '{"decision":"ACCEPT",'
-                '"issues":[]}'
-            )
-        }
-    )
+    provider = StubModelProvider(response={"output": ('{"decision":"ACCEPT","issues":[]}')})
 
     checker = AgentChecker(provider)
 
@@ -111,9 +104,7 @@ async def test_checker_fails_closed_on_invalid_json():
     """
     Malformed model output must result in FAIL.
     """
-    provider = StubModelProvider(
-        response={"output": "this is not valid checker json"}
-    )
+    provider = StubModelProvider(response={"output": "this is not valid checker json"})
     checker = AgentChecker(provider)
 
     decision = await checker.evaluate(
@@ -130,11 +121,7 @@ async def test_checker_fails_closed_on_unknown_decision():
     """
     Unsupported decision values must not be interpreted as ACCEPT.
     """
-    provider = StubModelProvider(
-        response={
-            "output": '{"decision":"MAYBE","issues":[]}'
-        }
-    )
+    provider = StubModelProvider(response={"output": '{"decision":"MAYBE","issues":[]}'})
     checker = AgentChecker(provider)
 
     decision = await checker.evaluate(
@@ -179,12 +166,7 @@ async def test_checker_rejects_invalid_issue_shape():
     Malformed issue entries must fail closed instead of being silently ignored.
     """
     provider = StubModelProvider(
-        response={
-            "output": (
-                '{"decision":"ACCEPT",'
-                '"issues":"not-a-list"}'
-            )
-        }
+        response={"output": ('{"decision":"ACCEPT","issues":"not-a-list"}')}
     )
 
     checker = AgentChecker(provider)

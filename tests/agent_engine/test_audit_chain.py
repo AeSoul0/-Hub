@@ -63,7 +63,9 @@ def test_the_hash_of_a_date_is_the_same_with_or_without_its_zone():
     aware = naive.replace(tzinfo=timezone.utc)
     rome = aware.astimezone(timezone(timedelta(hours=1)))
     hashes = {
-        compute_record_hash(GENESIS_HASH, AuditLog(id="a", timestamp=moment, session_id="s1", tool_name="t"))
+        compute_record_hash(
+            GENESIS_HASH, AuditLog(id="a", timestamp=moment, session_id="s1", tool_name="t")
+        )
         for moment in (naive, aware, rome)
     }
     assert len(hashes) == 1

@@ -20,7 +20,9 @@ def test_the_database_keeps_no_hash_of_the_key():
     from app.core.db import Base
     from app.domain.models.identity import Session, User, Workspace, WorkspaceMembership
 
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     tables = [User.__table__, Workspace.__table__, WorkspaceMembership.__table__, Session.__table__]
     Base.metadata.create_all(engine, tables=tables)
 

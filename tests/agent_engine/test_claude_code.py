@@ -47,7 +47,7 @@ TOOL = ToolDefinition(
 )
 
 # What the fake does on a turn, by the word in the conversation.
-FAKE = r'''
+FAKE = r"""
 import json
 import os
 import sys
@@ -114,7 +114,7 @@ for piece in ("Hello ", "from the plan."):
 out({"type": "assistant", "message": {"content": [{"type": "text", "text": "Hello from the plan."}]}})
 out({"type": "result", "subtype": "success", "is_error": False,
      "usage": {"input_tokens": 30, "cache_read_input_tokens": 70, "output_tokens": 5}})
-'''
+"""
 
 
 def fake_program(folder: Path, status: Dict[str, Any]) -> Path:
@@ -163,11 +163,23 @@ def params() -> ModelRequestParameters:
 
 
 def test_the_environment_leaves_out_the_api_keys_and_an_outer_session(monkeypatch):
-    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PID"):
+    for name in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDECODE",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_PID",
+    ):
         monkeypatch.setenv(name, "x")
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://proxy.example")
     env = claude_code.environment()
-    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PID"):
+    for name in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDECODE",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_PID",
+    ):
         assert name not in env
     # The owner's own settings for Claude Code stay.
     assert env["ANTHROPIC_BASE_URL"] == "http://proxy.example"
@@ -221,7 +233,9 @@ async def test_the_check_tells_the_plan_from_a_key(fake):
     }
     assert claude_code.config_issue(["architect"]) is None
 
-    (fake / "status.txt").write_text(json.dumps({"loggedIn": True, "authMethod": "api_key"}), encoding="utf-8")
+    (fake / "status.txt").write_text(
+        json.dumps({"loggedIn": True, "authMethod": "api_key"}), encoding="utf-8"
+    )
     assert (await claude_code.check())["plan"] is True, "cached"
     status = await claude_code.check(refresh=True)
     assert (status["signed_in"], status["plan"]) == (True, False)
@@ -250,7 +264,9 @@ async def test_a_turn_answers_with_the_plan_and_streams_its_words(fake):
     model = adapter.build_model("sonnet", timeout=30)
     assert model.model_name == "claude_code:sonnet"
     response = await model_request(model, ask("Say hello."), model_request_parameters=params())
-    assert [part.content for part in response.parts if isinstance(part, TextPart)] == ["Hello from the plan."]
+    assert [part.content for part in response.parts if isinstance(part, TextPart)] == [
+        "Hello from the plan."
+    ]
     assert (response.usage.input_tokens, response.usage.output_tokens) == (100, 5)
     assert response.usage.cache_read_tokens == 70
 
@@ -264,7 +280,9 @@ async def test_a_turn_answers_with_the_plan_and_streams_its_words(fake):
     assert "--no-session-persistence" in args and "--strict-mcp-config" in args
 
     pieces: List[str] = []
-    async with model_request_stream(model, ask("Say hello."), model_request_parameters=params()) as stream:
+    async with model_request_stream(
+        model, ask("Say hello."), model_request_parameters=params()
+    ) as stream:
         async for event in stream:
             # The first piece starts the part, the next ones extend it.
             started = getattr(event, "part", None)
@@ -293,11 +311,16 @@ async def test_the_tool_calls_come_back_once_each_and_never_run_inside(fake):
     ]
 
     # Streamed, the calls come at the end, after the words.
-    async with model_request_stream(model, ask("TOOLS please"), model_request_parameters=params()) as stream:
+    async with model_request_stream(
+        model, ask("TOOLS please"), model_request_parameters=params()
+    ) as stream:
         async for _ in stream:
             pass
         streamed = stream.get()
-    assert [part.tool_call_id for part in streamed.parts if isinstance(part, ToolCallPart)] == ["toolu_1", "toolu_2"]
+    assert [part.tool_call_id for part in streamed.parts if isinstance(part, ToolCallPart)] == [
+        "toolu_1",
+        "toolu_2",
+    ]
 
     # The run's tools reach Claude Code only as a list, through ÆHub's MCP server.
     args = seen(fake)["args"]
@@ -317,7 +340,9 @@ async def test_a_refused_turn_says_why(fake, word, kind):
     limit = claude_code.status()["limit"]
     assert limit is not None and limit["kind"] == kind
     if kind == "limit":
-        assert {window.name: window.status for window in claude_code.windows()} == {"seven_day": "rejected"}
+        assert {window.name: window.status for window in claude_code.windows()} == {
+            "seven_day": "rejected"
+        }
     if kind == "signed_out":
         assert claude_code.cached_status() is None, "the next look asks Claude Code again"
 
@@ -339,7 +364,12 @@ def test_the_conversation_is_written_out_with_its_images():
     image = BinaryContent(data=b"\x89PNG fake", media_type="image/png")
     messages = [
         ModelRequest(parts=[UserPromptPart(content=["What is this?", image])]),
-        ModelResponse(parts=[TextPart(content="Let me look."), ToolCallPart("read_clock", {"zone": "Rome"}, "c1")]),
+        ModelResponse(
+            parts=[
+                TextPart(content="Let me look."),
+                ToolCallPart("read_clock", {"zone": "Rome"}, "c1"),
+            ]
+        ),
         ModelRequest(parts=[ToolReturnPart("read_clock", {"time": "10:00"}, "c1")]),
     ]
     message = adapter.user_message(messages)
@@ -360,7 +390,9 @@ def test_the_conversation_is_written_out_with_its_images():
 
 def test_the_tool_server_lists_and_never_runs():
     tools = adapter.mcp_tools([TOOL])
-    hello = claude_code_tools.answer({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, tools)
+    hello = claude_code_tools.answer(
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, tools
+    )
     assert hello is not None and hello["result"]["serverInfo"]["name"] == "aehub"
     listed = claude_code_tools.answer({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, tools)
     assert listed is not None and listed["result"]["tools"][0]["name"] == "read_clock"
@@ -368,7 +400,10 @@ def test_the_tool_server_lists_and_never_runs():
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "read_clock"}}, tools
     )
     assert called is not None and called["result"]["isError"] is True
-    assert claude_code_tools.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}, tools) is None
+    assert (
+        claude_code_tools.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}, tools)
+        is None
+    )
 
 
 # ==============================================================================
@@ -380,9 +415,14 @@ async def test_the_limits_show_the_plan_once_signed_in(fake):
     assert provider_limits._claude_code() is None
     await claude_code.check(refresh=True)
     entry = provider_limits._claude_code()
-    assert entry is not None and (entry.state, entry.reason) == ("unavailable", "claude_windows_unreported")
+    assert entry is not None and (entry.state, entry.reason) == (
+        "unavailable",
+        "claude_windows_unreported",
+    )
     assert entry.manage_url == claude_code.USAGE_PAGE
-    claude_code.note_rate_limit({"status": "allowed", "rateLimitType": "five_hour", "utilization": 0.5})
+    claude_code.note_rate_limit(
+        {"status": "allowed", "rateLimitType": "five_hour", "utilization": 0.5}
+    )
     entry = provider_limits._claude_code()
     assert entry is not None and entry.state == "ok" and entry.windows[0].used_percent == 50.0
     claude_code.note_failure("limit", "429")
@@ -399,10 +439,16 @@ def test_the_catalogs():
     assert [model["id"] for model in provider_models("claude_code")] == ["haiku", "opus", "sonnet"]
     payload = {
         "data": [
-            {"id": "mistral-large-latest", "capabilities": {"completion_chat": True, "function_calling": True},
-             "max_context_length": 131072},
+            {
+                "id": "mistral-large-latest",
+                "capabilities": {"completion_chat": True, "function_calling": True},
+                "max_context_length": 131072,
+            },
             {"id": "mistral-embed", "capabilities": {"completion_chat": False}},
-            {"id": "old-chat", "capabilities": {"completion_chat": True, "function_calling": False}},
+            {
+                "id": "old-chat",
+                "capabilities": {"completion_chat": True, "function_calling": False},
+            },
             "junk",
         ]
     }
@@ -433,13 +479,19 @@ def test_a_terminal_is_found_or_the_command_is_shown(tmp_path, monkeypatch):
     terminal.write_text("#!/bin/sh\n", encoding="utf-8")
     terminal.chmod(0o755)
     assert claude_code_api.terminal_command(["claude", "auth", "login"]) == [
-        str(terminal), "--", "claude", "auth", "login"
+        str(terminal),
+        "--",
+        "claude",
+        "auth",
+        "login",
     ]
 
 
 def test_on_macos_the_terminal_app_runs_it(monkeypatch):
     monkeypatch.setattr(claude_code_api.sys, "platform", "darwin")
-    command = claude_code_api.terminal_command(["/Users/me/.local/bin/claude", "auth", "login", "--claudeai"])
+    command = claude_code_api.terminal_command(
+        ["/Users/me/.local/bin/claude", "auth", "login", "--claudeai"]
+    )
     assert command is not None and command[0] == "osascript"
     assert "'/Users/me/.local/bin/claude' 'auth' 'login' '--claudeai'" in command[2]
 

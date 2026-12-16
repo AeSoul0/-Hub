@@ -81,7 +81,9 @@ def api(tmp_path, monkeypatch):
     from app.core.cache import CacheService
     from app.core.db import Base, get_db
 
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, autoflush=False)
 
@@ -97,7 +99,9 @@ def api(tmp_path, monkeypatch):
     # Settings, cache and live events stay inside this test.
     monkeypatch.setattr(runtime_config, "_stored", {})
     monkeypatch.setattr(CacheService, "_local", None)
-    monkeypatch.setattr("app.core.cache.CacheService.check_rate_limit", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        "app.core.cache.CacheService.check_rate_limit", AsyncMock(return_value=True)
+    )
     monkeypatch.setattr("app.core.event_bus.event_bus.publish", AsyncMock())
 
     def database():
@@ -107,8 +111,9 @@ def api(tmp_path, monkeypatch):
     previous = main.app.dependency_overrides.get(get_db)
     main.app.dependency_overrides[get_db] = database
     reply = {"transcription": "ok", "audio_base64": ""}
-    with patch("app.agents.orchestrator.generate_ai_response", AsyncMock(return_value=reply)), patch(
-        "app.agents.orchestrator.transcribe_audio", AsyncMock(return_value="ciao")
+    with (
+        patch("app.agents.orchestrator.generate_ai_response", AsyncMock(return_value=reply)),
+        patch("app.agents.orchestrator.transcribe_audio", AsyncMock(return_value="ciao")),
     ):
         with factory() as db:
             token = auth_api.open_admin_session(db)
@@ -142,20 +147,30 @@ def _fuzz(client: TestClient, operation: Any, mode: str) -> List[Dict[str, Any]]
     failures: List[Dict[str, Any]] = []
     strategy = operation.as_strategy(generation_mode=schemathesis.GenerationMode(mode))
 
-    @settings(max_examples=EXAMPLES, deadline=None, suppress_health_check=list(HealthCheck), database=None, derandomize=True)
+    @settings(
+        max_examples=EXAMPLES,
+        deadline=None,
+        suppress_health_check=list(HealthCheck),
+        database=None,
+        derandomize=True,
+    )
     @given(strategy)
     def send(case):
         request = case.as_transport_kwargs(base_url=BASE_URL)
         if isinstance(request.get("data"), (bytes, str)):
             # A raw body goes as content (data= is for forms).
             request["content"] = request.pop("data")
-        answer = client.request(**{key: value for key, value in request.items() if key in FORWARDED})
+        answer = client.request(
+            **{key: value for key, value in request.items() if key in FORWARDED}
+        )
         shows_inside = answer.status_code >= 500 and any(word in answer.text for word in INSIDE)
         if answer.status_code == 500 or answer.status_code in (501, 502, 504) or shows_inside:
             failures.append(
                 {
                     "status": answer.status_code,
-                    "request": {key: str(value)[:200] for key, value in request.items() if key in FORWARDED},
+                    "request": {
+                        key: str(value)[:200] for key, value in request.items() if key in FORWARDED
+                    },
                     "answer": answer.text[:300],
                 }
             )
@@ -187,7 +202,9 @@ def test_an_unexpected_error_stays_in_the_log(api, caplog):
     _, client = api
     # Like a database error: where the database is (no credentials, which a secret scanner would flag).
     secret = "connection to server at db-host-7f3a, port 5432 failed"
-    with patch("app.agents.orchestrator.generate_ai_response", AsyncMock(side_effect=RuntimeError(secret))):
+    with patch(
+        "app.agents.orchestrator.generate_ai_response", AsyncMock(side_effect=RuntimeError(secret))
+    ):
         answer = client.post("/api/orchestrator/ask", data={"text": "ciao"})
 
     assert answer.status_code == 500

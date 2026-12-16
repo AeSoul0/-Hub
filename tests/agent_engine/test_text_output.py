@@ -26,7 +26,9 @@ from app.agents.command import respond, speech
 from app.core.security import Principal, RoleEnum
 
 OWNER = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-text")
-REPORT = "## Risultato\n\n| file | stato |\n|---|---|\n| A | sistemato |\n\n```python\nprint(42)\n```"
+REPORT = (
+    "## Risultato\n\n| file | stato |\n|---|---|\n| A | sistemato |\n\n```python\nprint(42)\n```"
+)
 
 
 @pytest.fixture
@@ -54,7 +56,9 @@ def engine(answer: str, live_text: str = "", slot_fill: Dict[str, Any] | None = 
         async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
             from app.agent_engine.reply.spoken import current_slot
 
-            Engine.prompt = NativeAgentWorker(model_provider=None, system_prompt="Contract.").full_system_prompt()  # type: ignore[arg-type]
+            Engine.prompt = NativeAgentWorker(
+                model_provider=None, system_prompt="Contract."
+            ).full_system_prompt()  # type: ignore[arg-type]
             draft = streaming.current_draft()
             if live_text and draft is not None:
                 await draft.set_state(FINAL)
@@ -103,7 +107,14 @@ async def test_the_reply_is_the_whole_answer_written(monkeypatch, published, qui
     monkeypatch.setattr(speech, "speak", speak)
 
     reply = await orchestrator.generate_ai_response(
-        "sistema il file", "", "", "s", principal=OWNER, delivery="live", command_id="c-7", output="text"
+        "sistema il file",
+        "",
+        "",
+        "s",
+        principal=OWNER,
+        delivery="live",
+        command_id="c-7",
+        output="text",
     )
 
     # The whole answer, formatted; never the spoken block.
@@ -123,8 +134,16 @@ async def test_the_reply_is_the_whole_answer_written(monkeypatch, published, qui
 async def test_the_full_answer_of_the_slot_wins(monkeypatch, published, quiet):
     app = engine("Risultato.", slot_fill={"full": REPORT, "by_rule": True, "run_id": "run-9"})
     monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=app))
-    reply = await orchestrator.generate_ai_response("sistema", "", "", "s", principal=OWNER, output="text")
-    assert reply == {"transcription": REPORT, "audio_base64": "", "audio_mime": "", "written": True, "run_id": "run-9"}
+    reply = await orchestrator.generate_ai_response(
+        "sistema", "", "", "s", principal=OWNER, output="text"
+    )
+    assert reply == {
+        "transcription": REPORT,
+        "audio_base64": "",
+        "audio_mime": "",
+        "written": True,
+        "run_id": "run-9",
+    }
 
 
 async def test_an_unknown_output_is_refused():

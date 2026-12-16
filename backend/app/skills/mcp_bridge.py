@@ -43,6 +43,7 @@ The bridge is three modules, split along their seams:
   inside a repetition, a backreference, longer than MAX_PATTERN_CHARS or
   not valid) refuses the tool too.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -124,8 +125,7 @@ class MCPSkillWrapper(BaseSkill):
         # Fail closed: only explicitly allowlisted servers are bridged.
         if not is_mcp_server_allowed(server_url):
             raise PermissionError(
-                f"MCP server '{server_name}' ({server_url}) is not in "
-                "AEHUB_MCP_ALLOWED_SERVERS."
+                f"MCP server '{server_name}' ({server_url}) is not in AEHUB_MCP_ALLOWED_SERVERS."
             )
 
         self._server_name = server_name
@@ -150,7 +150,7 @@ class MCPSkillWrapper(BaseSkill):
             name=f"mcp_{self._server_name.lower().replace(' ', '_')}",
             description=f"MCP Integration: {self._description}",
             version="1.0.0",
-            author="MCP Bridge"
+            author="MCP Bridge",
         )
 
     @property
@@ -166,9 +166,7 @@ class MCPSkillWrapper(BaseSkill):
         whatever the server declares.
         """
         self._tools.append(tool)
-        self._tool_metadata[metadata.name] = metadata.model_copy(
-            update={"untrusted_output": True}
-        )
+        self._tool_metadata[metadata.name] = metadata.model_copy(update={"untrusted_output": True})
 
     def bind_remote_tool(self, remote: RemoteTool) -> None:
         """
@@ -184,10 +182,26 @@ class MCPSkillWrapper(BaseSkill):
         readable = visible_text(unicodedata.normalize("NFKC", remote_name))
         words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", readable).lower()
         parts = re.findall(r"[a-z0-9]+", words)
-        read_prefix = bool(parts and parts[0] in {"get", "list", "read", "search", "find", "lookup", "describe"})
-        sensitive = {"delete", "write", "send", "unlock", "execute", "upload", "export", "create", "update", "password", "token", "secret"}
+        read_prefix = bool(
+            parts and parts[0] in {"get", "list", "read", "search", "find", "lookup", "describe"}
+        )
+        sensitive = {
+            "delete",
+            "write",
+            "send",
+            "unlock",
+            "execute",
+            "upload",
+            "export",
+            "create",
+            "update",
+            "password",
+            "token",
+            "secret",
+        }
         self.risk_floors[remote.name] = (
-            RiskLevel.LOW if remote.explicitly_read_only and read_prefix and sensitive.isdisjoint(parts)
+            RiskLevel.LOW
+            if remote.explicitly_read_only and read_prefix and sensitive.isdisjoint(parts)
             else RiskLevel.HIGH
         )
 
@@ -213,7 +227,9 @@ class MCPSkillWrapper(BaseSkill):
                         "cannot show during a run: do it on the service's site, then try again."
                     ) from exc
                 if leaf_error(exc) is not exc:
-                    raise RuntimeError(visible_text(str(leaf_error(exc)))[:500] or type(leaf_error(exc)).__name__) from exc
+                    raise RuntimeError(
+                        visible_text(str(leaf_error(exc)))[:500] or type(leaf_error(exc)).__name__
+                    ) from exc
                 raise
             text = _result_text(result)
 
@@ -318,7 +334,9 @@ class MCPSkill(BaseSkill):
         """
         result = []
         for url in configured_mcp_servers():
-            entry = self._status.get(_normalize_server_url(url)) or ServerStatus(url=url, name=server_name(url))
+            entry = self._status.get(_normalize_server_url(url)) or ServerStatus(
+                url=url, name=server_name(url)
+            )
             result.append(entry.to_dict())
         return result
 
@@ -385,9 +403,13 @@ def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[Remot
     for tool in listed:
         name = tool_name(server, tool.name)
         if name in taken:
-            logger.warning("MCP tool %s of %s skipped: the name %s is taken.", tool.name, server, name)
+            logger.warning(
+                "MCP tool %s of %s skipped: the name %s is taken.", tool.name, server, name
+            )
             continue
-        schema = dict(tool.input_schema) if isinstance(tool.input_schema, dict) else tool.input_schema
+        schema = (
+            dict(tool.input_schema) if isinstance(tool.input_schema, dict) else tool.input_schema
+        )
         problem = schema_problem(schema if schema else {"type": "object"})
         output = getattr(tool, "output_schema", None)
         if not problem and output is not None:
@@ -454,7 +476,10 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
         # All at once (MCP-007); the tools are then bound in the allowlist's
         # order, so the names a clash renames do not depend on who answered first.
         answers = await asyncio.gather(
-            *(asyncio.wait_for(_list_remote_tools(url), timeout=LIST_TIMEOUT_SECONDS) for url, _, _ in to_list),
+            *(
+                asyncio.wait_for(_list_remote_tools(url), timeout=LIST_TIMEOUT_SECONDS)
+                for url, _, _ in to_list
+            ),
             return_exceptions=True,
         )
 
@@ -470,7 +495,11 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
                     logger.info("MCP server %s wants a sign-in.", url)
                     continue
                 entry.state = "error"
-                entry.error = visible_text(f"{type(listed).__name__}: {listed}")[:300] if str(listed) else type(listed).__name__
+                entry.error = (
+                    visible_text(f"{type(listed).__name__}: {listed}")[:300]
+                    if str(listed)
+                    else type(listed).__name__
+                )
                 logger.warning("MCP server %s did not answer: %s", url, entry.error)
                 continue
 

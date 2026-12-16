@@ -25,6 +25,7 @@ Out: aurora.onnx and report.json in --out. The model goes to
 <AEHUB_VOICE_MODELS_DIR>/wake/aurora.onnx (the VOCE page says where).
 The GitHub workflow «Train Aurora» runs this by hand and keeps both files.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -59,10 +60,38 @@ QUICK_HELD_OUT = [("it_IT-riccardo-x_low", 1)]
 
 WAKE_PHRASES = ["Aurora", "Aurora.", "Aurora!", "Aurora?", "Aurora,", "aurora"]
 CONFUSERS = [
-    "ora", "allora", "Laura", "aurore", "autore", "aula", "oro", "aurea", "Dora", "Flora",
-    "a ora", "ancora", "dorata", "Aurelio", "Aurelia", "horror", "Laurora", "or a", "Cora",
-    "a rare", "or are", "Lora", "auroral", "a roar", "aura",
-    "auricolare", "auricolari", "un'ora", "all'ora", "aureola", "aureo", "aurico",
+    "ora",
+    "allora",
+    "Laura",
+    "aurore",
+    "autore",
+    "aula",
+    "oro",
+    "aurea",
+    "Dora",
+    "Flora",
+    "a ora",
+    "ancora",
+    "dorata",
+    "Aurelio",
+    "Aurelia",
+    "horror",
+    "Laurora",
+    "or a",
+    "Cora",
+    "a rare",
+    "or are",
+    "Lora",
+    "auroral",
+    "a roar",
+    "aura",
+    "auricolare",
+    "auricolari",
+    "un'ora",
+    "all'ora",
+    "aureola",
+    "aureo",
+    "aurico",
 ]
 WORDS_IT = (
     "casa luce porta finestra cucina musica tempo domani oggi sera mattina accendi spegni apri chiudi "
@@ -88,7 +117,9 @@ def sentences(count: int, rng: random.Random) -> List[str]:
     out = []
     for _ in range(count):
         words = WORDS_IT if rng.random() < 0.5 else WORDS_EN
-        out.append(" ".join(rng.choice(words) for _ in range(rng.randint(3, 12))).capitalize() + ".")
+        out.append(
+            " ".join(rng.choice(words) for _ in range(rng.randint(3, 12))).capitalize() + "."
+        )
     return out
 
 
@@ -123,7 +154,9 @@ class Speaker:
             volume=rng.uniform(0.5, 1.0),
         )
         chunks = list(voice.synthesize(text, syn_config=config))
-        audio = np.concatenate([chunk.audio_float_array for chunk in chunks]) if chunks else np.zeros(1)
+        audio = (
+            np.concatenate([chunk.audio_float_array for chunk in chunks]) if chunks else np.zeros(1)
+        )
         return aw.resample(audio, chunks[0].sample_rate if chunks else aw.SAMPLE_RATE)
 
 
@@ -134,7 +167,9 @@ def speaker_ids(speaker: Speaker, name: str, wanted: int, rng: random.Random) ->
 
 def noisy(audio: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     kind = rng.choice(["white", "pink", "brown", "none"])
-    return audio if kind == "none" else aw.add_noise(audio, float(rng.uniform(5, 25)), rng, str(kind))
+    return (
+        audio if kind == "none" else aw.add_noise(audio, float(rng.uniform(5, 25)), rng, str(kind))
+    )
 
 
 def positive_windows(
@@ -147,7 +182,9 @@ def positive_windows(
     """
     before = int(rng.uniform(0.6, 1.2) * aw.SAMPLE_RATE)
     after = int(0.6 * aw.SAMPLE_RATE)
-    clip = np.concatenate([np.zeros(before + aw.FEATURES * aw.CHUNK, np.float32), audio, np.zeros(after, np.float32)])
+    clip = np.concatenate(
+        [np.zeros(before + aw.FEATURES * aw.CHUNK, np.float32), audio, np.zeros(after, np.float32)]
+    )
     clip = noisy(clip, rng)
     stream.reset()
     all_windows = aw.windows(stream.push(clip))
@@ -158,7 +195,9 @@ def positive_windows(
     return all_windows[near], all_windows
 
 
-def negative_windows(stream: aw.FeatureStream, audio: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+def negative_windows(
+    stream: aw.FeatureStream, audio: np.ndarray, rng: np.random.Generator
+) -> np.ndarray:
     stream.reset()
     return aw.windows(stream.push(noisy(audio, rng)))
 
@@ -182,11 +221,15 @@ def build(
         log(f"{name}: {len(ids)} speakers")
         for speaker_id in ids:
             for _ in range(max(1, takes // len(ids))):
-                near, every = positive_windows(stream, speaker.say(name, rng.choice(WAKE_PHRASES), speaker_id, rng), nrng)
+                near, every = positive_windows(
+                    stream, speaker.say(name, rng.choice(WAKE_PHRASES), speaker_id, rng), nrng
+                )
                 positives.append(near)
                 clip_windows.append(every)
             for word in rng.sample(CONFUSERS, 4):
-                negatives.append(negative_windows(stream, speaker.say(name, word, speaker_id, rng), nrng))
+                negatives.append(
+                    negative_windows(stream, speaker.say(name, word, speaker_id, rng), nrng)
+                )
         spoken = 0.0
         while spoken < negatives_seconds / len(voices):
             text = " ".join(sentences(4, rng))
@@ -206,16 +249,22 @@ def build(
             negatives.append(found)
             negative_steps += len(found)
     return {
-        "positives": np.concatenate(positives) if positives else np.zeros((0, aw.FEATURES, aw.EMBEDDING)),
+        "positives": np.concatenate(positives)
+        if positives
+        else np.zeros((0, aw.FEATURES, aw.EMBEDDING)),
         "clips": clip_windows,
-        "negatives": np.concatenate(negatives) if negatives else np.zeros((0, aw.FEATURES, aw.EMBEDDING)),
+        "negatives": np.concatenate(negatives)
+        if negatives
+        else np.zeros((0, aw.FEATURES, aw.EMBEDDING)),
         "negative_steps": negative_steps,
     }
 
 
 def measure(model: aw.WordModel, held_out: Dict[str, object]) -> Dict[str, object]:
     clip_scores = [model.scores(windows) for windows in held_out["clips"]]
-    negative_scores = model.scores(held_out["negatives"]) if len(held_out["negatives"]) else np.zeros(0)
+    negative_scores = (
+        model.scores(held_out["negatives"]) if len(held_out["negatives"]) else np.zeros(0)
+    )
     steps = int(held_out["negative_steps"])
     out: Dict[str, object] = {
         "spoken_words": len(clip_scores),
@@ -225,7 +274,9 @@ def measure(model: aw.WordModel, held_out: Dict[str, object]) -> Dict[str, objec
         out[name] = {
             "threshold": threshold,
             "recognized_percent": round(100 * aw.recall(clip_scores, threshold), 1),
-            "false_alarms_per_hour": round(aw.per_hour(aw.false_alarms(negative_scores, threshold), steps), 2),
+            "false_alarms_per_hour": round(
+                aw.per_hour(aw.false_alarms(negative_scores, threshold), steps), 2
+            ),
         }
     return out
 
@@ -233,8 +284,15 @@ def measure(model: aw.WordModel, held_out: Dict[str, object]) -> Dict[str, objec
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--voices", type=Path, default=None, help="where the Piper voices are (downloaded if missing)")
-    parser.add_argument("--quick", action="store_true", help="few samples: a try of the steps, not a model to use")
+    parser.add_argument(
+        "--voices",
+        type=Path,
+        default=None,
+        help="where the Piper voices are (downloaded if missing)",
+    )
+    parser.add_argument(
+        "--quick", action="store_true", help="few samples: a try of the steps, not a model to use"
+    )
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args(argv)
 
@@ -247,12 +305,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     os.environ.setdefault("AEHUB_VOICE_MODELS_DIR", str(args.out / "models"))
     from app.voice import wake
 
-    mel, embed = aw.onnx_models(str(wake.model_path("melspectrogram")), str(wake.model_path("embedding_model")))
+    mel, embed = aw.onnx_models(
+        str(wake.model_path("melspectrogram")), str(wake.model_path("embedding_model"))
+    )
     stream = aw.FeatureStream(mel, embed)
     speaker = Speaker(voices_dir)
 
-    train_voices, held_voices = (QUICK_TRAIN, QUICK_HELD_OUT) if args.quick else (TRAIN_VOICES, HELD_OUT_VOICES)
-    takes, train_seconds, held_seconds, epochs = (24, 120, 120, 5) if args.quick else (600, 5400, 5400, 40)
+    train_voices, held_voices = (
+        (QUICK_TRAIN, QUICK_HELD_OUT) if args.quick else (TRAIN_VOICES, HELD_OUT_VOICES)
+    )
+    takes, train_seconds, held_seconds, epochs = (
+        (24, 120, 120, 5) if args.quick else (600, 5400, 5400, 40)
+    )
 
     started = time.monotonic()
     log("training samples")
@@ -262,10 +326,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     x = np.concatenate([train["positives"], train["negatives"]])
     y = np.concatenate([np.ones(len(train["positives"])), np.zeros(len(train["negatives"]))])
-    log(f"training on {len(train['positives'])} positive and {len(train['negatives'])} negative windows")
+    log(
+        f"training on {len(train['positives'])} positive and {len(train['negatives'])} negative windows"
+    )
     model = aw.WordModel()
     # All negatives together weigh twice the positives: a false alarm costs more than a miss.
-    model.train(x, y, epochs=epochs, negative_weight=2 * len(train["positives"]) / max(1, len(train["negatives"])), log=log)
+    model.train(
+        x,
+        y,
+        epochs=epochs,
+        negative_weight=2 * len(train["positives"]) / max(1, len(train["negatives"])),
+        log=log,
+    )
 
     model_path = args.out / "aurora.onnx"
     model.export_onnx(str(model_path))
@@ -273,8 +345,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         "model": model_path.name,
         "quick": args.quick,
         "generation": 1 if args.quick else 2,
-        "voices": {"train": [name for name, _ in train_voices], "held_out": [name for name, _ in held_voices]},
-        "windows": {"positive": int(len(train["positives"])), "negative": int(len(train["negatives"]))},
+        "voices": {
+            "train": [name for name, _ in train_voices],
+            "held_out": [name for name, _ in held_voices],
+        },
+        "windows": {
+            "positive": int(len(train["positives"])),
+            "negative": int(len(train["negatives"])),
+        },
         "held_out": measure(model, held),
         "minutes": round((time.monotonic() - started) / 60, 1),
     }

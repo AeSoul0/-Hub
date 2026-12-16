@@ -90,7 +90,9 @@ def parse_windows(raw: str) -> Dict[str, int]:
     windows: Dict[str, int] = {}
     for name, value in parsed.items():
         if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 1_000:
-            raise ValueError(f"The context window of {name} must be a number of tokens, at least 1000.")
+            raise ValueError(
+                f"The context window of {name} must be a number of tokens, at least 1000."
+            )
         windows[str(name).strip().lower()] = int(value)
     return windows
 
@@ -191,7 +193,11 @@ def smallest_window() -> Optional[int]:
     except RoutingConfigError:
         return None
     roles = (Role.ARCHITECT, Role.RESEARCH, Role.FAST_WORKER, Role.CRITIC)
-    windows = [context_window(target.model, target.provider) for role in roles for target in config.chain(role)]
+    windows = [
+        context_window(target.model, target.provider)
+        for role in roles
+        for target in config.chain(role)
+    ]
     return min(windows) if windows else None
 
 

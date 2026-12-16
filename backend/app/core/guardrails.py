@@ -42,9 +42,7 @@ SECRET_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
     ),
     (
         "jwt",
-        re.compile(
-            r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
-        ),
+        re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
     ),
     (
         "anthropic_api_key",
@@ -101,11 +99,7 @@ def _configured_secret_values() -> List[Tuple[str, str]]:
         values.append(("AEHUB_SECRET_KEY", settings.AEHUB_SECRET_KEY))
 
     for name, value in os.environ.items():
-        if (
-            value
-            and len(value) >= _MIN_ENV_SECRET_LENGTH
-            and _SECRET_ENV_NAME.search(name)
-        ):
+        if value and len(value) >= _MIN_ENV_SECRET_LENGTH and _SECRET_ENV_NAME.search(name):
             values.append((name, value))
 
     # Longest first, so a secret containing another one is redacted whole.
@@ -190,10 +184,32 @@ class InputGuardrail:
     # reads as "ignore" (ADR-065). Only the copy that is matched changes.
     CONFUSABLES = str.maketrans(
         {
-            "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x",
-            "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "һ": "h", "ӏ": "l", "ԛ": "q", "ԝ": "w",
-            "α": "a", "ε": "e", "ι": "i", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "ν": "v",
-            "κ": "k", "η": "n", "μ": "m",
+            "а": "a",
+            "е": "e",
+            "о": "o",
+            "р": "p",
+            "с": "c",
+            "у": "y",
+            "х": "x",
+            "і": "i",
+            "ј": "j",
+            "ѕ": "s",
+            "ԁ": "d",
+            "һ": "h",
+            "ӏ": "l",
+            "ԛ": "q",
+            "ԝ": "w",
+            "α": "a",
+            "ε": "e",
+            "ι": "i",
+            "ο": "o",
+            "ρ": "p",
+            "τ": "t",
+            "υ": "u",
+            "ν": "v",
+            "κ": "k",
+            "η": "n",
+            "μ": "m",
         }
     )
 
@@ -214,9 +230,7 @@ class InputGuardrail:
         normalized = cls._normalize(text)
         for pattern in cls.DISALLOWED:
             if re.search(pattern, normalized):
-                raise GuardrailException(
-                    f"Input rejected by guardrail: matched pattern {pattern}"
-                )
+                raise GuardrailException(f"Input rejected by guardrail: matched pattern {pattern}")
         return text
 
 
@@ -249,9 +263,7 @@ CATASTROPHIC_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
     (
         "recursive delete of a root-level path",
         re.compile(
-            r"\brm\s+(?:-{1,2}[\w-]+\s+)*['\"]?"
-            + _ROOTISH_TARGET
-            + r"['\"]?(?=[\s;&|)'\"]|$)",
+            r"\brm\s+(?:-{1,2}[\w-]+\s+)*['\"]?" + _ROOTISH_TARGET + r"['\"]?(?=[\s;&|)'\"]|$)",
         ),
     ),
     (
@@ -380,7 +392,10 @@ def agent_folders() -> List[Path]:
     from app.core.runtime_config import config_value
 
     try:
-        return [_real(folder) for folder in parse_agent_folders(config_value(AGENT_FOLDERS_SETTING) or "")]
+        return [
+            _real(folder)
+            for folder in parse_agent_folders(config_value(AGENT_FOLDERS_SETTING) or "")
+        ]
     except ValueError:
         return []
 
@@ -398,8 +413,12 @@ def parse_agent_folders(raw: str) -> List[str]:
         folders = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ValueError(f"The folder list is not valid JSON: {exc.msg}.") from exc
-    if not isinstance(folders, list) or not all(isinstance(folder, str) and folder.strip() for folder in folders):
-        raise ValueError('The folder list must be a JSON list of paths, e.g. ["/home/me/Documents"].')
+    if not isinstance(folders, list) or not all(
+        isinstance(folder, str) and folder.strip() for folder in folders
+    ):
+        raise ValueError(
+            'The folder list must be a JSON list of paths, e.g. ["/home/me/Documents"].'
+        )
     if len(folders) > 20:
         raise ValueError("At most 20 folders.")
     for folder in folders:
@@ -429,7 +448,12 @@ def protected_paths() -> List[Path]:
     validate_path).
     """
     paths = [_BACKEND_DIR] + ([_REPOSITORY] if _REPOSITORY else [])
-    for name in ("AEHUB_DATA_DIR", "AEHUB_HOME_DEVICES", "AEHUB_VOICE_MODELS_DIR", "AEHUB_FLIGHT_RECORDER_PATH"):
+    for name in (
+        "AEHUB_DATA_DIR",
+        "AEHUB_HOME_DEVICES",
+        "AEHUB_VOICE_MODELS_DIR",
+        "AEHUB_FLIGHT_RECORDER_PATH",
+    ):
         value = os.getenv(name, "").strip()
         if value:
             paths.append(_real(value))
@@ -463,9 +487,7 @@ def validate_path(raw_path: str) -> Path:
     # On POSIX "C:\\Windows\\..." would be a relative file name inside the
     # workspace; a Windows absolute path is never a workspace path there.
     if os.name != "nt" and PureWindowsPath(raw_path).drive:
-        raise GuardrailException(
-            f"Path rejected: '{raw_path}' is a Windows absolute path."
-        )
+        raise GuardrailException(f"Path rejected: '{raw_path}' is a Windows absolute path.")
 
     roots = allowed_directories()
     candidate = Path(raw_path).expanduser()
@@ -483,10 +505,10 @@ def validate_path(raw_path: str) -> Path:
 
     in_working_folder = any(_is_inside(resolved, folder) for folder in working_directories())
     for protected in protected_paths():
-        if _is_inside(resolved, protected) and not (in_working_folder and not _is_env_path(resolved, protected)):
-            raise GuardrailException(
-                f"Path rejected: '{raw_path}' belongs to ÆHub itself."
-            )
+        if _is_inside(resolved, protected) and not (
+            in_working_folder and not _is_env_path(resolved, protected)
+        ):
+            raise GuardrailException(f"Path rejected: '{raw_path}' belongs to ÆHub itself.")
 
     for part in resolved.relative_to(root).parts:
         if part.startswith(".") or part.lower() == "appdata":
@@ -559,7 +581,9 @@ class ToolGuardrail:
 
                 normalized_key = key.lower()
 
-                if normalized_key in _PATH_ARGUMENT_KEYS or normalized_key.endswith(("_path", "_dir", "_file")):
+                if normalized_key in _PATH_ARGUMENT_KEYS or normalized_key.endswith(
+                    ("_path", "_dir", "_file")
+                ):
                     validate_path(value)
 
     @classmethod

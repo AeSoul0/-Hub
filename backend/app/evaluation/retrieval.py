@@ -76,9 +76,13 @@ def _session_factory() -> Any:
     from app.domain.models.identity import Base
     from app.domain.models.memory import MemoryChunk
 
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     tables = Base.metadata.tables
-    Base.metadata.create_all(engine, tables=[tables[MemoryChunk.__tablename__], tables[DocumentFile.__tablename__]])
+    Base.metadata.create_all(
+        engine, tables=[tables[MemoryChunk.__tablename__], tables[DocumentFile.__tablename__]]
+    )
     return sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -103,8 +107,11 @@ def run_bench(
     questions = questions if questions is not None else load_questions()
     results: List[QuestionResult] = []
 
-    with tempfile.TemporaryDirectory() as tmp, patch.dict(
-        os.environ, {"AEHUB_EMBEDDER": EMBEDDERS[embedder], "AEHUB_MEMORY_ENABLED": "1"}
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        patch.dict(
+            os.environ, {"AEHUB_EMBEDDER": EMBEDDERS[embedder], "AEHUB_MEMORY_ENABLED": "1"}
+        ),
     ):
         # A copy: the index records mtimes, the corpus stays untouched.
         workspace = Path(tmp) / "workspace"
@@ -115,24 +122,34 @@ def run_bench(
                 target.write_bytes(source.read_bytes())
 
         factory = _session_factory()
-        index = DocumentIndex(WORKSPACE, root=workspace, embedder=get_embedder(), session_factory=factory)
+        index = DocumentIndex(
+            WORKSPACE, root=workspace, embedder=get_embedder(), session_factory=factory
+        )
         index.sync()
 
         for question in questions:
             hits = index.search(question["question"], limit=TOP_K)
             paths = [hit.path for hit in hits]
             rank = paths.index(question["path"]) + 1 if question["path"] in paths else None
-            result = QuestionResult(id=question["id"], rank=rank, hits=[hit.citation for hit in hits])
+            result = QuestionResult(
+                id=question["id"], rank=rank, hits=[hit.citation for hit in hits]
+            )
             if rank is not None:
                 hit = hits[rank - 1]
                 passage = index.passage(hit.path, hit.locator) or ""
                 result.citation = hit.citation
                 result.citation_correct = not missing_citations(
                     hit.citation, WORKSPACE, session_factory=factory
-                ) and any(_normalize(answer) in _normalize(passage) for answer in _answers(question))
+                ) and any(
+                    _normalize(answer) in _normalize(passage) for answer in _answers(question)
+                )
             results.append(result)
 
-    return {"embedder": embedder, "metrics": metrics(results), "questions": [asdict(r) for r in results]}
+    return {
+        "embedder": embedder,
+        "metrics": metrics(results),
+        "questions": [asdict(r) for r in results],
+    }
 
 
 def metrics(results: Sequence[QuestionResult]) -> Dict[str, Any]:
@@ -192,14 +209,18 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="ÆHub retrieval benchmark of the document search.")
     parser.add_argument("--embedder", choices=sorted(EMBEDDERS), default="hash")
     parser.add_argument("--baseline", type=Path, help="fail on regressions against this baseline")
-    parser.add_argument("--update-baseline", action="store_true", help="write the baseline instead of checking it")
+    parser.add_argument(
+        "--update-baseline", action="store_true", help="write the baseline instead of checking it"
+    )
     parser.add_argument("--report", type=Path, help="write the full JSON report here")
     args = parser.parse_args(argv)
 
     report = run_bench(embedder=args.embedder)
     print(format_report(report))
     if args.report:
-        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        args.report.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     if args.baseline is None:
         problems = compare(report, {})

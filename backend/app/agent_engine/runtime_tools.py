@@ -83,19 +83,13 @@ class ToolsMixin(RuntimeHost):
             tool = skill_registry.get_tool(tool_name)
             metadata = skill_registry.get_tool_metadata(tool_name)
         except Exception as exc:
-            raise ValueError(
-                f"Tool '{tool_name}' is not registered in SkillRegistry."
-            ) from exc
+            raise ValueError(f"Tool '{tool_name}' is not registered in SkillRegistry.") from exc
 
         if tool is None:
-            raise ValueError(
-                f"Tool '{tool_name}' has no executable implementation."
-            )
+            raise ValueError(f"Tool '{tool_name}' has no executable implementation.")
 
         if metadata is None:
-            raise ValueError(
-                f"Tool '{tool_name}' has no security metadata."
-            )
+            raise ValueError(f"Tool '{tool_name}' has no security metadata.")
 
         return tool, metadata
 
@@ -115,17 +109,23 @@ class ToolsMixin(RuntimeHost):
             metadata.risk_level,
         )
 
-        input_schema = getattr(
-            metadata,
-            "input_schema",
-            {},
-        ) or {}
+        input_schema = (
+            getattr(
+                metadata,
+                "input_schema",
+                {},
+            )
+            or {}
+        )
 
-        output_schema = getattr(
-            metadata,
-            "output_schema",
-            {},
-        ) or {}
+        output_schema = (
+            getattr(
+                metadata,
+                "output_schema",
+                {},
+            )
+            or {}
+        )
 
         permissions = list(
             getattr(
@@ -296,8 +296,7 @@ class ToolsMixin(RuntimeHost):
                     "type": "function",
                     "name": spec.name,
                     "description": spec.description,
-                    "parameters": spec.input_schema
-                    or {"type": "object", "properties": {}},
+                    "parameters": spec.input_schema or {"type": "object", "properties": {}},
                 }
             )
 
@@ -377,13 +376,9 @@ class ToolsMixin(RuntimeHost):
         modified_file: Optional[str] = None
 
         try:
-            tool, _ = self._resolve_tool(
-                proposal.tool_name
-            )
+            tool, _ = self._resolve_tool(proposal.tool_name)
 
-            spec = self._build_tool_spec(
-                proposal.tool_name
-            )
+            spec = self._build_tool_spec(proposal.tool_name)
 
             trusted = not spec.untrusted_output
 
@@ -396,9 +391,7 @@ class ToolsMixin(RuntimeHost):
 
             invocation = ToolInvocation(
                 tool_name=proposal.tool_name,
-                arguments=dict(
-                    proposal.arguments
-                ),
+                arguments=dict(proposal.arguments),
                 principal=principal,
                 session_id=session_id,
                 spec=spec,
@@ -444,11 +437,7 @@ class ToolsMixin(RuntimeHost):
                 ),
             )
 
-            content = (
-                tool_result.output
-                if tool_result.success
-                else tool_result.error
-            )
+            content = tool_result.output if tool_result.success else tool_result.error
 
             succeeded = bool(tool_result.success)
 
@@ -535,9 +524,7 @@ class ToolsMixin(RuntimeHost):
         Append an observation and taint the run once untrusted content
         has entered the model context.
         """
-        worker_context["observations"].append(
-            observation
-        )
+        worker_context["observations"].append(observation)
 
         if not observation.trusted:
             worker_context["untrusted_context"] = True

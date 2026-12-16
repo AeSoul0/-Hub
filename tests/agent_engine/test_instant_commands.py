@@ -72,9 +72,19 @@ def clean_settings():
         ("apri i documenti", "open_folder", {"folder": "documenti"}, "it"),
         ("open the downloads folder", "open_folder", {"folder": "downloads"}, "en"),
         ("accendi la luce della cucina", "home_set_light", {"device": "kitchen", "on": True}, "it"),
-        ("Spegni la luce del soggiorno", "home_set_light", {"device": "living_room", "on": False}, "it"),
+        (
+            "Spegni la luce del soggiorno",
+            "home_set_light",
+            {"device": "living_room", "on": False},
+            "it",
+        ),
         ("turn on the kitchen light", "home_set_light", {"device": "kitchen", "on": True}, "en"),
-        ("turn the living room light off", "home_set_light", {"device": "living_room", "on": False}, "en"),
+        (
+            "turn the living room light off",
+            "home_set_light",
+            {"device": "living_room", "on": False},
+            "en",
+        ),
         ("chiudi a chiave la porta di casa", "home_lock", {"device": "front_door"}, "it"),
         ("lock the front door", "home_lock", {"device": "front_door"}, "en"),
     ],
@@ -151,7 +161,9 @@ def test_an_app_starts_detached(tmp_path, monkeypatch):
     monkeypatch.setattr(apps_module, "in_container", lambda: False)
     marker = tmp_path / "started.txt"
     # The program sleeps a little first: launch() must return before it ends.
-    program = f"import time, pathlib; time.sleep(0.3); pathlib.Path({str(marker)!r}).write_text('ok')"
+    program = (
+        f"import time, pathlib; time.sleep(0.3); pathlib.Path({str(marker)!r}).write_text('ok')"
+    )
 
     started = time.perf_counter()
     launch([sys.executable, "-c", program])
@@ -185,7 +197,12 @@ def instant(agent_infrastructure, tmp_path, monkeypatch):
     config.mkdir()
     devices = [
         {"id": "kitchen", "name": "Cucina", "type": "light", "topic": "z2m/kitchen/set"},
-        {"id": "front_door", "name": "Porta di casa", "type": "lock", "topic": "z2m/front_door/set"},
+        {
+            "id": "front_door",
+            "name": "Porta di casa",
+            "type": "lock",
+            "topic": "z2m/front_door/set",
+        },
     ]
     (config / "home.json").write_text(json.dumps({"devices": devices}), encoding="utf-8")
     monkeypatch.setenv("AEHUB_HOME_DEVICES", str(config / "home.json"))
@@ -194,13 +211,23 @@ def instant(agent_infrastructure, tmp_path, monkeypatch):
     mqtt.set_publisher(lambda topic, payload: messages.append((topic, payload)))
 
     marker = tmp_path / "opened.txt"
-    replace_stored({"AEHUB_APPS": json.dumps({"prova": [sys.executable, "-c", f"open({str(marker)!r}, 'w').write('ok')"]})})
+    replace_stored(
+        {
+            "AEHUB_APPS": json.dumps(
+                {"prova": [sys.executable, "-c", f"open({str(marker)!r}, 'w').write('ok')"]}
+            )
+        }
+    )
 
     registry = agent_infrastructure.use_skills(AppsSkill(), HomeSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
 
-    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    engine = AsyncMock(
+        return_value={"messages": [{"role": "assistant", "content": "From the engine."}]}
+    )
+    monkeypatch.setattr(
+        respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine))
+    )
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     yield SimpleNamespace(engine=engine, messages=messages, marker=marker, registry=registry)
@@ -210,7 +237,9 @@ def instant(agent_infrastructure, tmp_path, monkeypatch):
 def _ask(text: str, channel: str = "text") -> Dict[str, Any]:
     import asyncio
 
-    return asyncio.run(orchestrator.generate_ai_response(text, "", "", OWNER.id, OWNER, input_channel=channel))
+    return asyncio.run(
+        orchestrator.generate_ai_response(text, "", "", OWNER.id, OWNER, input_channel=channel)
+    )
 
 
 def _audit(db_session_factory, tool: str) -> List[Any]:
@@ -232,17 +261,31 @@ def test_an_app_opens_without_the_engine(instant, db_session_factory):
 
 
 def test_a_light_answers_in_the_language_spoken(instant, db_session_factory):
-    assert _ask("accendi la luce della cucina", channel="voice")["transcription"] == "Cucina: luce accesa."
+    assert (
+        _ask("accendi la luce della cucina", channel="voice")["transcription"]
+        == "Cucina: luce accesa."
+    )
     assert _ask("turn off the kitchen light")["transcription"] == "Cucina: light off."
     assert _ask("lock the front door")["transcription"] == "Porta di casa: locked."
 
-    assert [topic for topic, _ in instant.messages] == ["z2m/kitchen/set", "z2m/kitchen/set", "z2m/front_door/set"]
-    assert [entry.decision for entry in _audit(db_session_factory, "home_set_light")].count("ALLOW") == 2
+    assert [topic for topic, _ in instant.messages] == [
+        "z2m/kitchen/set",
+        "z2m/kitchen/set",
+        "z2m/front_door/set",
+    ]
+    assert [entry.decision for entry in _audit(db_session_factory, "home_set_light")].count(
+        "ALLOW"
+    ) == 2
     instant.engine.assert_not_awaited()
 
 
 def test_the_engine_takes_everything_else(instant):
-    for sentence in ("che tempo fa?", "apri la porta di casa", "apri Word", "apri prova e poi spotify"):
+    for sentence in (
+        "che tempo fa?",
+        "apri la porta di casa",
+        "apri Word",
+        "apri prova e poi spotify",
+    ):
         assert _ask(sentence)["transcription"] == "From the engine."
     assert instant.engine.await_count == 4
 
@@ -284,6 +327,8 @@ def test_an_instant_command_keeps_its_promise(instant):
     records = timings.recent()
     assert [record["request_class"] for record in records] == ["instant"] * 3
     assert all(record["outcome"] == "ok" for record in records)
-    assert timings.stats()["classes"]["instant"]["total_median"] < timings.TARGETS["instant"]["total"]
+    assert (
+        timings.stats()["classes"]["instant"]["total_median"] < timings.TARGETS["instant"]["total"]
+    )
     instant.engine.assert_not_awaited()
     timings.reset()

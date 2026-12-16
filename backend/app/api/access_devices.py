@@ -53,13 +53,20 @@ class DeviceRevocation(Shape):
 
 def primary_admin(session: Session = Depends(resolve_session)) -> Session:
     if session.role != RoleEnum.ADMIN or session.device_id is not None:
-        raise HTTPException(status_code=403, detail="Sign in with the owner's access key to manage devices.")
+        raise HTTPException(
+            status_code=403, detail="Sign in with the owner's access key to manage devices."
+        )
     return session
 
 
 def _facts(device: DeviceCredential) -> dict[str, str]:
     """What the audit keeps of a device: never the key or its hash."""
-    return {"user_id": device.user_id, "workspace_id": device.workspace_id, "device_id": device.id, "name": device.name}
+    return {
+        "user_id": device.user_id,
+        "workspace_id": device.workspace_id,
+        "device_id": device.id,
+        "name": device.name,
+    }
 
 
 def _audit(db: DBSession, facts: dict[str, str], action: str, risk: str, **details: object) -> None:
@@ -80,7 +87,10 @@ def _audit(db: DBSession, facts: dict[str, str], action: str, risk: str, **detai
 
 def _view(device: DeviceCredential) -> AccessDevice:
     return AccessDevice(
-        id=device.id, name=device.name, created_at=device.created_at, last_used_at=device.last_used_at
+        id=device.id,
+        name=device.name,
+        created_at=device.created_at,
+        last_used_at=device.last_used_at,
     )
 
 
@@ -107,7 +117,9 @@ def enroll_device(
     db: DBSession = Depends(get_db),
 ) -> EnrolledDevice:
     if not payload.confirm:
-        raise HTTPException(status_code=428, detail="Confirm that this device can act as the owner.")
+        raise HTTPException(
+            status_code=428, detail="Confirm that this device can act as the owner."
+        )
     key = DEVICE_KEY_PREFIX + secrets.token_urlsafe(32)
     device = DeviceCredential(
         id=secrets.token_urlsafe(16),

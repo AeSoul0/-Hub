@@ -22,7 +22,6 @@ This module holds MemoryStore and its queries; the parts with no database
 re-exported here.
 """
 
-
 from __future__ import annotations
 
 import logging
@@ -203,11 +202,7 @@ class MemoryStore:
 
     def delete(self, memory_id: str) -> bool:
         with self._session() as db:
-            row = (
-                self._scope(db.query(MemoryChunk))
-                .filter(MemoryChunk.id == memory_id)
-                .first()
-            )
+            row = self._scope(db.query(MemoryChunk)).filter(MemoryChunk.id == memory_id).first()
 
             if row is None:
                 return False
@@ -245,11 +240,7 @@ class MemoryStore:
         or the same as another memory of the same kind.
         """
         with self._session() as db:
-            row = (
-                self._scope(db.query(MemoryChunk))
-                .filter(MemoryChunk.id == memory_id)
-                .first()
-            )
+            row = self._scope(db.query(MemoryChunk)).filter(MemoryChunk.id == memory_id).first()
 
             if row is None:
                 return None
@@ -295,11 +286,7 @@ class MemoryStore:
 
     def get(self, memory_id: str) -> Optional[MemoryHit]:
         with self._session() as db:
-            row = (
-                self._scope(db.query(MemoryChunk))
-                .filter(MemoryChunk.id == memory_id)
-                .first()
-            )
+            row = self._scope(db.query(MemoryChunk)).filter(MemoryChunk.id == memory_id).first()
 
             return self._hit(row) if row is not None else None
 
@@ -324,14 +311,20 @@ class MemoryStore:
             base = self._scope(db.query(MemoryChunk))
             by_kind = {
                 kind: count
-                for kind, count in self._scope(db.query(MemoryChunk.kind, func.count(MemoryChunk.id)))
+                for kind, count in self._scope(
+                    db.query(MemoryChunk.kind, func.count(MemoryChunk.id))
+                )
                 .group_by(MemoryChunk.kind)
                 .all()
             }
             untrusted = base.filter(MemoryChunk.trusted.is_(False)).count()
-            stale = self._scope(db.query(MemoryChunk)).filter(
-                (MemoryChunk.embedder.is_(None)) | (MemoryChunk.embedder != (current or ""))
-            ).count()
+            stale = (
+                self._scope(db.query(MemoryChunk))
+                .filter(
+                    (MemoryChunk.embedder.is_(None)) | (MemoryChunk.embedder != (current or ""))
+                )
+                .count()
+            )
 
         return {
             "total": sum(by_kind.values()),
@@ -388,7 +381,9 @@ class MemoryStore:
 
             return [self._hit(row) for row in rows]
 
-    def recent_episodes(self, session_id: Optional[str], limit: int = RECENT_TURNS) -> List[MemoryHit]:
+    def recent_episodes(
+        self, session_id: Optional[str], limit: int = RECENT_TURNS
+    ) -> List[MemoryHit]:
         """
         The last runs of a session (their episodes), oldest first: what was
         just asked and answered.
@@ -470,7 +465,13 @@ class MemoryStore:
                     db.delete(row)
             db.commit()
 
-        self.add(summary, MemoryKind.EPISODE, trusted=trusted, source=SUMMARY_SOURCE, session_id=session_id)
+        self.add(
+            summary,
+            MemoryKind.EPISODE,
+            trusted=trusted,
+            source=SUMMARY_SOURCE,
+            session_id=session_id,
+        )
         return len(batch)
 
     def preferences(self, limit: int = 50) -> List[MemoryHit]:
@@ -548,11 +549,7 @@ class MemoryStore:
                 .all()
             }
 
-            return [
-                self._hit(rows[doc_id], score)
-                for doc_id, score in fused
-                if doc_id in rows
-            ]
+            return [self._hit(rows[doc_id], score) for doc_id, score in fused if doc_id in rows]
 
     @staticmethod
     def _rank_postgres(
@@ -608,17 +605,18 @@ class MemoryStore:
         embedder_name: Optional[str],
         candidates: int,
     ) -> Tuple[List[str], List[str]]:
-        rows = (
-            base.order_by(MemoryChunk.created_at.desc())
-            .limit(FALLBACK_SCAN_LIMIT)
-            .all()
-        )
+        rows = base.order_by(MemoryChunk.created_at.desc()).limit(FALLBACK_SCAN_LIMIT).all()
 
         lexical_scores = bm25_scores(
             stemmed_terms(terms),
-            {row.id: [stem(token) for token in _QUERY_TERM_PATTERN.findall(row.content.lower())] for row in rows},
+            {
+                row.id: [stem(token) for token in _QUERY_TERM_PATTERN.findall(row.content.lower())]
+                for row in rows
+            },
         )
-        lexical = sorted(lexical_scores, key=lambda key: lexical_scores[key], reverse=True)[:candidates]
+        lexical = sorted(lexical_scores, key=lambda key: lexical_scores[key], reverse=True)[
+            :candidates
+        ]
 
         semantic: List[str] = []
 
@@ -638,7 +636,9 @@ class MemoryStore:
                 if similarity >= minimum:
                     similarities[row.id] = similarity
 
-            semantic = sorted(similarities, key=lambda key: similarities[key], reverse=True)[:candidates]
+            semantic = sorted(similarities, key=lambda key: similarities[key], reverse=True)[
+                :candidates
+            ]
 
         return lexical, semantic
 

@@ -61,15 +61,9 @@ def test_policy_engine_allow_safe_tool():
         principal,
         make_tool(),
         make_proposal(),
-        WorkspacePolicy(
-            workspace_id="w1"
-        ),
-        BudgetState(
-            remaining=10
-        ),
-        TaskExecutionContext(
-            workspace_id="w1"
-        ),
+        WorkspacePolicy(workspace_id="w1"),
+        BudgetState(remaining=10),
+        TaskExecutionContext(workspace_id="w1"),
     )
 
     assert decision.decision == "ALLOW"
@@ -88,24 +82,14 @@ def test_policy_engine_deny_sensitive_tool_without_permission():
             name="dangerous_tool",
             risk="HIGH",
         ),
-        make_proposal(
-            "dangerous_tool"
-        ),
-        WorkspacePolicy(
-            workspace_id="w1"
-        ),
-        BudgetState(
-            remaining=10
-        ),
-        TaskExecutionContext(
-            workspace_id="w1"
-        ),
+        make_proposal("dangerous_tool"),
+        WorkspacePolicy(workspace_id="w1"),
+        BudgetState(remaining=10),
+        TaskExecutionContext(workspace_id="w1"),
     )
 
     assert decision.decision == "DENY"
-    assert "permission" in (
-        decision.reason or ""
-    ).lower()
+    assert "permission" in (decision.reason or "").lower()
 
 
 def test_policy_engine_requires_approval_for_sensitive_tool_with_permission():
@@ -122,18 +106,10 @@ def test_policy_engine_requires_approval_for_sensitive_tool_with_permission():
             risk="HIGH",
             requires_approval=True,
         ),
-        make_proposal(
-            "dangerous_tool"
-        ),
-        WorkspacePolicy(
-            workspace_id="w1"
-        ),
-        BudgetState(
-            remaining=10
-        ),
-        TaskExecutionContext(
-            workspace_id="w1"
-        ),
+        make_proposal("dangerous_tool"),
+        WorkspacePolicy(workspace_id="w1"),
+        BudgetState(remaining=10),
+        TaskExecutionContext(workspace_id="w1"),
     )
 
     assert decision.decision == "REQUIRE_APPROVAL"

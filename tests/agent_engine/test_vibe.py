@@ -43,7 +43,7 @@ TOOL = ToolDefinition(
 # What the fake does on a turn, by the word in the conversation. The prompt
 # arrives on stdin (the whole of it: the program is started with the prompt
 # not on the command line).
-FAKE = r'''
+FAKE = r"""
 import json
 import os
 import sys
@@ -92,7 +92,7 @@ if "TOOLS" in prompt:
 out({"role": "assistant", "content": "Hello "})
 out({"role": "assistant", "content": "from Vibe."})
 out("not json, ignored")
-'''
+"""
 
 
 def fake_program(folder: Path) -> Path:
@@ -206,7 +206,9 @@ async def test_a_turn_answers_with_the_plan_and_streams_its_words(fake):
     model = adapter.build_model("default", timeout=30)
     assert model.model_name == "vibe:default"
     response = await model_request(model, ask("Say hello."), model_request_parameters=params())
-    assert [part.content for part in response.parts if isinstance(part, TextPart)] == ["Hello from Vibe."]
+    assert [part.content for part in response.parts if isinstance(part, TextPart)] == [
+        "Hello from Vibe."
+    ]
 
     given = seen(fake)
     # The sign-in (the key) reaches Vibe; the command is one turn, no tool.
@@ -223,7 +225,9 @@ async def test_a_turn_answers_with_the_plan_and_streams_its_words(fake):
     assert "[user]\nSay hello." in given["prompt"]
 
     pieces: List[str] = []
-    async with model_request_stream(model, ask("Say hello."), model_request_parameters=params()) as stream:
+    async with model_request_stream(
+        model, ask("Say hello."), model_request_parameters=params()
+    ) as stream:
         async for event in stream:
             started = getattr(event, "part", None)
             delta = getattr(getattr(event, "delta", None), "content_delta", None)
@@ -255,7 +259,7 @@ async def test_the_conversation_is_written_out_as_one_prompt():
     prompt = adapter.prompt_of(messages)
     assert "[user]\nWhat time is it?" in prompt
     assert "[you]\nLet me look." in prompt
-    assert '[result of tool read_clock, call c1]' in prompt
+    assert "[result of tool read_clock, call c1]" in prompt
     assert '{"time": "10:00"}' in prompt
 
 

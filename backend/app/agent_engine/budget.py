@@ -35,11 +35,7 @@ class BudgetManager:
         cls._validate_principal(principal_id)
 
         with SessionLocal() as db:
-            record = (
-                db.query(Budget)
-                .filter(Budget.principal_id == principal_id)
-                .first()
-            )
+            record = db.query(Budget).filter(Budget.principal_id == principal_id).first()
 
             if record is None:
                 record = Budget(

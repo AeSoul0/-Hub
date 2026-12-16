@@ -11,6 +11,7 @@ Revision ID: 0002
 Revises: 0001
 Create Date: 2026-11-25
 """
+
 from typing import Sequence, Union
 
 import pgvector.sqlalchemy
@@ -24,7 +25,11 @@ down_revision: Union[str, Sequence[str], None] = "0001"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-INDEXES = ("ix_vector_memory_memory_type", "ix_vector_memory_session_id", "ix_vector_memory_workspace_id")
+INDEXES = (
+    "ix_vector_memory_memory_type",
+    "ix_vector_memory_session_id",
+    "ix_vector_memory_workspace_id",
+)
 
 
 def upgrade() -> None:
@@ -53,4 +58,6 @@ def downgrade() -> None:
     )
     op.create_index("ix_vector_memory_memory_type", "vector_memory", ["memory_type"], unique=False)
     op.create_index("ix_vector_memory_session_id", "vector_memory", ["session_id"], unique=False)
-    op.create_index("ix_vector_memory_workspace_id", "vector_memory", ["workspace_id"], unique=False)
+    op.create_index(
+        "ix_vector_memory_workspace_id", "vector_memory", ["workspace_id"], unique=False
+    )

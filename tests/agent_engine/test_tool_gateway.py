@@ -104,7 +104,6 @@ def test_execute_success():
     async def executor(**kwargs):
         return "success-output"
 
-
     with (
         patch(
             "app.runtime.tool_gateway.PolicyEngine.authorize_tool",
@@ -510,7 +509,6 @@ def test_execute_consumes_budget_only_after_approval():
 
     async def executor(**kwargs):
         return "executed"
-
 
     with (
         patch(

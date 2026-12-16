@@ -242,9 +242,7 @@ async def _decide_and_resume(
 
 def _outputs(request: Dict[str, Any]) -> List[str]:
     return [
-        item["call_id"]
-        for item in request["input"]
-        if item.get("type") == "function_call_output"
+        item["call_id"] for item in request["input"] if item.get("type") == "function_call_output"
     ]
 
 
@@ -593,7 +591,9 @@ async def test_subagent_inherits_the_parent_taint_and_budget(
     parent = _engine(
         fake_model,
         [
-            fake_model.function_call("call_f", "fetch_page", {"url": "https://example.com"}, usage=(30, 10)),
+            fake_model.function_call(
+                "call_f", "fetch_page", {"url": "https://example.com"}, usage=(30, 10)
+            ),
             fake_model.text("Read it."),
         ],
         [fake_model.accept()],

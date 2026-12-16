@@ -44,7 +44,13 @@ from app.core import split_secret
 from app.core.security import resolve_principal
 from app.llm_config import chatgpt_plan, provider_limits
 
-KEYS = ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+KEYS = (
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "GROQ_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+)
 
 KEY_ANSWER = {
     "data": {
@@ -87,7 +93,9 @@ def _by_provider(entries: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
 def _connect_plan(scope: str = "openid email chatgpt.tokens.use.direct") -> None:
     split_secret.write_secret(
         chatgpt_plan.SECRET,
-        json.dumps({"client_id": "oaiapp_test", "access_token": "a", "refresh_token": "r", "scope": scope}),
+        json.dumps(
+            {"client_id": "oaiapp_test", "access_token": "a", "refresh_token": "r", "scope": scope}
+        ),
     )
 
 
@@ -154,7 +162,9 @@ async def test_no_provider_in_use_lists_nothing() -> None:
     assert await provider_limits.limits() == []
 
 
-async def test_providers_without_a_balance_endpoint_say_not_available(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_providers_without_a_balance_endpoint_say_not_available(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for name in ("OPENAI_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
         monkeypatch.setenv(name, "k-123")
 
@@ -170,7 +180,9 @@ async def test_providers_without_a_balance_endpoint_say_not_available(monkeypatc
     assert found["anthropic"]["at"] is None
 
 
-async def test_local_models_have_no_limits_and_are_not_listed(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_local_models_have_no_limits_and_are_not_listed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("AEHUB_LOCAL_API_KEY", "local")
     assert await provider_limits.limits() == []
 
@@ -248,7 +260,9 @@ async def test_chatgpt_sign_in_without_plan_use_is_unauthorized() -> None:
     assert entry["reason"] == "plan_use_not_allowed"
 
 
-async def test_chatgpt_sign_in_the_keyring_cannot_read_is_not_listed(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_chatgpt_sign_in_the_keyring_cannot_read_is_not_listed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     def broken(name: str) -> str:
         raise OSError("keyring locked")
 
@@ -257,9 +271,13 @@ async def test_chatgpt_sign_in_the_keyring_cannot_read_is_not_listed(monkeypatch
 
 
 @pytest.mark.parametrize("status", [401, 403])
-async def test_openrouter_key_refused_or_expired_is_unauthorized(monkeypatch: pytest.MonkeyPatch, status: int) -> None:
+async def test_openrouter_key_refused_or_expired_is_unauthorized(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-expired")
-    with _Server(_json_reply(status, {"error": {"code": status, "message": "User not found."}})) as server:
+    with _Server(
+        _json_reply(status, {"error": {"code": status, "message": "User not found."}})
+    ) as server:
         monkeypatch.setenv("OPENROUTER_BASE_URL", server.url)
         (entry,) = await provider_limits.limits(transport=_direct())
 
@@ -299,9 +317,13 @@ async def test_openrouter_key_without_a_limit_says_the_account_credit_is_not_ava
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or")
-    answer = {"data": {**KEY_ANSWER["data"], "limit": None, "limit_remaining": None, "limit_reset": None}}
+    answer = {
+        "data": {**KEY_ANSWER["data"], "limit": None, "limit_remaining": None, "limit_reset": None}
+    }
 
-    (entry,) = await provider_limits.limits(transport=_mock(lambda request: httpx.Response(200, json=answer)))
+    (entry,) = await provider_limits.limits(
+        transport=_mock(lambda request: httpx.Response(200, json=answer))
+    )
 
     assert entry["state"] == "ok"
     assert entry["reason"] == "no_key_limit"
@@ -326,7 +348,9 @@ async def test_openrouter_offline_on_a_closed_port_and_the_others_still_listed(
     assert found["openai"]["state"] == "unavailable"
 
 
-async def test_openrouter_that_never_answers_is_offline_within_the_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_openrouter_that_never_answers_is_offline_within_the_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     release = threading.Event()
 
     def hang(handler: BaseHTTPRequestHandler) -> None:
@@ -379,7 +403,9 @@ async def test_openrouter_impossible_remaining_is_left_out(monkeypatch: pytest.M
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or")
     answer = {"data": {"limit": 10, "limit_remaining": "NaN", "usage": 4}}
 
-    (entry,) = await provider_limits.limits(transport=_mock(lambda request: httpx.Response(200, json=answer)))
+    (entry,) = await provider_limits.limits(
+        transport=_mock(lambda request: httpx.Response(200, json=answer))
+    )
 
     # Not readable: worked out from the limit and the usage, both documented.
     assert entry["balance"]["remaining"] == 6.0
@@ -395,7 +421,9 @@ async def test_one_provider_failing_never_hides_the_others(monkeypatch: pytest.M
     monkeypatch.setattr(provider_limits, "_openrouter_balance", broken)
 
     found = _by_provider(
-        await provider_limits.limits(transport=_mock(lambda request: httpx.Response(200, json=KEY_ANSWER)))
+        await provider_limits.limits(
+            transport=_mock(lambda request: httpx.Response(200, json=KEY_ANSWER))
+        )
     )
 
     assert found["openrouter"]["state"] == "unexpected"
@@ -441,12 +469,15 @@ async def test_anthropic_sdk_answer_keeps_its_rate_limits(monkeypatch: pytest.Mo
 
     def answer(request: httpx2.Request) -> httpx2.Response:
         # The key goes only to Anthropic (the SDK sends it as it chooses).
-        key = request.headers.get("x-api-key") or request.headers.get("authorization", "").removeprefix("Bearer ")
+        key = request.headers.get("x-api-key") or request.headers.get(
+            "authorization", ""
+        ).removeprefix("Bearer ")
         sent.append(f"{request.url.host} {key}")
         return httpx2.Response(200, json=MESSAGE, headers=RATE_HEADERS)
 
     client = AsyncAnthropic(
-        api_key="sk-ant", http_client=provider_limits.anthropic_http_client(transport=httpx2.MockTransport(answer))
+        api_key="sk-ant",
+        http_client=provider_limits.anthropic_http_client(transport=httpx2.MockTransport(answer)),
     )
     await client.messages.create(
         model="claude-sonnet-5-5", max_tokens=8, messages=[{"role": "user", "content": "Hi"}]
@@ -477,7 +508,11 @@ async def test_anthropic_answer_without_rate_limit_headers_keeps_the_last_ones()
     provider_limits.note_anthropic_headers({"content-type": "application/json"})
     provider_limits.note_anthropic_headers({"anthropic-ratelimit-requests-limit": "0"})
 
-    assert [window.name for window in provider_limits._seen["anthropic"][1]] == ["requests", "tokens", "output-tokens"]
+    assert [window.name for window in provider_limits._seen["anthropic"][1]] == [
+        "requests",
+        "tokens",
+        "output-tokens",
+    ]
 
 
 async def test_the_adapter_builds_the_anthropic_model_on_the_client_that_keeps_the_limits(
@@ -490,7 +525,9 @@ async def test_the_adapter_builds_the_anthropic_model_on_the_client_that_keeps_t
     model = adapter._get_model()
     http_client = model.client._client
 
-    assert any(getattr(hook, "__name__", "") == "keep" for hook in http_client.event_hooks["response"])
+    assert any(
+        getattr(hook, "__name__", "") == "keep" for hook in http_client.event_hooks["response"]
+    )
 
 
 # ==============================================================================

@@ -81,7 +81,9 @@ def test_windows_tests_and_installer_use_the_same_postgres_build():
             if step.get("uses") == "./.github/actions/pgvector-windows":
                 assert "pgvector-tag" not in step.get("with", {})
     # The tests find it through AEHUB_TEST_PG_BIN (tests/desktop/desktop_harness.py).
-    exported = next(s for s in tests["steps"] if s.get("uses") == "./.github/actions/pgvector-windows")
+    exported = next(
+        s for s in tests["steps"] if s.get("uses") == "./.github/actions/pgvector-windows"
+    )
     assert exported["with"]["export-test-bin"] == "true"
     action = _action("pgvector-windows")
     assert action["inputs"]["pgvector-tag"]["default"].startswith("v")
@@ -153,9 +155,17 @@ def test_ubuntu_installs_launches_and_removes_the_deb():
 def test_the_deb_needs_what_the_engine_runs_on():
     import json
 
-    conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    conf = json.loads(
+        (ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8")
+    )
     depends = conf["bundle"]["linux"]["deb"]["depends"]
-    for package in ("python3.12", "postgresql-16", "postgresql-16-pgvector", "gnome-keyring", "pkexec"):
+    for package in (
+        "python3.12",
+        "postgresql-16",
+        "postgresql-16-pgvector",
+        "gnome-keyring",
+        "pkexec",
+    ):
         assert package in depends
     main = (ROOT / "desktop" / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
     # Debian keeps initdb and pg_ctl out of PATH; the updater installs through apt.
@@ -176,11 +186,16 @@ def test_a_checksum_signature_only_with_its_secret():
 def test_linux_runs_the_desktop_sidecar_and_browser_smoke():
     job = _job("build-and-test", "build-and-test")
     steps = _steps(job)
-    assert "AEHUB_TEST_PG_BIN" in steps["PostgreSQL Binaries with pgvector (desktop sidecar test)"]["run"]
+    assert (
+        "AEHUB_TEST_PG_BIN"
+        in steps["PostgreSQL Binaries with pgvector (desktop sidecar test)"]["run"]
+    )
     assert steps["Run Unit and E2E Tests (M16 Gates)"]["env"]["AEHUB_REQUIRE_DESKTOP_TEST"] == "1"
     smoke = steps["Browser Smoke (Playwright)"]
     assert smoke["env"]["AEHUB_REQUIRE_DESKTOP_TEST"] == "1"
-    assert "test_desktop_sidecar.py" in smoke["run"] and "test_desktop_experience.py" in smoke["run"]
+    assert (
+        "test_desktop_sidecar.py" in smoke["run"] and "test_desktop_experience.py" in smoke["run"]
+    )
 
 
 def test_a_pull_request_builds_installers_only_with_the_label_and_never_from_a_fork():
@@ -205,14 +220,21 @@ def test_a_pull_request_never_gets_the_signing_secrets():
         env = _steps(_job(caller, name))[step]["env"]
         assert env, name
         for key, value in env.items():
-            assert value.startswith("${{ github.event_name != 'pull_request' && secrets."), f"{name}: {key}"
+            assert value.startswith("${{ github.event_name != 'pull_request' && secrets."), (
+                f"{name}: {key}"
+            )
 
 
 def test_windows_signs_with_either_method_and_checks_the_signature():
     """The certificate is still to be chosen (ADR-095): both ways are ready, each only with its secrets."""
     step = _steps(_job("desktop-windows", "desktop-windows"))["Build the Installer (Tauri)"]
     run, env = step["run"], step["env"]
-    for key in ("WINDOWS_CERTIFICATE", "AZURE_SIGNING_ENDPOINT", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID"):
+    for key in (
+        "WINDOWS_CERTIFICATE",
+        "AZURE_SIGNING_ENDPOINT",
+        "AZURE_CLIENT_SECRET",
+        "AZURE_TENANT_ID",
+    ):
         assert key in env
     # The signtool plug-in is one pinned package, checked before use.
     assert "microsoft.artifactsigning.client.1.0.151.nupkg" in run

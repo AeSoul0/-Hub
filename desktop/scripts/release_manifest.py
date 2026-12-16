@@ -34,18 +34,24 @@ NOTES_CHARS = 1200
 NOT_NEWS = {"install", "installation", "installazione", "checksums"}
 
 
-def signed_installer(tag: str, bundle: Path, pattern: str, public_key: str | None) -> dict[str, str]:
+def signed_installer(
+    tag: str, bundle: Path, pattern: str, public_key: str | None
+) -> dict[str, str]:
     installers = sorted(bundle.glob(pattern))
 
     if len(installers) != 1:
-        raise SystemExit(f"Expected one {pattern} in {bundle}, found {[path.name for path in installers]}")
+        raise SystemExit(
+            f"Expected one {pattern} in {bundle}, found {[path.name for path in installers]}"
+        )
 
     installer = installers[0]
     signature = installer.with_name(installer.name + ".sig")
 
     value = signature.read_text(encoding="utf-8").strip() if signature.is_file() else ""
     if not value:
-        raise SystemExit(f"{signature.name} is missing or empty: build with the updater's signing key")
+        raise SystemExit(
+            f"{signature.name} is missing or empty: build with the updater's signing key"
+        )
 
     if public_key is not None:
         with tempfile.TemporaryDirectory() as folder:
@@ -122,7 +128,10 @@ def manifest(
 
     return {
         "version": tag[1:],
-        "notes": (plain_notes(notes.read_text(encoding="utf-8")) if notes and notes.is_file() else "") or f"ÆHub {tag}",
+        "notes": (
+            plain_notes(notes.read_text(encoding="utf-8")) if notes and notes.is_file() else ""
+        )
+        or f"ÆHub {tag}",
         "pub_date": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "platforms": platforms,
     }
@@ -134,12 +143,20 @@ def main() -> int:
     parser.add_argument("--bundle", required=True)
     parser.add_argument("--linux-bundle", type=Path, required=True)
     parser.add_argument("--tauri-config", type=Path, required=True)
-    parser.add_argument("--notes", type=Path, help="the release notes (docs/releases/<version>.md), if any")
+    parser.add_argument(
+        "--notes", type=Path, help="the release notes (docs/releases/<version>.md), if any"
+    )
     parser.add_argument("--out", default="latest.json")
     args = parser.parse_args()
 
     config = json.loads(args.tauri_config.read_text(encoding="utf-8"))
-    update = manifest(args.tag, Path(args.bundle), args.linux_bundle, config["plugins"]["updater"]["pubkey"], args.notes)
+    update = manifest(
+        args.tag,
+        Path(args.bundle),
+        args.linux_bundle,
+        config["plugins"]["updater"]["pubkey"],
+        args.notes,
+    )
     Path(args.out).write_text(json.dumps(update, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {args.out}")
     return 0

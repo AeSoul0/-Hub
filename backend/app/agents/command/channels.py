@@ -33,10 +33,7 @@ async def execute_slash_command(
 
     if cmd == "/stop":
         return {
-            "transcription": (
-                "[Sistema: Operazione interrotta. "
-                "In attesa di istruzioni.]"
-            ),
+            "transcription": ("[Sistema: Operazione interrotta. In attesa di istruzioni.]"),
             "audio_base64": "",
         }
 

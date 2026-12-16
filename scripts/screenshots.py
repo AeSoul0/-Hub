@@ -111,13 +111,17 @@ def _backend(workspace: Path) -> Tuple[Any, str]:
     from app.core import runtime_config
     from app.core.db import Base
 
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
     _stamp_newest_revision(engine)
     factory = sessionmaker(bind=engine, autoflush=False)
     original = db_module.SessionLocal
     for name, module in list(sys.modules.items()):
-        if (name.startswith("app") or name == "main") and getattr(module, "SessionLocal", None) is original:
+        if (name.startswith("app") or name == "main") and getattr(
+            module, "SessionLocal", None
+        ) is original:
             module.SessionLocal = factory
     # SYSTEM probes the database through the engine: this one.
     db_module.engine = engine
@@ -146,7 +150,9 @@ def _stamp_newest_revision(engine: Any) -> None:
     from app.core.migrations import alembic_config, head_revision
 
     with engine.begin() as connection:
-        MigrationContext.configure(connection).stamp(ScriptDirectory.from_config(alembic_config()), head_revision())
+        MigrationContext.configure(connection).stamp(
+            ScriptDirectory.from_config(alembic_config()), head_revision()
+        )
 
 
 def _finish_first_run(factory: Any) -> None:
@@ -160,7 +166,9 @@ def _finish_first_run(factory: Any) -> None:
     from app.domain.models.settings import AppSetting
 
     with _ONE_AT_A_TIME, factory() as db:
-        db.add(AppSetting(key=ONBOARDING_KEY, value=utc_now().isoformat(), updated_by="screenshots"))
+        db.add(
+            AppSetting(key=ONBOARDING_KEY, value=utc_now().isoformat(), updated_by="screenshots")
+        )
         db.commit()
 
 
@@ -193,19 +201,33 @@ def _example_devices(db: Any) -> None:
 _ONE_AT_A_TIME = threading.Lock()
 
 
-def _answer(client: Any, method: str, url: str, body: bytes | None, headers: Dict[str, str]) -> Tuple[int, Dict[str, str], bytes]:
+def _answer(
+    client: Any, method: str, url: str, body: bytes | None, headers: Dict[str, str]
+) -> Tuple[int, Dict[str, str], bytes]:
     with _ONE_AT_A_TIME:
         return _forward(client, method, url, body, headers)
 
 
-def _forward(client: Any, method: str, url: str, body: bytes | None, headers: Dict[str, str]) -> Tuple[int, Dict[str, str], bytes]:
-    path = url[len(API):] or "/"
+def _forward(
+    client: Any, method: str, url: str, body: bytes | None, headers: Dict[str, str]
+) -> Tuple[int, Dict[str, str], bytes]:
+    path = url[len(API) :] or "/"
     if path.startswith("/api/events"):
         # The live stream: its first event, then the browser reconnects.
-        return 200, {"content-type": "text/event-stream"}, b'event: stream.open\ndata: {"boot": "screenshots"}\n\n'
-    forwarded = {key: value for key, value in headers.items() if key.lower() in ("content-type", "accept")}
+        return (
+            200,
+            {"content-type": "text/event-stream"},
+            b'event: stream.open\ndata: {"boot": "screenshots"}\n\n',
+        )
+    forwarded = {
+        key: value for key, value in headers.items() if key.lower() in ("content-type", "accept")
+    }
     reply = client.request(method, path, content=body, headers=forwarded)
-    return reply.status_code, {"content-type": reply.headers.get("content-type", "application/json")}, reply.content
+    return (
+        reply.status_code,
+        {"content-type": reply.headers.get("content-type", "application/json")},
+        reply.content,
+    )
 
 
 async def take(url: str, out: Path, chromium: str | None) -> List[Path]:
@@ -220,10 +242,18 @@ async def take(url: str, out: Path, chromium: str | None) -> List[Path]:
         client, factory = _backend(workspace)
         written: List[Path] = []
         async with async_playwright() as playwright:
-            browser = await playwright.chromium.launch(executable_path=chromium) if chromium else await playwright.chromium.launch()
-            context = await browser.new_context(viewport={"width": 1440, "height": 900}, locale="en-US", reduced_motion="reduce")
+            browser = (
+                await playwright.chromium.launch(executable_path=chromium)
+                if chromium
+                else await playwright.chromium.launch()
+            )
+            context = await browser.new_context(
+                viewport={"width": 1440, "height": 900}, locale="en-US", reduced_motion="reduce"
+            )
             # The page paints its first screen in the language it remembers.
-            await context.add_init_script("try { localStorage.setItem('aehub.language', 'en'); } catch (e) {}")
+            await context.add_init_script(
+                "try { localStorage.setItem('aehub.language', 'en'); } catch (e) {}"
+            )
             # The live stream stays open, as with a running backend: a
             # request answered once would show the pages as offline.
             await context.add_init_script(LIVE_STREAM)
@@ -231,10 +261,20 @@ async def take(url: str, out: Path, chromium: str | None) -> List[Path]:
             async def route(handled: Any) -> None:
                 request = handled.request
                 status, headers, body = await asyncio.to_thread(
-                    _answer, client, request.method, request.url, request.post_data_buffer, request.headers
+                    _answer,
+                    client,
+                    request.method,
+                    request.url,
+                    request.post_data_buffer,
+                    request.headers,
                 )
                 origin = url.rstrip("/")
-                headers.update({"access-control-allow-origin": origin, "access-control-allow-credentials": "true"})
+                headers.update(
+                    {
+                        "access-control-allow-origin": origin,
+                        "access-control-allow-credentials": "true",
+                    }
+                )
                 await handled.fulfill(status=status, headers=headers, body=body)
 
             await context.route(f"{API}/**", route)
@@ -244,7 +284,9 @@ async def take(url: str, out: Path, chromium: str | None) -> List[Path]:
                 # The sky and the sphere settle; the data arrives.
                 await page.wait_for_timeout(1200)
                 if name in FOCUS:
-                    await page.get_by_text(FOCUS[name], exact=True).first.scroll_into_view_if_needed()
+                    await page.get_by_text(
+                        FOCUS[name], exact=True
+                    ).first.scroll_into_view_if_needed()
                     await page.wait_for_timeout(300)
                 target = out / name
                 await page.screenshot(path=str(target), type="jpeg", quality=80)
@@ -257,10 +299,20 @@ async def take(url: str, out: Path, chromium: str | None) -> List[Path]:
 
 
 def main(argv: List[str]) -> int:
-    parser = argparse.ArgumentParser(description="The guide's screenshots, from the real pages (Z11).")
-    parser.add_argument("--url", default="http://localhost:3000", help="the running production build")
-    parser.add_argument("--out", default=str(OUT), help="where the pictures go (docs/images by default)")
-    parser.add_argument("--chromium", default=os.getenv("AEHUB_CHROMIUM"), help="a Chromium to use instead of Playwright's")
+    parser = argparse.ArgumentParser(
+        description="The guide's screenshots, from the real pages (Z11)."
+    )
+    parser.add_argument(
+        "--url", default="http://localhost:3000", help="the running production build"
+    )
+    parser.add_argument(
+        "--out", default=str(OUT), help="where the pictures go (docs/images by default)"
+    )
+    parser.add_argument(
+        "--chromium",
+        default=os.getenv("AEHUB_CHROMIUM"),
+        help="a Chromium to use instead of Playwright's",
+    )
     args = parser.parse_args(argv)
     for target in asyncio.run(take(args.url, Path(args.out), args.chromium)):
         print(f"wrote {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}")

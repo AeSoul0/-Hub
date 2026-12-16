@@ -17,7 +17,9 @@ _ACTIVITY = re.compile(
     r"\b(?:app status|(?:æhub|aehub) status|what is happening|what (?:is|are) .*doing|stato di (?:æhub|aehub)|"
     r"cosa sta (?:succedendo|facendo))\b"
 )
-_VOICE = re.compile(r"\b(?:piper|lessac|voice settings|(?:my|current|selected|english) voice|voce|voci)\b")
+_VOICE = re.compile(
+    r"\b(?:piper|lessac|voice settings|(?:my|current|selected|english) voice|voce|voci)\b"
+)
 _APP = re.compile(
     r"\b(?:æhub|aehub|the app|l'app|control plane|settings|impostazioni|interfaccia|"
     r"speech recognition|model effort|wake word|microphone|attachments?|allegat[oi]|upload limits|limiti di caricamento|"
@@ -30,10 +32,16 @@ _CHANGE = re.compile(
     r"\b(?:set|select|use|enable|disable|turn|change|switch|configure|install|update|lower|raise|"
     r"metti|imposta|usa|seleziona|attiva|disattiva|cambia|configura|installa|riduci|aumenta|abbassa|porta)\b"
 )
-APP_ACCESS_TOOLS = frozenset({
-    "get_app_state", "get_voice_settings", "set_app_setting", "set_interface_language",
-    "set_voice_language_warning", "set_piper_voice",
-})
+APP_ACCESS_TOOLS = frozenset(
+    {
+        "get_app_state",
+        "get_voice_settings",
+        "set_app_setting",
+        "set_interface_language",
+        "set_voice_language_warning",
+        "set_piper_voice",
+    }
+)
 _FILE_CREATE_TOOLS = frozenset({"write_file", "make_folder"})
 _FILE_EDIT_TOOLS = frozenset({"replace_file"})
 _POMODORO_TOOLS = frozenset({"start_pomodoro"})
@@ -47,7 +55,9 @@ _FILE_EDIT = r"(?:edit|modify|update|append|overwrite|replace|write|add|modifica
 _INSTRUCTIONS_ONLY = re.compile(
     r"^(?:(?:tell me |explain )?how (?:to|do i|can i)|what happens|come (?:si|posso|faccio)|spiegami come)\b"
 )
-_START_POMODORO = r"(?:start|begin|set|run|create|crea|avvia|imposta|inizia|avviare|metti|fai partire)"
+_START_POMODORO = (
+    r"(?:start|begin|set|run|create|crea|avvia|imposta|inizia|avviare|metti|fai partire)"
+)
 
 
 def wants_run_status(text: str) -> bool:
@@ -62,7 +72,12 @@ def _asks_for(text: str, verbs: str) -> bool:
 
 
 def scope_app_tools(
-    text: str, selected: list[str] | None, registered: Iterable[str], *, subagent: bool, file_writes: bool = False,
+    text: str,
+    selected: list[str] | None,
+    registered: Iterable[str],
+    *,
+    subagent: bool,
+    file_writes: bool = False,
 ) -> list[str] | None:
     """Apply the request grant to both model exposure and Gateway authorization."""
     available = list(registered)
@@ -82,10 +97,13 @@ def scope_app_tools(
         if _APP.search(text) and (_REQUEST.search(text) or _CHANGE.search(text)):
             granted.add("get_app_state")
             if _CHANGE.search(text):
-                granted.update({"set_app_setting", "set_interface_language", "set_voice_language_warning"})
+                granted.update(
+                    {"set_app_setting", "set_interface_language", "set_voice_language_warning"}
+                )
         if not _INSTRUCTIONS_ONLY.search(text):
             if re.search(r"\bpomodoro\b", text) and (
-                _asks_for(text, _START_POMODORO) or text in {"pomodoro", "pomodoro timer", "timer pomodoro"}
+                _asks_for(text, _START_POMODORO)
+                or text in {"pomodoro", "pomodoro timer", "timer pomodoro"}
             ):
                 granted.update(_POMODORO_TOOLS)
             if file_writes and _FILE_TARGET.search(text):

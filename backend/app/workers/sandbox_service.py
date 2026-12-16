@@ -16,6 +16,7 @@ up to MAX_TIMEOUT: never the image, flags, mounts or limits.
 
 Run with `python -m app.workers.sandbox_service` (port 8090).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -112,7 +113,9 @@ def make_handler(manager: EphemeralSandboxManager) -> type:
                 self._send(422, {"detail": str(exc)})
                 return
             if not _slots.acquire(blocking=False):
-                self._send(429, {"detail": f"Already {MAX_RUNNING} runs at a time: try again shortly."})
+                self._send(
+                    429, {"detail": f"Already {MAX_RUNNING} runs at a time: try again shortly."}
+                )
                 return
             try:
                 self._send(200, run(manager, kind, code, timeout))
@@ -125,7 +128,9 @@ def make_handler(manager: EphemeralSandboxManager) -> type:
 def pull_image(image: str) -> None:
     """Pull the sandbox image once at startup, so the first run is not spent downloading it."""
     try:
-        subprocess.run(["docker", "pull", "--quiet", image], check=False, timeout=600, capture_output=True)  # nosec B603 B607 - fixed command
+        subprocess.run(
+            ["docker", "pull", "--quiet", image], check=False, timeout=600, capture_output=True
+        )  # nosec B603 B607 - fixed command
     except Exception as exc:  # noqa: BLE001 - the first run will pull it
         logger.warning("Sandbox image not pulled at startup: %s", exc)
 
