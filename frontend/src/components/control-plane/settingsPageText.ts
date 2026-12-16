@@ -31,6 +31,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
             "Rates come from public catalogs. Enter both amounts to override a rate. Clear both to return to the catalog.",
         limits: "Budget and limits",
         attachments: "Message attachments",
+        busyMessages: "Messages written while Aurora works",
         engine: "Engine",
         apps: "Apps",
         appsHelp:
@@ -68,6 +69,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
             "I prezzi arrivano dai cataloghi pubblici. Inserisci entrambi gli importi per usare un prezzo manuale. Svuotali per tornare al catalogo.",
         limits: "Budget e limiti",
         attachments: "Allegati dei messaggi",
+        busyMessages: "Messaggi scritti mentre Aurora lavora",
         engine: "Motore",
         apps: "App",
         appsHelp:

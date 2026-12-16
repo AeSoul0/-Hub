@@ -24,7 +24,7 @@ import { chooseLanguage } from "@/lib/i18n";
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
 
-it("opens the picker before choosing local files and sends the remaining attachment", () => {
+it("opens the picker before choosing local files and sends the remaining attachment", async () => {
     stubFetch({ "GET /api/documents": () => ({ status: 200, body: { files: [] } }) });
     const send = vi.fn();
     render(
@@ -43,7 +43,7 @@ it("opens the picker before choosing local files and sends the remaining attachm
     const picker = screen.getByLabelText("Allega immagini o file", { selector: "input" });
     const open = vi.spyOn(picker, "click");
     fireEvent.click(screen.getByRole("button", { name: "Allega immagini o file" }));
-    expect(screen.getByRole("dialog", { name: "Allega immagini o file" })).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "Allega immagini o file" })).toBeVisible();
     expect(open).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("menuitem", { name: /Carica da questo dispositivo/ }));
     expect(open).toHaveBeenCalledOnce();
@@ -54,7 +54,7 @@ it("opens the picker before choosing local files and sends the remaining attachm
     fireEvent.click(screen.getByRole("button", { name: "Rimuovi notes.txt" }));
     fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
 
-    expect(send).toHaveBeenCalledWith("Esamina i file allegati.", [image]);
+    expect(send).toHaveBeenCalledWith("Esamina i file allegati.", [image], false);
     expect(screen.queryByText("screen.webp")).not.toBeInTheDocument();
 });
 
@@ -394,7 +394,9 @@ describe("sending a command with automatic routing", () => {
         ).not.toBeInTheDocument();
         const plus = screen.getByRole("button", { name: "Allega immagini o file" });
         fireEvent.click(plus);
-        fireEvent.click(screen.getByRole("menuitem", { name: /Cerca nei documenti indicizzati/ }));
+        fireEvent.click(
+            await screen.findByRole("menuitem", { name: /Cerca nei documenti indicizzati/ })
+        );
         const search = screen.getByRole("searchbox", { name: "Cerca nei file indicizzati" });
         expect(search).toHaveFocus();
         fireEvent.change(search, { target: { value: "contratto" } });
@@ -467,7 +469,9 @@ describe("sending a command with automatic routing", () => {
         render(<Nucleo />);
         const plus = screen.getByRole("button", { name: "Allega immagini o file" });
         fireEvent.click(plus);
-        fireEvent.click(screen.getByRole("menuitem", { name: /Sfoglia le cartelle consentite/ }));
+        fireEvent.click(
+            await screen.findByRole("menuitem", { name: /Sfoglia le cartelle consentite/ })
+        );
         fireEvent.click(await screen.findByRole("button", { name: "Documents" }));
         fireEvent.click(await screen.findByRole("button", { name: /plan\.md/ }));
         expect(plus).toHaveFocus();

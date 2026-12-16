@@ -9,7 +9,7 @@
  */
 "use client";
 
-import React, { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import type { UploadProgress } from "@/lib/api/upload";
 import {
@@ -24,12 +24,15 @@ import type { CommandAttachment } from "@/lib/nucleo/attachments";
 import type { ListenerStatus } from "@/lib/nucleo/wakeListener";
 import { useInterface, useText } from "@/lib/i18n";
 
-import AttachmentPicker from "./AttachmentPicker";
 import AttachmentStrip from "./AttachmentStrip";
 import { ATTACH_TEXT } from "./attachText";
 import attach from "./attachments.module.css";
 import { TEXT } from "./nucleoText";
 import styles from "./dock.module.css";
+
+// The "+" menu, its folders and its search load the first time it opens:
+// the Nucleo's first paint does not carry them (Lighthouse floor, ADR-077).
+const AttachmentPicker = lazy(() => import("./AttachmentPicker"));
 
 interface Props {
     listening: boolean;
@@ -39,7 +42,10 @@ interface Props {
     /** The answers are also spoken; off: written only (ADR-087). */
     voiceOn: boolean;
     onVoice: (on: boolean) => void;
-    onSend: (command: string, attachments: CommandAttachment[]) => void;
+    /** `alternate`: Alt+Enter, the other of queue and steer (roadmap point 5). */
+    onSend: (command: string, attachments: CommandAttachment[], alternate: boolean) => void;
+    /** Shown above everything else: the queue of messages (roadmap point 5). */
+    above?: React.ReactNode;
     wake: { label: string } | null;
     wakeStatus: { status: ListenerStatus; detail: string } | null;
     /** The files of the commands on their way up, when they are large. */
@@ -58,6 +64,7 @@ export default function CommandDock(props: Props) {
     const [pickerOpen, setPickerOpen] = useState(false);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
+    const alternate = useRef(false);
     const picker = useRef<HTMLInputElement>(null);
     const pickerGroup = useRef<HTMLDivElement>(null);
     const pickerButton = useRef<HTMLButtonElement>(null);
@@ -159,6 +166,7 @@ export default function CommandDock(props: Props) {
             className={`${styles.dock} ${dragging ? attach.dropping : ""}`}
             data-dragging={dragging || undefined}
         >
+            {props.above}
             {dragging && (
                 <p className={attach.dropHint} role="status">
                     {a.drop}
@@ -217,7 +225,12 @@ export default function CommandDock(props: Props) {
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (canSend) {
-                            props.onSend(text.trim() || t.attachmentPrompt, attachments);
+                            props.onSend(
+                                text.trim() || t.attachmentPrompt,
+                                attachments,
+                                alternate.current
+                            );
+                            alternate.current = false;
                             setText("");
                             setAttachments([]);
                             setRefused([]);
@@ -259,23 +272,28 @@ export default function CommandDock(props: Props) {
                             title={t.attach}
                             disabled={busy}
                             onClick={() => setPickerOpen(!pickerOpen)}
+                            // Fetched as the pointer or the focus reaches "+": open at once.
+                            onPointerEnter={() => void import("./AttachmentPicker")}
+                            onFocus={() => void import("./AttachmentPicker")}
                         >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 5v14M5 12h14" />
                             </svg>
                         </button>
                         {pickerOpen && !busy && (
-                            <AttachmentPicker
-                                id={pickerId}
-                                selected={chosenPaths}
-                                onBrowse={() => {
-                                    closePicker();
-                                    picker.current?.click();
-                                }}
-                                onSelect={(file) => {
-                                    if (addAttachments([file])) closePicker();
-                                }}
-                            />
+                            <Suspense fallback={null}>
+                                <AttachmentPicker
+                                    id={pickerId}
+                                    selected={chosenPaths}
+                                    onBrowse={() => {
+                                        closePicker();
+                                        picker.current?.click();
+                                    }}
+                                    onSelect={(file) => {
+                                        if (addAttachments([file])) closePicker();
+                                    }}
+                                />
+                            </Suspense>
                         )}
                     </div>
                     <input
@@ -284,6 +302,9 @@ export default function CommandDock(props: Props) {
                         placeholder={t.placeholder}
                         value={text}
                         onChange={(event) => setText(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") alternate.current = event.altKey;
+                        }}
                         onPaste={onPaste}
                     />
                     <button type="submit" disabled={!canSend}>

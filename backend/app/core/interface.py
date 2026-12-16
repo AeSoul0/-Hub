@@ -11,6 +11,8 @@ the two differ, and the context the agent gets about the app itself.
 - AEHUB_VOICE_LANGUAGE_WARNING: on (default) shows a notice when the voice
   and the interface speak different languages; off hides it. The notice's
   "do not show again" turns it off; IMPOSTAZIONI or Aurora turn it back on.
+- AEHUB_BUSY_MESSAGES: what the Nucleo does with a message written while
+  Aurora works: queue (default), steer or parallel (roadmap point 5).
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ LANGUAGE_SETTING = "AEHUB_UI_LANGUAGE"
 WARNING_SETTING = "AEHUB_VOICE_LANGUAGE_WARNING"
 
 LANGUAGES = INTERFACE_LANGUAGES
+BUSY_MODES = ("queue", "steer", "parallel")
 DEFAULT_LANGUAGE = "en"
 
 LANGUAGE_NAMES = {
@@ -72,6 +75,12 @@ def barge_in_enabled() -> bool:
     return (config_value("AEHUB_BARGE_IN", "on") or "on").strip().lower() != "off"
 
 
+def busy_messages() -> str:
+    """What the Nucleo does with a message written while Aurora works (roadmap point 5)."""
+    mode = (config_value("AEHUB_BUSY_MESSAGES", "queue") or "queue").strip().lower()
+    return mode if mode in BUSY_MODES else "queue"
+
+
 def interface_state() -> Dict[str, Any]:
     """
     What every page needs to know, for GET /api/interface.
@@ -90,6 +99,7 @@ def interface_state() -> Dict[str, Any]:
         "languages": list(LANGUAGES),
         "voice_language_warning": voice_warning_enabled(),
         "attachments": attachment_limits(),
+        "busy_messages": busy_messages(),
         "voice": {
             "enabled": voice_enabled(),
             "engine": engine,

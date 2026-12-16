@@ -3,7 +3,8 @@
 @description One attempt of a run (part of AgentRuntime, Q1): the worker's
 turns, each through the spend check, the Context Manager, the model and
 the limits on tool calls, with the calls of a turn handed to
-`_run_proposals` (runtime_proposals.py).
+`_run_proposals` (runtime_proposals.py). Each turn first takes the
+messages the user wrote meanwhile (steering, roadmap point 5).
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from app.agent_engine.control import (
     RunLimits,
     run_interruptible,
 )
+from app.agent_engine.reply.steering import has_unread, read_steers
+from app.agent_engine.reply.streaming import current_draft
 from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.runtime_limits import _active_seconds
 from app.agent_engine.runtime_loop import (
@@ -122,6 +125,9 @@ class TurnsMixin(RuntimeHost):
                     "tools": model_tools,
                 }
             )
+
+            # Messages the user wrote meanwhile (roadmap point 5).
+            await read_steers(run_id, loop.worker_context)
 
             spend_stop = self._check_spend(
                 loop.agent_run,
@@ -281,6 +287,18 @@ class TurnsMixin(RuntimeHost):
                 "tool_proposals",
                 [],
             )
+
+            if (
+                not proposals
+                and has_unread(run_id)
+                and loop.turn < _turn_limit(loop.worker_context, max_turns)
+            ):
+                # A message came while the answer was written: the answer
+                # is written again with it.
+                draft = current_draft()
+                if draft is not None:
+                    await draft.reset()
+                continue
 
             if not proposals:
                 loop.worker_result = step_result.get(

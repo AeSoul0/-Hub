@@ -36,6 +36,9 @@ export type ControlEventType =
     // The end of a live command, for a request a proxy cut before it ended.
     | "answer.final"
     | "answer.failed"
+    // A message sent to a running answer was read, or came back unread (roadmap point 5).
+    | "answer.steered"
+    | "answer.steer_unread"
     // A timer or a reminder is due (N4).
     | "reminder.due"
     // The first event of a stream: the id of this start of the backend (Z4).

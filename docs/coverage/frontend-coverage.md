@@ -11,7 +11,7 @@ The `v1.0.0` tag (2026-12-09) came when this table was at **100%** (end of F10) 
 | ⏸ | **Waiting**: it can only be checked on the real desktop app (Tauri). It counts neither as covered nor as missing |
 
 **Last update:** ADR-092 (2026-12-09): row 70, the owner's ChatGPT plan as a model provider. Before it, Phase 1.5 (ADR-089): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
-**Coverage:** 72 rows of 72, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
+**Coverage:** 73 rows of 73, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
 ```mermaid
 pie title Rows by area
@@ -30,6 +30,7 @@ pie title Rows by area
 |---|---|---|---|---|
 | 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
+| 73 | Messages written while Aurora works (`AEHUB_BUSY_MESSAGES`): queue (default) in the browser, attachments included, with edit, reorder, remove, pause and resume, send all at once as one message; paused, not lost, after a stop, a failure, a restart of ÆHub or a reload; steer, a note to the answer being written (`POST /api/orchestrator/steer`), read at its next step, back to the queue when the answer ended; parallel; Alt+Enter sends with the other of queue and steer | Nucleo, the queue above the command field; SETTINGS → Messages written while Aurora works | ✓ | ADR-103 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
 | 5 | Voice engine (Piper, ElevenLabs or SpaceXAI), voice, model or language, key | Control Plane → VOICE | ✓ | F3 |
@@ -231,6 +232,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/models/gemini-plan/login` | 70d |
 | `GET /auth/callback` | 70 |
 | `POST /api/orchestrator/ask` | 1 |
+| `POST /api/orchestrator/steer` | 73 |
 | `POST /api/orchestrator/listen` | 2 |
 | `GET /api/runs` | 14 |
 | `GET /api/runs/live` | 12 |
@@ -301,6 +303,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_APPROVAL_TTL_SECONDS` | 26 |
 | `AEHUB_AGENT_FOLDERS` | 33, 58 |
 | `AEHUB_APPS` | 57 |
+| `AEHUB_BUSY_MESSAGES` | 73 |
 | `AEHUB_ATTACHMENTS_MAX_FILES` | 1, 22 |
 | `AEHUB_ATTACHMENTS_MAX_FILE_MB` | 1, 22 |
 | `AEHUB_ATTACHMENTS_MAX_TOTAL_MB` | 1, 22 |

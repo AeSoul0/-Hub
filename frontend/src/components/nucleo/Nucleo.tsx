@@ -34,7 +34,7 @@
  */
 "use client";
 
-import React, { useEffect, useReducer, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useReducer, useRef, useState } from "react";
 
 import {
     commandMoons,
@@ -53,7 +53,6 @@ import ApprovalPrompt from "./ApprovalPrompt";
 import ChatStream from "./ChatStream";
 import CommandDock from "./CommandDock";
 import EngineLog from "./EngineLog";
-import HistoryPanel from "./HistoryPanel";
 import NucleoTop from "./NucleoTop";
 import Orb from "./Orb";
 import RunsPanel from "./RunsPanel";
@@ -66,6 +65,12 @@ import { useNucleoStream } from "./useNucleoStream";
 import { useRunControls } from "./useRunControls";
 import { useSpeech } from "./useSpeech";
 import { useBargeIn } from "./useBargeIn";
+import { useMessageQueue } from "./useMessageQueue";
+
+// Loaded the first time a message waits: the Nucleo's first paint stays as light as before.
+const QueueTray = lazy(() => import("./QueueTray"));
+// Loaded the first time the HISTORY tab opens.
+const HistoryPanel = lazy(() => import("./HistoryPanel"));
 import styles from "./nucleo.module.css";
 
 export default function Nucleo() {
@@ -104,6 +109,13 @@ export default function Nucleo() {
     const { runs, runsDispatch } = controls;
     const commands = useCommands({ say, conversation, voiceOn, playAudio, speakText });
     const { sending, drafts, draftStates, announced } = commands;
+    // Messages written while Aurora works: queued, steering, or at once (point 5).
+    const queue = useMessageQueue({
+        preferred: useInterface()?.busy_messages ?? "queue",
+        sending,
+        send: (text, files) => void commands.send(text, files),
+        say,
+    });
     const { connection, spark } = useNucleoStream({
         say,
         dispatch,
@@ -115,6 +127,7 @@ export default function Nucleo() {
         announce: commands.announce,
         draft: commands.draft,
         draftState: commands.draftState,
+        steered: queue.steered,
         // Voice off: nothing is said, whatever the stream brings.
         speakText: voiceOn ? speakText : async () => undefined,
         speakLive: voiceOn ? speakLive : () => undefined,
@@ -230,12 +243,14 @@ export default function Nucleo() {
                 }
             >
                 {leftTab === "history" ? (
-                    <HistoryPanel
-                        current={conversation}
-                        busy={sending}
-                        onOpen={(id) => void openConversation(id)}
-                        onNew={newConversation}
-                    />
+                    <Suspense fallback={null}>
+                        <HistoryPanel
+                            current={conversation}
+                            busy={sending}
+                            onOpen={(id) => void openConversation(id)}
+                            onNew={newConversation}
+                        />
+                    </Suspense>
                 ) : (
                     <ChatStream
                         chat={chat}
@@ -319,7 +334,26 @@ export default function Nucleo() {
                         interrupt();
                     }
                 }}
-                onSend={(command, attachments) => void commands.send(command, attachments)}
+                onSend={queue.submit}
+                above={
+                    queue.items.length > 0 && (
+                        <Suspense fallback={null}>
+                            <QueueTray
+                                items={queue.items}
+                                paused={queue.paused}
+                                running={sending}
+                                onEdit={queue.edit}
+                                onRemove={queue.remove}
+                                onMove={queue.move}
+                                onSteer={queue.steerItem}
+                                onSendAll={queue.sendAll}
+                                onPause={queue.pause}
+                                onResume={queue.resume}
+                                onClear={queue.clear}
+                            />
+                        </Suspense>
+                    )
+                }
                 wake={wake}
                 wakeStatus={wakeStatus}
                 upload={commands.upload}

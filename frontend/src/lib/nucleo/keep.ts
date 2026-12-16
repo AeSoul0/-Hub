@@ -88,6 +88,22 @@ export function onCommandEnded(listener: (id: string) => void): () => void {
     };
 }
 
+const interruptListeners = new Set<() => void>();
+
+/** A command was stopped or failed, or ÆHub restarted: the queue pauses (point 5). */
+export function commandInterrupted(): void {
+    for (const listener of interruptListeners) {
+        listener();
+    }
+}
+
+export function onCommandInterrupted(listener: () => void): () => void {
+    interruptListeners.add(listener);
+    return () => {
+        interruptListeners.delete(listener);
+    };
+}
+
 // The id of the start of the backend the event stream last named (Z4).
 let boot: string | null = null;
 
