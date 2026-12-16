@@ -182,6 +182,23 @@ class ContextBudget:
     def cap(self, level: str) -> int:
         return int(self.total * LEVEL_SHARES[level])
 
+    def for_model(self, label: Any) -> "ContextBudget":
+        """
+        This budget, lowered to what a model chosen for the command can read
+        (roadmap point 6): a conversation handed over to a model with a
+        smaller window than the chains' fits it. Unchanged for no model or
+        one that reads at least as much.
+        """
+        from app.llm_config.context_window import WINDOW_SHARE, context_window
+
+        provider, separator, model = str(label or "").partition(":")
+        if not separator or not model:
+            return self
+        fits = int(context_window(model, provider) * WINDOW_SHARE)
+        if fits >= self.total:
+            return self
+        return ContextBudget(total=max(MIN_CONTEXT_BUDGET, fits), snapshot_every=self.snapshot_every)
+
 
 @dataclass
 class ContextReport:
@@ -408,7 +425,9 @@ class ContextManager:
         bounded task, context blocks and the recent observation window) and
         a report of the tokens spent per level.
         """
-        budget = self.budget
+        task = worker_context.get("task") or {}
+        # A model chosen for the command reads its own window (point 6).
+        budget = self.budget.for_model(task.get("model") if isinstance(task, dict) else None)
         report = ContextReport(budget=budget.total)
         model_context = dict(worker_context)
 

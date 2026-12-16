@@ -407,8 +407,9 @@ Authenticate the request and execute a text command with uploaded or indexed att
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
-pick. `output` "text" answers in writing only (the Nucleo's voice is
-off, ADR-087).
+pick. `model` ("provider:model", roadmap point 6) answers first, the
+role's chain after it; empty leaves the chain as it is. `output` "text"
+answers in writing only (the Nucleo's voice is off, ADR-087).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -425,6 +426,7 @@ Aurora with the transcript as a voice instruction.
 
 The client-provided X-Session-ID header is intentionally ignored.
 Session identity is derived from the authenticated Principal.
+`model` is the model chosen in the Nucleo, as for /ask (point 6).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -1140,6 +1142,7 @@ Logged in or out; the session itself is only in the cookie.
 | `document_paths` | list of `string` or `null` | no |
 | `file_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
+| `model` | `string` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |
 | `text` | `string` | yes |
@@ -1153,6 +1156,7 @@ Logged in or out; the session itself is only in the cookie.
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
 | `file` | `string` | yes |
+| `model` | `string` | no |
 | `ui_context` | `string` | no |
 
 ### Body_restore_api_system_backup_restore_post
@@ -1459,6 +1463,7 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `channel` | `voice` | `text` | yes |
 | `created_at` | `string` or `null` | yes |
 | `full_in_run` | `boolean` | yes |
+| `model` | `string` or `null` | no |
 | `run_id` | `string` | yes |
 | `status` | `string` | yes |
 | `task` | `string` | yes |

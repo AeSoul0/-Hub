@@ -330,6 +330,8 @@ jobs:
           pytest ../tests/desktop/test_desktop_session_during_run.py -v -rs --import-mode=importlib
           # Messages written while Aurora works: queue, pause, steer (roadmap point 5).
           pytest ../tests/desktop/test_desktop_message_queue.py -v -rs --import-mode=importlib
+          # Changing model in the middle of a conversation (roadmap point 6).
+          pytest ../tests/desktop/test_desktop_model_switch.py -v -rs --import-mode=importlib
           # No grey pop-up of the browser: the app's own dialogs (roadmap point 2).
           pytest ../tests/desktop/test_desktop_native_popups.py -v -rs --import-mode=importlib
           # The Claude plan through Claude Code, and Mistral, as model providers (ADR-100).

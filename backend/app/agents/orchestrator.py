@@ -42,6 +42,7 @@ from app.agents.command.channels import (
     DELIVERIES,
     INPUT_CHANNELS,
     OUTPUTS,
+    _model,
     command_id_of,
     conversation_session,
     execute_slash_command,
@@ -83,6 +84,7 @@ async def process_orchestration_voice(
     delivery: str = Form(default="full"),
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
+    model: str = Form(default=""),
     x_session_id: str = Header(
         default="default-session"
     ),
@@ -93,8 +95,18 @@ async def process_orchestration_voice(
 
     The client-provided X-Session-ID header is intentionally ignored.
     Session identity is derived from the authenticated Principal.
+    `model` is the model chosen in the Nucleo, as for /ask (point 6).
     """
     del x_session_id
+
+    from app.agent_engine.routing import command_model
+
+    # A direct call (not through the form) leaves the default in place.
+    model = model if isinstance(model, str) else ""
+    try:
+        command_model(model)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     from app.core.db import SessionLocal
     from app.core.security import resolve_principal
@@ -141,6 +153,7 @@ async def process_orchestration_voice(
         }
 
     agent_started = perf_counter()
+    chosen = _model.set(model.strip())
     try:
         reply = await generate_ai_response(
             transcript,
@@ -157,6 +170,8 @@ async def process_orchestration_voice(
             status_code=500,
             detail=failure_detail("Voice node failure", exc),
         ) from exc
+    finally:
+        _model.reset(chosen)
 
     response.headers["Server-Timing"] += f", agent;dur={(perf_counter() - agent_started) * 1000:.2f}"
     return {
@@ -176,6 +191,7 @@ async def process_orchestration_text(
     text: str = Form(...),
     ui_context: str = Form(default=""),
     role: str = Form(default=""),
+    model: str = Form(default=""),
     delivery: str = Form(default="full"),
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
@@ -193,15 +209,19 @@ async def process_orchestration_text(
 
     The client-provided X-Session-ID header is intentionally ignored.
     `role` picks the worker role for this command (F8); empty lets triage
-    pick. `output` "text" answers in writing only (the Nucleo's voice is
-    off, ADR-087).
+    pick. `model` ("provider:model", roadmap point 6) answers first, the
+    role's chain after it; empty leaves the chain as it is. `output` "text"
+    answers in writing only (the Nucleo's voice is off, ADR-087).
     """
     del x_session_id
 
-    from app.agent_engine.routing import command_role
+    from app.agent_engine.routing import command_model, command_role
 
+    # A direct call (not through the form) leaves the default in place.
+    model = model if isinstance(model, str) else ""
     try:
         command_role(role)
+        command_model(model)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -227,18 +247,22 @@ async def process_orchestration_text(
                 principal.id,
             )
 
-        return await generate_ai_response(
-            text,
-            AESOUL_SYSTEM_PROMPT,
-            ui_context,
-            conversation_session(principal.id, conversation),
-            principal,
-            role=role or None,
-            delivery=delivery if delivery in DELIVERIES else "full",
-            command_id=command_id,
-            output=output if output in OUTPUTS else "voice",
-            attachments=sources or None,
-        )
+        chosen = _model.set(model.strip())
+        try:
+            return await generate_ai_response(
+                text,
+                AESOUL_SYSTEM_PROMPT,
+                ui_context,
+                conversation_session(principal.id, conversation),
+                principal,
+                role=role or None,
+                delivery=delivery if delivery in DELIVERIES else "full",
+                command_id=command_id,
+                output=output if output in OUTPUTS else "voice",
+                attachments=sources or None,
+            )
+        finally:
+            _model.reset(chosen)
 
     except HTTPException:
         raise

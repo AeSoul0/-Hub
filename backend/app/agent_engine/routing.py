@@ -105,6 +105,32 @@ def command_role(value: Optional[str]) -> Optional[Role]:
     return Role(text)
 
 
+def command_model(value: Optional[str]) -> Optional[ModelTarget]:
+    """
+    The model chosen in the Nucleo for a command (roadmap point 6),
+    "provider:model": it answers first, the role's chain follows. None when
+    none was chosen. ValueError when it is not a model of a known provider,
+    or when the Critic reviews with it: the Critic stays independent of
+    every model that implements (spec 4.1).
+    """
+    text = (value or "").strip()
+    if not text:
+        return None
+    try:
+        target = ModelTarget.parse(text)
+    except RoutingConfigError as exc:
+        raise ValueError(str(exc)) from exc
+    try:
+        critic = {entry.model for entry in RoutingConfig.from_env().chain(Role.CRITIC)}
+    except RoutingConfigError as exc:
+        raise ValueError(str(exc)) from exc
+    if target.model in critic:
+        raise ValueError(
+            f"The Critic reviews the answers with {target.model}: choose another model to answer."
+        )
+    return target
+
+
 def triage_role(task: str, role: Optional[str] = None) -> Role:
     """
     Pick the role for a task from its text, without a model call.
@@ -306,7 +332,15 @@ class ModelRouter:
         self._factory = factory
         self._providers: Dict[Role, FailoverProvider] = {}
 
-    def provider_for(self, role: Role) -> FailoverProvider:
+    def provider_for(self, role: Role, first: Optional[ModelTarget] = None) -> FailoverProvider:
+        """
+        The role's failover chain; with `first`, the model chosen for the
+        command (roadmap point 6) answers first and the role's chain
+        follows it, without repeating it.
+        """
+        if first is not None:
+            rest = [target for target in self.config.chain(role) if target != first]
+            return FailoverProvider(role, [(target.label, self._factory(target)) for target in (first, *rest)])
         if role not in self._providers:
             self._providers[role] = FailoverProvider(
                 role,
@@ -343,6 +377,7 @@ __all__ = [
     "RoutingConfigError",
     "breaker_for",
     "check_routing_at_startup",
+    "command_model",
     "command_role",
     "default_provider_factory",
     "ensure_distinct_models",

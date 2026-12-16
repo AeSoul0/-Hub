@@ -699,8 +699,9 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
-         *     pick. `output` "text" answers in writing only (the Nucleo's voice is
-         *     off, ADR-087).
+         *     pick. `model` ("provider:model", roadmap point 6) answers first, the
+         *     role's chain after it; empty leaves the chain as it is. `output` "text"
+         *     answers in writing only (the Nucleo's voice is off, ADR-087).
          */
         post: operations["process_orchestration_text_api_orchestrator_ask_post"];
         delete?: never;
@@ -725,6 +726,7 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     Session identity is derived from the authenticated Principal.
+         *     `model` is the model chosen in the Nucleo, as for /ask (point 6).
          */
         post: operations["process_orchestration_voice_api_orchestrator_listen_post"];
         delete?: never;
@@ -1879,6 +1881,11 @@ export interface components {
             /** Image */
             image?: string | null;
             /**
+             * Model
+             * @default
+             */
+            model: string;
+            /**
              * Output
              * @default voice
              */
@@ -1915,6 +1922,11 @@ export interface components {
             delivery: string;
             /** File */
             file: string;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
             /**
              * Ui Context
              * @default
@@ -2312,6 +2324,8 @@ export interface components {
             created_at: string | null;
             /** Full In Run */
             full_in_run: boolean;
+            /** Model */
+            model?: string | null;
             /** Run Id */
             run_id: string;
             /** Status */
