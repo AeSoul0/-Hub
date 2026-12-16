@@ -40,7 +40,9 @@ USER_FACING_ERRORS = {
     "BudgetExceededError",
     "CatalogUnavailable",
     "DeviceConfigError",
+    "DraftError",
     "GoogleError",
+    "HubError",
     "GoogleNotConnected",
     "GuardrailException",
     "KeyStoreUnavailable",
@@ -56,6 +58,7 @@ USER_FACING_ERRORS = {
     "TaskTimeoutError",
     "TrashError",
     "UnknownDevice",
+    "VoiceDownloadError",
     "VoiceUnavailable",
     "WakeModelUnavailable",
 }

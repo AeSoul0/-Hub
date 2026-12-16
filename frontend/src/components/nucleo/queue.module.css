@@ -1,0 +1,105 @@
+/*
+ * @file frontend/src/components/nucleo/queue.module.css
+ * @description The queue of messages above the command bar (roadmap point
+ * 5). Only the app's own colours, the attachments' shapes.
+ */
+
+.tray {
+    display: grid;
+    gap: 6px;
+    width: min(560px, 100%);
+    max-height: 40vh;
+    padding: 8px;
+    overflow-y: auto;
+    border: 1px solid var(--faint);
+    border-radius: 12px;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    font-size: 12px;
+}
+.tray[data-paused] {
+    border-color: var(--amber);
+}
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+.head strong {
+    color: var(--ink);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+.hint {
+    flex: 1 1 160px;
+    color: var(--dim);
+}
+.list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 4px 4px 8px;
+    border: 1px solid var(--faint);
+    border-radius: 8px;
+}
+.text {
+    display: grid;
+    flex: 1 1 180px;
+    min-width: 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.files {
+    color: var(--dim);
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.actions button {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--dim);
+    font: inherit;
+    cursor: pointer;
+}
+.actions button:hover:not(:disabled),
+.actions button:focus-visible {
+    background: var(--accent);
+    color: var(--ink);
+    outline: none;
+}
+.actions button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.editor {
+    display: grid;
+    flex: 1 1 100%;
+    gap: 4px;
+}
+.editor textarea {
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--faint);
+    border-radius: 6px;
+    background: var(--background);
+    color: var(--ink);
+    font: inherit;
+    resize: vertical;
+}

@@ -68,7 +68,7 @@ PUBLIC_NAMES: Dict[str, List[str]] = {
     "app.agents.orchestrator": [
         "AESOUL_SYSTEM_PROMPT", "CONVERSATION_SEPARATOR", "DELIVERIES", "INPUT_CHANNELS", "OUTPUTS",
         "STILL_WORKING", "_STOPPED", "_stopped_note", "clean_text_for_speech", "command_id_of",
-        "conversation_session", "execute_slash_command", "generate_ai_response",
+        "conversation_session", "generate_ai_response",
         "process_orchestration_text", "process_orchestration_voice", "router",
     ],
     "app.agent_engine.runtime": [

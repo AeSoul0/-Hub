@@ -2,13 +2,15 @@
  * @file frontend/tests/mcpServices.test.tsx
  * @description Tests of the Connections card (ADR-097): connect a service on
  * its own site, the link kept when no browser opened, cancel, reconnect an
- * expired access, disconnect, the Google client guide, the memory-only note.
+ * expired access, disconnect, the Google client guide, the memory-only note,
+ * and Connect buttons that are plain, not amber (ADR-108).
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import McpServicesCard, { validServiceUrl } from "@/components/control-plane/tools/McpServicesCard";
+import buttons from "@/components/ui/button.module.css";
 import type { Schemas } from "@/lib/api/types";
 import { chooseLanguage } from "@/lib/i18n";
 
@@ -227,7 +229,11 @@ describe("Collegamenti", () => {
             "/api/tools/mcp/services?url=" + encodeURIComponent(LINEAR)
         );
 
-        fireEvent.click(screen.getByRole("button", { name: "Ricollega Notion" }));
+        // Connect and Reconnect are plain buttons: amber is for saving.
+        const reconnect = screen.getByRole("button", { name: "Ricollega Notion" });
+        expect(reconnect).not.toHaveClass(buttons.go);
+        expect(screen.getByRole("button", { name: "Scollega Notion" })).not.toHaveClass(buttons.go);
+        fireEvent.click(reconnect);
         expect(
             await screen.findByRole("group", { name: "Accedi a Notion nel browser" })
         ).toBeInTheDocument();
@@ -335,7 +341,9 @@ describe("Collegamenti", () => {
         ).toBeInTheDocument();
 
         fireEvent.change(address, { target: { value: "https://mcp.example.com/mcp" } });
-        fireEvent.click(screen.getByRole("button", { name: "Collega" }));
+        const connect = screen.getByRole("button", { name: "Collega" });
+        expect(connect).not.toHaveClass(buttons.go);
+        fireEvent.click(connect);
         expect(
             await screen.findByText(/Non collegato: The service's sign-in did not start/)
         ).toBeInTheDocument();

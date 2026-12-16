@@ -7,7 +7,9 @@ prices change and must not be guessed in code:
 
     AEHUB_MODEL_PRICES='{"gpt-5.5": {"input": 1.25, "output": 10.0}}'
 
-A model missing from the table is priced with AEHUB_DEFAULT_MODEL_PRICE
+A model missing from the table is priced with the provider's price as
+LiteLLM publishes it (roadmap point 8, `price_catalog`, refreshed daily).
+Without that either, it is priced with AEHUB_DEFAULT_MODEL_PRICE
 ("input,output", deliberately high by default) and the usage is flagged as
 estimated, so a misconfiguration overstates spend instead of hiding it.
 
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple
 
@@ -89,8 +92,8 @@ def parse_prices(raw: str) -> Dict[str, Tuple[float, float]]:
             'Prices must be a JSON object: model -> {"input": USD, "output": USD}.'
         ) from exc
 
-    if any(value < 0 for pair in prices.values() for value in pair):
-        raise ValueError("Prices cannot be negative.")
+    if any(not math.isfinite(value) or value < 0 for pair in prices.values() for value in pair):
+        raise ValueError("Prices must be finite and non-negative.")
 
     return prices
 
@@ -104,8 +107,8 @@ def parse_price_pair(raw: str) -> Tuple[float, float]:
     except ValueError as exc:
         raise ValueError("The price must be 'input,output' in USD per 1M tokens.") from exc
 
-    if input_price < 0 or output_price < 0:
-        raise ValueError("Prices cannot be negative.")
+    if any(not math.isfinite(value) or value < 0 for value in (input_price, output_price)):
+        raise ValueError("Prices must be finite and non-negative.")
 
     return input_price, output_price
 
@@ -146,17 +149,75 @@ PLAN_PREFIX = "chatgpt:"
 PLAN_PREFIXES = (PLAN_PREFIX, "claude_code:", "vibe:", "gemini_plan:")
 
 
-def price_for(model: str) -> Tuple[float, float, bool]:
+def _providers_of_models() -> Dict[str, str]:
+    """Each routed model's provider: the first chain that names it."""
+    from app.llm_config.routing import RoutingConfig, RoutingConfigError
+
+    try:
+        chains = RoutingConfig.from_env().chains
+    except RoutingConfigError:
+        return {}
+    found: Dict[str, str] = {}
+    for chain in chains.values():
+        for target in chain:
+            found.setdefault(target.model, target.provider)
+    return found
+
+
+def published_price(model: str, provider: str = "") -> Optional[Tuple[float, float]]:
+    """LiteLLM's price of the model, for its provider in the routing (point 8)."""
+    from app.llm_config import price_catalog
+
+    return price_catalog.price_of(provider or _providers_of_models().get(model, ""), model)
+
+
+def price_source(model: str, provider: str = "") -> Optional[str]:
     """
-    Return (input price, output price, estimated) for a model.
+    Where a model's price comes from: "plan" (it costs the plan), "manual"
+    (AEHUB_MODEL_PRICES), "litellm" (published), or None: price unknown.
+    """
+    if model.startswith(PLAN_PREFIXES) or provider in {prefix[:-1] for prefix in PLAN_PREFIXES}:
+        return "plan"
+    configured = _configured_prices()
+    if f"{provider}:{model}" in configured or model in configured:
+        return "manual"
+    if published_price(model, provider) is not None:
+        return "litellm"
+    return None
+
+
+def price_in_use(model: str, provider: str = "") -> Dict[str, Any]:
+    """
+    The price a model is charged at now and its source, for SETTINGS: the
+    owner's, LiteLLM's, the plan's, or none (input and output null: "price
+    unknown", never the estimate).
+    """
+    source = price_source(model, provider)
+    if source not in ("manual", "litellm"):
+        return {"input": None, "output": None, "source": source}
+    input_price, output_price, _ = price_for(model, provider)
+    return {"input": input_price, "output": output_price, "source": source}
+
+
+def price_for(model: str, provider: str = "") -> Tuple[float, float, bool]:
+    """
+    Return (input price, output price, estimated) for a model: the owner's
+    price first, then LiteLLM's, then the deliberately high fallback
+    (estimated).
     """
     if model.startswith(PLAN_PREFIXES):
         return 0.0, 0.0, False
 
     prices = _configured_prices()
 
-    if model in prices:
-        return (*prices[model], False)
+    # The owner's price for this provider's model, then for the model.
+    rate = prices.get(f"{provider}:{model}") or prices.get(model)
+    if rate is not None:
+        return (*rate, False)
+
+    published = published_price(model, provider)
+    if published is not None:
+        return (*published, False)
 
     input_price, output_price = _fallback_price()
     return input_price, output_price, True
@@ -168,8 +229,10 @@ def compute_cost(
     output_tokens: int,
     cache_read_tokens: int = 0,
     cache_write_tokens: int = 0,
+    *,
+    provider: str = "",
 ) -> Tuple[float, bool]:
-    input_price, output_price, estimated = price_for(model)
+    input_price, output_price, estimated = price_for(model, provider)
     # The cached part of the input is inside input_tokens; it is priced at its own rate.
     cache_read = min(max(cache_read_tokens, 0), input_tokens)
     cache_write = min(max(cache_write_tokens, 0), input_tokens - cache_read)
@@ -193,7 +256,7 @@ def _read(source: Any, *names: str) -> Optional[int]:
     return None
 
 
-def usage_from_response(model: str, raw_usage: Any) -> ModelUsage:
+def usage_from_response(model: str, raw_usage: Any, *, provider: str = "") -> ModelUsage:
     """
     Normalize a provider usage object (Responses API input/output tokens or
     Chat Completions prompt/completion tokens) and price it.
@@ -205,7 +268,9 @@ def usage_from_response(model: str, raw_usage: Any) -> ModelUsage:
     output_tokens = _read(raw_usage, "output_tokens", "completion_tokens") or 0
     cache_read = _read(raw_usage, "cache_read_tokens") or 0
     cache_write = _read(raw_usage, "cache_write_tokens") or 0
-    cost, estimated = compute_cost(model, input_tokens, output_tokens, cache_read, cache_write)
+    cost, estimated = compute_cost(
+        model, input_tokens, output_tokens, cache_read, cache_write, provider=provider
+    )
 
     return ModelUsage(
         model=model,
@@ -227,5 +292,8 @@ __all__ = [
     "ModelUsage",
     "compute_cost",
     "price_for",
+    "price_in_use",
+    "price_source",
+    "published_price",
     "usage_from_response",
 ]

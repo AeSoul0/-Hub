@@ -430,6 +430,13 @@ def _describe(exc: BaseException) -> str:
     inner = getattr(exc, "exceptions", None)
     if inner:
         return _describe(inner[0])
+    # A sign-in that failed behind a 401 is wrapped in LoginNeeded: the
+    # reason is the error under it.
+    if isinstance(exc, LoginNeeded) and exc.__cause__ is not None:
+        return _describe(exc.__cause__)
+    # RFC 8414 section 3.3, checked by the SDK: said in plain words.
+    if "issuer mismatch" in str(exc):
+        return "its sign-in server presented itself as another server (issuer mismatch), so ÆHub stopped"
     return f"{type(exc).__name__}: {exc}"[:300] if str(exc) else type(exc).__name__
 
 
@@ -470,6 +477,8 @@ async def start(
 
     # A client registered for another return address cannot use this one.
     document = _document(server_url)
+    # What was kept before: a start that fails leaves it as it was.
+    before = json.loads(json.dumps(document))
     if document.get("redirect_uri") != redirect_uri:
         document.pop("client", None)
     if client is not None:
@@ -508,10 +517,14 @@ async def start(
     if flow.task.done():
         error = flow.task.exception()
         if error is not None:
+            # Refused before any page (an unreachable server, metadata of
+            # another issuer, a refused registration): nothing new is kept.
+            _save(server_url, before)
             raise OAuthFailed(_describe(error))
         flow.finished = True
         return None
     flow.task.cancel()
+    _save(server_url, before)
     raise OAuthFailed("The server did not start the sign-in in time.")
 
 

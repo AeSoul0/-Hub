@@ -137,7 +137,11 @@ class SandboxSkill(BaseSkill):
         python_description = "Execute Python code in an isolated sandbox."
         if "execute_shell_script" not in offered:
             # WebAssembly (ADR-095): the model should not reach for packages.
-            python_description += " Standard library only: no pip packages, no network, no files of the computer."
+            python_description += (
+                " Standard library only: no pip packages, no network, no files of the computer."
+                " Files the code writes in /tmp/out become drafts of this conversation, which the owner"
+                " previews and saves (charts, tables, exports)."
+            )
         every = {
             "execute_python_code": ToolMetadata(
                 name="execute_python_code",

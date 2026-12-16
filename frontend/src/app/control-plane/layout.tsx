@@ -18,7 +18,7 @@ import type { SettingsView } from "@/lib/api/settings";
 import { catalog, useText } from "@/lib/i18n";
 import { forgetSession } from "@/lib/session";
 
-// The sections in three groups, so eleven links read as three: what the
+// The sections in three groups, so twelve links read as three: what the
 // owner works with, what the agent knows, what holds the machine together.
 const GROUPS = [
     {
@@ -31,7 +31,7 @@ const GROUPS = [
     },
     {
         key: "system" as const,
-        paths: ["settings", "voice", "security", "system", "guide"] as const,
+        paths: ["settings", "usage", "voice", "security", "system", "guide"] as const,
     },
 ];
 
@@ -50,6 +50,7 @@ const TEXT = catalog("layout.TEXT", {
             security: "SECURITY",
             voice: "VOICE",
             settings: "SETTINGS",
+            usage: "USAGE",
             system: "SYSTEM",
             guide: "GUIDE",
         } as Record<Section, string>,
@@ -76,6 +77,7 @@ const TEXT = catalog("layout.TEXT", {
             security: "SICUREZZA",
             voice: "VOCE",
             settings: "IMPOSTAZIONI",
+            usage: "UTILIZZO",
             system: "SISTEMA",
             guide: "GUIDA",
         } as Record<Section, string>,

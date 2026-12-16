@@ -21,6 +21,7 @@ import {
     type NucleoState,
 } from "@/lib/nucleo/engine";
 import { describe as describeEvent } from "@/lib/nucleo/engineLog";
+import { keepBackgroundOutcome, liveCommands } from "@/lib/nucleo/keep";
 
 import { installEventSource, stubFetch } from "./helpers";
 
@@ -243,6 +244,31 @@ describe("Nucleo", () => {
         vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     });
 
+    it("clears stale thinking on return and retains a failure received away from the Nucleo", async () => {
+        const Source = installEventSource();
+        stubFetch({
+            "GET /api/approvals": () => ({ status: 200, body: [] }),
+            "GET /api/runs/live": () => ({ status: 200, body: liveView() }),
+        });
+        const first = render(<Nucleo />);
+        act(() => Source.instances[0].emit("engine.event", { ...engine("run.started") }));
+        expect(screen.getByText("STA RAGIONANDO")).toBeInTheDocument();
+        first.unmount();
+
+        liveCommands.set("background-command", { adrift: true });
+        keepBackgroundOutcome(
+            "answer.failed",
+            { command_id: "background-command", detail: "Quota esaurita" },
+            "Comando fallito:"
+        );
+        expect(liveCommands.has("background-command")).toBe(false);
+
+        render(<Nucleo />);
+        expect(screen.getByText("Comando fallito: Quota esaurita")).toBeInTheDocument();
+        act(() => Source.instances.at(-1)?.open());
+        expect(await screen.findByText("IN ATTESA")).toBeInTheDocument();
+    });
+
     it("follows the engine and decides an approval", async () => {
         const Source = installEventSource();
         let pending: unknown[] = [];
@@ -263,7 +289,8 @@ describe("Nucleo", () => {
         const source = Source.instances[0];
         act(() => source.open());
 
-        expect(await screen.findByText("$0.21")).toBeInTheDocument();
+        expect(screen.getByText("Limiti")).toBeInTheDocument();
+        expect(screen.queryByText("$0.21")).not.toBeInTheDocument();
         expect(screen.getByText("IN ATTESA")).toBeInTheDocument();
 
         act(() => {

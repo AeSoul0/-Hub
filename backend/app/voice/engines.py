@@ -49,6 +49,7 @@ from typing import (
 )
 
 from app.core.runtime_config import config_value
+from app.voice.paths import models_dir
 
 if TYPE_CHECKING:
     import httpx
@@ -106,13 +107,6 @@ def idle_seconds_limit() -> float:
     except ValueError:
         minutes = DEFAULT_IDLE_MINUTES
     return max(0.0, minutes) * 60
-
-
-def models_dir() -> Path:
-    configured = os.getenv("AEHUB_VOICE_MODELS_DIR", "").strip()
-    folder = Path(configured) if configured else Path.home() / ".cache" / "aehub" / "voice"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
 
 
 def missing_packages() -> List[str]:
@@ -234,15 +228,20 @@ class PiperTTS:
         with self._lock:
             if self._voice is None:
                 from piper import PiperVoice
-                from piper.download_voices import download_voice
                 from piper.phonemize_espeak import ESPEAK_DATA_DIR
 
-                folder = models_dir() / "piper"
-                folder.mkdir(parents=True, exist_ok=True)
-                model = folder / f"{self.voice_name}.onnx"
+                from app.voice import catalog
 
-                if not model.is_file():
-                    download_voice(self.voice_name, folder)
+                folder = catalog.voices_dir()
+                name = self.voice_name
+                if name not in catalog.installed(folder):
+                    # Checked against the catalogue's size and MD5 (ADR-111);
+                    # a renamed voice comes under its new name.
+                    try:
+                        name = catalog.install(name)
+                    except catalog.VoiceDownloadError as exc:
+                        raise VoiceUnavailable(f"The Piper voice {name} could not be downloaded: {exc}") from exc
+                model = folder / f"{name}.onnx"
 
                 self._voice = PiperVoice.load(
                     model,
@@ -485,8 +484,11 @@ def downloaded_models() -> Dict[str, List[Dict[str, object]]]:
 
     piper_dir = root / "piper"
     if piper_dir.is_dir():
-        for model in sorted(piper_dir.glob("*.onnx")):
-            piper.append({"name": model.stem, "bytes": model.stat().st_size})
+        from app.voice.catalog import installed
+
+        # Only whole voices: a model without its config cannot speak.
+        for name, size in sorted(installed(piper_dir).items()):
+            piper.append({"name": name, "bytes": size})
 
     return {"whisper": whisper, "piper": piper}
 

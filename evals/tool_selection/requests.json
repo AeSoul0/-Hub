@@ -17,6 +17,12 @@
     "What's on my calendar this week?",
     "Do I have any appointments tomorrow?"
   ],
+  "create_draft": [
+    "Preparami una bozza di relazione da rivedere",
+    "Fammi una bozza del file del menu, poi decido se salvarla",
+    "Draft a report I can look at before saving it",
+    "Prepare a draft of the invitation file for me to review"
+  ],
   "delegate_task": [
     "Delega a un sub-agente la ricerca sui prezzi",
     "Affida questa parte del lavoro a un subagente",
@@ -172,6 +178,12 @@
     "Sostituisci il file della lista con quella nuova",
     "Overwrite notes.txt with this text",
     "Replace the file with the new list"
+  ],
+  "save_draft": [
+    "Salva la bozza sul computer",
+    "Metti la bozza della relazione nei Download",
+    "Save the draft to my computer",
+    "Keep that draft file in my Downloads"
   ],
   "save_procedural_memory": [
     "Ricorda come si fa il backup: prima il NAS poi il cloud",

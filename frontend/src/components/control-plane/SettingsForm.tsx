@@ -3,6 +3,10 @@
  * @description Editable settings (M12, restyled in F4): each field shows
  * where its value comes from; Save sends only what changed, Reset goes back
  * to the environment or the default. The backend validates the whole batch.
+ * A choice shows its options in words ("on" is "on" / "attivo", "xhigh" is
+ * "very high"); the value saved stays the same (roadmap point 14). A number
+ * written with a decimal comma ("0,9", as on an Italian keyboard) is sent
+ * with a point, the only form the backend reads.
  */
 import React, { useState } from "react";
 
@@ -21,6 +25,20 @@ const TEXT = catalog("SettingsForm.TEXT", {
         resetLabel: (label: string) => `Reset ${label}`,
         byRules: "by rules (recommended)",
         modelDefault: "each model's default",
+        options: {
+            on: "on",
+            off: "off",
+            auto: "automatic",
+            low: "low",
+            medium: "medium",
+            high: "high",
+            xhigh: "very high",
+            max: "maximum",
+            architect: "Architect",
+            research: "Research",
+            fast_worker: "Fast Worker",
+            triage: "Triage",
+        } as Record<string, string>,
     },
     it: {
         save: "Salva",
@@ -28,8 +46,28 @@ const TEXT = catalog("SettingsForm.TEXT", {
         resetLabel: (label: string) => `Ripristina ${label}`,
         byRules: "per regole (consigliato)",
         modelDefault: "predefinito di ogni modello",
+        options: {
+            on: "attivo",
+            off: "spento",
+            auto: "automatico",
+            low: "basso",
+            medium: "medio",
+            high: "alto",
+            xhigh: "molto alto",
+            max: "massimo",
+            architect: "Architect",
+            research: "Research",
+            fast_worker: "Fast Worker",
+            triage: "Triage",
+        },
     },
 });
+
+/** "0,9" → "0.9" for a number or a share; anything else as typed. */
+export function decimalPoint(field: Pick<SettingField, "kind">, value: string): string {
+    if (field.kind !== "number" && field.kind !== "ratio") return value;
+    return /^\s*-?\d+,\d+\s*$/.test(value) ? value.trim().replace(",", ".") : value;
+}
 
 export default function SettingsForm({
     fields,
@@ -54,10 +92,11 @@ export default function SettingsForm({
         Object.fromEntries(fields.map((field) => [field.name, field.value]))
     );
 
+    const typed = (field: SettingField) => decimalPoint(field, draft[field.name] ?? "");
     const changes: SettingChanges = Object.fromEntries(
         fields
-            .filter((field) => (draft[field.name] ?? "") !== field.value)
-            .map((field) => [field.name, draft[field.name] ?? ""])
+            .filter((field) => typed(field) !== field.value)
+            .map((field) => [field.name, typed(field)])
     );
 
     const set = (name: string, value: string) =>
@@ -114,7 +153,7 @@ export default function SettingsForm({
                                 )}
                                 {field.options.map((option) => (
                                     <option key={option} value={option}>
-                                        {option}
+                                        {t.options[option] ?? option}
                                     </option>
                                 ))}
                             </select>

@@ -3,7 +3,8 @@
 @description Authenticated conversational orchestration boundary.
 
 This module holds the two endpoints of a Nucleo command, voice (/listen,
-local speech engines, app/voice) and text (/ask). What a command does
+local speech engines, app/voice) and text (/ask), and the message for a
+command that is running (/steer, roadmap point 5). What a command does
 behind them lives in app/agents/command/ and is re-exported here, where it
 was imported from before:
 
@@ -41,16 +42,16 @@ from app.agents.command.channels import (
     DELIVERIES,
     INPUT_CHANNELS,
     OUTPUTS,
+    _model,
     command_id_of,
     conversation_session,
-    execute_slash_command,
 )
 from app.agents.command.live import ANSWER_TIMEOUT_SECONDS, STILL_WORKING
 from app.agents.command.prompt import AESOUL_SYSTEM_PROMPT
 from app.agents.command.respond import generate_ai_response
 from app.agents.command.shortcuts import _STOPPED, _stopped_note
 from app.agents.command.speech import clean_text_for_speech
-from app.api.command_shapes import CommandReply
+from app.api.command_shapes import CommandReply, SteerReply, SteerRequest
 from app.core.public_errors import failure_detail
 from app.voice.engines import VoiceUnavailable
 from app.voice.pipeline import MAX_AUDIO_BYTES, AudioTooLarge, transcribe_audio
@@ -82,6 +83,7 @@ async def process_orchestration_voice(
     delivery: str = Form(default="full"),
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
+    model: str = Form(default=""),
     x_session_id: str = Header(
         default="default-session"
     ),
@@ -92,8 +94,18 @@ async def process_orchestration_voice(
 
     The client-provided X-Session-ID header is intentionally ignored.
     Session identity is derived from the authenticated Principal.
+    `model` is the model chosen in the Nucleo, as for /ask (point 6).
     """
     del x_session_id
+
+    from app.agent_engine.routing import command_model
+
+    # A direct call (not through the form) leaves the default in place.
+    model = model if isinstance(model, str) else ""
+    try:
+        command_model(model)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     from app.core.db import SessionLocal
     from app.core.security import resolve_principal
@@ -140,6 +152,7 @@ async def process_orchestration_voice(
         }
 
     agent_started = perf_counter()
+    chosen = _model.set(model.strip())
     try:
         reply = await generate_ai_response(
             transcript,
@@ -156,6 +169,8 @@ async def process_orchestration_voice(
             status_code=500,
             detail=failure_detail("Voice node failure", exc),
         ) from exc
+    finally:
+        _model.reset(chosen)
 
     response.headers["Server-Timing"] += f", agent;dur={(perf_counter() - agent_started) * 1000:.2f}"
     return {
@@ -175,6 +190,7 @@ async def process_orchestration_text(
     text: str = Form(...),
     ui_context: str = Form(default=""),
     role: str = Form(default=""),
+    model: str = Form(default=""),
     delivery: str = Form(default="full"),
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
@@ -192,15 +208,19 @@ async def process_orchestration_text(
 
     The client-provided X-Session-ID header is intentionally ignored.
     `role` picks the worker role for this command (F8); empty lets triage
-    pick. `output` "text" answers in writing only (the Nucleo's voice is
-    off, ADR-087).
+    pick. `model` ("provider:model", roadmap point 6) answers first, the
+    role's chain after it; empty leaves the chain as it is. `output` "text"
+    answers in writing only (the Nucleo's voice is off, ADR-087).
     """
     del x_session_id
 
-    from app.agent_engine.routing import command_role
+    from app.agent_engine.routing import command_model, command_role
 
+    # A direct call (not through the form) leaves the default in place.
+    model = model if isinstance(model, str) else ""
     try:
         command_role(role)
+        command_model(model)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -220,24 +240,22 @@ async def process_orchestration_text(
             if uploads or document_paths or file_paths
             else []
         )
-        if text.strip().startswith("/") and not sources:
-            return await execute_slash_command(
+        chosen = _model.set(model.strip())
+        try:
+            return await generate_ai_response(
                 text,
-                principal.id,
+                AESOUL_SYSTEM_PROMPT,
+                ui_context,
+                conversation_session(principal.id, conversation),
+                principal,
+                role=role or None,
+                delivery=delivery if delivery in DELIVERIES else "full",
+                command_id=command_id,
+                output=output if output in OUTPUTS else "voice",
+                attachments=sources or None,
             )
-
-        return await generate_ai_response(
-            text,
-            AESOUL_SYSTEM_PROMPT,
-            ui_context,
-            conversation_session(principal.id, conversation),
-            principal,
-            role=role or None,
-            delivery=delivery if delivery in DELIVERIES else "full",
-            command_id=command_id,
-            output=output if output in OUTPUTS else "voice",
-            attachments=sources or None,
-        )
+        finally:
+            _model.reset(chosen)
 
     except HTTPException:
         raise
@@ -246,6 +264,43 @@ async def process_orchestration_text(
             status_code=500,
             detail=failure_detail("Text node failure", exc),
         ) from exc
+
+
+# ==============================================================================
+# STEERING A RUNNING COMMAND
+# ==============================================================================
+
+
+@router.post("/steer", response_model=SteerReply)
+async def steer_command(request: Request, body: SteerRequest) -> dict[str, Any]:
+    """
+    A message for a live command of this principal that is running (roadmap
+    point 5): its run reads it at the start of its next turn. not_running
+    when the command ended (or ÆHub restarted): the Nucleo queues the
+    message and sends it as the next command.
+    """
+    from app.agent_engine.reply.steering import MAX_NOTE_CHARS, steer
+    from app.core.db import SessionLocal
+    from app.core.guardrails import GuardrailException, InputGuardrail
+    from app.core.security import resolve_principal
+
+    with SessionLocal() as db:
+        principal = resolve_principal(request, db)
+
+    command_id = command_id_of(body.command_id)
+    note_id = command_id_of(body.note_id)
+    text = body.text.strip()
+    if not command_id or not note_id:
+        raise HTTPException(status_code=422, detail="Unknown command or message id.")
+    if not text:
+        raise HTTPException(status_code=422, detail="The message is empty.")
+    if len(text) > MAX_NOTE_CHARS:
+        raise HTTPException(status_code=413, detail=f"A message for a running command takes up to {MAX_NOTE_CHARS} characters.")
+    try:
+        InputGuardrail.validate(text)
+    except GuardrailException as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": steer(principal.id, command_id, note_id, text)}
 
 
 __all__ = [
@@ -261,7 +316,6 @@ __all__ = [
     "clean_text_for_speech",
     "command_id_of",
     "conversation_session",
-    "execute_slash_command",
     "generate_ai_response",
     "process_orchestration_text",
     "process_orchestration_voice",

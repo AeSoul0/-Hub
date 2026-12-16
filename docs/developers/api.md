@@ -8,25 +8,26 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [approvals](#approvals) (2)
 - [audit](#audit) (1)
 - [auth](#auth) (4)
-- [conversations](#conversations) (2)
+- [conversations](#conversations) (6)
 - [desktop](#desktop) (2)
 - [device access](#device access) (3)
 - [documents](#documents) (9)
 - [google](#google) (4)
 - [home](#home) (5)
+- [instant](#instant) (1)
 - [interface](#interface) (1)
 - [manual](#manual) (4)
 - [memory](#memory) (6)
 - [notifications](#notifications) (2)
-- [orchestrator](#orchestrator) (2)
+- [orchestrator](#orchestrator) (4)
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (14)
-- [skills](#skills) (5)
+- [settings](#settings) (16)
+- [skills](#skills) (11)
 - [system](#system) (12)
 - [tools](#tools) (16)
-- [voice](#voice) (4)
+- [voice](#voice) (9)
 
 ## approvals
 
@@ -114,6 +115,51 @@ Get Conversation
 | `conversation_id` | path | `string` | yes |
 
 **Answers** 200: [Conversation](#conversation)
+
+### `GET /api/conversations/{conversation_id}/drafts`
+
+List Drafts
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+
+**Answers** 200: [DraftList](#draftlist)
+
+### `GET /api/conversations/{conversation_id}/drafts/{name}`
+
+Get Draft
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+| `name` | path | `string` | yes |
+
+**Answers** 200: `any`
+
+### `DELETE /api/conversations/{conversation_id}/drafts/{name}`
+
+Delete Draft
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+| `name` | path | `string` | yes |
+
+**Answers** 200: [RemovedDraft](#removeddraft)
+
+### `POST /api/conversations/{conversation_id}/drafts/{name}/save`
+
+Save Draft
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+| `name` | path | `string` | yes |
+
+**Takes** (application/json): [SaveRequest](#saverequest)
+
+**Answers** 200: [SavedDraft](#saveddraft)
 
 ## desktop
 
@@ -309,6 +355,14 @@ Read State
 
 **Answers** 200: [DeviceRead](#deviceread)
 
+## instant
+
+### `GET /api/instant/commands`
+
+Slash Commands
+
+**Answers** 200: [SlashCommands](#slashcommands)
+
 ## interface
 
 ### `GET /api/interface`
@@ -447,8 +501,9 @@ Authenticate the request and execute a text command with uploaded or indexed att
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
-pick. `output` "text" answers in writing only (the Nucleo's voice is
-off, ADR-087).
+pick. `model` ("provider:model", roadmap point 6) answers first, the
+role's chain after it; empty leaves the chain as it is. `output` "text"
+answers in writing only (the Nucleo's voice is off, ADR-087).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -465,6 +520,7 @@ Aurora with the transcript as a voice instruction.
 
 The client-provided X-Session-ID header is intentionally ignored.
 Session identity is derived from the authenticated Principal.
+`model` is the model chosen in the Nucleo, as for /ask (point 6).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -473,6 +529,25 @@ Session identity is derived from the authenticated Principal.
 **Takes** (multipart/form-data): [Body_process_orchestration_voice_api_orchestrator_listen_post](#body_process_orchestration_voice_api_orchestrator_listen_post)
 
 **Answers** 200: [CommandReply](#commandreply)
+
+### `POST /api/orchestrator/route`
+
+Command Route
+
+**Takes** (application/json): [RouteRequest](#routerequest)
+
+**Answers** 200: [CommandRoute](#commandroute)
+
+### `POST /api/orchestrator/steer`
+
+A message for a live command of this principal that is running (roadmap
+point 5): its run reads it at the start of its next turn. not_running
+when the command ended (or ÆHub restarted): the Nucleo queues the
+message and sends it as the next command.
+
+**Takes** (application/json): [SteerRequest](#steerrequest)
+
+**Answers** 200: [SteerReply](#steerreply)
 
 ## other
 
@@ -666,6 +741,18 @@ Finish Onboarding
 
 **Answers** 200: [SettingsView](#settingsview)
 
+### `GET /api/settings/prices`
+
+Get Price Catalog
+
+**Answers** 200: [PriceCatalog](#pricecatalog)
+
+### `POST /api/settings/prices/refresh`
+
+Download LiteLLM's prices now; the copy on disk changes only if the new one is right.
+
+**Answers** 200: [PriceCatalog](#pricecatalog)
+
 ### `GET /api/settings/provider-limits`
 
 List Provider Limits
@@ -687,6 +774,58 @@ List Provider Models
 **Answers** 200: [ProviderModels](#providermodels)
 
 ## skills
+
+### `GET /api/skill-hub`
+
+Browse
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `repo` | query | `string` | no |
+
+**Answers** 200: [HubSource](#hubsource)
+
+### `GET /api/skill-hub/install`
+
+Install State
+
+**Answers** 200: [InstallJob](#installjob)
+
+### `POST /api/skill-hub/install`
+
+Install
+
+**Takes** (application/json): [InstallRequest](#installrequest)
+
+**Answers** 200: [InstallJob](#installjob)
+
+### `DELETE /api/skill-hub/install`
+
+Cancel Install
+
+**Answers** 200: [InstallJob](#installjob)
+
+### `GET /api/skill-hub/plugin`
+
+Plugin
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `repo` | query | `string` | yes |
+| `name` | query | `string` | yes |
+
+**Answers** 200: [HubPluginDetail](#hubplugindetail)
+
+### `DELETE /api/skill-hub/plugin`
+
+Uninstall
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `repo` | query | `string` | yes |
+| `name` | query | `string` | yes |
+
+**Answers** 200: [Uninstalled](#uninstalled)
 
 ### `GET /api/skills`
 
@@ -990,6 +1129,46 @@ List Elevenlabs Voices
 
 **Answers** 200: [CloudVoices](#cloudvoices)
 
+### `GET /api/voice/piper/install`
+
+Download State
+
+**Answers** 200: [PiperDownload](#piperdownload)
+
+### `POST /api/voice/piper/install`
+
+Download
+
+**Takes** (application/json): [DownloadRequest](#downloadrequest)
+
+**Answers** 200: [PiperDownload](#piperdownload)
+
+### `DELETE /api/voice/piper/install`
+
+Cancel Download
+
+**Answers** 200: [PiperDownload](#piperdownload)
+
+### `GET /api/voice/piper/voices`
+
+List Voices
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `refresh` | query | `boolean` | no |
+
+**Answers** 200: [PiperCatalog](#pipercatalog)
+
+### `DELETE /api/voice/piper/voices/{name}`
+
+Remove Voice
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `name` | path | `string` | yes |
+
+**Answers** 200: [RemovedVoice](#removedvoice)
+
 ### `POST /api/voice/speak`
 
 Speak Text
@@ -1161,6 +1340,7 @@ Logged in or out; the session itself is only in the cookie.
 | `document_paths` | list of `string` or `null` | no |
 | `file_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
+| `model` | `string` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |
 | `text` | `string` | yes |
@@ -1174,6 +1354,7 @@ Logged in or out; the session itself is only in the cookie.
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
 | `file` | `string` | yes |
+| `model` | `string` | no |
 | `ui_context` | `string` | no |
 
 ### Body_restore_api_system_backup_restore_post
@@ -1422,6 +1603,14 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `working` | `boolean` or `null` | no |
 | `written` | `boolean` or `null` | no |
 
+### CommandRoute
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `images` | `boolean` or `null` | yes |
+| `model` | `string` | yes |
+| `role` | `string` | yes |
+
 ### ConfigIssue
 
 | Field | Type | Required |
@@ -1472,6 +1661,7 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `channel` | `voice` | `text` | yes |
 | `created_at` | `string` or `null` | yes |
 | `full_in_run` | `boolean` | yes |
+| `model` | `string` or `null` | no |
 | `run_id` | `string` | yes |
 | `status` | `string` | yes |
 | `task` | `string` | yes |
@@ -1614,6 +1804,12 @@ What the device last said; state is None when it was unreadable.
 | `suffixes` | list of `string` | yes |
 | `totals` | [DocumentTotals](#documenttotals) | yes |
 
+### DownloadRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `voice` | `string` | yes |
+
 ### DownloadedModel
 
 | Field | Type | Required |
@@ -1627,6 +1823,24 @@ What the device last said; state is None when it was unreadable.
 | --- | --- | --- |
 | `piper` | list of [DownloadedModel](#downloadedmodel) | yes |
 | `whisper` | list of [DownloadedModel](#downloadedmodel) | yes |
+
+### DraftList
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `downloads` | `string` | yes |
+| `drafts` | list of [DraftView](#draftview) | yes |
+| `folders` | list of `string` | yes |
+
+### DraftView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `kind` | `string` | yes |
+| `mime` | `string` | yes |
+| `modified` | `number` | yes |
+| `name` | `string` | yes |
+| `size` | `integer` | yes |
 
 ### Efficiency
 
@@ -1844,6 +2058,64 @@ What ADR-087 saved over the period, measured from the runs' own usage.
 | `limits` | [HomeLimits](#homelimits) | yes |
 | `tools` | map of [HomeToolStatus](#hometoolstatus) | yes |
 
+### HubFailedFile
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `path` | `string` | yes |
+| `reason` | `string` | yes |
+
+### HubPlugin
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `category` | `string` or `null` | yes |
+| `description` | `string` | yes |
+| `installed` | `integer` | yes |
+| `listed_skills` | `integer` or `null` | yes |
+| `name` | `string` | yes |
+| `origin` | `string` or `null` | yes |
+
+### HubPluginDetail
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `category` | `string` or `null` | yes |
+| `description` | `string` | yes |
+| `installed` | `integer` | yes |
+| `left_out` | [LeftOut](#leftout) | yes |
+| `listed_skills` | `integer` or `null` | yes |
+| `name` | `string` | yes |
+| `origin` | `string` or `null` | yes |
+| `skills` | list of [HubSkill](#hubskill) | yes |
+| `truncated` | `boolean` | yes |
+
+### HubSkill
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chars` | `integer` or `null` | yes |
+| `description` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `folder` | `string` | yes |
+| `installed` | `boolean` | yes |
+| `name` | `string` or `null` | yes |
+| `path` | `string` | yes |
+| `warnings` | list of `string` | yes |
+
+### HubSource
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `description` | `string` or `null` | yes |
+| `marketplace` | `boolean` | yes |
+| `plugins` | list of [HubPlugin](#hubplugin) | yes |
+| `repo` | `string` | yes |
+| `sources` | list of `string` | yes |
+| `title` | `string` | yes |
+
 ### ImportedSkill
 
 An imported SKILL.md skill, without its text.
@@ -1899,6 +2171,32 @@ The background indexing of the caller's workspace (ADR-069).
 | `state` | `idle` | `running` | `done` | `failed` | `cancelled` | yes |
 | `total` | `integer` | yes |
 
+### InstallJob
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `bytes` | `integer` | no |
+| `current` | `string` or `null` | no |
+| `done` | `integer` | no |
+| `error` | `string` or `null` | no |
+| `failed` | list of [HubFailedFile](#hubfailedfile) | no |
+| `finished_at` | `number` or `null` | no |
+| `id` | `string` or `null` | no |
+| `imported` | list of `string` | no |
+| `plugin` | `string` or `null` | no |
+| `repo` | `string` or `null` | no |
+| `started_at` | `number` or `null` | no |
+| `state` | `idle` | `running` | `done` | `partial` | `failed` | `cancelled` | yes |
+| `total` | `integer` | no |
+| `unchanged` | list of `string` | no |
+
+### InstallRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `plugin` | `string` | yes |
+| `repo` | `string` | yes |
+
 ### InstalledAppView
 
 | Field | Type | Required |
@@ -1936,6 +2234,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `attachments` | [InterfaceAttachments](#interfaceattachments) or `null` | no |
+| `busy_messages` | `queue` | `steer` | `parallel` or `null` | no |
 | `language` | `en` | `it` | yes |
 | `languages` | list of `en` | `it` | yes |
 | `voice` | [InterfaceVoice](#interfacevoice) | yes |
@@ -1951,6 +2250,18 @@ The command ran at once, without the engine (ADR-035).
 | `engine` | `string` | yes |
 | `language` | `string` or `null` | yes |
 | `name` | `string` | yes |
+
+### LeftOut
+
+What ÆHub does not install: only the SKILL.md text is imported.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `agents` | `integer` | yes |
+| `bundled_files` | `integer` | yes |
+| `commands` | `integer` | yes |
+| `hooks` | `boolean` | yes |
+| `mcp_servers` | `boolean` | yes |
 
 ### LimitBalance
 
@@ -1968,6 +2279,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `limit` | `number` or `null` | yes |
+| `model` | `string` or `null` | no |
 | `name` | `string` | yes |
 | `remaining` | `number` or `null` | yes |
 | `resets_at` | `string` or `null` | yes |
@@ -2316,6 +2628,22 @@ One memory as the MEMORIA page shows it (MemoryHit.to_dict).
 | `input` | `number` | yes |
 | `output` | `number` | yes |
 
+### ModelUsage
+
+What ÆHub asked of one model over the period (roadmap point 7).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `calls` | `integer` | yes |
+| `cost` | `number` | yes |
+| `input_tokens` | `integer` | yes |
+| `last_at` | `string` or `null` | yes |
+| `model` | `string` | yes |
+| `plan` | `boolean` | yes |
+| `priced` | `boolean` | yes |
+| `provider` | `string` or `null` | yes |
+| `total_tokens` | `integer` | yes |
+
 ### Notice
 
 | Field | Type | Required |
@@ -2398,6 +2726,56 @@ OCR of scanned PDFs (ADR-071): the setting, and whether Tesseract is installed.
 | `model` | `number` or `null` | yes |
 | `tools` | `number` or `null` | yes |
 
+### PiperCatalog
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` or `null` | yes |
+| `fetched_at` | `number` | yes |
+| `languages` | list of [PiperLanguage](#piperlanguage) | yes |
+| `offline` | `boolean` | yes |
+| `selected` | `string` | yes |
+| `voices` | list of [PiperVoice](#pipervoice) | yes |
+
+### PiperDownload
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `current` | `string` or `null` | no |
+| `done` | `integer` | no |
+| `error` | `string` or `null` | no |
+| `finished_at` | `number` or `null` | no |
+| `id` | `string` or `null` | no |
+| `started_at` | `number` or `null` | no |
+| `state` | `string` | yes |
+| `total` | `integer` | no |
+| `voice` | `string` or `null` | no |
+
+### PiperLanguage
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `english` | `string` | yes |
+| `family` | `string` | yes |
+| `native` | `string` | yes |
+| `voices` | `integer` | yes |
+
+### PiperVoice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `bytes` | `integer` | yes |
+| `country` | `string` | yes |
+| `family` | `string` | yes |
+| `installed` | `boolean` | yes |
+| `key` | `string` | yes |
+| `language` | `string` | yes |
+| `language_english` | `string` | yes |
+| `language_native` | `string` | yes |
+| `name` | `string` | yes |
+| `quality` | `string` | yes |
+| `speakers` | `integer` | yes |
+
 ### PlanEstimate
 
 What a long task will cost and take, the part already spent included (Z4).
@@ -2417,6 +2795,28 @@ One step of a run's plan (N7).
 | `note` | `string` | yes |
 | `status` | `pending` | `doing` | `done` | `failed` | `skipped` | yes |
 | `text` | `string` | yes |
+
+### PriceCatalog
+
+The providers' prices from LiteLLM (roadmap point 8, ADR-107).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `enabled` | `boolean` | yes |
+| `models` | `integer` | yes |
+| `source_url` | `string` | yes |
+| `state` | `string` | yes |
+| `updated_at` | `number` or `null` | yes |
+
+### PriceInUse
+
+The price a model is charged at now, USD per 1M tokens (point 8).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `input` | `number` or `null` | yes |
+| `output` | `number` or `null` | yes |
+| `source` | `string` or `null` | yes |
 
 ### ProcessMemory
 
@@ -2466,6 +2866,7 @@ One model a provider offers, for the role editor (F4).
 | --- | --- | --- |
 | `context` | `integer` or `null` | yes |
 | `id` | `string` | yes |
+| `images` | `boolean` or `null` | no |
 | `name` | `string` | yes |
 | `price` | [ModelPrice](#modelprice) or `null` | yes |
 
@@ -2524,6 +2925,18 @@ One model a provider offers, for the role editor (F4).
 | `documents` | `integer` | yes |
 | `memories` | `integer` | yes |
 
+### RemovedDraft
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | `string` | yes |
+
+### RemovedVoice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | `string` | yes |
+
 ### Restored
 
 | Field | Type | Required |
@@ -2570,11 +2983,20 @@ The new key, in this answer only.
 | `key` | `string` | yes |
 | `sessions_closed` | `integer` | yes |
 
+### RouteRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `role` | `string` | no |
+| `text` | `string` | no |
+
 ### RoutedModel
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `catalog_price` | map of `number` or `null` | no |
 | `model` | `string` | yes |
+| `price` | [PriceInUse](#priceinuse) or `null` | no |
 | `priced` | `boolean` | yes |
 | `providers` | list of `string` | yes |
 | `roles` | list of `string` | yes |
@@ -2651,7 +3073,9 @@ The per-run limits; 0 turns one off.
 | `efficiency` | [Efficiency](#efficiency) | yes |
 | `failed_tool_calls` | [FailedToolCalls](#failedtoolcalls) | yes |
 | `inferences_per_day` | map of map of `integer` | yes |
+| `read_at` | `string` | yes |
 | `runs` | list of [StatsRun](#statsrun) | yes |
+| `usage_by_model` | list of [ModelUsage](#modelusage) | yes |
 
 ### RunTimeline
 
@@ -2688,6 +3112,18 @@ The run totals the per-run limits apply to (F2).
 | `network` | `boolean` | yes |
 | `python_without_docker` | [PythonWithoutDocker](#pythonwithoutdocker) | yes |
 | `state` | `service` | `ready` | `not_running` | `not_installed` | yes |
+
+### SaveRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `folder` | `string` or `null` | no |
+
+### SavedDraft
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `path` | `string` | yes |
 
 ### SavedSecrets
 
@@ -2793,6 +3229,25 @@ What the settings pages read: never a secret's value.
 | --- | --- | --- |
 | `enabled` | `boolean` | yes |
 
+### SlashCommand
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `args` | `none` | `optional` | `required` | yes |
+| `en` | `string` | yes |
+| `id` | `string` | yes |
+| `it` | `string` | yes |
+| `kind` | `instant` | `model` | `interface` | yes |
+| `where` | `anywhere` | `computer` | yes |
+
+### SlashCommands
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `commands` | list of [SlashCommand](#slashcommand) | yes |
+| `computer` | `boolean` | yes |
+| `model_problem` | `string` or `null` | no |
+
 ### SpeakRequest
 
 | Field | Type | Required |
@@ -2835,6 +3290,22 @@ What the settings pages read: never a secret's value.
 | `status` | `string` | yes |
 | `tool_calls` | `integer` | yes |
 | `total_tokens` | `integer` | yes |
+
+### SteerReply
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `accepted` | `not_running` | `full` | yes |
+
+### SteerRequest
+
+A message for a command that is running (roadmap point 5).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command_id` | `string` | yes |
+| `note_id` | `string` | yes |
+| `text` | `string` | yes |
 
 ### StoppedAll
 
@@ -3006,6 +3477,12 @@ Only the tools closest to the request reach the model (AEHUB_TOOL_SELECTION).
 | Field | Type | Required |
 | --- | --- | --- |
 | `removed` | `string` | yes |
+
+### Uninstalled
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | list of `string` | yes |
 
 ### UpdateCheck
 

@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import SettingsPage from "@/app/control-plane/settings/page";
 import SetupPage from "@/app/control-plane/setup/page";
 import RoleEditor from "@/components/control-plane/RoleEditor";
-import SettingsForm from "@/components/control-plane/SettingsForm";
+import SettingsForm, { decimalPoint } from "@/components/control-plane/SettingsForm";
 import { IssueList, PriceTable, SecretList } from "@/components/control-plane/SettingsPanels";
 import { ApiError, putJson } from "@/lib/api/client";
 import {
@@ -112,6 +112,30 @@ export function view(overrides: Partial<SettingsView> = {}): SettingsView {
                 label: "Budget warning threshold",
                 kind: "ratio",
                 value: "0.8",
+            }),
+            field({
+                name: "AEHUB_MODEL_EFFORT",
+                group: "models",
+                label: "Model effort",
+                kind: "choice",
+                default: "",
+                value: "",
+                options: ["auto", "low", "medium", "high", "xhigh", "max"],
+            }),
+            field({
+                name: "AEHUB_TERSE_STYLE",
+                group: "engine",
+                label: "Terse style",
+                kind: "choice",
+                default: "on",
+                value: "on",
+                options: ["on", "off"],
+            }),
+            field({
+                name: "AEHUB_RUN_TIMEOUT_SECONDS",
+                label: "Run timeout",
+                value: "900",
+                default: "900",
             }),
             field({
                 name: "AEHUB_BREAKER_THRESHOLD",
@@ -233,10 +257,14 @@ describe("SettingsForm", () => {
             "true"
         );
 
-        const role = screen.getByLabelText("Ruolo forzato");
+        const role = screen.getByLabelText("Usa sempre lo stesso ruolo");
         expect(
             within(role).getByRole("option", { name: "per regole (consigliato)" })
         ).toBeInTheDocument();
+        // The options in words; the value saved stays the role's id.
+        expect(within(role).getByRole("option", { name: "Fast Worker" })).toHaveValue(
+            "fast_worker"
+        );
         fireEvent.change(role, { target: { value: "research" } });
 
         fireEvent.click(
@@ -246,6 +274,40 @@ describe("SettingsForm", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Salva" }));
         expect(onSave).toHaveBeenLastCalledWith({ AEHUB_FORCE_ROLE: "research" });
+    });
+});
+
+describe("a decimal comma (roadmap point 14)", () => {
+    it("is sent as a point for numbers and shares, and left alone elsewhere", () => {
+        expect(decimalPoint({ kind: "ratio" }, "0,9")).toBe("0.9");
+        expect(decimalPoint({ kind: "number" }, " 2,5 ")).toBe("2.5");
+        expect(decimalPoint({ kind: "number" }, "2.5")).toBe("2.5");
+        expect(decimalPoint({ kind: "number" }, "1,2,3")).toBe("1,2,3");
+        // A price pair is "input,output": its comma is the separator.
+        expect(decimalPoint({ kind: "price_pair" }, "15,60")).toBe("15,60");
+        expect(decimalPoint({ kind: "integer" }, "3,5")).toBe("3,5");
+    });
+
+    it("saves 0,9 typed on an Italian keyboard as 0.9", () => {
+        const onSave = vi.fn();
+        render(
+            <SettingsForm
+                fields={[
+                    view().settings.find(
+                        (entry) => entry.name === "AEHUB_BUDGET_WARNING_RATIO"
+                    ) as SettingField,
+                ]}
+                errors={{}}
+                busy={false}
+                onSave={onSave}
+            />
+        );
+        fireEvent.change(
+            screen.getByLabelText("Avvisami quando ho speso questa parte del budget"),
+            { target: { value: "0,9" } }
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Salva" }));
+        expect(onSave).toHaveBeenCalledWith({ AEHUB_BUDGET_WARNING_RATIO: "0.9" });
     });
 });
 
@@ -324,7 +386,7 @@ describe("Settings panels", () => {
         expect(screen.getByText("python scripts/aehub.py setup")).toBeInTheDocument();
     });
 
-    it("builds the price table JSON and takes OpenRouter's prices", () => {
+    it("shows automatic prices and persists only manual overrides", () => {
         const onSave = vi.fn();
         render(
             <PriceTable
@@ -339,12 +401,12 @@ describe("Settings panels", () => {
                         model: "anthropic/claude-sonnet-5.5",
                         providers: ["openrouter"],
                         roles: ["critic"],
-                        priced: false,
+                        priced: true,
+                        catalog_price: { input: 3, output: 15 },
                     },
                 ]}
                 pricesJson={JSON.stringify({ "old-model": { input: 1, output: 2 } })}
                 busy={false}
-                catalog={{ "anthropic/claude-sonnet-5.5": { input: 3, output: 15 } }}
                 onSave={onSave}
             />
         );
@@ -355,10 +417,9 @@ describe("Settings panels", () => {
         fireEvent.change(screen.getByLabelText("Prezzo output di worker-model"), {
             target: { value: "10" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Usa i prezzi di OpenRouter (1)" }));
-        expect(screen.getByLabelText("Prezzo output di anthropic/claude-sonnet-5.5")).toHaveValue(
-            "15"
-        );
+        const automatic = screen.getByLabelText("Prezzo output di anthropic/claude-sonnet-5.5");
+        expect(automatic).toHaveAttribute("placeholder", "15");
+        expect(automatic).toHaveValue("");
         fireEvent.click(screen.getByRole("button", { name: "Salva i prezzi" }));
 
         const rows = onSave.mock.calls[0][0];
@@ -367,10 +428,12 @@ describe("Settings panels", () => {
         ).toEqual({
             "old-model": { input: 1, output: 2 },
             "worker-model": { input: 1.25, output: 10 },
-            "anthropic/claude-sonnet-5.5": { input: 3, output: 15 },
         });
         // Empty rows add nothing.
         expect(mergePrices("", { x: { input: "", output: "" } })).toBe("{}");
+        expect(mergePrices('{"x":{"input":1,"output":2}}', { x: { input: "", output: "" } })).toBe(
+            "{}"
+        );
     });
 });
 
@@ -554,22 +617,42 @@ describe("SettingsPage", () => {
 
         expect(await screen.findByText("IMPOSTAZIONI")).toBeInTheDocument();
         for (const title of [
-            "Chiavi",
-            "Modelli per ruolo",
-            "Prezzi",
-            "Budget e limiti",
-            "Motore",
+            "Chiavi dei servizi AI",
+            "Quale modello fa cosa",
+            "Come risponde Aurora",
+            "Spesa",
+            "Prezzi dei modelli",
+            "Allegati dei messaggi",
+            "Messaggi scritti mentre Aurora lavora",
             "Cartella di lavoro",
         ]) {
             expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
         }
         expect(screen.getByRole("region", { name: "Fast Worker" })).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText("Errori prima di saltare un modello"), {
-            target: { value: "2" },
-        });
-        const engine = screen.getByRole("heading", { name: "Motore" }).parentElement as HTMLElement;
-        fireEvent.click(within(engine).getByRole("button", { name: "Salva" }));
+        // The everyday settings in their sections, the technical ones under Avanzate.
+        const answers = screen.getByRole("region", { name: "Come risponde Aurora" });
+        expect(within(answers).getByLabelText("Quanto ragionano i modelli")).toBeInTheDocument();
+        expect(within(answers).getByLabelText("Risposte brevi e dirette")).toHaveDisplayValue(
+            "attivo"
+        );
+        const spending = screen.getByRole("region", { name: "Spesa" });
+        expect(within(spending).getByLabelText("Budget mensile (USD)")).toBeInTheDocument();
+        expect(
+            within(spending).queryByLabelText("Tempo massimo di lavoro di una run (secondi)")
+        ).not.toBeInTheDocument();
+        const advanced = screen.getByText("AVANZATE").closest("details") as HTMLElement;
+        expect(advanced).not.toHaveAttribute("open");
+        expect(
+            within(advanced).getByLabelText("Tempo massimo di lavoro di una run (secondi)")
+        ).toBeInTheDocument();
+
+        const failing = within(advanced).getByRole("region", { name: "Modelli che sbagliano" });
+        fireEvent.change(
+            within(failing).getByLabelText("Errori di fila prima di provare il modello successivo"),
+            { target: { value: "2" } }
+        );
+        fireEvent.click(within(failing).getByRole("button", { name: "Salva" }));
 
         expect(
             await screen.findByText("Salvato: la prossima run usa queste impostazioni.")

@@ -49,9 +49,17 @@ At the first start the Control Plane takes you to the **First run**: language, t
 
 ÆHub voice works one recording at a time. The wake word is detected in the browser. When the recording ends, the browser uploads the complete clip, faster-whisper transcribes it locally, and Aurora handles the transcript as a text command. The Nucleo receives progress over server-sent events and plays the synthesized reply. GPT Live Voice uses a continuous two-way audio session. In ÆHub, interrupting playback by speaking starts a new recording. Use the run's Stop control to cancel work that is still in progress.
 
-You can send **several commands one after another** without waiting: each has its own "moon" around the sphere, and the answers arrive in the conversation as they come.
+You can write while Aurora is still answering. What happens to that message is set in **Settings → Messages written while Aurora works**:
 
-Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that supports image input. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
+| Choice | What the message does |
+|---|---|
+| **queue** (default) | It waits in the **queue** above the command field and goes when the answer ends, one message after the other. In the queue you can edit a message, move it up or down, remove it, send them all at once as one message, or send one now as a note. Attachments stay with their message. |
+| **steer** | It reaches the answer being written: Aurora reads it at her next step and takes it into account ("Sent to the answer being written"). A message with files, or one that arrives just as the answer ends, waits in the queue instead. |
+| **parallel** | It starts its own answer at once: each command has its own "moon" around the sphere, and the answers arrive as they come. |
+
+**Alt+Enter** sends with the other of queue and steer. The queue **pauses** (nothing goes until you press Resume) when you stop an answer, when one fails, when ÆHub restarts or when the page reloads: what is in it is kept in the browser and never lost.
+
+Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that reads them. When the model that would answer your message cannot read images, the Nucleo says so above the field before you send, naming the model; the model then gets only the image's name. ÆHub knows this only where the provider says it (OpenRouter, Mistral) or for the plans that cannot pass images on (Vibe, Gemini plan); for other models it says nothing. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
 
 ### Voice on or off
 
@@ -79,6 +87,8 @@ Simple commands: they start in a moment, and the answer says "instant".
 | "Turn on the kitchen light" | The home devices set up in HOME |
 
 In the Codespace the computer's commands (apps, volume, screen) are not there, because ÆHub is not on your PC.
+
+**Slash commands.** Type **/** in the command field: a menu lists the commands, and the arrows, Enter and Tab choose one. `/timer 10`, `/apri Spotify`, `/volume su`, `/ricordami alle 18 di uscire`, `/ferma`, `/nuova` and the others work at once, **even with no model connected**; the English names (`/open`, `/remind`, `/stop`, `/new`...) work too. Only `/cerca` and `/riassumi` use the model, and the menu marks them, with a line saying why the model may not answer when it is not ready. `/aiuto` lists them all.
 
 ### Things it reasons about
 
@@ -134,6 +144,25 @@ A stopped run says so in the conversation ("Command stopped.").
 
 If you go to another page and come back, the conversation is still there, with the answers that arrived meanwhile.
 
+### Changing model in the middle of a conversation
+
+The menu beside **CONVERSATION** and **HISTORY** chooses the model for the next messages of this conversation:
+
+- **Automatic (by role)**, the default: each request goes to its role's chain, as set in SETTINGS → Models per role.
+- **One of the models of those chains**: it answers first; if it fails, the role's chain goes on as usual. The Critic's models are not offered, because the Critic must stay independent of the model that answers.
+
+When you change it, the conversation says so. The new model gets the recent turns and the summary of the older ones, as much as its context window holds: a model that reads less gets a shorter history, never a cut message. Files attached to earlier messages do not go over: attach them again if they are needed. The choice is kept per conversation, also after a reload, and a past conversation shows where the model changed.
+
+### Files Aurora makes
+
+When Aurora makes a file for you (a report, a list, a picture made with Python), it does not put it on your computer straight away. It keeps it as a **draft** of that conversation, in the **FILES** tab of the left pane:
+
+- each draft shows its size and when it was made; click it to see a preview (text and Markdown as text, pictures as pictures; other files are not opened);
+- **Save to computer** copies it to your Downloads folder, or to one of your allowed folders chosen in "Save in". A file already there is never replaced: the copy is called "name (1)";
+- **Delete** removes the draft, after you confirm.
+
+If you clearly ask Aurora to save a file ("save it in my Downloads"), it can do it itself. Drafts are kept per conversation: up to 100 files, 10 MB each.
+
 ---
 
 ## 6. Folders
@@ -149,6 +178,10 @@ If you go to another page and come back, the conversation is still there, with t
 
 TOOLS lists every tool with its risk, and switches any of them off. A tool that is off is never shown to the agent.
 
+SKILLS imports skills in the `SKILL.md` format. Turn on as many as you like: Aurora searches them by what they do and reads one only when a task needs it. What a skill says counts as outside text, so after reading one every risky action waits for your yes.
+
+SKILLS → **Browse skills and plugins** shows Anthropic's marketplaces and any GitHub repository you add. Open a plugin to see its skills, their warnings and what ÆHub leaves out (commands, hooks, MCP servers, scripts: ÆHub never runs them), then **Install**: a small window shows the progress, and you can cancel or retry. The skills arrive off in the list: read each before turning it on. **Uninstall** removes them.
+
 ![TOOLS: the skill index and the catalogue, each tool with its risk](../images/tools.jpg)
 
 ---
@@ -158,7 +191,8 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 - **VOICE:**
   - turn the voice on or off and choose which voice reads the answers (Piper, on the computer, or an online voice with its key);
   - choose the recognition language and the wake word;
-  - "Preview" plays the voice.
+  - "Preview" plays the voice;
+  - **Piper voices** lists every voice of the Piper catalogue: search by name, language or country, filter by language (the chosen voice's comes first), quality or "only installed". **Download** shows the percent and the MB, can be cancelled and tried again; each voice is checked against the catalogue before it is kept, so a cut or wrong download leaves nothing behind. **Use** puts the voice in the field, and **Save** makes it read the answers. **Delete** frees the disk, but not for the voice in use. Offline, the list is the last copy read, and says so.
 
   ![VOICE: on/off, wake word, interruption and recognition](../images/voice.jpg)
 
@@ -178,23 +212,27 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
   - for Google, the first time, the page asks for your own Google client: follow its steps (Google's guided setup creates it), paste its ID and secret, and every Google service then connects with one click;
   - a service's actions that change something **always wait for your yes**, as with every new tool;
   - another MCP server: write its address under "Another MCP server".
+  - if a service's sign-in server presents itself as another server, ÆHub stops and says so; a sign-in that fails before the service's page leaves the one you had;
+  - your tokens stay in this computer's key store: they never appear on a page, in the log, or in what Aurora reads.
 
 ---
 
 ## 8. Costs and limits
 
-- At the top of the Nucleo you see what you spent this month, against the budget.
+- At the top of the Nucleo, **Limits** shows what is left with each provider you use; its last line, **All providers and usage**, opens **USAGE**.
 - Every run has limits: cost, time, errors, modified files. The bars of the RUNS pane show what is left.
 - When a limit or the budget runs out, the run stops by itself and tells you.
-- Limits and budget change in SETTINGS.
+- The budget changes in SETTINGS → **Spending**; the technical limits of a run (time, tool errors, changed files, helpers) are in SETTINGS → **Advanced**.
+- **Prices.** You do not have to type most of them: once a day ÆHub reads the prices the providers publish, from LiteLLM's public table, and uses them for every model without a price of yours. SETTINGS → Model prices shows, for each model, the price **in use** and where it comes from (yours, LiteLLM, the plan) or **price unknown**; a price you type always wins. **Update now** reads the table again; if it cannot (offline, or the table looks wrong), the last prices stay in use and the line says so. *Prices from LiteLLM: off* stops the downloads.
 - RUNS → EFFICIENCY shows what the savings did: the share of input read back from the providers' cache and the money it saved, and how full the models' memory got, and how often the Critic accepted the first answer on short and on long tasks.
 - With local models (Ollama) nothing is spent, but they are slower.
-- **Your ChatGPT plan.** SETTINGS → ChatGPT plan → **Continue with ChatGPT**: sign in on OpenAI's page and allow ÆHub to use your plan. Then choose the plan's models for the roles you want (Models by role, "ChatGPT plan"). Those runs cost nothing per token; they count toward your plan's limits (five hours and weekly). When a limit is reached, the run goes on with the next model of the chain, and SETTINGS tells you, with **Manage usage**. In the desktop app OpenAI's page opens in your browser: once you have signed in, go back to the ÆHub window. It works with ÆHub open on your computer, not from a codespace.
+- **Your ChatGPT plan.** SETTINGS → ChatGPT plan → **Continue with ChatGPT**: sign in on OpenAI's page and allow ÆHub to use your plan. Then choose the plan's models for the roles you want (Which model does what, "ChatGPT plan"). Those runs cost nothing per token; they count toward your plan's limits (five hours and weekly). When a limit is reached, the run goes on with the next model of the chain, and SETTINGS tells you, with **Manage usage**. In the desktop app OpenAI's page opens in your browser: once you have signed in, go back to the ÆHub window. It works with ÆHub open on your computer, not from a codespace.
 - **Your Claude plan (Pro or Max).** Install Claude Code, Anthropic's own program ([how](https://code.claude.com/docs/en/setup)). Then SETTINGS → Claude plan → **Sign in**: a terminal opens with `claude auth login`; finish the sign-in there with your Claude account (where no terminal can open, the card shows the command to type). ÆHub never sees your Claude password or token: the sign-in belongs to Claude Code. Once the card says "Using Claude plan", choose `haiku`, `sonnet` or `opus` of "Claude plan (Claude Code)" for the roles you want. Those runs cost nothing per token; they count toward your plan's five-hour and weekly limits, shared with your other Claude apps. Claude Code reports those windows while it works, and the card shows them; when a limit is reached, the run goes on with the next model of the chain. ÆHub's own Anthropic key, if you set one, is never given to Claude Code. This is for your own use of your own plan: Anthropic's terms for Claude Code apply.
 - **Mistral.** Put your key from Mistral's AI Studio under Keys (Mistral); then Mistral's chat models that can use tools appear in the role editor. With a Pro plan, the API calls use the plan's API allowance, as Mistral explains in its own docs.
 - **Your Mistral plan (Vibe).** If you use Mistral through the Vibe program (ADR-101), SETTINGS → Mistral plan → **Sign in** connects your plan instead of a key (path setting `AEHUB_VIBE_PATH`, ADR-101). The plan's windows, as Vibe reports them, appear with the other limits.
 - **Your Gemini plan (Antigravity).** If you use Gemini through Google's Antigravity CLI (ADR-102), SETTINGS → Gemini plan → **Sign in** connects it (path setting `AEHUB_GEMINI_PLAN_PATH`): the plan runs the jobs you choose, and the windows Antigravity reports appear with the other limits.
-- **What is left of each provider.** SETTINGS → **Limits per provider** shows, for every provider you use, what it tells apps. That is the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's when Claude Code reports them, the Mistral plan's when Vibe reports them, the Gemini plan's when Antigravity reports them, the credit left on your OpenRouter key, and Anthropic's per-minute limits from its latest answer. OpenAI, Anthropic, Groq, Gemini and Mistral give apps no way to read the credit left, so those lines say "not available": check the provider's own site. **Check again** asks the providers again.
+- **What is left of each provider.** **USAGE** (in the Control Plane, or click the month's spending at the top of the Nucleo) shows in **Limits per provider**, for every provider you use, what it tells apps. That is the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's when Claude Code reports them, the Mistral plan's when Vibe reports them, the Gemini plan's when Antigravity reports them, the credit left on your OpenRouter key, and Anthropic's per-minute limits from its latest answer. OpenAI, Anthropic, Groq, Gemini and Mistral give apps no way to read the credit left, so those lines say "not available": check the provider's own site. **Check again** asks the providers again.
+- **What ÆHub used.** USAGE → **Used through ÆHub** lists, for the last day, 7, 30 or 90 days, each model ÆHub asked: its provider, the calls, the tokens (input and total) as the providers reported them, the cost at your prices and when it was last used. A model of a plan says "in the plan"; a model without a price in SETTINGS says "price unknown" instead of a guessed cost; a model no role uses any more says its provider is "not available". **Read again** reads it again, and the time of the reading is beside it. The month's spending against the budget is below the table.
 
 ![RUNS: the running runs, the month's budget and the history](../images/runs.jpg)
 
@@ -207,7 +245,7 @@ Each of these requests is recorded in Audit and links to the original run in Run
 Ask Aurora to inspect ÆHub settings or voice settings when you need them. Each request has its
 own access. When you ask Aurora to change a setting, the approval names the proposed change.
 
-SETTINGS also has the checks: what blocks the runs and how to fix it, for example a missing key.
+SETTINGS also has **What needs fixing**: what blocks the runs and how to fix it, for example a missing key. Its sections are in everyday words, each with a line on what it is for; the technical settings wait under **Advanced**, closed, and their automatic values work for most people.
 
 ![SETTINGS: language, checks and keys](../images/settings.jpg)
 
@@ -263,8 +301,8 @@ To disconnect the editors, revoke **Editor (ACP)** in SYSTEM, or run `acp.py --l
 | "The connection dropped, but ÆHub is still working" | Wait: the answer still arrives in the conversation |
 | The Critic often rejects the answers | In SETTINGS choose a more capable model for the Critic |
 | The microphone does not work | The browser needs the microphone permission; in the Codespace the address is HTTPS, so it works. Check that the voice switch is on |
-| You want an English Piper voice | In **Voice → Reply voice**, select **Piper** and set `en_US-lessac-medium`, or ask Aurora to select it. ÆHub downloads the voice model on first use. The interface and microphone language have their own settings. |
-| "The context window of … is not known" | Set the model's real window in SETTINGS → Engine → Context windows (for Ollama, its `OLLAMA_CONTEXT_LENGTH`) |
+| You want an English Piper voice | In **Voice → Piper voices**, choose English, **Download** a voice (for example `en_US-lessac-medium`), then **Use** and **Save**; or ask Aurora to select it, and ÆHub downloads it on first use. The interface and microphone language have their own settings. |
+| "The context window of … is not known" | Set the model's real window in SETTINGS → Advanced → The model's working memory → Memory size of each model (for Ollama, its `OLLAMA_CONTEXT_LENGTH`) |
 | You do not know what it is doing | RUNS pane → Timeline, or "Details →" for the whole run |
 
 The SYSTEM page shows the services' state, the logs and the updates. The desktop app checks for a new version at start and installs it after your yes.

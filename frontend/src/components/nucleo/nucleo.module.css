@@ -100,7 +100,8 @@
 /* tabs of the engine pane */
 .tabs {
     justify-content: flex-start;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 4px 16px;
 }
 .tabs button {
     background: none;
@@ -261,4 +262,24 @@
     .grip {
         display: none;
     }
+}
+/* the model for the next messages (roadmap point 6) */
+.modelChoice {
+    margin-left: auto;
+    max-width: 45%;
+    min-width: 0;
+    padding: 2px 4px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--dim);
+    font-family: var(--font-code);
+    font-size: 10px;
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+}
+.modelChoice:hover,
+.modelChoice:focus-visible {
+    color: var(--ink);
+    border-color: var(--ice);
 }

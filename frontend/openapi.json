@@ -718,6 +718,11 @@
             ],
             "title": "Image"
           },
+          "model": {
+            "default": "",
+            "title": "Model",
+            "type": "string"
+          },
           "output": {
             "default": "voice",
             "title": "Output",
@@ -764,6 +769,11 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "title": "File",
+            "type": "string"
+          },
+          "model": {
+            "default": "",
+            "title": "Model",
             "type": "string"
           },
           "ui_context": {
@@ -1855,6 +1865,37 @@
         "title": "CommandReply",
         "type": "object"
       },
+      "CommandRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "model",
+          "images"
+        ],
+        "title": "CommandRoute",
+        "type": "object"
+      },
       "ConfigIssue": {
         "additionalProperties": false,
         "properties": {
@@ -2053,6 +2094,17 @@
           "full_in_run": {
             "title": "Full In Run",
             "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           },
           "run_id": {
             "title": "Run Id",
@@ -2601,6 +2653,21 @@
         "title": "DocumentsView",
         "type": "object"
       },
+      "DownloadRequest": {
+        "properties": {
+          "voice": {
+            "maxLength": 80,
+            "minLength": 5,
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "voice"
+        ],
+        "title": "DownloadRequest",
+        "type": "object"
+      },
       "DownloadedModel": {
         "additionalProperties": false,
         "properties": {
@@ -2643,6 +2710,70 @@
           "piper"
         ],
         "title": "DownloadedModels",
+        "type": "object"
+      },
+      "DraftList": {
+        "additionalProperties": false,
+        "properties": {
+          "downloads": {
+            "title": "Downloads",
+            "type": "string"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/DraftView"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Folders",
+            "type": "array"
+          }
+        },
+        "required": [
+          "drafts",
+          "downloads",
+          "folders"
+        ],
+        "title": "DraftList",
+        "type": "object"
+      },
+      "DraftView": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "modified",
+          "kind",
+          "mime"
+        ],
+        "title": "DraftView",
         "type": "object"
       },
       "Efficiency": {
@@ -3598,6 +3729,304 @@
         "title": "HomeView",
         "type": "object"
       },
+      "HubFailedFile": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "title": "HubFailedFile",
+        "type": "object"
+      },
+      "HubPlugin": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "integer"
+          },
+          "listed_skills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Skills"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "category",
+          "available",
+          "origin",
+          "listed_skills",
+          "installed"
+        ],
+        "title": "HubPlugin",
+        "type": "object"
+      },
+      "HubPluginDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "integer"
+          },
+          "left_out": {
+            "$ref": "#/components/schemas/LeftOut"
+          },
+          "listed_skills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Skills"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/HubSkill"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "category",
+          "available",
+          "origin",
+          "listed_skills",
+          "installed",
+          "skills",
+          "left_out",
+          "truncated"
+        ],
+        "title": "HubPluginDetail",
+        "type": "object"
+      },
+      "HubSkill": {
+        "additionalProperties": false,
+        "properties": {
+          "chars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chars"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "folder",
+          "path",
+          "name",
+          "description",
+          "warnings",
+          "chars",
+          "error",
+          "installed"
+        ],
+        "title": "HubSkill",
+        "type": "object"
+      },
+      "HubSource": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "marketplace": {
+            "title": "Marketplace",
+            "type": "boolean"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/HubPlugin"
+            },
+            "title": "Plugins",
+            "type": "array"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo",
+          "title",
+          "description",
+          "marketplace",
+          "plugins",
+          "sources"
+        ],
+        "title": "HubSource",
+        "type": "object"
+      },
       "ImportedSkill": {
         "additionalProperties": false,
         "description": "An imported SKILL.md skill, without its text.",
@@ -3885,6 +4314,164 @@
         "title": "IndexProgress",
         "type": "object"
       },
+      "InstallJob": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "default": 0,
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "failed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HubFailedFile"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "imported": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Imported",
+            "type": "array"
+          },
+          "plugin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plugin"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "running",
+              "done",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "unchanged": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchanged",
+            "type": "array"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "InstallJob",
+        "type": "object"
+      },
+      "InstallRequest": {
+        "properties": {
+          "plugin": {
+            "maxLength": 200,
+            "title": "Plugin",
+            "type": "string"
+          },
+          "repo": {
+            "maxLength": 150,
+            "title": "Repo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo",
+          "plugin"
+        ],
+        "title": "InstallRequest",
+        "type": "object"
+      },
       "InstalledAppView": {
         "additionalProperties": false,
         "properties": {
@@ -3988,6 +4575,22 @@
               }
             ]
           },
+          "busy_messages": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queue",
+                  "steer",
+                  "parallel"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busy Messages"
+          },
           "language": {
             "enum": [
               "en",
@@ -4067,6 +4670,41 @@
           "language"
         ],
         "title": "InterfaceVoice",
+        "type": "object"
+      },
+      "LeftOut": {
+        "additionalProperties": false,
+        "description": "What ÆHub does not install: only the SKILL.md text is imported.",
+        "properties": {
+          "agents": {
+            "title": "Agents",
+            "type": "integer"
+          },
+          "bundled_files": {
+            "title": "Bundled Files",
+            "type": "integer"
+          },
+          "commands": {
+            "title": "Commands",
+            "type": "integer"
+          },
+          "hooks": {
+            "title": "Hooks",
+            "type": "boolean"
+          },
+          "mcp_servers": {
+            "title": "Mcp Servers",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "commands",
+          "agents",
+          "hooks",
+          "mcp_servers",
+          "bundled_files"
+        ],
+        "title": "LeftOut",
         "type": "object"
       },
       "LimitBalance": {
@@ -4156,6 +4794,17 @@
               }
             ],
             "title": "Limit"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           },
           "name": {
             "title": "Name",
@@ -5533,6 +6182,75 @@
         "title": "ModelPrice",
         "type": "object"
       },
+      "ModelUsage": {
+        "additionalProperties": false,
+        "description": "What ÆHub asked of one model over the period (roadmap point 7).",
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "boolean"
+          },
+          "priced": {
+            "title": "Priced",
+            "type": "boolean"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "plan",
+          "calls",
+          "input_tokens",
+          "total_tokens",
+          "cost",
+          "priced",
+          "last_at"
+        ],
+        "title": "ModelUsage",
+        "type": "object"
+      },
       "Notice": {
         "additionalProperties": false,
         "properties": {
@@ -5912,6 +6630,241 @@
         "title": "PhaseMedians",
         "type": "object"
       },
+      "PiperCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fetched_at": {
+            "title": "Fetched At",
+            "type": "number"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/PiperLanguage"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "offline": {
+            "title": "Offline",
+            "type": "boolean"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "string"
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/PiperVoice"
+            },
+            "title": "Voices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "voices",
+          "languages",
+          "fetched_at",
+          "offline",
+          "error",
+          "selected"
+        ],
+        "title": "PiperCatalog",
+        "type": "object"
+      },
+      "PiperDownload": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "PiperDownload",
+        "type": "object"
+      },
+      "PiperLanguage": {
+        "additionalProperties": false,
+        "properties": {
+          "english": {
+            "title": "English",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "native": {
+            "title": "Native",
+            "type": "string"
+          },
+          "voices": {
+            "title": "Voices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "family",
+          "native",
+          "english",
+          "voices"
+        ],
+        "title": "PiperLanguage",
+        "type": "object"
+      },
+      "PiperVoice": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "language_english": {
+            "title": "Language English",
+            "type": "string"
+          },
+          "language_native": {
+            "title": "Language Native",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quality": {
+            "title": "Quality",
+            "type": "string"
+          },
+          "speakers": {
+            "title": "Speakers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "language",
+          "family",
+          "language_native",
+          "language_english",
+          "country",
+          "quality",
+          "speakers",
+          "bytes",
+          "installed"
+        ],
+        "title": "PiperVoice",
+        "type": "object"
+      },
       "PlanEstimate": {
         "additionalProperties": false,
         "description": "What a long task will cost and take, the part already spent included (Z4).",
@@ -5967,6 +6920,94 @@
           "note"
         ],
         "title": "PlanStep",
+        "type": "object"
+      },
+      "PriceCatalog": {
+        "additionalProperties": false,
+        "description": "The providers' prices from LiteLLM (roadmap point 8, ADR-107).",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "models": {
+            "title": "Models",
+            "type": "integer"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "updated_at",
+          "models",
+          "source_url"
+        ],
+        "title": "PriceCatalog",
+        "type": "object"
+      },
+      "PriceInUse": {
+        "additionalProperties": false,
+        "description": "The price a model is charged at now, USD per 1M tokens (point 8).",
+        "properties": {
+          "input": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "input",
+          "output",
+          "source"
+        ],
+        "title": "PriceInUse",
         "type": "object"
       },
       "ProcessMemory": {
@@ -6146,6 +7187,17 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
           },
           "name": {
             "title": "Name",
@@ -6345,6 +7397,34 @@
         "title": "Reembedded",
         "type": "object"
       },
+      "RemovedDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "removed": {
+            "title": "Removed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "RemovedDraft",
+        "type": "object"
+      },
+      "RemovedVoice": {
+        "additionalProperties": false,
+        "properties": {
+          "removed": {
+            "title": "Removed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "RemovedVoice",
+        "type": "object"
+      },
       "Restored": {
         "additionalProperties": false,
         "properties": {
@@ -6457,12 +7537,53 @@
         "title": "RotatedKey",
         "type": "object"
       },
+      "RouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "default": "",
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "RouteRequest",
+        "type": "object"
+      },
       "RoutedModel": {
         "additionalProperties": false,
         "properties": {
+          "catalog_price": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Price"
+          },
           "model": {
             "title": "Model",
             "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceInUse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "priced": {
             "title": "Priced",
@@ -6853,11 +7974,22 @@
             "title": "Inferences Per Day",
             "type": "object"
           },
+          "read_at": {
+            "title": "Read At",
+            "type": "string"
+          },
           "runs": {
             "items": {
               "$ref": "#/components/schemas/StatsRun"
             },
             "title": "Runs",
+            "type": "array"
+          },
+          "usage_by_model": {
+            "items": {
+              "$ref": "#/components/schemas/ModelUsage"
+            },
+            "title": "Usage By Model",
             "type": "array"
           }
         },
@@ -6871,7 +8003,9 @@
           "failed_tool_calls",
           "cost_estimated",
           "budget",
-          "efficiency"
+          "efficiency",
+          "usage_by_model",
+          "read_at"
         ],
         "title": "RunStats",
         "type": "object"
@@ -7004,6 +8138,38 @@
           "python_without_docker"
         ],
         "title": "SandboxStatus",
+        "type": "object"
+      },
+      "SaveRequest": {
+        "properties": {
+          "folder": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          }
+        },
+        "title": "SaveRequest",
+        "type": "object"
+      },
+      "SavedDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "SavedDraft",
         "type": "object"
       },
       "SavedSecrets": {
@@ -7439,6 +8605,92 @@
         "title": "SkillUpdate",
         "type": "object"
       },
+      "SlashCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "enum": [
+              "none",
+              "optional",
+              "required"
+            ],
+            "title": "Args",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "it": {
+            "title": "It",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "instant",
+              "model",
+              "interface"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "where": {
+            "enum": [
+              "anywhere",
+              "computer"
+            ],
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "it",
+          "en",
+          "kind",
+          "args",
+          "where"
+        ],
+        "title": "SlashCommand",
+        "type": "object"
+      },
+      "SlashCommands": {
+        "additionalProperties": false,
+        "properties": {
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/SlashCommand"
+            },
+            "title": "Commands",
+            "type": "array"
+          },
+          "computer": {
+            "title": "Computer",
+            "type": "boolean"
+          },
+          "model_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Problem"
+          }
+        },
+        "required": [
+          "commands",
+          "computer"
+        ],
+        "title": "SlashCommands",
+        "type": "object"
+      },
       "SpeakRequest": {
         "properties": {
           "preview": {
@@ -7594,6 +8846,50 @@
           "cost"
         ],
         "title": "StatsRun",
+        "type": "object"
+      },
+      "SteerReply": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "not_running",
+              "full"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SteerReply",
+        "type": "object"
+      },
+      "SteerRequest": {
+        "additionalProperties": false,
+        "description": "A message for a command that is running (roadmap point 5).",
+        "properties": {
+          "command_id": {
+            "title": "Command Id",
+            "type": "string"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "note_id",
+          "text"
+        ],
+        "title": "SteerRequest",
         "type": "object"
       },
       "StoppedAll": {
@@ -8309,6 +9605,23 @@
           "removed"
         ],
         "title": "TrashRemoved",
+        "type": "object"
+      },
+      "Uninstalled": {
+        "additionalProperties": false,
+        "properties": {
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "Uninstalled",
         "type": "object"
       },
       "UpdateCheck": {
@@ -9133,6 +10446,207 @@
         ]
       }
     },
+    "/api/conversations/{conversation_id}/drafts": {
+      "get": {
+        "operationId": "list_drafts_api_conversations__conversation_id__drafts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Drafts",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/conversations/{conversation_id}/drafts/{name}": {
+      "delete": {
+        "operationId": "delete_draft_api_conversations__conversation_id__drafts__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Draft",
+        "tags": [
+          "conversations"
+        ]
+      },
+      "get": {
+        "operationId": "get_draft_api_conversations__conversation_id__drafts__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Draft",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/conversations/{conversation_id}/drafts/{name}/save": {
+      "post": {
+        "operationId": "save_draft_api_conversations__conversation_id__drafts__name__save_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Draft",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
     "/api/desktop": {
       "get": {
         "operationId": "desktop_status_api_desktop_get",
@@ -9859,6 +11373,27 @@
         "summary": "Read State",
         "tags": [
           "home"
+        ]
+      }
+    },
+    "/api/instant/commands": {
+      "get": {
+        "operationId": "slash_commands_api_instant_commands_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlashCommands"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Slash Commands",
+        "tags": [
+          "instant"
         ]
       }
     },
@@ -10608,7 +12143,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
+        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `model` (\"provider:model\", roadmap point 6) answers first, the\nrole's chain after it; empty leaves the chain as it is. `output` \"text\"\nanswers in writing only (the Nucleo's voice is off, ADR-087).",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {
@@ -10662,7 +12197,7 @@
     },
     "/api/orchestrator/listen": {
       "post": {
-        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.",
+        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.\n`model` is the model chosen in the Nucleo, as for /ask (point 6).",
         "operationId": "process_orchestration_voice_api_orchestrator_listen_post",
         "parameters": [
           {
@@ -10709,6 +12244,89 @@
           }
         },
         "summary": "Process Orchestration Voice",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/route": {
+      "post": {
+        "operationId": "command_route_api_orchestrator_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRoute"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Command Route",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/steer": {
+      "post": {
+        "description": "A message for a live command of this principal that is running (roadmap\npoint 5): its run reads it at the start of its next turn. not_running\nwhen the command ended (or ÆHub restarted): the Nucleo queues the\nmessage and sends it as the next command.",
+        "operationId": "steer_command_api_orchestrator_steer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SteerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteerReply"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Steer Command",
         "tags": [
           "orchestrator"
         ]
@@ -11142,6 +12760,49 @@
         ]
       }
     },
+    "/api/settings/prices": {
+      "get": {
+        "operationId": "get_price_catalog_api_settings_prices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Price Catalog",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/prices/refresh": {
+      "post": {
+        "description": "Download LiteLLM's prices now; the copy on disk changes only if the new one is right.",
+        "operationId": "refresh_price_catalog_api_settings_prices_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refresh Price Catalog",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/settings/provider-limits": {
       "get": {
         "operationId": "list_provider_limits_api_settings_provider_limits_get",
@@ -11237,6 +12898,233 @@
         "summary": "List Provider Models",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/api/skill-hub": {
+      "get": {
+        "operationId": "browse_api_skill_hub_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "repo",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 150,
+              "title": "Repo",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubSource"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Browse",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-hub/install": {
+      "delete": {
+        "operationId": "cancel_install_api_skill_hub_install_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel Install",
+        "tags": [
+          "skills"
+        ]
+      },
+      "get": {
+        "operationId": "install_state_api_skill_hub_install_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Install State",
+        "tags": [
+          "skills"
+        ]
+      },
+      "post": {
+        "operationId": "install_api_skill_hub_install_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Install",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/skill-hub/plugin": {
+      "delete": {
+        "operationId": "uninstall_api_skill_hub_plugin_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "maxLength": 150,
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Uninstalled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Uninstall",
+        "tags": [
+          "skills"
+        ]
+      },
+      "get": {
+        "operationId": "plugin_api_skill_hub_plugin_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "maxLength": 150,
+              "title": "Repo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubPluginDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plugin",
+        "tags": [
+          "skills"
         ]
       }
     },
@@ -12866,6 +14754,171 @@
           }
         },
         "summary": "List Elevenlabs Voices",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voice/piper/install": {
+      "delete": {
+        "operationId": "cancel_download_api_voice_piper_install_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperDownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel Download",
+        "tags": [
+          "voice"
+        ]
+      },
+      "get": {
+        "operationId": "download_state_api_voice_piper_install_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperDownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download State",
+        "tags": [
+          "voice"
+        ]
+      },
+      "post": {
+        "operationId": "download_api_voice_piper_install_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperDownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voice/piper/voices": {
+      "get": {
+        "operationId": "list_voices_api_voice_piper_voices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Voices",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voice/piper/voices/{name}": {
+      "delete": {
+        "operationId": "remove_voice_api_voice_piper_voices__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedVoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Voice",
         "tags": [
           "voice"
         ]

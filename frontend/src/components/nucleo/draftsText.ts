@@ -1,0 +1,62 @@
+/**
+ * @file frontend/src/components/nucleo/draftsText.ts
+ * @description The texts of the Nucleo's FILES tab (roadmap point 12,
+ * ADR-112): the drafts a model made in this conversation, in English and
+ * Italian.
+ */
+import { catalog } from "@/lib/i18n";
+
+export const DRAFTS_TEXT = catalog("nucleo.DRAFTS_TEXT", {
+    en: {
+        tab: "FILES",
+        list: "Drafts of this conversation",
+        help: "Files Aurora made in this conversation. They stay here, off your computer, until you save them.",
+        none: "No draft yet: when Aurora makes a file, it appears here.",
+        loading: "Reading the drafts…",
+        failed: "The drafts cannot be read:",
+        kinds: { text: "text", image: "image", file: "file" } as Record<string, string>,
+        preview: "Preview",
+        hide: "Hide preview",
+        noPreview: "No preview for this kind of file: save it to open it.",
+        cut: "Only the beginning is shown.",
+        previewFailed: "The preview cannot be read:",
+        save: "Save to computer",
+        saveLabel: (name: string) => `Save ${name} to computer`,
+        saveIn: "Save in",
+        downloads: (path: string) => `Downloads (${path})`,
+        saved: (path: string) => `Saved as ${path}`,
+        downloaded: (name: string) => `${name} downloaded by the browser.`,
+        notSaved: "Not saved:",
+        remove: "Delete",
+        removeLabel: (name: string) => `Delete ${name}`,
+        removeTitle: (name: string) => `Delete the draft ${name}?`,
+        removeBody: "Only the draft goes: a copy already saved on the computer stays.",
+        removed: (name: string) => `${name} deleted.`,
+    },
+    it: {
+        tab: "FILE",
+        list: "Bozze di questa conversazione",
+        help: "I file che Aurora ha creato in questa conversazione. Restano qui, fuori dal tuo computer, finché non li salvi.",
+        none: "Ancora nessuna bozza: quando Aurora crea un file, compare qui.",
+        loading: "Leggo le bozze…",
+        failed: "Non riesco a leggere le bozze:",
+        kinds: { text: "testo", image: "immagine", file: "file" },
+        preview: "Anteprima",
+        hide: "Nascondi anteprima",
+        noPreview: "Nessuna anteprima per questo tipo di file: salvalo per aprirlo.",
+        cut: "È mostrato solo l'inizio.",
+        previewFailed: "Non riesco a leggere l'anteprima:",
+        save: "Salva sul computer",
+        saveLabel: (name: string) => `Salva ${name} sul computer`,
+        saveIn: "Salva in",
+        downloads: (path: string) => `Download (${path})`,
+        saved: (path: string) => `Salvato come ${path}`,
+        downloaded: (name: string) => `${name} scaricato dal browser.`,
+        notSaved: "Non salvato:",
+        remove: "Elimina",
+        removeLabel: (name: string) => `Elimina ${name}`,
+        removeTitle: (name: string) => `Eliminare la bozza ${name}?`,
+        removeBody: "Se ne va solo la bozza: una copia già salvata sul computer resta.",
+        removed: (name: string) => `${name} eliminata.`,
+    },
+});

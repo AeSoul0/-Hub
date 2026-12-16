@@ -6,52 +6,46 @@
  * limits, and the engine's tuning, in the Nucleo's style. The ChatGPT and
  * Claude plans can stand in for an API key (ADR-092, ADR-100). Changes apply
  * without a restart: the next run uses them, a run already going keeps what
- * it started with. Keys are shown only as set or not set.
+ * it started with. Keys are shown only as set or not set. In everyday words
+ * (roadmap point 14): the technical settings are under Advanced
+ * (settingsSections.ts says where each one sits).
  */
 "use client";
 
 import Link from "next/link";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 
 import AppListEditor from "@/components/control-plane/AppListEditor";
 import AISubSection from "@/components/control-plane/AISubSection";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
-import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
+import PriceUpdates from "@/components/control-plane/PriceUpdates";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SectionLinks from "@/components/control-plane/SectionLinks";
+import SettingsAdvanced from "@/components/control-plane/SettingsAdvanced";
 import SettingsForm from "@/components/control-plane/SettingsForm";
 import { TEXT } from "@/components/control-plane/settingsPageText";
+import {
+    ANSWERS,
+    ATTACHMENTS,
+    BUSY,
+    PRICES,
+    SPENDING,
+    pick,
+} from "@/components/control-plane/settingsSections";
 import {
     IssueList,
     PriceTable,
     SecretList,
-    type CatalogPrices,
     type PriceRows,
 } from "@/components/control-plane/SettingsPanels";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Check } from "@/components/ui/Field";
 import { LoadError, Loading } from "@/components/ui/LoadState";
-import {
-    mergePrices,
-    useProviderModels,
-    useSettings,
-    type SettingChanges,
-    type SettingField,
-} from "@/lib/api/settings";
+import { mergePrices, useSettings, type SettingChanges } from "@/lib/api/settings";
 import { LANGS, chooseLanguage, chooseVoiceWarning, useLanguage, type Lang } from "@/lib/i18n";
-
-const DEFAULT_MODELS = [
-    "OPENAI_MODEL",
-    "AEHUB_CHECKER_MODEL",
-    "AEHUB_MODEL_EFFORT",
-    "AEHUB_FORCE_ROLE",
-    "AEHUB_LOCAL_BASE_URL",
-];
-// Written by the role editor, the price table and the app list; editable as JSON under "advanced".
-const JSON_FIELDS = ["AEHUB_MODEL_ROLES", "AEHUB_MODEL_PRICES", "AEHUB_APPS"];
 
 export default function SettingsPage() {
     const lang = useLanguage();
@@ -61,18 +55,6 @@ export default function SettingsPage() {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
     const [busy, setBusy] = useState(false);
-    const { models: catalog } = useProviderModels(["openrouter"]);
-
-    const catalogPrices: CatalogPrices = useMemo(
-        () =>
-            Object.fromEntries(
-                (catalog.openrouter ?? [])
-                    .filter((model) => model.price)
-                    .map((model) => [model.id, model.price as { input: number; output: number }])
-            ),
-        [catalog.openrouter]
-    );
-
     const apply = async (changes: SettingChanges, done?: string) => {
         if (Object.keys(changes).length === 0) {
             return;
@@ -122,12 +104,7 @@ export default function SettingsPage() {
         .join("|");
     const pricesJson =
         view.settings.find((field) => field.name === "AEHUB_MODEL_PRICES")?.value ?? "";
-    const pick = (names: string[]) =>
-        names
-            .map((name) => view.settings.find((field) => field.name === name))
-            .filter((field): field is SettingField => Boolean(field));
-    const group = (name: SettingField["group"]) =>
-        view.settings.filter((field) => field.group === name && !JSON_FIELDS.includes(field.name));
+    const fields = (names: string[]) => pick(view.settings, names);
     const valueOf = (name: string) => view.settings.find((field) => field.name === name)?.value;
     const noticeOn = (valueOf("AEHUB_VOICE_LANGUAGE_WARNING") ?? "on") !== "off";
 
@@ -151,6 +128,7 @@ export default function SettingsPage() {
                 links={{
                     language: t.language,
                     providers: t.providers,
+                    answers: t.answers,
                     budget: t.limits,
                     workspace: t.workspace,
                     advanced: t.advancedLink,
@@ -201,14 +179,26 @@ export default function SettingsPage() {
 
             <Card as="section" id="providers">
                 <h2 className={styles.h2}>{t.keys}</h2>
+                <p className={styles.help}>{t.keysHelp}</p>
                 <SecretList secrets={view.secrets} desktop={desktop} />
-                {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
+                {desktop && (
+                    <details className={styles.details}>
+                        <summary>{t.editKeys}</summary>
+                        <DesktopKeys secrets={view.secrets} onSaved={refreshView} />
+                    </details>
+                )}
             </Card>
             <AISubSection onChange={refreshView} />
-            <ProviderLimitsCard />
+            {/* The limits per provider moved to USAGE (roadmap point 7). */}
+            <p className={styles.help}>
+                <Link href="/control-plane/usage" className={styles.link}>
+                    {t.limitsMoved}
+                </Link>
+            </p>
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.roles}</h2>
+                <p className={styles.help}>{t.rolesHelp}</p>
                 <RoleEditor
                     key={version}
                     view={view}
@@ -218,11 +208,24 @@ export default function SettingsPage() {
                 />
             </section>
 
-            <Card as="section">
-                <h2 className={styles.h2}>{t.defaults}</h2>
+            <Card as="section" id="answers" aria-label={t.answers}>
+                <h2 className={styles.h2}>{t.answers}</h2>
+                <p className={styles.help}>{t.answersHelp}</p>
                 <SettingsForm
-                    key={version}
-                    fields={pick(DEFAULT_MODELS)}
+                    key={`r-${version}`}
+                    fields={fields(ANSWERS)}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
+
+            <Card as="section" id="budget" aria-label={t.limits}>
+                <h2 className={styles.h2}>{t.limits}</h2>
+                <p className={styles.help}>{t.limitsHelp}</p>
+                <SettingsForm
+                    key={`s-${version}`}
+                    fields={fields(SPENDING)}
                     errors={errors}
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
@@ -237,7 +240,6 @@ export default function SettingsPage() {
                     models={view.models}
                     pricesJson={pricesJson}
                     busy={busy}
-                    catalog={catalogPrices}
                     onSave={(rows: PriceRows) =>
                         void apply({ AEHUB_MODEL_PRICES: mergePrices(pricesJson, rows) })
                     }
@@ -245,22 +247,10 @@ export default function SettingsPage() {
                 {errors.AEHUB_MODEL_PRICES && (
                     <p className={styles.error}>{errors.AEHUB_MODEL_PRICES}</p>
                 )}
+                <PriceUpdates onUpdated={refreshView} />
                 <SettingsForm
                     key={`p-${version}`}
-                    fields={group("prices")}
-                    errors={errors}
-                    busy={busy}
-                    onSave={(changes) => void apply(changes)}
-                />
-            </Card>
-
-            <Card as="section" id="budget">
-                <h2 className={styles.h2}>{t.limits}</h2>
-                <SettingsForm
-                    key={version}
-                    fields={group("limits").filter(
-                        (field) => !field.name.startsWith("AEHUB_ATTACHMENTS_")
-                    )}
+                    fields={fields(PRICES)}
                     errors={errors}
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
@@ -269,22 +259,21 @@ export default function SettingsPage() {
 
             <Card as="section" aria-label={t.attachments}>
                 <h2 className={styles.h2}>{t.attachments}</h2>
+                <p className={styles.help}>{t.attachmentsHelp}</p>
                 <SettingsForm
-                    key={version}
-                    fields={group("limits").filter((field) =>
-                        field.name.startsWith("AEHUB_ATTACHMENTS_")
-                    )}
+                    key={`m-${version}`}
+                    fields={fields(ATTACHMENTS)}
                     errors={errors}
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
                 />
             </Card>
 
-            <Card as="section">
-                <h2 className={styles.h2}>{t.engine}</h2>
+            <Card as="section" aria-label={t.busyMessages}>
+                <h2 className={styles.h2}>{t.busyMessages}</h2>
                 <SettingsForm
-                    key={version}
-                    fields={group("engine")}
+                    key={`q-${version}`}
+                    fields={fields(BUSY)}
                     errors={errors}
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
@@ -317,16 +306,13 @@ export default function SettingsPage() {
                 </p>
             </Card>
 
-            <Card as="details" id="advanced" className={styles.details}>
-                <summary>{t.advanced}</summary>
-                <SettingsForm
-                    key={`j-${version}`}
-                    fields={pick(JSON_FIELDS)}
-                    errors={errors}
-                    busy={busy}
-                    onSave={(changes) => void apply(changes)}
-                />
-            </Card>
+            <SettingsAdvanced
+                fields={view.settings}
+                version={version}
+                errors={errors}
+                busy={busy}
+                onSave={(changes) => void apply(changes)}
+            />
         </main>
     );
 }
