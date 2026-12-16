@@ -17,16 +17,17 @@ Status: ✅ done · 🔄 in review (PR open) · 🚧 in progress · ⏳ not star
 |---|---|---|---|
 | 0. Roadmap | | ✅ | [#288](https://github.com/AeSoul0/AeHub/pull/288) |
 | 1. The "checking the session" bug | 1 | ✅ | [#289](https://github.com/AeSoul0/AeHub/pull/289) |
-| 2. Basic graphics | 2, 3, 4 | 🚧 | [#290](https://github.com/AeSoul0/AeHub/pull/290) (point 2, browser pop-ups), [#294](https://github.com/AeSoul0/AeHub/pull/294) (point 2, the shell's dialogs), [#291](https://github.com/AeSoul0/AeHub/pull/291) (point 3), [#292](https://github.com/AeSoul0/AeHub/pull/292) (point 4, attachments above the text); point 4b (warning when the model cannot read a type) ⏳ |
-| 3. Chat: queue and model switch | 5, 6 | 🚧 | [#310](https://github.com/AeSoul0/AeHub/pull/310) (point 5, queue and steer, ADR-103) 🔄; point 6 ⏳ |
-| 4. Providers: limits and prices | 7, 8 | 🚧 | [#295](https://github.com/AeSoul0/AeHub/pull/295) (the Claude plan through Claude Code and Mistral, ADR-100, ADR-099 renumbered); on main from the owner's own work: #298 (Mistral plan through Vibe, the limits chip, ADR-101), #299 (Gemini plan through Antigravity, ADR-102); the Usage view and point 8 ⏳ |
-| 5. Extensions: MCP, skills, plugins, Piper voices | 9, 10, 11 | ⏳ | |
-| 6. Sandbox and instant commands | 12, 13 | ⏳ | |
-| 7. Settings and documentation | 14, 15 | ⏳ | on main from the owner's own work: #303 (Control Plane navigation, an in-app API reference) |
+| 2. Basic graphics | 2, 3, 4 | 🔄 | [#290](https://github.com/AeSoul0/AeHub/pull/290) (point 2, browser pop-ups), [#294](https://github.com/AeSoul0/AeHub/pull/294) (point 2, the shell's dialogs), [#291](https://github.com/AeSoul0/AeHub/pull/291) (point 3), [#292](https://github.com/AeSoul0/AeHub/pull/292) (point 4, attachments above the text), [#312](https://github.com/AeSoul0/AeHub/pull/312) (point 4b, a warning when the model cannot read a type, ADR-104) 🔄 |
+| 3. Chat: queue and model switch | 5, 6 | 🔄 | [#310](https://github.com/AeSoul0/AeHub/pull/310) (point 5, queue and steer, ADR-103) 🔄, [#313](https://github.com/AeSoul0/AeHub/pull/313) (point 6, switching model mid-chat with a handoff, ADR-105; on top of #310) 🔄 |
+| 4. Providers: limits and prices | 7, 8 | 🔄 | [#295](https://github.com/AeSoul0/AeHub/pull/295) (the Claude plan through Claude Code and Mistral, ADR-100); on main from the owner's own work: #298, #299; [#314](https://github.com/AeSoul0/AeHub/pull/314) (point 7, the Usage view, ADR-106) 🔄, [#315](https://github.com/AeSoul0/AeHub/pull/315) (point 8, daily LiteLLM prices, ADR-107) 🔄 |
+| 5. Extensions: MCP, skills, plugins, Piper voices | 9, 10, 11 | 🔄 | [#316](https://github.com/AeSoul0/AeHub/pull/316) (point 9, MCP OAuth, ADR-108), [#317](https://github.com/AeSoul0/AeHub/pull/317) (point 10, the skill index without a cap, ADR-109), [#318](https://github.com/AeSoul0/AeHub/pull/318) (point 10, browse, install and remove skills and plugins, ADR-110), [#319](https://github.com/AeSoul0/AeHub/pull/319) (point 11, the Piper voices browser, ADR-111) 🔄 |
+| 6. Sandbox and instant commands | 12, 13 | 🔄 | [#320](https://github.com/AeSoul0/AeHub/pull/320) (point 12, drafts of generated files, ADR-112), [#321](https://github.com/AeSoul0/AeHub/pull/321) (point 13, slash commands without a model, ADR-113) 🔄 |
+| 7. Settings and documentation | 14, 15 | 🔄 | on main from the owner's own work: #303; [#322](https://github.com/AeSoul0/AeHub/pull/322) (point 14, settings in everyday words, ADR-114), [#323](https://github.com/AeSoul0/AeHub/pull/323) (point 15, the documentation in the app and the docs tools, ADR-115) 🔄 |
 
 Also merged: [#293](https://github.com/AeSoul0/AeHub/pull/293) (asked for agents, Aurora uses them or says why not).
 
-Merge order: the phases in the order above. A pull request that builds on one
+Merge order: #311 (this roadmap), #310, #312, #313, #314, #315, #316, #317,
+#318, #319, #320, #321, #322, #323; the phases in the order above. A pull request that builds on one
 not merged yet is opened on top of its branch and says so.
 
 ## Phase 1. The "checking the session" bug (point 1)
