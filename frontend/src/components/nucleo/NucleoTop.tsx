@@ -15,7 +15,7 @@ import type { ConnectionState } from "@/lib/api/events";
 import { useText } from "@/lib/i18n";
 
 import LimitsChip from "./LimitsChip";
-import { TEXT, type Budget } from "./nucleoText";
+import { TEXT } from "./nucleoText";
 import runs from "./runs.module.css";
 import styles from "./top.module.css";
 
@@ -30,12 +30,11 @@ interface Props {
     confirmStop: boolean;
     onStopAll: () => void;
     onResume: () => void;
-    budget: Budget | null;
 }
 
 const NucleoTop = forwardRef<HTMLElement, Props>(function NucleoTop(props, ref) {
     const t = useText(TEXT);
-    const { budget, running, connection } = props;
+    const { running, connection } = props;
     return (
         <header ref={ref} className={styles.top}>
             <div className={styles.mark}>
@@ -88,7 +87,7 @@ const NucleoTop = forwardRef<HTMLElement, Props>(function NucleoTop(props, ref) 
                         </button>
                     )
                 )}
-                <LimitsChip budget={budget} />
+                <LimitsChip />
                 <Link className={`${styles.chip} ${runs.link}`} href="/control-plane">
                     Control Plane
                 </Link>
