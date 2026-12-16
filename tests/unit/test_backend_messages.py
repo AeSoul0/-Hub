@@ -40,6 +40,7 @@ USER_FACING_ERRORS = {
     "BudgetExceededError",
     "CatalogUnavailable",
     "DeviceConfigError",
+    "DraftError",
     "GoogleError",
     "HubError",
     "GoogleNotConnected",

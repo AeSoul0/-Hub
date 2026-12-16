@@ -47,6 +47,7 @@ from app.core.security import (
     workspace_policy,
 )
 from app.core.stopping import run_stoppable
+from app.files import drafts
 from app.runtime.tool_gateway import ToolInvocation
 from app.skills.memory_skill import (
     clear_memory_context,
@@ -326,6 +327,8 @@ class ToolsMixin(RuntimeHost):
             principal_id=principal_id,
             trusted=trusted,
         )
+        # The files a tool makes are drafts of this conversation (ADR-112).
+        draft_scope = drafts.set_session(session_id)
 
         try:
             if hasattr(tool, "ainvoke"):
@@ -341,6 +344,7 @@ class ToolsMixin(RuntimeHost):
                 **arguments,
             )
         finally:
+            drafts.reset_session(draft_scope)
             clear_memory_context()
 
     @staticmethod

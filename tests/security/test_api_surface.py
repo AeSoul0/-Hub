@@ -127,6 +127,11 @@ MANAGEMENT = {
     ("GET", "/api/desktop"),
     ("PUT", "/api/desktop/secrets"),
     # F3: voice status, the ElevenLabs voice list and speaking a reply.
+    # Roadmap point 12 (ADR-112): the drafts of a conversation.
+    ("GET", "/api/conversations/{conversation_id}/drafts"),
+    ("GET", "/api/conversations/{conversation_id}/drafts/{name}"),
+    ("POST", "/api/conversations/{conversation_id}/drafts/{name}/save"),
+    ("DELETE", "/api/conversations/{conversation_id}/drafts/{name}"),
     ("GET", "/api/voice"),
     ("GET", "/api/voice/elevenlabs/voices"),
     ("POST", "/api/voice/speak"),

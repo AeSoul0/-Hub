@@ -30,7 +30,7 @@ export function useConversation() {
     const [chat, setChat] = useState<ChatLine[]>(() => recallNucleo()?.chat ?? []);
     const chatId = useRef(chat.reduce((top, entry) => Math.max(top, entry.id), 0));
     const [conversation, setConversation] = useState(currentConversation);
-    const [leftTab, setLeftTab] = useState<"chat" | "history">(
+    const [leftTab, setLeftTab] = useState<"chat" | "history" | "files">(
         () => recallNucleo()?.leftTab ?? "chat"
     );
 

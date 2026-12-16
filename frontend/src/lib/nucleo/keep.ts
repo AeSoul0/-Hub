@@ -43,7 +43,7 @@ export interface NucleoSnapshot {
     /** The tab on the right (events or runs): back from a run's details, on runs. */
     tab: "events" | "runs";
     /** The tab on the left: the conversation, or the past conversations (N6). */
-    leftTab?: "chat" | "history";
+    leftTab?: "chat" | "history" | "files";
 }
 
 export interface LiveCommand {

@@ -52,6 +52,8 @@ import { useInterface, useLanguage, useText } from "@/lib/i18n";
 
 import ApprovalPrompt from "./ApprovalPrompt";
 import ChatStream from "./ChatStream";
+import DraftsPanel, { useDrafts } from "./DraftsPanel";
+import { DRAFTS_TEXT } from "./draftsText";
 import CommandDock from "./CommandDock";
 import EngineLog from "./EngineLog";
 import { MODEL_TEXT } from "./modelText";
@@ -125,6 +127,8 @@ export default function Nucleo() {
             );
     };
     const commands = useCommands({ say, conversation, model, voiceOn, playAudio, speakText });
+    // The files Aurora made here (ADR-112), read again with each new line.
+    const files = useDrafts(conversation, chat.length);
     const { sending, drafts, draftStates, announced } = commands;
     // Messages written while Aurora works: queued, steering, or at once (point 5).
     const queue = useMessageQueue({
@@ -256,11 +260,20 @@ export default function Nucleo() {
                         >
                             {t.historyTab}
                         </button>
+                        <button
+                            type="button"
+                            aria-pressed={leftTab === "files"}
+                            onClick={() => setLeftTab("files")}
+                        >
+                            {DRAFTS_TEXT[lang].tab} <span>{files.found?.drafts?.length || ""}</span>
+                        </button>
                         <ModelChoice value={model} onChange={chooseModel} />
                     </div>
                 }
             >
-                {leftTab === "history" ? (
+                {leftTab === "files" ? (
+                    <DraftsPanel conversation={conversation} {...files} />
+                ) : leftTab === "history" ? (
                     <Suspense fallback={null}>
                         <HistoryPanel
                             current={conversation}

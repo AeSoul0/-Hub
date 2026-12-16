@@ -151,6 +151,16 @@ The menu beside **CONVERSATION** and **HISTORY** chooses the model for the next 
 
 When you change it, the conversation says so. The new model gets the recent turns and the summary of the older ones, as much as its context window holds: a model that reads less gets a shorter history, never a cut message. Files attached to earlier messages do not go over: attach them again if they are needed. The choice is kept per conversation, also after a reload, and a past conversation shows where the model changed.
 
+### Files Aurora makes
+
+When Aurora makes a file for you (a report, a list, a picture made with Python), it does not put it on your computer straight away. It keeps it as a **draft** of that conversation, in the **FILES** tab of the left pane:
+
+- each draft shows its size and when it was made; click it to see a preview (text and Markdown as text, pictures as pictures; other files are not opened);
+- **Save to computer** copies it to your Downloads folder, or to one of your allowed folders chosen in "Save in". A file already there is never replaced: the copy is called "name (1)";
+- **Delete** removes the draft, after you confirm.
+
+If you clearly ask Aurora to save a file ("save it in my Downloads"), it can do it itself. Drafts are kept per conversation: up to 100 files, 10 MB each.
+
 ---
 
 ## 6. Folders

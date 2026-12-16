@@ -191,6 +191,20 @@ ITALIAN: Dict[str, str] = {
     "{key} was not downloaded.": "{key} non è stata scaricata.",
     "The Piper voice {name} could not be downloaded: {exc}": "Non è stato possibile scaricare la voce Piper {name}: {exc}",
     "Only an admin can download or delete voices.": "Solo un amministratore può scaricare o eliminare le voci.",
+    # --- Drafts of a conversation (ADR-112) --------------------------------
+    "Drafts belong to a conversation, and this call has none.": (
+        "Le bozze appartengono a una conversazione, e questa chiamata non ne ha."
+    ),
+    "Give the draft a file name, such as report.md.": "Dai alla bozza un nome di file, come report.md.",
+    "{name} is not a draft of this conversation.": "{name} non è una bozza di questa conversazione.",
+    "{cleaned} is not a draft of this conversation.": "{cleaned} non è una bozza di questa conversazione.",
+    "A draft can be at most {mb} MB.": "Una bozza può essere al massimo di {mb} MB.",
+    "This conversation already has {count} drafts: delete some first.": (
+        "Questa conversazione ha già {count} bozze: eliminane qualcuna prima."
+    ),
+    "The drafts of a conversation can take at most {mb} MB.": "Le bozze di una conversazione possono occupare al massimo {mb} MB.",
+    "{folder} is not a folder.": "{folder} non è una cartella.",
+    "The draft could not be saved: {detail}": "Non è stato possibile salvare la bozza: {detail}",
     "{path} is too large to be a wake word model.": "{path} è troppo grande per essere un modello d'attivazione.",
     "Wake model {file} has SHA-256 {actual}, expected {sha256}. The file was not used.": (
         "Il modello d'attivazione {file} ha SHA-256 {actual}, atteso {sha256}. Il file non è stato usato."

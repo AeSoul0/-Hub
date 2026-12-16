@@ -31,6 +31,7 @@ pie title Rows by area
 | 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`); before an image goes, which model would answer and a warning when it cannot read images (`POST /api/orchestrator/route`, roadmap point 4b); the model for the next messages, automatic or one of the implementers' chains, answering first (`model`, also on `/listen`), and where the model changed in a past conversation | Nucleo, command field and attachment button; the model picker beside CONVERSATION and HISTORY | ✓ | F1, ADR-105 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
 | 73 | Messages written while Aurora works (`AEHUB_BUSY_MESSAGES`): queue (default) in the browser, attachments included, with edit, reorder, remove, pause and resume, send all at once as one message; paused, not lost, after a stop, a failure, a restart of ÆHub or a reload; steer, a note to the answer being written (`POST /api/orchestrator/steer`), read at its next step, back to the queue when the answer ended; parallel; Alt+Enter sends with the other of queue and steer | Nucleo, the queue above the command field; SETTINGS → Messages written while Aurora works | ✓ | ADR-103 |
+| 1b | Files a model makes are drafts of their conversation, never written on the computer by themselves: `create_draft` (text), and the files Python without Docker leaves in `/tmp/out`; kept under the data folder per conversation (`GET /api/conversations/{conversation_id}/drafts`, a draft served so it cannot run `GET …/drafts/{name}`); Save to computer into Downloads or an allowed folder, never over a file (`POST …/drafts/{name}/save`, and `save_draft` on a clear request); delete (`DELETE …/drafts/{name}`) | Nucleo → FILES tab: each draft with kind and size, Preview (Markdown formatted, text as its source, images), Save to computer (Save in: Downloads or an allowed folder), Delete in the app's own dialog | ✓ | Roadmap 12, ADR-112 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
 | 5 | Voice engine (Piper, ElevenLabs or SpaceXAI), voice, model or language, key | Control Plane → VOICE | ✓ | F3 |
@@ -297,6 +298,10 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GET /api/voice` | 4, 5, 8, 9 |
 | `GET /api/voice/elevenlabs/voices` | 5 |
 | `POST /api/voice/speak` | 6 |
+| `GET /api/conversations/{conversation_id}/drafts` | 1b |
+| `GET /api/conversations/{conversation_id}/drafts/{name}` | 1b |
+| `POST /api/conversations/{conversation_id}/drafts/{name}/save` | 1b |
+| `DELETE /api/conversations/{conversation_id}/drafts/{name}` | 1b |
 | `GET /api/voice/wake/{model}` | 61 |
 | `GET /api/voice/piper/voices` | 8b |
 | `DELETE /api/voice/piper/voices/{name}` | 8b |
