@@ -94,6 +94,7 @@ pie title Rows by area
 | 54 | Interface language: English (default) or Italian (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); Aurora changes it too | SETTINGS → Language; every page changes at once | ✓ | ADR-034 |
 | 55 | A notice when the chosen voice speaks another language than the interface, with "don't show again" (`AEHUB_VOICE_LANGUAGE_WARNING`); SETTINGS or Aurora turn it back on | A notice on every page; SETTINGS → Language | ✓ | ADR-034 |
 | 56 | Instant commands: simple commands (open an app or a folder, a light, lock) start without the model (`AEHUB_INSTANT_COMMANDS`) | Nucleo, the answer marked "instant · N ms"; SETTINGS → Engine | ✓ | V1, ADR-035 |
+| 56b | Slash commands: "/timer 10", "/apri Spotify", "/volume su" and the rest run with no model (even with none connected), in Italian or English; what cannot run (an unknown command or app, wrong words, a computer control in a container) is answered at once; "/cerca" and "/riassumi" ask the model; "/nuova" and "/voce" are done by the app itself (`GET /api/instant/commands`) | Nucleo, a "/" in the command field opens the menu: ↑ ↓ Enter Tab Esc, "uses the model" and "only on your PC" tags, why the model may not answer | ✓ | ADR-113 |
 | 57 | Apps ÆHub can open (`AEHUB_APPS`, `apps` skill: `open_app`, `open_folder`) | SETTINGS → Apps, one row per app (name, program, arguments) | ✓ | V1, ADR-035 |
 | 71 | The apps installed on this computer (Start menu on Windows, the apps menu on Linux, ADR-093): the owner's own "apri <app>" opens any of them, the agent only the listed ones; Find my apps adds one to the list (`GET /api/tools/installed-apps`) | Nucleo, the command or the voice; SETTINGS → Apps → Find my apps, search, Add | ✓ | ADR-093 |
 | 58 | The user's files for the agents (`files` skill: list, search, read, write, make folders, move; replace and delete with approval) | TOOLS: the tools, each with its switch and risk; the folders in Boundaries (row 33) | ✓ | F11, ADR-036 |
@@ -217,6 +218,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `PUT /api/home/devices` | 39 |
 | `POST /api/home/devices/{device_id}/command` | 39 |
 | `POST /api/home/devices/{device_id}/state` | 39 |
+| `GET /api/instant/commands` | 56b |
 | `GET /api/interface` | 54, 55 |
 | `DELETE /api/memory` | 35 |
 | `GET /api/memory` | 35 |

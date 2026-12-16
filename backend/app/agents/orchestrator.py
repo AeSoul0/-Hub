@@ -45,7 +45,6 @@ from app.agents.command.channels import (
     _model,
     command_id_of,
     conversation_session,
-    execute_slash_command,
 )
 from app.agents.command.live import ANSWER_TIMEOUT_SECONDS, STILL_WORKING
 from app.agents.command.prompt import AESOUL_SYSTEM_PROMPT
@@ -241,12 +240,6 @@ async def process_orchestration_text(
             if uploads or document_paths or file_paths
             else []
         )
-        if text.strip().startswith("/") and not sources:
-            return await execute_slash_command(
-                text,
-                principal.id,
-            )
-
         chosen = _model.set(model.strip())
         try:
             return await generate_ai_response(
@@ -323,7 +316,6 @@ __all__ = [
     "clean_text_for_speech",
     "command_id_of",
     "conversation_session",
-    "execute_slash_command",
     "generate_ai_response",
     "process_orchestration_text",
     "process_orchestration_voice",

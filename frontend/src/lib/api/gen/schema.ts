@@ -528,6 +528,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instant/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Slash Commands */
+        get: operations["slash_commands_api_instant_commands_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interface": {
         parameters: {
             query?: never;
@@ -4615,6 +4632,39 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** SlashCommand */
+        SlashCommand: {
+            /**
+             * Args
+             * @enum {string}
+             */
+            args: "none" | "optional" | "required";
+            /** En */
+            en: string;
+            /** Id */
+            id: string;
+            /** It */
+            it: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "instant" | "model" | "interface";
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "anywhere" | "computer";
+        };
+        /** SlashCommands */
+        SlashCommands: {
+            /** Commands */
+            commands: components["schemas"]["SlashCommand"][];
+            /** Computer */
+            computer: boolean;
+            /** Model Problem */
+            model_problem?: string | null;
+        };
         /** SpeakRequest */
         SpeakRequest: {
             /**
@@ -5995,6 +6045,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    slash_commands_api_instant_commands_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlashCommands"];
                 };
             };
         };

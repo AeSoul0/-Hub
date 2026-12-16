@@ -88,6 +88,8 @@ Simple commands: they start in a moment, and the answer says "instant".
 
 In the Codespace the computer's commands (apps, volume, screen) are not there, because ÆHub is not on your PC.
 
+**Slash commands.** Type **/** in the command field: a menu lists the commands, and the arrows, Enter and Tab choose one. `/timer 10`, `/apri Spotify`, `/volume su`, `/ricordami alle 18 di uscire`, `/ferma`, `/nuova` and the others work at once, **even with no model connected**; the English names (`/open`, `/remind`, `/stop`, `/new`...) work too. Only `/cerca` and `/riassumi` use the model, and the menu marks them, with a line saying why the model may not answer when it is not ready. `/aiuto` lists them all.
+
 ### Things it reasons about
 
 Everything else goes to the engine: the model answers, and a second model, the Critic, checks the answer.

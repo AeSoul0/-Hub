@@ -1,0 +1,80 @@
+/**
+ * @file frontend/src/components/nucleo/slashText.ts
+ * @description The texts of the slash commands' menu (roadmap point 13,
+ * ADR-113): what each command does and how it is used, in English and
+ * Italian. The commands themselves come from GET /api/instant/commands.
+ */
+import { catalog } from "@/lib/i18n";
+
+export const SLASH_TEXT = catalog("nucleo.SLASH_TEXT", {
+    en: {
+        label: "Commands",
+        hint: "↑ ↓ to choose · Enter to use · Esc to close",
+        none: (help: string) => `No command starts like this: ${help} lists them all.`,
+        uses: "uses the model",
+        computer: "only on your PC",
+        notHere: "ÆHub is not on your PC here: this command cannot run.",
+        modelProblem: (problem: string) => `The model may not answer now: ${problem}`,
+        what: {
+            help: "Every command, in a line",
+            new: "Start a new conversation",
+            voice: "Spoken answers on or off",
+            stop: "Stop the work running in this conversation",
+            open: "Open an app or a folder",
+            volume: "Volume up, down or mute",
+            pause: "Play or pause the music",
+            next: "Next song",
+            previous: "Previous song",
+            lock: "Lock the screen",
+            screenshot: "Save a screenshot in the working folder",
+            timer: "A timer, in minutes",
+            remind: "A reminder, in a while or at a time",
+            pomodoro: "25 minutes of focus, then a 5-minute break",
+            search: "Search the web, with the sources",
+            summarize: "Summarize this conversation",
+        } as Record<string, string>,
+        usage: {
+            open: "Spotify",
+            volume: "up | down | mute",
+            timer: "10",
+            remind: "in 10 minutes to call Marco",
+            search: "the weather in Lisbon",
+            summarize: "(what to focus on)",
+        } as Record<string, string>,
+    },
+    it: {
+        label: "Comandi",
+        hint: "↑ ↓ per scegliere · Invio per usarlo · Esc per chiudere",
+        none: (help: string) => `Nessun comando inizia così: ${help} li elenca tutti.`,
+        uses: "usa il modello",
+        computer: "solo sul tuo PC",
+        notHere: "Qui ÆHub non è sul tuo PC: questo comando non può partire.",
+        modelProblem: (problem: string) => `Il modello potrebbe non rispondere ora: ${problem}`,
+        what: {
+            help: "Tutti i comandi, in una riga",
+            new: "Inizia una nuova conversazione",
+            voice: "Risposte a voce sì o no",
+            stop: "Ferma il lavoro in corso in questa conversazione",
+            open: "Apri un'app o una cartella",
+            volume: "Volume su, giù o muto",
+            pause: "Fai partire o metti in pausa la musica",
+            next: "Canzone successiva",
+            previous: "Canzone precedente",
+            lock: "Blocca lo schermo",
+            screenshot: "Salva uno screenshot nella cartella di lavoro",
+            timer: "Un timer, in minuti",
+            remind: "Un promemoria, tra un po' o a un'ora",
+            pomodoro: "25 minuti di concentrazione, poi 5 di pausa",
+            search: "Cerca sul web, con le fonti",
+            summarize: "Riassumi questa conversazione",
+        },
+        usage: {
+            open: "Spotify",
+            volume: "su | giù | muto",
+            timer: "10",
+            remind: "tra 10 minuti di chiamare Marco",
+            search: "il meteo a Lisbona",
+            summarize: "(su cosa puntare)",
+        },
+    },
+});

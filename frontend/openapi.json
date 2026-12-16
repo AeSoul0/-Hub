@@ -8421,6 +8421,92 @@
         "title": "SkillUpdate",
         "type": "object"
       },
+      "SlashCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "enum": [
+              "none",
+              "optional",
+              "required"
+            ],
+            "title": "Args",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "it": {
+            "title": "It",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "instant",
+              "model",
+              "interface"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "where": {
+            "enum": [
+              "anywhere",
+              "computer"
+            ],
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "it",
+          "en",
+          "kind",
+          "args",
+          "where"
+        ],
+        "title": "SlashCommand",
+        "type": "object"
+      },
+      "SlashCommands": {
+        "additionalProperties": false,
+        "properties": {
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/SlashCommand"
+            },
+            "title": "Commands",
+            "type": "array"
+          },
+          "computer": {
+            "title": "Computer",
+            "type": "boolean"
+          },
+          "model_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Problem"
+          }
+        },
+        "required": [
+          "commands",
+          "computer"
+        ],
+        "title": "SlashCommands",
+        "type": "object"
+      },
       "SpeakRequest": {
         "properties": {
           "preview": {
@@ -11103,6 +11189,27 @@
         "summary": "Read State",
         "tags": [
           "home"
+        ]
+      }
+    },
+    "/api/instant/commands": {
+      "get": {
+        "operationId": "slash_commands_api_instant_commands_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlashCommands"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Slash Commands",
+        "tags": [
+          "instant"
         ]
       }
     },

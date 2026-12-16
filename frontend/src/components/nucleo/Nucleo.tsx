@@ -388,6 +388,7 @@ export default function Nucleo() {
                 wake={wake}
                 wakeStatus={wakeStatus}
                 upload={commands.upload}
+                onNewConversation={newConversation}
             />
         </div>
     );
