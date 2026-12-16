@@ -10,6 +10,9 @@
  * reads an enabled skill through the use_skill tool as untrusted content,
  * so after reading it every high-risk action waits for an approval.
  *
+ * Skills and plugins can also be browsed and installed from GitHub
+ * marketplaces (SkillBrowser, ADR-110): they arrive off in the same list.
+ *
  * GET /api/skills, GET /api/skills/{id}, POST /api/skills/import,
  * PUT /api/skills/{id}, DELETE /api/skills/{id}; every change is audited.
  */
@@ -19,6 +22,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import lists from "@/components/control-plane/lists.module.css";
+import SkillBrowser from "@/components/control-plane/skills/SkillBrowser";
 import SkillDetail, { StateBadge } from "@/components/control-plane/skills/SkillDetail";
 import { TEXT } from "@/components/control-plane/skills/skillsText";
 import Badge from "@/components/ui/Badge";
@@ -231,6 +235,8 @@ export default function SkillsPage() {
                     </p>
                 )}
             </Card>
+
+            <SkillBrowser onChanged={() => void refresh()} />
 
             {error && (
                 <LoadError error={error} onRetry={() => void refresh()}>

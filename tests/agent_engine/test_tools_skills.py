@@ -449,8 +449,12 @@ def test_import_enable_disable_delete(agent_infrastructure, db_session_factory, 
     assert metadata is not None and metadata.untrusted_output is True
     assert metadata.input_schema["properties"]["name"]["enum"] == ["invoice-helper"]
     # The description feeds the skill index only, never the model.
-    assert "invoice" in " ".join(metadata.examples)
+    assert "invoice" in " ".join(metadata.index_entries)
     assert "Read an invoice" not in metadata.description
+    # The search over the skills comes with it; its output is untrusted too.
+    search = registry.get_tool_metadata("find_skill")
+    assert search is not None and search.untrusted_output is True
+    assert "Read an invoice" not in search.description
 
     # Same text again: stays on. Changed text: off until read again.
     again = client.post("/api/skills/import", json={"content": SKILL}).json()
@@ -458,6 +462,7 @@ def test_import_enable_disable_delete(agent_infrastructure, db_session_factory, 
     changed = client.post("/api/skills/import", json={"content": SKILL + "3. Also email it.\n"}).json()
     assert changed["id"] == skill["id"] and changed["changed"] is True and changed["enabled"] is False
     assert "use_skill" not in registry.get_registered_tool_names()
+    assert "find_skill" not in registry.get_registered_tool_names()
 
     assert client.delete(f"/api/skills/{skill['id']}").status_code == 200
     assert client.get(f"/api/skills/{skill['id']}").status_code == 404

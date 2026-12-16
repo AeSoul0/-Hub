@@ -149,6 +149,23 @@ class Efficiency(Shape):
     long_first_try: float
 
 
+class ModelUsage(Shape):
+    """What ÆHub asked of one model over the period (roadmap point 7)."""
+
+    # From the routing, or the plan's prefix; null when no chain names it now.
+    provider: Optional[str]
+    model: str
+    # A plan's model: it costs the plan, not tokens.
+    plan: bool
+    calls: int
+    input_tokens: int
+    total_tokens: int
+    cost: float
+    # False when the model has no configured price: the cost is an estimate.
+    priced: bool
+    last_at: Optional[str]
+
+
 class RunStats(Shape):
     days: int
     inferences_per_day: Dict[str, Dict[str, int]]
@@ -160,6 +177,8 @@ class RunStats(Shape):
     cost_estimated: bool
     budget: Budget
     efficiency: Efficiency
+    usage_by_model: List[ModelUsage]
+    read_at: str
 
 
 class HistoryRun(Shape):

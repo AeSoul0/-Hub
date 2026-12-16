@@ -115,7 +115,7 @@ describe("the Nucleo by keyboard", () => {
         await user.keyboard("{Enter}");
         // The "+" menu: the first item has the focus, the arrows move it.
         expect(
-            screen.getByRole("menuitem", { name: /Carica da questo dispositivo/ })
+            await screen.findByRole("menuitem", { name: /Carica da questo dispositivo/ })
         ).toHaveFocus();
         await user.keyboard("{ArrowDown}{Enter}");
         expect(screen.getByRole("searchbox", { name: "Cerca nei file indicizzati" })).toHaveFocus();

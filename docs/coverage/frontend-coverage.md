@@ -11,7 +11,7 @@ The `v1.0.0` tag (2026-12-09) came when this table was at **100%** (end of F10) 
 | ⏸ | **Waiting**: it can only be checked on the real desktop app (Tauri). It counts neither as covered nor as missing |
 
 **Last update:** ADR-092 (2026-12-09): row 70, the owner's ChatGPT plan as a model provider. Before it, Phase 1.5 (ADR-089): the desktop app ships again, so S1 counts; other devices in row 47, the notification inbox and lasting reminders in row 59, the `/api/v1` client sign-in in row 41.
-**Coverage:** 72 rows of 72, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
+**Coverage:** 73 rows of 73, that is **100%**, plus 1 waiting row (⏸). F10 compared the table with every route and every setting of the backend: the [index](#index-every-route-and-every-setting) at the end says which row covers each, and a CI test keeps it in step with the code.
 
 ```mermaid
 pie title Rows by area
@@ -28,8 +28,9 @@ pie title Rows by area
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
+| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`); before an image goes, which model would answer and a warning when it cannot read images (`POST /api/orchestrator/route`, roadmap point 4b); the model for the next messages, automatic or one of the implementers' chains, answering first (`model`, also on `/listen`), and where the model changed in a past conversation | Nucleo, command field and attachment button; the model picker beside CONVERSATION and HISTORY | ✓ | F1, ADR-105 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
+| 73 | Messages written while Aurora works (`AEHUB_BUSY_MESSAGES`): queue (default) in the browser, attachments included, with edit, reorder, remove, pause and resume, send all at once as one message; paused, not lost, after a stop, a failure, a restart of ÆHub or a reload; steer, a note to the answer being written (`POST /api/orchestrator/steer`), read at its next step, back to the queue when the answer ended; parallel; Alt+Enter sends with the other of queue and steer | Nucleo, the queue above the command field; SETTINGS → Messages written while Aurora works | ✓ | ADR-103 |
 | 1b | Files a model makes are drafts of their conversation, never written on the computer by themselves: `create_draft` (text), and the files Python without Docker leaves in `/tmp/out`; kept under the data folder per conversation (`GET /api/conversations/{conversation_id}/drafts`, a draft served so it cannot run `GET …/drafts/{name}`); Save to computer into Downloads or an allowed folder, never over a file (`POST …/drafts/{name}/save`, and `save_draft` on a clear request); delete (`DELETE …/drafts/{name}`) | Nucleo → FILES tab: each draft with kind and size, Preview (Markdown formatted, text as its source, images), Save to computer (Save in: Downloads or an allowed folder), Delete in the app's own dialog | ✓ | Roadmap 12, ADR-112 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
@@ -37,6 +38,7 @@ pie title Rows by area
 | 6 | Voice preview | Control Plane → VOICE | ✓ | F3 |
 | 7 | Voice answer of a run asked by voice and resumed after an approval | Nucleo | ✓ | F3 |
 | 8 | Voice models already downloaded, with their size | Control Plane → VOICE | ✓ | F3 |
+| 8b | The Piper voice catalogue: every voice with its language, quality and size, read once a day and kept for offline (`GET /api/voice/piper/voices`); a download checked against the catalogue's size and MD5, with progress, cancel and retry, nothing half written (`GET/POST/DELETE /api/voice/piper/install`); delete an installed voice, never the one in use (`DELETE /api/voice/piper/voices/{name}`) | Control Plane → VOICE → Piper voices (search, language, quality, only installed; Use, Download, Delete in the app's own dialog) | ✓ | Roadmap 11, ADR-111 |
 | 9 | Voice on or off (`AEHUB_VOICE`) and when the models are freed (`AEHUB_VOICE_IDLE_MINUTES`) | Control Plane → VOICE, Power and memory | ✓ | F9 |
 | 63 | Past conversations: list, search in commands and answers, going back (`GET /api/conversations`, `GET /api/conversations/{conversation_id}`; the `conversation` field of `/ask` and `/listen`) | Nucleo → HISTORY (search, open to go on, New conversation) | ✓ | N6, ADR-045 |
 
@@ -50,7 +52,7 @@ pie title Rows by area
 | 13 | Stopping every run, and resuming | Nucleo, STOP ALL; Control Plane → RUNS | ✓ | F2 |
 | 14 | Run history with filters | Control Plane → RUNS | ✓ | F2 |
 | 15 | A run's view and timeline | Control Plane → RUNS → Details | ✓ | F2 |
-| 16 | Spend and statistics; efficiency (prompt cache: reads, writes, net saving; context window fill and compacted conversations; the Critic's first answers on short and long tasks, ADR-087) | Nucleo (the budget chip); Control Plane → RUNS, EFFICIENCY | ✓ | F2, ADR-087 |
+| 16 | Spend and statistics; what each model was asked (calls, tokens, cost, last use, `usage_by_model`); efficiency (prompt cache: reads, writes, net saving; context window fill and compacted conversations; the Critic's first answers on short and long tasks, ADR-087) | Nucleo (the Limits menu, whose last line opens USAGE); Control Plane → RUNS, EFFICIENCY; USAGE → Used through ÆHub | ✓ | F2, ADR-087, ADR-106 |
 | 17 | The subagent tree and the Critic's verdicts | Control Plane → RUNS (tree history; Details → SUBAGENTS and timeline); Nucleo → RUNS | ✓ | F8 |
 | 18 | Forced role (`AEHUB_FORCE_ROLE`) and a command's role | SETTINGS → Default models; Nucleo, the role choice beside the command | ✓ | F4, F8 |
 | 49 | Delegating to a subagent (`delegate_task`) and subagents per run (`AEHUB_RUN_MAX_SUBAGENTS`) | TOOLS (on or off); SETTINGS → Limits; the counter in the run | ✓ | F8 |
@@ -62,7 +64,7 @@ pie title Rows by area
 | 19 | Models per role with failover (`AEHUB_MODEL_ROLES`), on the OpenAI, OpenRouter and local-server providers and, from P1, Groq, Anthropic and Google Gemini | SETTINGS → Models per role (editor, with each provider's model list; new providers appear when they have a key) | ✓ | F4, P1 |
 | 20 | The Critic's model | SETTINGS → Models per role and Default models | ✓ | M12, F4 |
 | 20b | Model effort (`AEHUB_MODEL_EFFORT`: auto · low · medium · high · xhigh · max) | SETTINGS → Default models | ✓ | ADR-079, ADR-087 |
-| 21 | Model prices | SETTINGS → Prices, also from OpenRouter's price list | ✓ | M12, F4 |
+| 21 | Model prices: the owner's, else the provider's published price from LiteLLM's table, read once a day (`AEHUB_PRICE_UPDATES`, `GET /api/settings/prices`, `POST /api/settings/prices/refresh`), else "price unknown"; the price in use and its source per model | SETTINGS → Prices (the In use column, Update now), also from OpenRouter's price list | ✓ | M12, F4, ADR-107 |
 | 22 | Monthly budget, warning threshold, limits for runs and message attachments, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
 | 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
 | 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
@@ -70,7 +72,7 @@ pie title Rows by area
 | 70a | The owner's Claude plan through Claude Code (`claude_code`), instead of a key: whether Claude Code is installed and signed in with a Claude plan, Sign in (a terminal with `claude auth login`, or the command to type), Check again, the plan's windows as Claude Code reported them, the last limit, Manage usage (`GET /api/models/claude-code`, `POST /api/models/claude-code/login`); its models (`haiku`, `sonnet`, `opus`) in the role editor. Mistral (`mistral`) with its key | SETTINGS → Claude plan; Keys; Models per role | ✓ | ADR-100 |
 | 70c | The owner's Mistral plan through Vibe (`vibe`), instead of a key: whether Vibe is installed and has a key to answer with, Sign in (a terminal with `vibe --setup`, or the command to type), Check again, Manage usage; the plans in one section, "AI subscriptions" (`GET /api/models/vibe`, `POST /api/models/vibe/login`); `vibe:default` in the role editor | SETTINGS → AI subscriptions; Models per role | ✓ | ADR-101 |
 | 70d | The owner's Gemini plan through the Antigravity CLI (`gemini_plan`), instead of a key: whether `agy` is installed and has a sign-in cached, Sign in (a terminal with an interactive `agy` session, or the command to type), Check again, the plan's quota windows when the program reports them, Manage usage (`GET /api/models/gemini-plan`, `POST /api/models/gemini-plan/login`); `gemini_plan:default` (or a named model) in the role editor | SETTINGS → AI subscriptions; Models per role | ✓ | ADR-102 |
-| 70b | What is left of each provider in use: the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's windows when Claude Code reports them, OpenRouter's key credit (`GET /api/v1/key`), Anthropic's rate limits from the official SDK's answers, "not available" where a provider has no official endpoint (`GET /api/settings/provider-limits`) | SETTINGS → Limits per provider | ✓ | ADR-099 |
+| 70b | What is left of each provider in use: the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's windows when Claude Code reports them, OpenRouter's key credit (`GET /api/v1/key`), Anthropic's rate limits from the official SDK's answers, "not available" where a provider has no official endpoint (`GET /api/settings/provider-limits`) | USAGE → Limits per provider (moved from SETTINGS, ADR-106); the Nucleo's limits chip opens USAGE | ✓ | ADR-099, ADR-106 |
 | 25 | The providers' circuit breaker | SETTINGS → Engine | ✓ | F4 |
 | 26 | How long approvals last | SETTINGS → Budget and limits | ✓ | F4 |
 | 27 | Context budget and snapshots; conversation compaction at the model window's threshold, prompt cache, short writing, context windows (ADR-087) | SETTINGS → Engine | ✓ | F4, ADR-087 |
@@ -81,12 +83,13 @@ pie title Rows by area
 |---|---|---|---|---|
 | 28 | The catalogue of tools and skills, with each one's risk | Control Plane → TOOLS | ✓ | F5 |
 | 29 | Turning tools on and off (workspace policy, `AEHUB_DISABLED_TOOLS`) | TOOLS, a switch per tool | ✓ | F5 |
-| 30 | `SKILL.md` skills downloaded from the internet | Control Plane → SKILLS: import from a link or a file, text and warnings, on or off, delete | ✓ | F5 |
+| 30 | `SKILL.md` skills downloaded from the internet, as many on as wanted (one skill index entry each, `find_skill` in TOOLS' catalogue) | Control Plane → SKILLS: import from a link or a file, text and warnings, on or off, delete | ✓ | F5, ADR-109 |
+| 30b | Skills and plugins from GitHub marketplaces: a source (`anthropics/skills`, `anthropics/claude-plugins-official`, or a repository the owner adds, `AEHUB_SKILL_SOURCES`), its plugins and a search, a plugin's skills with their warnings and the parts left out before installing, the install window (progress in files and KB, result, Cancel, Retry), Uninstall in the app's dialog (`GET /api/skill-hub`, `GET /api/skill-hub/plugin`, `DELETE /api/skill-hub/plugin`, `GET /api/skill-hub/install`, `POST /api/skill-hub/install`, `DELETE /api/skill-hub/install`) | Control Plane → SKILLS → Browse skills and plugins | ✓ | ADR-110 |
 | 31 | Allowed MCP servers | TOOLS → Boundaries | ✓ | F5 |
 | 32 | Tool selection (the skill index) | TOOLS → Skill index; the chosen tools in the run's view | ✓ | F5 |
 | 33 | Folders allowed to the tools: the working folder (`AEHUB_ALLOWED_DIRS`, a start-up parameter) and the folders chosen for the agents (`AEHUB_AGENT_FOLDERS`) | TOOLS → Boundaries: the working folder read-only, the others added and removed | ✓ | F5, F11 |
 | 52 | MCP client: each allowed server's state (connected and with how many tools, or the error; token yes or no) and the button to reconnect (`POST /api/tools/mcp/refresh`); OAuth sign-in to the servers that ask for it, Sign in and Sign out (`POST /api/tools/mcp/oauth/connect`, `GET /api/tools/mcp/oauth/callback`, `DELETE /api/tools/mcp/oauth`) | TOOLS → MCP servers | ✓ | ADR-033, ADR-086 |
-| 72 | Connections: the MCP services ÆHub connects with one click (Notion, Linear, Atlassian, Sentry, Canva, Miro, Vercel, Supabase, Stripe, Hugging Face; Gmail, Drive, Calendar, Docs, Sheets and Tasks with the owner's Google client) and any server by address: Connect (adds it to the allowlist and opens the service's sign-in page), the link to open again or copy when no browser opened, Cancel, Reconnect after an expired or revoked access, Disconnect; each state, its tools, whether the access renews by itself or when it ends; the Google client guide (`GET /api/tools/mcp/services`, `POST /api/tools/mcp/services/connect`, `POST /api/tools/mcp/services/cancel`, `DELETE /api/tools/mcp/services`, `PUT /api/tools/mcp/services/google-client`, `DELETE /api/tools/mcp/services/google-client`) | TOOLS → Connections | ✓ | ADR-097 |
+| 72 | Connections: the MCP services ÆHub connects with one click (Notion, Linear, Atlassian, Sentry, Canva, Miro, Vercel, Supabase, Stripe, Hugging Face; Gmail, Drive, Calendar, Docs, Sheets and Tasks with the owner's Google client) and any server by address: Connect (adds it to the allowlist and opens the service's sign-in page), the link to open again or copy when no browser opened, Cancel, Reconnect after an expired or revoked access, Disconnect; each state, its tools, whether the access renews by itself or when it ends; the reason a sign-in was refused, in plain words (another issuer), and a refused sign-in keeping the one there was; Connect, Reconnect and Sign in as plain buttons (ADR-108); the Google client guide (`GET /api/tools/mcp/services`, `POST /api/tools/mcp/services/connect`, `POST /api/tools/mcp/services/cancel`, `DELETE /api/tools/mcp/services`, `PUT /api/tools/mcp/services/google-client`, `DELETE /api/tools/mcp/services/google-client`) | TOOLS → Connections | ✓ | ADR-097, ADR-108 |
 | 53 | MCP tools' risk: high (approval at every call) until lowered, tool by tool (`AEHUB_MCP_TOOL_RISK`) | TOOLS → the catalogue's MCP servers card, a menu per tool | ✓ | ADR-033 |
 | 54 | Interface language: English (default) or Italian (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); Aurora changes it too | SETTINGS → Language; every page changes at once | ✓ | ADR-034 |
 | 55 | A notice when the chosen voice speaks another language than the interface, with "don't show again" (`AEHUB_VOICE_LANGUAGE_WARNING`); SETTINGS or Aurora turn it back on | A notice on every page; SETTINGS → Language | ✓ | ADR-034 |
@@ -232,6 +235,8 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/models/gemini-plan/login` | 70d |
 | `GET /auth/callback` | 70 |
 | `POST /api/orchestrator/ask` | 1 |
+| `POST /api/orchestrator/steer` | 73 |
+| `POST /api/orchestrator/route` | 1 |
 | `POST /api/orchestrator/listen` | 2 |
 | `GET /api/runs` | 14 |
 | `GET /api/runs/live` | 12 |
@@ -246,6 +251,14 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/settings/onboarding` | 42 |
 | `GET /api/settings/provider-models/{provider}` | 19 |
 | `GET /api/settings/provider-limits` | 70b |
+| `GET /api/settings/prices` | 21 |
+| `POST /api/settings/prices/refresh` | 21 |
+| `GET /api/skill-hub` | 30b |
+| `GET /api/skill-hub/plugin` | 30b |
+| `DELETE /api/skill-hub/plugin` | 30b |
+| `GET /api/skill-hub/install` | 30b |
+| `POST /api/skill-hub/install` | 30b |
+| `DELETE /api/skill-hub/install` | 30b |
 | `GET /api/skills` | 30 |
 | `POST /api/skills/import` | 30 |
 | `DELETE /api/skills/{skill_id}` | 30 |
@@ -290,6 +303,11 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/conversations/{conversation_id}/drafts/{name}/save` | 1b |
 | `DELETE /api/conversations/{conversation_id}/drafts/{name}` | 1b |
 | `GET /api/voice/wake/{model}` | 61 |
+| `GET /api/voice/piper/voices` | 8b |
+| `DELETE /api/voice/piper/voices/{name}` | 8b |
+| `GET /api/voice/piper/install` | 8b |
+| `POST /api/voice/piper/install` | 8b |
+| `DELETE /api/voice/piper/install` | 8b |
 | `GET /desktop/launch/{token}` | S1 |
 | `GET /docs` | 51 |
 | `GET /docs/oauth2-redirect` | 51 |
@@ -306,6 +324,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_APPROVAL_TTL_SECONDS` | 26 |
 | `AEHUB_AGENT_FOLDERS` | 33, 58 |
 | `AEHUB_APPS` | 57 |
+| `AEHUB_BUSY_MESSAGES` | 73 |
 | `AEHUB_ATTACHMENTS_MAX_FILES` | 1, 22 |
 | `AEHUB_ATTACHMENTS_MAX_FILE_MB` | 1, 22 |
 | `AEHUB_ATTACHMENTS_MAX_TOTAL_MB` | 1, 22 |
@@ -339,6 +358,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_MQTT_USERNAME` | 40 |
 | `AEHUB_PLAN_CONFIRM_COST` | 22 |
 | `AEHUB_PLAN_CONFIRM_MINUTES` | 22 |
+| `AEHUB_PRICE_UPDATES` | 21 |
 | `AEHUB_PROMPT_CACHE` | 27 |
 | `AEHUB_RUN_MAX_COST` | 22 |
 | `AEHUB_RUN_MAX_FAILED_TOOL_CALLS` | 22 |
@@ -353,6 +373,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_TERSE_STYLE` | 27 |
 | `AEHUB_TOOL_SELECTION` | 32 |
 | `AEHUB_TOOL_TOP_K` | 32 |
+| `AEHUB_SKILL_SOURCES` | 30b |
 | `AEHUB_TTS_ENGINE` | 5 |
 | `AEHUB_TTS_VOICE` | 5 |
 | `AEHUB_UI_LANGUAGE` | 54 |
@@ -393,15 +414,19 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | Variable | What it is | Row |
 |---|---|---|
 | `AEHUB_SECRET_KEY` | The access key: rotated from SYSTEM (in the keyring) | 41, 47 |
+| `AEHUB_SKILL_HUB_RAW` | Where the skill browser reads GitHub's files (default `https://raw.githubusercontent.com`): a mirror or a test, environment only (ADR-110) | 30b |
+| `AEHUB_SKILL_HUB_API` | Where the skill browser reads GitHub's lists of files (default `https://api.github.com`): a mirror or a test, environment only (ADR-110) | 30b |
 | `OPENAI_API_KEY` | The provider's key, in the keyring | 23 |
 | `OPENROUTER_API_KEY` | The provider's key, in the keyring | 23 |
 | `ELEVENLABS_API_KEY` | The cloud voice's key, in the keyring | 5 |
 | `XAI_API_KEY` | The SpaceXAI voice's key, in the keyring | 5 |
+| `AEHUB_PIPER_VOICES_URL` | Where Piper voices are read instead of Hugging Face (a mirror; the desktop tests' fake server); unset, `huggingface.co/rhasspy/piper-voices` (ADR-111) | 8b |
 | `AEHUB_CHATGPT_PLAN` | The ChatGPT plan's tokens and issued client id, in the keyring or the vault; written by Continue with ChatGPT (ADR-092) | 70 |
 | `AEHUB_CHATGPT_HOST_ID` | This installation's opaque id for OpenAI, made on the first ChatGPT sign-in | 70 |
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Docker sandbox, the state is "available (sandbox service)" with the service; without it, available, installed but not running, or not installed, with what to do (ADR-094) | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
+| `AEHUB_PRICE_CATALOG_URL` | Another address for LiteLLM's price table (a mirror); empty reads it from LiteLLM's repository (ADR-107). SETTINGS → Prices shows where the prices come from | 21 |
 | `AEHUB_PYTHON_WASI` | `0` turns Python without Docker off (ADR-095): without Docker, `execute_python_code` runs in WebAssembly when wasmtime is installed (the desktop app). In TOOLS → Docker sandbox, the line "Python without Docker" says on, on (downloaded at first use) or off, and the note says what it cannot do | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` makes the Critic check simple requests with no writing tools too (by default `skip`: skipped; `checker.skipped` in the timeline) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` removes the "yes, delete" by voice or in writing to delete and overwrite (on by default) | 62 |

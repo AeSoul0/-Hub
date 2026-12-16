@@ -2,12 +2,12 @@
  * @file frontend/src/components/control-plane/SettingsPanels.tsx
  * @description Parts of Settings and the first-run setup (M12, restyled in
  * F4): configuration issues, which keys are set (never their values), and
- * the price table of the models the routing can call, which can take the
- * prices OpenRouter publishes.
+ * the price table for routed models and the provider rates available for them.
  */
 import React, { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import providerStyles from "./providers.module.css";
 import forms from "@/components/control-plane/forms.module.css";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -40,7 +40,11 @@ const TEXT = textCatalog("SettingsPanels.TEXT", {
         priceOf: (side: string, model: string) =>
             `${side === "input" ? "Input" : "Output"} price of ${model}`,
         savePrices: "Save the prices",
-        useOpenRouter: (count: number) => `Use the OpenRouter prices (${count})`,
+        inUse: "In use",
+        yours: "yours",
+        litellm: "LiteLLM",
+        inPlan: "in the plan",
+        unknownPrice: "price unknown",
     },
     it: {
         severity: { error: "blocca le run", warning: "da controllare", info: "nota" } as Record<
@@ -63,7 +67,11 @@ const TEXT = textCatalog("SettingsPanels.TEXT", {
         outputPrice: "Output · USD per 1M token",
         priceOf: (side: string, model: string) => `Prezzo ${side} di ${model}`,
         savePrices: "Salva i prezzi",
-        useOpenRouter: (count: number) => `Usa i prezzi di OpenRouter (${count})`,
+        inUse: "In uso",
+        yours: "tuo",
+        litellm: "LiteLLM",
+        inPlan: "nel piano",
+        unknownPrice: "prezzo sconosciuto",
     },
 });
 
@@ -111,7 +119,7 @@ export function SecretList({
 
     return (
         <div className={styles.stack} style={{ gap: 10 }}>
-            <ul className={styles.lines} aria-label={t.keys}>
+            <ul className={`${styles.lines} ${providerStyles.keyList}`} aria-label={t.keys}>
                 {secrets.map((secret) => {
                     const text = SECRET_TEXT[lang][secret.name] ?? {
                         label: secret.label,
@@ -143,7 +151,21 @@ export function SecretList({
 }
 
 export type PriceRows = Record<string, { input: string; output: string }>;
-export type CatalogPrices = Record<string, { input: number; output: number }>;
+
+/**
+ * The price a model is charged at now (point 8): the owner's, LiteLLM's,
+ * the plan's, or "price unknown" (never the estimate).
+ */
+export function priceInUse(
+    price: RoutedModel["price"],
+    t: { yours: string; litellm: string; inPlan: string; unknownPrice: string }
+): string {
+    if (price?.source === "plan") return t.inPlan;
+    if (!price || price.source == null || price.input == null || price.output == null) {
+        return t.unknownPrice;
+    }
+    return `$${price.input} / $${price.output} · ${price.source === "manual" ? t.yours : t.litellm}`;
+}
 
 /** Current price of a model from the AEHUB_MODEL_PRICES JSON, if any. */
 function priceOf(pricesJson: string, model: string): { input: string; output: string } {
@@ -163,14 +185,11 @@ export function PriceTable({
     pricesJson,
     busy,
     onSave,
-    catalog = {},
 }: {
     models: RoutedModel[];
     pricesJson: string;
     busy: boolean;
     onSave: (rows: PriceRows) => void;
-    /** Prices published by the provider (OpenRouter), USD per 1M tokens. */
-    catalog?: CatalogPrices;
 }) {
     const t = useText(TEXT);
     const [rows, setRows] = useState<PriceRows>(() =>
@@ -184,19 +203,9 @@ export function PriceTable({
     const update = (model: string, side: "input" | "output", value: string) =>
         setRows((current) => ({ ...current, [model]: { ...current[model], [side]: value } }));
 
-    const fillable = models.filter(
-        (entry) => catalog[entry.model] && !rows[entry.model]?.input && !rows[entry.model]?.output
+    const complete = Object.values(rows).every(
+        ({ input, output }) => Boolean(input.trim()) === Boolean(output.trim())
     );
-
-    const fill = () =>
-        setRows((current) => {
-            const next = { ...current };
-            for (const entry of fillable) {
-                const price = catalog[entry.model];
-                next[entry.model] = { input: String(price.input), output: String(price.output) };
-            }
-            return next;
-        });
 
     return (
         <form
@@ -214,6 +223,7 @@ export function PriceTable({
                             <th>{t.model}</th>
                             <th>{t.inputPrice}</th>
                             <th>{t.outputPrice}</th>
+                            <th>{t.inUse}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -221,6 +231,7 @@ export function PriceTable({
                             <tr key={entry.model}>
                                 <td>
                                     <span className={styles.mono}>{entry.model}</span>
+                                    {/* Where the price comes from is in the In use column. */}
                                     <span className={styles.sub}>{entry.roles.join(", ")}</span>
                                 </td>
                                 {(["input", "output"] as const).map((side) => (
@@ -230,9 +241,9 @@ export function PriceTable({
                                             inputMode="decimal"
                                             value={rows[entry.model]?.[side] ?? ""}
                                             placeholder={
-                                                catalog[entry.model]
-                                                    ? String(catalog[entry.model][side])
-                                                    : ""
+                                                entry.catalog_price?.[side] == null
+                                                    ? ""
+                                                    : String(entry.catalog_price[side])
                                             }
                                             onChange={(event) =>
                                                 update(entry.model, side, event.target.value)
@@ -241,18 +252,16 @@ export function PriceTable({
                                         />
                                     </td>
                                 ))}
+                                <td>{priceInUse(entry.price, t)}</td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
             <div className={styles.row}>
-                <Button type="submit" disabled={busy} variant="go">
+                <Button type="submit" disabled={busy || !complete} variant="go">
                     {t.savePrices}
                 </Button>
-                {fillable.length > 0 && (
-                    <Button onClick={fill}>{t.useOpenRouter(fillable.length)}</Button>
-                )}
             </div>
         </form>
     );
