@@ -143,7 +143,6 @@ export function nucleoReducer(state: NucleoState, action: NucleoAction): NucleoS
                 case "run.started":
                     return { ...next, activeRuns: including(next.activeRuns, event.run_id) };
                 case "run.completed":
-                case "run.failed":
                 case "checker.failed":
                 case "run.cancelled":
                 case "run.limit_exceeded":

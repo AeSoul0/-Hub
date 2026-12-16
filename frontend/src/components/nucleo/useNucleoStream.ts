@@ -223,7 +223,6 @@ export function useNucleoStream(handlers: Handlers) {
                         "run.started",
                         "subagent.spawned",
                         "run.completed",
-                        "run.failed",
                         "run.cancelled",
                         "checker.failed",
                     ].includes(engineEvent.event_type)
