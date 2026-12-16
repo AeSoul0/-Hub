@@ -166,6 +166,8 @@ When you change it, the conversation says so. The new model gets the recent turn
 
 TOOLS lists every tool with its risk, and switches any of them off. A tool that is off is never shown to the agent.
 
+SKILLS imports skills in the `SKILL.md` format. Turn on as many as you like: Aurora searches them by what they do and reads one only when a task needs it. What a skill says counts as outside text, so after reading one every risky action waits for your yes.
+
 ![TOOLS: the skill index and the catalogue, each tool with its risk](../images/tools.jpg)
 
 ---

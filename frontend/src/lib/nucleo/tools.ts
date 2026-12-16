@@ -87,7 +87,7 @@ export const SKILL_TEXT = catalog<Record<string, { title: string; description: s
             imported_skills: {
                 title: "Imported skills",
                 description:
-                    "The SKILL.md skills that are on, read by the agent with use_skill. The tool exists only while at least one skill is on.",
+                    "The SKILL.md skills that are on, as many as you like: the agent searches them with find_skill and reads one with use_skill. The tools exist only while at least one skill is on.",
             },
         },
         it: {
@@ -140,7 +140,7 @@ export const SKILL_TEXT = catalog<Record<string, { title: string; description: s
             imported_skills: {
                 title: "Skill importate",
                 description:
-                    "Le skill SKILL.md accese, lette dall'agente con use_skill. Il tool c'è solo quando almeno una skill è accesa.",
+                    "Le skill SKILL.md accese, quante vuoi: l'agente le cerca con find_skill e ne legge una con use_skill. I tool ci sono solo quando almeno una skill è accesa.",
             },
         },
     }
@@ -157,6 +157,7 @@ export const TOOL_TEXT = catalog<Record<string, string>>("tools.TOOL_TEXT", {
         execute_shell_script: "Runs a shell command in the sandbox.",
         perform_web_search: "Searches the web with DuckDuckGo.",
         use_skill: "Reads the instructions of an imported skill that is on.",
+        find_skill: "Searches the imported skills that are on by what they do.",
         set_interface_language: "Changes the language of the interface.",
         set_voice_language_warning: "Turns the notice about the voice language on or off.",
     },
@@ -170,6 +171,7 @@ export const TOOL_TEXT = catalog<Record<string, string>>("tools.TOOL_TEXT", {
         execute_shell_script: "Esegue un comando shell nella sandbox.",
         perform_web_search: "Cerca sul web con DuckDuckGo.",
         use_skill: "Legge le istruzioni di una skill importata e accesa.",
+        find_skill: "Cerca tra le skill importate e accese in base a cosa fanno.",
         set_interface_language: "Cambia la lingua dell'interfaccia.",
         set_voice_language_warning: "Accende o spegne l'avviso sulla lingua della voce.",
     },
