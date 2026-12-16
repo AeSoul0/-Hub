@@ -69,7 +69,6 @@ export function ServiceRow({ service, busy, onConnect, onDisconnect }: RowProps)
                 )}
                 {(service.status === "off" || service.status === "login") && (
                     <Button
-                        variant="go"
                         disabled={busy}
                         aria-label={t.connectName(service.name)}
                         onClick={onConnect}
@@ -79,7 +78,6 @@ export function ServiceRow({ service, busy, onConnect, onDisconnect }: RowProps)
                 )}
                 {service.status === "expired" && (
                     <Button
-                        variant="go"
                         disabled={busy}
                         aria-label={t.reconnectName(service.name)}
                         onClick={onConnect}

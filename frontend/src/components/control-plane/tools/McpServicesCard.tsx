@@ -358,7 +358,6 @@ export default function McpServicesCard({ onChange }: Props) {
                         />
                     </Field>
                     <Button
-                        variant="go"
                         disabled={busy || !validServiceUrl(custom)}
                         onClick={() =>
                             void connect({

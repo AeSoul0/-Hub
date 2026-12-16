@@ -178,6 +178,8 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
   - for Google, the first time, the page asks for your own Google client: follow its steps (Google's guided setup creates it), paste its ID and secret, and every Google service then connects with one click;
   - a service's actions that change something **always wait for your yes**, as with every new tool;
   - another MCP server: write its address under "Another MCP server".
+  - if a service's sign-in server presents itself as another server, ÆHub stops and says so; a sign-in that fails before the service's page leaves the one you had;
+  - your tokens stay in this computer's key store: they never appear on a page, in the log, or in what Aurora reads.
 
 ---
 
