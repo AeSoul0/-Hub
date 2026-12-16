@@ -14,11 +14,10 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px 22px;
-    padding: 14px max(16px, env(safe-area-inset-left, 0px));
+    gap: 8px 14px;
+    padding: 10px max(16px, env(safe-area-inset-left, 0px));
     border-bottom: 1px solid var(--line);
-    background: rgba(3, 7, 20, 0.6);
-    backdrop-filter: blur(6px);
+    background: var(--void);
     position: sticky;
     top: 0;
     z-index: 5;
@@ -41,7 +40,9 @@
 .nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 18px;
+    flex: 1 1 42rem;
+    min-width: 0;
+    gap: 6px 12px;
 }
 .navGroup {
     display: flex;
@@ -76,6 +77,7 @@
     box-shadow: 0 0 14px rgba(143, 184, 255, 0.18);
 }
 .topEnd {
+    flex: 0 0 auto;
     margin-left: auto;
     display: flex;
     align-items: center;

@@ -104,7 +104,9 @@ describe("the slash commands' menu", () => {
         expect(within(screen.getByTestId("slash-menu")).getAllByRole("option")).toHaveLength(1);
         // The English name finds it too, and shows as typed.
         await type(field, "/sea");
-        expect(screen.getByRole("option", { name: /\/search/ })).toBeInTheDocument();
+        expect(
+            within(screen.getByTestId("slash-menu")).getByRole("option", { name: /\/search/ })
+        ).toBeInTheDocument();
         await type(field, "/xyz");
         expect(
             screen.getByText("Nessun comando inizia così: /aiuto li elenca tutti.")
@@ -123,7 +125,7 @@ describe("the slash commands' menu", () => {
     it("chooses with the arrows: a command with words fills the field, one without is sent", async () => {
         const { field, sentTexts } = nucleo();
         await type(field, "/p");
-        const options = () => screen.getAllByRole("option");
+        const options = () => within(screen.getByTestId("slash-menu")).getAllByRole("option");
         expect(options().map((option) => option.getAttribute("aria-selected"))).toEqual([
             "true",
             "false",

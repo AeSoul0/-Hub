@@ -43,6 +43,7 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
   - the conversation sits on the left and the engine's live events on the right; both panes grow from their top edge and can be hidden;
   - pending approvals are decided there;
   - the **RUN** tab of the right pane follows each run of the session (ADR-023): cost, active time, failed tool calls, written files and subagents against the per-run limits, live, with a stop button and the run's timeline; **FERMA TUTTO** in the top bar stops every run (a second click confirms) and **RIPRENDI** lifts the stop;
+  - the **FILES** tab of the left pane holds the files the model made in that conversation as drafts, with a preview; they reach the computer only through **Save to computer**, or `save_draft` on a clear request (ADR-112);
   - a **/** in the command field opens the slash commands' menu: they run with no model, except `/cerca` and `/riassumi`, which the menu marks (ADR-113);
   - next to the command field a role can be chosen for the next commands (Architect, Research, Fast Worker, Triage); "auto" leaves it to the triage (ADR-029).
 - **The Control Plane** (`/control-plane`) has runs, approvals, memory, documents, home, tools, skills, security, voice, settings, system and setup, all in the Nucleo's style; the history of the runs filters by text, status, period and subagents, and shows each subagent under its parent. A run's page lists its subagents, and its timeline shows each verdict of the Critic with the attempt and the correction it asked for (ADR-029).
@@ -51,7 +52,7 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
 
 - **Tools and skills** (ADR-026):
   - **TOOLS** lists every skill and tool with its risk, approval, network and file access, and whether it returns untrusted content. It switches tools off: a disabled tool is never shown to the agent and is refused if proposed. The page also sets the skill index, the allowed MCP servers and the risk of each MCP tool; it shows what each MCP server answered, with a button to reconnect, and the tools' folders, the API host names and the sandbox.
-  - **SKILL** imports skills in the open `SKILL.md` format (Claude Code, Codex, OpenClaw) from an https link (a GitHub page is turned into its raw file) or a file. Only the text is imported, and the skill starts off. The page shows the whole text and flags patterns to check before it can be turned on: download-and-run commands, encoded blobs, instruction overrides, secrets, bundled files and links. The agent reads an enabled skill through the `use_skill` tool as untrusted content, so after reading it every high-risk action waits for an approval.
+  - **SKILL** imports skills in the open `SKILL.md` format (Claude Code, Codex, OpenClaw) from an https link (a GitHub page is turned into its raw file) or a file. Only the text is imported, and the skill starts off. The page shows the whole text and flags patterns to check before it can be turned on: download-and-run commands, encoded blobs, instruction overrides, secrets, bundled files and links. The agent reads an enabled skill through the `use_skill` tool as untrusted content, so after reading it every high-risk action waits for an approval. There is no cap on how many skills are on: each has its own entry in the skill index, and `find_skill` searches them by what they do (ADR-109). SKILLS also browses GitHub marketplaces of plugins: a plugin's skills and the parts ÆHub leaves out are shown before installing, and only the skills' text is installed, off (ADR-110).
   - **SECURITY** shows the audit hash chain, the log (Control Plane changes included) filtered by decision and tool, and which entries returned untrusted content.
 - **SYSTEM** (ADR-030), for the owner only:
   - the state of the database and the event bus, the app's version and uptime;
@@ -131,7 +132,7 @@ Redis carries the live events (the Nucleo and the Control Plane follow runs and 
 
 #### External services
 
-Only what you turn on: the model providers you give a key to, DuckDuckGo for web search, the pages the browser tool opens, your MQTT broker, ElevenLabs if you choose it for voice, and GitHub Releases for desktop updates. The voice, the embedder and the database run on this machine.
+Only what you turn on: the model providers you give a key to, DuckDuckGo for web search, the pages the browser tool opens, your MQTT broker, ElevenLabs if you choose it for voice, Hugging Face for the Piper voice catalogue and the voices you download (ADR-111), and GitHub Releases for desktop updates. The voice, the embedder and the database run on this machine.
 
 ---
 

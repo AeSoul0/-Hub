@@ -204,6 +204,27 @@ async def _read_capped(stream: Optional[asyncio.StreamReader], limit: int, overf
             overflow.set()
 
 
+def _collect_drafts(scratch: Path) -> str:
+    """
+    The files the code left in /tmp/out (its scratch folder's "out"), kept as
+    drafts of the conversation (ADR-112); a line for the model naming them.
+    """
+    from app.files import drafts
+
+    session = drafts.current_session()
+    if not session:
+        return ""
+    try:
+        made = drafts.collect(session, scratch / drafts.SANDBOX_OUT)
+    except OSError as exc:
+        logger.warning("Sandbox files not kept: %s", exc)
+        return ""
+    if not made:
+        return ""
+    names = ", ".join(draft.name for draft in made)
+    return f"\n[Drafts of this conversation, for the owner to preview and save: {names}]"
+
+
 class EphemeralSandboxManager:
     """
     Manage isolated Python and shell execution through Docker.
@@ -468,11 +489,14 @@ class EphemeralSandboxManager:
             )
         scratch = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="aehub-wasi-"))
         try:
+            # /tmp/out for the files the owner should get (ADR-112).
+            (scratch / "out").mkdir()
             command = wasi_python.runner_command(root, scratch, timeout)
             # The runner stops the guest at `timeout`; the process gets a few
             # seconds more for loading, then it is killed as a container is.
             outcome = await self._run_process(command, timeout + WASI_GRACE_SECONDS, stdin=code.encode("utf-8"))
             result = self._result(outcome)
+            result.stdout += await asyncio.to_thread(_collect_drafts, scratch)
         except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
             logger.warning("Python without Docker failed: %s", exc)
             return SandboxResult(stdout="", stderr=f"Sandbox Error: {type(exc).__name__}", exit_code=1)

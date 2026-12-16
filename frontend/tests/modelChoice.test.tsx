@@ -1,0 +1,270 @@
+/**
+ * @file frontend/tests/modelChoice.test.tsx
+ * @description The model chosen in the Nucleo mid-conversation (roadmap
+ * point 6): the models offered (the implementers' chains, never the
+ * Critic's), the choice sent with each command and kept per conversation,
+ * the note in the conversation when it changes, and where it changed in a
+ * past conversation. Edge cases: no settings (automatic only), a stale
+ * choice still shown, back to automatic, private mode.
+ */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import Nucleo from "@/components/nucleo/Nucleo";
+import { chooseLanguage } from "@/lib/i18n";
+import { forgetNucleo } from "@/lib/nucleo/keep";
+import { chosenModel, modelOptions, saveChosenModel, shortName } from "@/lib/nucleo/modelChoice";
+
+import { installEventSource, stubFetch } from "./helpers";
+
+const ROLES = {
+    architect: { chain: ["openai:gpt-5.5", "mistral:mistral-large-latest"], custom: true },
+    research: { chain: ["openrouter:qwen/qwen3", "openai:gpt-5.5"], custom: true },
+    critic: { chain: ["anthropic:claude-critic"], custom: false },
+    fast_worker: { chain: ["groq:llama", "anthropic:claude-critic"], custom: true },
+    triage: { chain: [], custom: false },
+};
+
+const LIVE = {
+    halted: false,
+    halt_reason: null,
+    limits: {
+        max_run_cost: 2,
+        max_run_seconds: 900,
+        max_failed_tool_calls: 10,
+        max_files_modified: 20,
+        max_subagents: 3,
+        monthly_budget: 30,
+    },
+    runs: [],
+};
+
+function routes(extra: Record<string, (url: URL) => { status: number; body: unknown }> = {}) {
+    return stubFetch({
+        "GET /api/approvals": () => ({ status: 200, body: [] }),
+        "GET /api/runs/stats": () => ({
+            status: 200,
+            body: { budget: { month_spent: null, monthly_budget: 2 } },
+        }),
+        "GET /api/runs/live": () => ({ status: 200, body: LIVE }),
+        "GET /api/settings": () => ({ status: 200, body: { settings: [], roles: ROLES } }),
+        "POST /api/orchestrator/ask": () => ({
+            status: 200,
+            body: { transcription: "Fatto.", audio_base64: "", run_id: "r1" },
+        }),
+        ...extra,
+    });
+}
+
+const picker = () => screen.getByRole("combobox", { name: "Modello per i prossimi messaggi" });
+const asks = (fetch: ReturnType<typeof stubFetch>) =>
+    fetch.mock.calls
+        .filter(([url]) => String(url).endsWith("/api/orchestrator/ask"))
+        .map(([, init]) => init?.body as FormData);
+
+function send(text: string) {
+    fireEvent.change(screen.getByRole("textbox", { name: "Comando" }), {
+        target: { value: text },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
+}
+
+beforeEach(() => {
+    chooseLanguage("it");
+    installEventSource();
+    window.localStorage.clear();
+    forgetNucleo();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the models offered", () => {
+    it("are the implementers' chains, once each, without the Critic's models", () => {
+        expect(modelOptions({ roles: ROLES })).toEqual([
+            "openai:gpt-5.5",
+            "mistral:mistral-large-latest",
+            "openrouter:qwen/qwen3",
+            "groq:llama",
+        ]);
+    });
+
+    it("show the model's own name, and the provider only where two share it", () => {
+        const entries = ["groq:llama", "local:llama", "openrouter:qwen/qwen3", "mistral"];
+        expect(entries.map((entry) => shortName(entry, entries))).toEqual([
+            "groq:llama",
+            "local:llama",
+            "qwen/qwen3",
+            "mistral",
+        ]);
+    });
+
+    it("are none without chains", () => {
+        expect(modelOptions({ roles: {} as never })).toEqual([]);
+    });
+
+    it("are kept per conversation, and automatic forgets the choice", () => {
+        saveChosenModel("trip", "groq:llama");
+        expect(chosenModel("trip")).toBe("groq:llama");
+        expect(chosenModel("")).toBe("");
+        saveChosenModel("", "openai:gpt-5.5");
+        expect(window.localStorage.getItem("aehub.model._")).toBe("openai:gpt-5.5");
+        saveChosenModel("trip", "");
+        expect(chosenModel("trip")).toBe("");
+    });
+
+    it("last as long as the page where the browser keeps nothing (private mode)", () => {
+        const refuse = () => {
+            throw new Error("QuotaExceededError");
+        };
+        const spies = [
+            vi.spyOn(Storage.prototype, "getItem").mockImplementation(refuse),
+            vi.spyOn(Storage.prototype, "setItem").mockImplementation(refuse),
+        ];
+        expect(() => saveChosenModel("trip", "groq:llama")).not.toThrow();
+        expect(chosenModel("trip")).toBe("");
+        spies.forEach((spy) => spy.mockRestore());
+    });
+});
+
+describe("choosing in the Nucleo", () => {
+    it("sends the chosen model with the next commands and notes the change", async () => {
+        const fetch = routes();
+        render(<Nucleo />);
+        await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(5));
+        expect(screen.queryByRole("option", { name: "claude-critic" })).toBeNull();
+        expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+            "Automatico (per ruolo)",
+            "gpt-5.5",
+            "mistral-large-latest",
+            "qwen/qwen3",
+            "llama",
+        ]);
+        expect(picker()).toHaveValue("");
+
+        // Automatic: the command carries no model, the roles decide.
+        send("Ciao");
+        expect(await screen.findByText("Fatto.")).toBeInTheDocument();
+        expect(asks(fetch)[0].get("model")).toBeNull();
+
+        fireEvent.change(picker(), { target: { value: "mistral:mistral-large-latest" } });
+        // In the conversation (and read out once to a screen reader).
+        expect(
+            screen.getAllByText(
+                /Modello cambiato: da Automatico \(per ruolo\) a mistral:mistral-large-latest/
+            )[0]
+        ).toHaveTextContent(/I file allegati ai messaggi precedenti non passano/);
+
+        send("E adesso?");
+        await waitFor(() => expect(asks(fetch)).toHaveLength(2));
+        expect(asks(fetch)[1].get("model")).toBe("mistral:mistral-large-latest");
+
+        // Back to automatic: no model again.
+        fireEvent.change(picker(), { target: { value: "" } });
+        send("Grazie");
+        await waitFor(() => expect(asks(fetch)).toHaveLength(3));
+        expect(asks(fetch)[2].get("model")).toBeNull();
+    });
+
+    it("says nothing when the conversation is still empty", async () => {
+        routes();
+        render(<Nucleo />);
+        await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(5));
+        fireEvent.change(picker(), { target: { value: "groq:llama" } });
+        expect(screen.queryByText(/Modello cambiato/)).toBeNull();
+        const kept = Object.keys(window.localStorage).filter((key) =>
+            key.startsWith("aehub.model.")
+        );
+        expect(kept.map((key) => window.localStorage.getItem(key))).toEqual(["groq:llama"]);
+    });
+
+    it("offers only automatic when the settings cannot be read", async () => {
+        const fetch = routes({
+            "GET /api/settings": () => ({ status: 500, body: { detail: "no" } }),
+        });
+        render(<Nucleo />);
+        await waitFor(() =>
+            expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/api/settings"))).toBe(
+                true
+            )
+        );
+        expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+            "Automatico (per ruolo)",
+        ]);
+    });
+
+    it("keeps a model chosen before that is no longer in the chains", async () => {
+        window.localStorage.setItem("aehub.nucleo.conversation", "_");
+        saveChosenModel("_", "openai:gpt-4-old");
+        const fetch = routes();
+        render(<Nucleo />);
+        await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(6));
+        expect(picker()).toHaveValue("openai:gpt-4-old");
+        send("Ciao");
+        await waitFor(() => expect(asks(fetch)).toHaveLength(1));
+        expect(asks(fetch)[0].get("model")).toBe("openai:gpt-4-old");
+    });
+});
+
+describe("a past conversation", () => {
+    it("shows where another model answered, and keeps its own choice", async () => {
+        saveChosenModel("trip", "groq:llama");
+        const turn = (task: string, model: string | null) => ({
+            run_id: task,
+            task,
+            answer: `${task}: fatto.`,
+            status: "completed",
+            channel: "text",
+            created_at: null,
+            model,
+        });
+        const fetch = routes({
+            "GET /api/conversations": () => ({
+                status: 200,
+                body: {
+                    total: 1,
+                    conversations: [
+                        {
+                            id: "trip",
+                            title: "Viaggio",
+                            turns: 4,
+                            started_at: null,
+                            updated_at: null,
+                            match: null,
+                        },
+                    ],
+                },
+            }),
+            "GET /api/conversations/trip": () => ({
+                status: 200,
+                body: {
+                    id: "trip",
+                    total: 4,
+                    turns: [
+                        turn("uno", "openai:gpt-5.5"),
+                        turn("due", null),
+                        turn("tre", "groq:llama"),
+                        turn("quattro", "groq:llama"),
+                    ],
+                },
+            }),
+        });
+        render(<Nucleo />);
+        fireEvent.click(screen.getByRole("button", { name: /CRONOLOGIA/ }));
+        fireEvent.click(await screen.findByRole("button", { name: /Viaggio/ }));
+        expect(await screen.findByText("quattro: fatto.")).toBeInTheDocument();
+
+        // Once, where it changed; a turn without a model (older) changes nothing.
+        expect(
+            screen.getAllByText("Qui il modello è cambiato: da openai:gpt-5.5 a groq:llama.")
+        ).toHaveLength(1);
+        const lines = screen.getAllByText(/fatto\.|Qui il modello/).map((line) => line.textContent);
+        expect(lines.indexOf("Qui il modello è cambiato: da openai:gpt-5.5 a groq:llama.")).toBe(
+            lines.indexOf("due: fatto.") + 1
+        );
+        expect(picker()).toHaveValue("groq:llama");
+        send("E il ritorno?");
+        await waitFor(() => expect(asks(fetch)).toHaveLength(1));
+        expect(asks(fetch)[0].get("model")).toBe("groq:llama");
+        expect(asks(fetch)[0].get("conversation")).toBe("trip");
+    });
+});

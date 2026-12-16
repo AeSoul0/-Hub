@@ -26,6 +26,22 @@ beforeEach(() => chooseLanguage("it"));
 
 const VOICE_ID = "Xb7hH8MSUJpSbSDYk0k2";
 
+// The Piper voice browser on the page (ADR-111): an empty catalogue.
+const PIPER_EMPTY = {
+    "GET /api/voice/piper/voices": () => ({
+        status: 200,
+        body: {
+            voices: [],
+            languages: [],
+            fetched_at: 1,
+            offline: false,
+            error: null,
+            selected: "it_IT-paola-medium",
+        },
+    }),
+    "GET /api/voice/piper/install": () => ({ status: 200, body: { state: "idle" } }),
+};
+
 function voiceField(name: string, value: string, options: string[] = []): SettingField {
     return {
         name,
@@ -178,6 +194,7 @@ describe("VoicePage", () => {
                 current = settingsView({ AEHUB_STT_MODEL: "small" });
                 return { status: 200, body: current };
             },
+            ...PIPER_EMPTY,
             "GET /api/voice": () => ({ status: 200, body: status() }),
             "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
         });
@@ -209,6 +226,7 @@ describe("VoicePage", () => {
         let up = false;
         stubFetch({
             "GET /api/settings": () => ({ status: 200, body: settingsView() }),
+            ...PIPER_EMPTY,
             "GET /api/voice": () =>
                 up
                     ? { status: 200, body: status() }
@@ -251,6 +269,7 @@ describe("VoicePage", () => {
                 });
                 return { status: 200, body: current };
             },
+            ...PIPER_EMPTY,
             "GET /api/voice": () => ({ status: 200, body: status({ elevenlabs_key: true }) }),
             "GET /api/desktop": () => ({ status: 200, body: { desktop: true, keyring: true } }),
             "GET /api/voice/elevenlabs/voices": () => ({
@@ -309,6 +328,7 @@ describe("VoicePage", () => {
                 });
                 return { status: 200, body: current };
             },
+            ...PIPER_EMPTY,
             "GET /api/voice": () => ({
                 status: 200,
                 body: status({ spacexai_key: false, spacexai_usd_per_million_chars: 15 }),
@@ -398,6 +418,7 @@ describe("VoicePage", () => {
                 });
                 return { status: 200, body: current };
             },
+            ...PIPER_EMPTY,
             "GET /api/voice": () => ({
                 status: 200,
                 body: {
@@ -451,6 +472,60 @@ describe("VoicePage", () => {
         const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
         expect(JSON.parse(String(put?.[1]?.body))).toEqual({
             values: { AEHUB_WAKE_WORD: "aurora", AEHUB_WAKE_SENSITIVITY: "high" },
+        });
+    });
+
+    it("picks a voice in the Piper browser and saves it as the reply voice", async () => {
+        let current = settingsView();
+        const lessac = {
+            key: "en_US-lessac-high",
+            name: "lessac",
+            language: "en_US",
+            family: "en",
+            language_native: "English",
+            language_english: "English",
+            country: "United States",
+            quality: "high",
+            speakers: 1,
+            bytes: 114 * 1024 * 1024,
+            installed: true,
+        };
+        const fetch = stubFetch({
+            "GET /api/settings": () => ({ status: 200, body: current }),
+            "PUT /api/settings": () => {
+                current = settingsView({ AEHUB_TTS_VOICE: "en_US-lessac-high" });
+                return { status: 200, body: current };
+            },
+            "GET /api/voice": () => ({ status: 200, body: status() }),
+            "GET /api/desktop": () => ({ status: 200, body: { desktop: false, keyring: false } }),
+            "GET /api/voice/piper/voices": () => ({
+                status: 200,
+                body: {
+                    voices: [lessac],
+                    languages: [{ family: "en", native: "English", english: "English", voices: 1 }],
+                    fetched_at: 1,
+                    offline: false,
+                    error: null,
+                    selected: "it_IT-paola-medium",
+                },
+            }),
+            "GET /api/voice/piper/install": () => ({ status: 200, body: { state: "idle" } }),
+        });
+        render(<VoicePage />);
+
+        expect(await screen.findByRole("link", { name: "Voci Piper" })).toBeInTheDocument();
+        // The chosen voice's language has no voice here: every language is shown.
+        fireEvent.click(await screen.findByRole("button", { name: "Usa en_US-lessac-high" }));
+        expect(screen.getByLabelText("Voce Piper")).toHaveValue("en_US-lessac-high");
+        expect(
+            screen.getByText("Questa voce parla inglese: le risposte vengono lette in inglese.")
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Salva" }));
+        await screen.findByText("Salvato: vale dalla prossima frase.");
+        const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
+        expect(JSON.parse(String(put?.[1]?.body))).toEqual({
+            values: { AEHUB_TTS_VOICE: "en_US-lessac-high" },
         });
     });
 });

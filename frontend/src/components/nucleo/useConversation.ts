@@ -18,17 +18,19 @@ import {
 } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
 
-import { conversationPath } from "./HistoryPanel";
+import { conversationPath } from "@/lib/nucleo/conversationPath";
+import { MODEL_TEXT } from "./modelText";
 import { CHAT_LIMIT, errorOf, TEXT, type Say } from "./nucleoText";
 import type { Schemas } from "@/lib/api/types";
 
 export function useConversation() {
     const t = useText(TEXT);
+    const m = useText(MODEL_TEXT);
     // Back from another page: what was here is here again (keep.ts).
     const [chat, setChat] = useState<ChatLine[]>(() => recallNucleo()?.chat ?? []);
     const chatId = useRef(chat.reduce((top, entry) => Math.max(top, entry.id), 0));
     const [conversation, setConversation] = useState(currentConversation);
-    const [leftTab, setLeftTab] = useState<"chat" | "history">(
+    const [leftTab, setLeftTab] = useState<"chat" | "history" | "files">(
         () => recallNucleo()?.leftTab ?? "chat"
     );
 
@@ -52,7 +54,17 @@ export function useConversation() {
         try {
             const view = await getJson<Schemas["Conversation"]>(conversationPath(id));
             const lines: ChatLine[] = [];
+            let answeredBy: string | null = null;
             for (const turn of view.turns) {
+                // Where another model wrote the answers (point 6), as it was.
+                if (turn.model && answeredBy && turn.model !== answeredBy) {
+                    lines.push({
+                        id: lines.length + 1,
+                        who: "system",
+                        text: m.switchedBefore(answeredBy, turn.model),
+                    });
+                }
+                answeredBy = turn.model ?? answeredBy;
                 lines.push({
                     id: lines.length + 1,
                     who: "me",

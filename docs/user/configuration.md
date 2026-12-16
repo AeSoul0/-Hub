@@ -71,7 +71,7 @@ Environment only (`backend/.env`, the root `.env` for Compose).
 
 ## Engine, tools, memory, voice and home
 
-The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AEHUB_MODEL_ROLES`, `AEHUB_MODEL_PRICES`, `AEHUB_DEFAULT_MODEL_PRICE`, `AEHUB_RUN_*`, `AEHUB_MONTHLY_BUDGET`, `AEHUB_BUDGET_WARNING_RATIO`) and the others marked "also in Settings" or with a page are editable without a restart; a value set there wins over the environment.
+The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AEHUB_MODEL_ROLES`, `AEHUB_MODEL_PRICES`, `AEHUB_DEFAULT_MODEL_PRICE`, `AEHUB_PRICE_UPDATES`, `AEHUB_RUN_*`, `AEHUB_MONTHLY_BUDGET`, `AEHUB_BUDGET_WARNING_RATIO`) and the others marked "also in Settings" or with a page are editable without a restart; a value set there wins over the environment.
 
 
 | Variable | Purpose | Default |
@@ -96,7 +96,10 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_BREAKER_THRESHOLD` / `AEHUB_BREAKER_COOLDOWN_SECONDS` | Consecutive failures before a provider is skipped, and how long it stays skipped (also in Settings) | `3` / `60` |
 | `AEHUB_MODEL_PRICES` | Prices as JSON, USD per 1M tokens: `{"<model>": {"input": 1.0, "output": 4.0}}`. Unpriced models use a deliberately high fallback price and are flagged as estimated. | none |
 | `AEHUB_DEFAULT_MODEL_PRICE` | Fallback price `input,output` | `15,60` |
+| `AEHUB_PRICE_UPDATES` | `on`: once a day ÆHub reads the providers' published prices from [LiteLLM's public table](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) and uses them for models without a price in `AEHUB_MODEL_PRICES` (ADR-107). `off`: no download. Also in Settings | `on` |
+| `AEHUB_PRICE_CATALOG_URL` | Another address for that table, for a mirror | LiteLLM's repository |
 | `AEHUB_RUN_MAX_COST` / `AEHUB_MONTHLY_BUDGET` | Per-run hard stop and monthly cap, in USD (warning at `AEHUB_BUDGET_WARNING_RATIO`). `AEHUB_RUN_MAX_COST=0` removes the per-run cap; the monthly budget still applies | `2` / `30` (`0.8`) |
+| `AEHUB_BUSY_MESSAGES` | What a message written while Aurora works does: `queue` waits in an editable queue and goes when the answer ends, `steer` reaches the answer being written, `parallel` starts its own answer. Editable in Settings → Messages written while Aurora works. | `queue` |
 | `AEHUB_ATTACHMENTS_MAX_FILES` / `AEHUB_ATTACHMENTS_MAX_FILE_MB` / `AEHUB_ATTACHMENTS_MAX_TOTAL_MB` | Number of attachments per message, maximum size of one attachment in MB, and combined maximum size in MB. Editable in Settings → Message attachments. | `4` / `5` / `10` |
 | `AEHUB_RUN_TIMEOUT_SECONDS` | Limit on a run's active execution time; waiting for an approval does not count. `0` disables it | `900` |
 | `AEHUB_ANSWER_TIMEOUT_SECONDS` | How long the request of a Nucleo command waits for its answer. The run is not stopped then: it goes on up to `AEHUB_RUN_TIMEOUT_SECONDS`, and the answer arrives as an event (900 in a codespace with Ollama) | `45` |
@@ -139,15 +142,18 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_ACP_LANGUAGE` | Language of the agent's own messages and permission buttons in the editor: `it` or `en` | `it` |
 | `AEHUB_VOICE` | `local` (faster-whisper + Piper on this machine) or `off`; also on the VOICE page, no restart | `local` |
 | `AEHUB_VOICE_IDLE_MINUTES` | Whisper, Piper and the memory's embedding model leave memory after this long without use and load again when needed; `0` keeps them (also on the VOICE page) | `15` |
-| `AEHUB_STT_MODEL` / `AEHUB_STT_LANGUAGE` / `AEHUB_TTS_VOICE` | Whisper model, spoken language (`auto` to detect), Piper voice; also editable on the VOICE page | `base` / `it` / `it_IT-paola-medium` |
+| `AEHUB_STT_MODEL` / `AEHUB_STT_LANGUAGE` / `AEHUB_TTS_VOICE` | Whisper model, spoken language (`auto` to detect), Piper voice; also editable on the VOICE page, where Piper voices lists, downloads and deletes the voices | `base` / `it` / `it_IT-paola-medium` |
 | `AEHUB_TTS_ENGINE` | `piper` (on this machine), `elevenlabs` (the reply text goes to ElevenLabs, ADR-024) or `spacexai` (it goes to SpaceXAI, 15 $ per million characters, ADR-038); also editable on the VOICE page | `piper` |
 | `AEHUB_ELEVENLABS_VOICE` / `AEHUB_ELEVENLABS_MODEL` | ElevenLabs voice ID and model | none / `eleven_flash_v2_5` |
 | `AEHUB_SPACEXAI_VOICE` / `AEHUB_SPACEXAI_LANGUAGE` | SpaceXAI voice (`eve` or `altair`) and the language it reads in, always a code (`it`, `en`, `fr`; never `auto`) | `eve` / `it` |
 | `AEHUB_WAKE_WORD` / `AEHUB_WAKE_SENSITIVITY` | Wake word the Nucleo listens for, recognized in the page with openWakeWord on onnxruntime-web, no audio leaves the page before it (ADR-041). Choose `off`, `hey_jarvis`, `alexa`, `hey_mycroft`, `aurora_gen2` (bundled Aurora Gen 2) or `aurora` (your own model in `<AEHUB_VOICE_MODELS_DIR>/wake/aurora.onnx`). Sensitivity can be `low`, `medium` or `high` (threshold 0.7, 0.5, 0.35). Also on the VOICE page | `off` / `medium` |
 | `AEHUB_BARGE_IN` | Interrupt by speaking (Z6, ADR-066): while an answer is read aloud, speaking over it stops it and the Nucleo records the new command. The microphone is open only while the answer is read, with the browser's echo cancellation; only the level is read in the page. Also on the VOICE page | `on` |
 | `AEHUB_VOICE_MODELS_DIR` | Where the speech models are downloaded on first use | `~/.cache/aehub/voice` |
+| `AEHUB_PIPER_VOICES_URL` | Where the Piper voice catalogue and voices are read (VOICE → Piper voices): a mirror with the same layout as `rhasspy/piper-voices`. Each voice is checked against the catalogue's size and MD5 (ADR-111) | `https://huggingface.co/rhasspy/piper-voices/resolve/main` |
 | `AEHUB_VOICE_VERSION_TIMEOUT_SECONDS` / `AEHUB_DONE_LINE_TIMEOUT_SECONDS` | The longest wait for the spoken version of a report that has none, and for the "Done: …" line of an instant voice command; after it, the first sentence or the command's fixed sentence is read (ADR-079) | `6` / `1.5` |
 | `AEHUB_HOME_DEVICES` | JSON file of the home devices, outside the working folder (see Home devices); optional, devices can also be declared on the HOME page | none |
 | `AEHUB_MQTT_URL` / `AEHUB_MQTT_USERNAME` | Home MQTT broker (`mqtt://host:1883`, `mqtts://host:8883`) and user; also editable on the HOME page, without a restart | none |
 | `AEHUB_TOOL_SELECTION` / `AEHUB_TOOL_TOP_K` | Skill index: show each run only the tools its task names (`AEHUB_TOOL_TOP_K` 1–50); also editable on the TOOLS page | `on` / `6` |
 | `AEHUB_SKILL_INDEX_PATH` | The skill index's own SQLite file | `~/.cache/aehub/skill_index.sqlite3` |
+| `AEHUB_SKILL_SOURCES` | GitHub repositories (`owner/name`, comma-separated) offered in SKILLS → Browse skills and plugins, besides `anthropics/skills` and `anthropics/claude-plugins-official`; also added from that card (ADR-110) | empty |
+| `AEHUB_SKILL_HUB_RAW` / `AEHUB_SKILL_HUB_API` | Where the skill browser reads GitHub's files and lists of files: a mirror or a test; environment only, and no redirect leaves these hosts | `https://raw.githubusercontent.com` / `https://api.github.com` |

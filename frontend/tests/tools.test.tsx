@@ -23,7 +23,17 @@ import {
 
 import { stubFetch } from "./helpers";
 
+const EMPTY_HUB = {
+    repo: "anthropics/skills",
+    title: "anthropic-agent-skills",
+    description: null,
+    marketplace: true,
+    plugins: [],
+    sources: ["anthropics/skills"],
+};
+
 import { chooseLanguage } from "@/lib/i18n";
+import buttons from "@/components/ui/button.module.css";
 
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
@@ -516,6 +526,8 @@ describe("Strumenti, server MCP", () => {
 
         const status = await screen.findByRole("list", { name: "Stato dei server MCP" });
         expect(within(status).getByText("chiede l'accesso")).toBeInTheDocument();
+        // Sign in is a plain button: amber is for saving (ADR-108).
+        expect(within(status).getByRole("button", { name: "Accedi" })).not.toHaveClass(buttons.go);
         fireEvent.click(within(status).getByRole("button", { name: "Accedi" }));
         await waitFor(() =>
             expect(assign).toHaveBeenCalledWith("http://localhost:9000/authorize?state=s1")
@@ -594,6 +606,8 @@ describe("Skill", () => {
         let stored: ImportedSkillDetail[] = [];
         const fetchMock = stubFetch({
             "GET /api/skills": () => ({ status: 200, body: { skills: stored, max_chars: 100000 } }),
+            // The browser of skills and plugins (ADR-110) reads its first source.
+            "GET /api/skill-hub": () => ({ status: 200, body: EMPTY_HUB }),
             "POST /api/skills/import": () => {
                 stored = [SKILL];
                 return { status: 200, body: { ...SKILL, replaced: false } };
@@ -654,6 +668,8 @@ describe("Skill", () => {
         let calls = 0;
         const fetchMock = stubFetch({
             "GET /api/skills": () => ({ status: 200, body: { skills: [], max_chars: 100000 } }),
+            // The browser of skills and plugins (ADR-110) reads its first source.
+            "GET /api/skill-hub": () => ({ status: 200, body: EMPTY_HUB }),
             "POST /api/skills/import": () => {
                 calls += 1;
                 // The backend writes its errors in the language of the interface (Z2).
