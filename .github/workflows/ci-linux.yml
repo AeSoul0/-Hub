@@ -338,6 +338,8 @@ jobs:
           pytest ../tests/desktop/test_desktop_model_switch.py -v -rs --import-mode=importlib
           # No grey pop-up of the browser: the app's own dialogs (roadmap point 2).
           pytest ../tests/desktop/test_desktop_native_popups.py -v -rs --import-mode=importlib
+          # The version being built has its notes, whole and plain in the update dialog.
+          pytest ../tests/desktop/test_desktop_release_notes_current.py -v -rs --import-mode=importlib
           # The Claude plan through Claude Code, and Mistral, as model providers (ADR-100).
           pytest ../tests/desktop/test_desktop_claude_code.py -v -rs --import-mode=importlib
           # The Connections card: plain Connect buttons, https only (roadmap point 9).
