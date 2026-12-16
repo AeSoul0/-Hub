@@ -31,6 +31,7 @@ import {
 import { attachmentName, isDiskAttachment, type CommandAttachment } from "@/lib/nucleo/attachments";
 import {
     commandEnded,
+    commandInterrupted,
     keepLine,
     keepReply,
     liveCommands,
@@ -120,6 +121,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         async (reply: Reply) => {
             if (reply.stopped) {
                 say("system", reply.stopped);
+                commandInterrupted();
                 return;
             }
             if (reply.transcription) {
@@ -189,9 +191,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
 
     /** A gateway cut the request (GitHub's port forwarding, after about a minute): wait for the events. */
     const cutByProxy = (id: string, response: Response) => {
-        if (response.status !== 502 && response.status !== 504) {
-            return false;
-        }
+        if (response.status !== 502 && response.status !== 504) return false;
         adrift(id, t.stillWorking);
         return true;
     };
@@ -229,6 +229,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
      */
     const streamBack = useCallback(
         (restarted: boolean) => {
+            if (restarted) commandInterrupted();
             for (const [id, command] of [...liveCommands]) {
                 if (!restarted && !command.lost) {
                     continue;
@@ -251,6 +252,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         if (!finish(id)) {
             return;
         }
+        commandInterrupted();
         if (mounted.current) {
             say("system", line);
         } else {
@@ -319,9 +321,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         }
         try {
             const reply = await post(id, "/api/orchestrator/ask", form);
-            if (!reply) {
-                return;
-            }
+            if (!reply) return;
             if (reply.working) {
                 adrift(id, t.longTask);
                 return;

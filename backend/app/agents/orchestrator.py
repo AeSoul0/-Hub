@@ -3,7 +3,8 @@
 @description Authenticated conversational orchestration boundary.
 
 This module holds the two endpoints of a Nucleo command, voice (/listen,
-local speech engines, app/voice) and text (/ask). What a command does
+local speech engines, app/voice) and text (/ask), and the message for a
+command that is running (/steer, roadmap point 5). What a command does
 behind them lives in app/agents/command/ and is re-exported here, where it
 was imported from before:
 
@@ -50,7 +51,7 @@ from app.agents.command.prompt import AESOUL_SYSTEM_PROMPT
 from app.agents.command.respond import generate_ai_response
 from app.agents.command.shortcuts import _STOPPED, _stopped_note
 from app.agents.command.speech import clean_text_for_speech
-from app.api.command_shapes import CommandReply
+from app.api.command_shapes import CommandReply, SteerReply, SteerRequest
 from app.core.public_errors import failure_detail
 from app.voice.engines import VoiceUnavailable
 from app.voice.pipeline import MAX_AUDIO_BYTES, AudioTooLarge, transcribe_audio
@@ -246,6 +247,43 @@ async def process_orchestration_text(
             status_code=500,
             detail=failure_detail("Text node failure", exc),
         ) from exc
+
+
+# ==============================================================================
+# STEERING A RUNNING COMMAND
+# ==============================================================================
+
+
+@router.post("/steer", response_model=SteerReply)
+async def steer_command(request: Request, body: SteerRequest) -> dict[str, Any]:
+    """
+    A message for a live command of this principal that is running (roadmap
+    point 5): its run reads it at the start of its next turn. not_running
+    when the command ended (or ÆHub restarted): the Nucleo queues the
+    message and sends it as the next command.
+    """
+    from app.agent_engine.reply.steering import MAX_NOTE_CHARS, steer
+    from app.core.db import SessionLocal
+    from app.core.guardrails import GuardrailException, InputGuardrail
+    from app.core.security import resolve_principal
+
+    with SessionLocal() as db:
+        principal = resolve_principal(request, db)
+
+    command_id = command_id_of(body.command_id)
+    note_id = command_id_of(body.note_id)
+    text = body.text.strip()
+    if not command_id or not note_id:
+        raise HTTPException(status_code=422, detail="Unknown command or message id.")
+    if not text:
+        raise HTTPException(status_code=422, detail="The message is empty.")
+    if len(text) > MAX_NOTE_CHARS:
+        raise HTTPException(status_code=413, detail=f"A message for a running command takes up to {MAX_NOTE_CHARS} characters.")
+    try:
+        InputGuardrail.validate(text)
+    except GuardrailException as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": steer(principal.id, command_id, note_id, text)}
 
 
 __all__ = [

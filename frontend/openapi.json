@@ -3988,6 +3988,22 @@
               }
             ]
           },
+          "busy_messages": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queue",
+                  "steer",
+                  "parallel"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busy Messages"
+          },
           "language": {
             "enum": [
               "en",
@@ -7437,6 +7453,50 @@
         "title": "StatsRun",
         "type": "object"
       },
+      "SteerReply": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "not_running",
+              "full"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SteerReply",
+        "type": "object"
+      },
+      "SteerRequest": {
+        "additionalProperties": false,
+        "description": "A message for a command that is running (roadmap point 5).",
+        "properties": {
+          "command_id": {
+            "title": "Command Id",
+            "type": "string"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "note_id",
+          "text"
+        ],
+        "title": "SteerRequest",
+        "type": "object"
+      },
       "StoppedAll": {
         "additionalProperties": false,
         "properties": {
@@ -10386,6 +10446,48 @@
           }
         },
         "summary": "Process Orchestration Voice",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/steer": {
+      "post": {
+        "description": "A message for a live command of this principal that is running (roadmap\npoint 5): its run reads it at the start of its next turn. not_running\nwhen the command ended (or ÆHub restarted): the Nucleo queues the\nmessage and sends it as the next command.",
+        "operationId": "steer_command_api_orchestrator_steer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SteerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteerReply"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Steer Command",
         "tags": [
           "orchestrator"
         ]

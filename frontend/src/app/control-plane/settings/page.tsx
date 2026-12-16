@@ -41,6 +41,9 @@ import {
 } from "@/lib/api/settings";
 import { LANGS, chooseLanguage, chooseVoiceWarning, useLanguage, type Lang } from "@/lib/i18n";
 
+// Roadmap point 5: what a message written while Aurora works does.
+const BUSY_FIELDS = ["AEHUB_BUSY_MESSAGES"];
+
 const DEFAULT_MODELS = [
     "OPENAI_MODEL",
     "AEHUB_CHECKER_MODEL",
@@ -268,6 +271,17 @@ export default function SettingsPage() {
                     fields={group("limits").filter((field) =>
                         field.name.startsWith("AEHUB_ATTACHMENTS_")
                     )}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
+
+            <Card as="section" aria-label={t.busyMessages}>
+                <h2 className={styles.h2}>{t.busyMessages}</h2>
+                <SettingsForm
+                    key={version}
+                    fields={pick(BUSY_FIELDS)}
                     errors={errors}
                     busy={busy}
                     onSave={(changes) => void apply(changes)}
