@@ -475,6 +475,17 @@ ITALIAN: Dict[str, str] = {
     "'{name}': give a path or command, or a list of program and arguments.": (
         "'{name}': indica un percorso o un comando, oppure una lista con programma e argomenti."
     ),
+    # --- Documentation in the app (ADR-115) -------------------------------
+    "The documentation opens only on the computer ÆHub runs on (127.0.0.1).": (
+        "La documentazione si apre solo sul computer dove gira ÆHub (127.0.0.1)."
+    ),
+    "The documentation is not available in this installation.": (
+        "La documentazione non è disponibile in questa installazione."
+    ),
+    "No such page in the documentation.": "Questa pagina non c'è nella documentazione.",
+    "No such picture in the documentation.": "Questa immagine non c'è nella documentazione.",
+    "The picture is too large.": "L'immagine è troppo grande.",
+    "No heading '{wanted}' on {path}.": "Nessun titolo '{wanted}' in {path}.",
 }
 
 # Parts of messages, never a message on their own: the values of a template.

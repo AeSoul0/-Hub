@@ -249,6 +249,7 @@ PAGES = [
     "/control-plane/voice/",
     "/control-plane/settings/",
     "/control-plane/system/",
+    "/control-plane/guide/",
 ]
 
 

@@ -35,6 +35,7 @@ NOT_JSON = {
     "GET /api/google/callback": "a page that closes the Google sign-in",
     "GET /api/tools/mcp/oauth/callback": "a page that closes the sign-in to an MCP server",
     "POST /api/system/backup": "the encrypted backup file to download (ADR-060)",
+    "GET /api/manual/image": "a picture of the documentation, png, jpg, gif or webp (ADR-115)",
 }
 
 

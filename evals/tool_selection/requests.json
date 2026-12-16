@@ -155,6 +155,12 @@
     "Search the internet for the latest news",
     "Look up online the price of a train ticket"
   ],
+  "read_docs": [
+    "Leggi la sezione del manuale sul backup",
+    "Apri la pagina della documentazione sulla voce",
+    "Read the section of the manual about backups",
+    "Open the docs page about the voice"
+  ],
   "read_file": [
     "Leggi il file note.txt",
     "Apri il file della lista della spesa e leggimelo",
@@ -184,6 +190,12 @@
     "Preferisco risposte brevi",
     "From now on answer me in English",
     "I prefer short answers"
+  ],
+  "search_docs": [
+    "Cerca nella documentazione delle API l'endpoint delle run",
+    "Come si chiama l'endpoint per le approvazioni? Guarda la documentazione",
+    "Search the API documentation for the runs endpoint",
+    "Which endpoint lists the approvals? Check the docs"
   ],
   "search_documents": [
     "Cerca nei miei documenti il contratto d'affitto",

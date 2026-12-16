@@ -15,6 +15,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [google](#google) (4)
 - [home](#home) (5)
 - [interface](#interface) (1)
+- [manual](#manual) (4)
 - [memory](#memory) (6)
 - [notifications](#notifications) (2)
 - [orchestrator](#orchestrator) (2)
@@ -315,6 +316,45 @@ Read State
 Get Interface
 
 **Answers** 200: [InterfaceState](#interfacestate)
+
+## manual
+
+### `GET /api/manual`
+
+Every page with its headings down to level 3, for the table of contents.
+
+**Answers** 200: [ManualIndex](#manualindex)
+
+### `GET /api/manual/image`
+
+Manual Image
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `path` | query | `string` | yes |
+
+**Answers** 200: `any`
+
+### `GET /api/manual/page`
+
+Manual Page
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `path` | query | `string` | yes |
+
+**Answers** 200: [ManualPage](#manualpage)
+
+### `GET /api/manual/search`
+
+Manual Search
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `q` | query | `string` | yes |
+| `limit` | query | `integer` | no |
+
+**Answers** 200: [ManualSearch](#manualsearch)
 
 ## memory
 
@@ -2000,6 +2040,59 @@ A local model in memory: voice (F9) or the embedder (O1).
 | --- | --- | --- |
 | `available_bytes` | `integer` | yes |
 | `total_bytes` | `integer` | yes |
+
+### ManualHeading
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `level` | `integer` | yes |
+| `slug` | `string` | yes |
+| `text` | `string` | yes |
+
+### ManualHit
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `anchor` | `string` | yes |
+| `group` | `string` | yes |
+| `heading` | `string` | yes |
+| `path` | `string` | yes |
+| `snippet` | `string` | yes |
+| `title` | `string` | yes |
+
+### ManualIndex
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `groups` | list of `string` | yes |
+| `pages` | list of [ManualPageEntry](#manualpageentry) | yes |
+
+### ManualPage
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `group` | `string` | yes |
+| `headings` | list of [ManualHeading](#manualheading) | yes |
+| `path` | `string` | yes |
+| `text` | `string` | yes |
+| `title` | `string` | yes |
+
+### ManualPageEntry
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `group` | `string` | yes |
+| `headings` | list of [ManualHeading](#manualheading) | yes |
+| `path` | `string` | yes |
+| `title` | `string` | yes |
+
+### ManualSearch
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `hits` | list of [ManualHit](#manualhit) | yes |
+| `query` | `string` | yes |
 
 ### McpCancelled
 

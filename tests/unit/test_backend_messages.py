@@ -44,6 +44,7 @@ USER_FACING_ERRORS = {
     "GoogleNotConnected",
     "GuardrailException",
     "KeyStoreUnavailable",
+    "ManualError",
     "MqttError",
     "MqttNotConfigured",
     "RoutingConfigError",

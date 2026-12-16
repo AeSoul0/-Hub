@@ -54,6 +54,7 @@ from app.api import gemini_plan as gemini_plan_api
 from app.api import google as google_api
 from app.api import home as home_api
 from app.api import interface as interface_api
+from app.api import manual as manual_api
 from app.api import mcp_connect as mcp_connect_api
 from app.api import mcp_oauth as mcp_oauth_api
 from app.api import settings as settings_api
@@ -622,6 +623,11 @@ app.include_router(
 
 app.include_router(
     interface_api.router
+)
+
+# ADR-115: the documentation in the app, only to this computer.
+app.include_router(
+    manual_api.router
 )
 
 

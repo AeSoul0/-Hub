@@ -134,6 +134,7 @@ pie title Rows by area
 | 50 | The backend's recent warnings and errors (`GET /api/system/logs`) | Control Plane → SYSTEM, Warnings | ✓ | F9 (row added in F10) |
 | 67 | Encrypted database backup and restore | Control Plane → SYSTEM, Backup | ✓ | Z5 |
 | 51 | The API's own pages: documentation (`/docs`, `/redoc`, `/openapi.json`), Prometheus metrics (`/metrics`), health check (`/health`) | Control Plane → SYSTEM, API: one link each | ✓ | F10 |
+| 51b | ÆHub's documentation in the app: the pages of `docs/` by group, a search over their sections, a page with its contents and pictures, only on the computer ÆHub runs on (127.0.0.1; `GET /api/manual`, `GET /api/manual/page`, `GET /api/manual/search`, `GET /api/manual/image`; the folder `AEHUB_DOCS_DIR`); the models read the same pages, the HTTP API reference first, with `search_docs` and `read_docs` | Control Plane → GUIDE: search, pages by group, the page and "On this page" | ✓ | ADR-115 |
 
 ## Desktop app only (Tauri)
 
@@ -214,6 +215,10 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/home/devices/{device_id}/command` | 39 |
 | `POST /api/home/devices/{device_id}/state` | 39 |
 | `GET /api/interface` | 54, 55 |
+| `GET /api/manual` | 51b |
+| `GET /api/manual/image` | 51b |
+| `GET /api/manual/page` | 51b |
+| `GET /api/manual/search` | 51b |
 | `DELETE /api/memory` | 35 |
 | `GET /api/memory` | 35 |
 | `POST /api/memory` | 35 |
@@ -395,6 +400,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_CHATGPT_PLAN` | The ChatGPT plan's tokens and issued client id, in the keyring or the vault; written by Continue with ChatGPT (ADR-092) | 70 |
 | `AEHUB_CHATGPT_HOST_ID` | This installation's opaque id for OpenAI, made on the first ChatGPT sign-in | 70 |
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
+| `AEHUB_DOCS_DIR` | Where the documentation is read from (ADR-115): by default `docs/` beside the backend, in the repository and in the desktop app alike; set only by tests and special installs | 51b |
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Docker sandbox, the state is "available (sandbox service)" with the service; without it, available, installed but not running, or not installed, with what to do (ADR-094) | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
 | `AEHUB_PYTHON_WASI` | `0` turns Python without Docker off (ADR-095): without Docker, `execute_python_code` runs in WebAssembly when wasmtime is installed (the desktop app). In TOOLS → Docker sandbox, the line "Python without Docker" says on, on (downloaded at first use) or off, and the note says what it cannot do | 33 |
