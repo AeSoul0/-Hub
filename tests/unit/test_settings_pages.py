@@ -5,9 +5,10 @@ belongs to, and the backend's validation error appears beside its field.
 
 The test reads the frontend's pages and components (not lib/, where the
 labels live). A setting is covered when:
-- SettingsForm draws it on the Settings page, a whole group
-  (`group("limits")`) or a named list (`pick(DEFAULT_MODELS)`), and
-  SettingsForm shows `errors[field.name]` beside each field; or
+- SettingsForm draws it on the Settings page: settingsSections.ts names
+  its section, or it belongs to one of the page's groups (PAGE_GROUPS),
+  whose unnamed settings show under Advanced → Other (roadmap point 14);
+  and SettingsForm shows `errors[field.name]` beside each field; or
 - a page or component names it, and shows its error beside the field:
   `<FieldError ... name="X" />`, `errors.X` or `errors["X"]`.
 """
@@ -24,6 +25,7 @@ SOURCES = REPO / "frontend" / "src"
 PAGES = [SOURCES / "app", SOURCES / "components"]
 SETTINGS_PAGE = SOURCES / "app" / "control-plane" / "settings" / "page.tsx"
 SETTINGS_FORM = SOURCES / "components" / "control-plane" / "SettingsForm.tsx"
+SECTIONS = SOURCES / "components" / "control-plane" / "settingsSections.ts"
 
 def _text() -> str:
     return "\n".join(
@@ -35,18 +37,16 @@ def _text() -> str:
 
 
 def _whole_groups() -> set:
-    return set(re.findall(r"""\bgroup\("(\w+)"\)""", SETTINGS_PAGE.read_text(encoding="utf-8")))
+    """The groups whose every setting the Settings page shows (PAGE_GROUPS)."""
+    found = re.search(r"PAGE_GROUPS[^=]*=\s*\[([^\]]*)\]", SECTIONS.read_text(encoding="utf-8"))
+    assert found, "PAGE_GROUPS is not in settingsSections.ts"
+    return set(re.findall(r'"(\w+)"', found.group(1)))
 
 
 def _picked() -> set:
-    """The names of the lists the Settings page gives to SettingsForm with pick(...)."""
-    page = SETTINGS_PAGE.read_text(encoding="utf-8")
-    names = set()
-    for constant in re.findall(r"""\bpick\((\w+)\)""", page):
-        listed = re.search(r"""const %s = \[(.*?)\];""" % constant, page, re.DOTALL)
-        assert listed, f"pick({constant}) of a list the test cannot read"
-        names |= set(re.findall(r'"(\w+)"', listed.group(1)))
-    return names
+    """The settings settingsSections.ts places in a section of the page."""
+    assert "settingsSections" in SETTINGS_PAGE.read_text(encoding="utf-8")
+    return set(re.findall(r'"((?:AEHUB|OPENAI)_[A-Z_]+)"', SECTIONS.read_text(encoding="utf-8")))
 
 
 def _error_beside(name: str, text: str) -> bool:
