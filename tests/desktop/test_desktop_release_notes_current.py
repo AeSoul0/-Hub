@@ -51,13 +51,16 @@ def test_the_app_version_is_the_newest_with_notes():
 
 def test_the_notes_read_the_same_on_windows_and_linux():
     raw = _notes().read_bytes()
-    # A Windows editor could add a byte order mark or CRLF: neither is in the file.
+    # A Windows editor could add a byte order mark: the title would not be a heading.
     assert not raw.startswith(b"\xef\xbb\xbf")
-    assert b"\r" not in raw
     text = raw.decode("utf-8")
-    assert text.startswith(f"# ÆHub {_version()}\n")
+    # A Windows checkout may turn LF into CRLF (core.autocrlf): the notes stay the same.
+    assert text.splitlines()[0] == f"# ÆHub {_version()}"
     module = _manifest()
-    assert module.plain_notes(text.replace("\n", "\r\n")) == module.plain_notes(text)
+    lf = text.replace("\r\n", "\n")
+    assert module.plain_notes(text) == module.plain_notes(lf)
+    assert module.plain_notes(lf.replace("\n", "\r\n")) == module.plain_notes(lf)
+    assert "\r" not in module.plain_notes(text)
 
 
 def test_the_dialog_shows_every_point_as_plain_text():
