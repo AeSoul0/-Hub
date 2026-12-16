@@ -1,0 +1,109 @@
+/*
+ * @file frontend/src/components/nucleo/slash.module.css
+ * @description The slash commands' menu above the command field (roadmap
+ * point 13): the same popover as the "+" menu, only the app's own colours.
+ */
+
+.menu {
+    position: absolute;
+    z-index: 5;
+    inset-inline: 0;
+    bottom: calc(100% + 10px);
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--faint);
+    border-radius: 12px;
+    background: var(--popover);
+    box-shadow: 0 10px 32px rgb(0 0 0 / 35%);
+    color: var(--popover-foreground);
+    animation: slashIn 0.14s ease-out;
+    transform-origin: bottom left;
+}
+@keyframes slashIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.98);
+    }
+}
+.menu ul {
+    display: grid;
+    gap: 2px;
+    max-height: min(300px, 40dvh);
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+}
+.label,
+.hint,
+.none,
+.warning {
+    margin: 0;
+    padding-inline: 8px;
+    color: var(--dim);
+    font-size: 12px;
+}
+.label {
+    font-family: var(--font-code);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.warning {
+    color: var(--amber);
+}
+.option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 8px;
+    border-radius: 6px;
+    color: var(--ink);
+    font-size: 13px;
+    cursor: pointer;
+}
+.option[aria-selected="true"] {
+    background: var(--accent);
+}
+.option[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: default;
+}
+.name {
+    overflow: hidden;
+    font-family: var(--font-code);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.name em {
+    color: var(--dim);
+    font-style: normal;
+}
+.what {
+    grid-column: 1;
+    overflow: hidden;
+    color: var(--dim);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tag {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    color: var(--ice);
+    font-size: 11px;
+    white-space: nowrap;
+}
+.option .tag + .tag {
+    grid-row: auto;
+}
+.hint {
+    font-size: 11px;
+}
+@media (hover: none) {
+    .hint {
+        display: none;
+    }
+}

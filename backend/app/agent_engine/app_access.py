@@ -34,7 +34,8 @@ APP_ACCESS_TOOLS = frozenset({
     "get_app_state", "get_voice_settings", "set_app_setting", "set_interface_language",
     "set_voice_language_warning", "set_piper_voice",
 })
-_FILE_CREATE_TOOLS = frozenset({"write_file", "make_folder"})
+# save_draft copies a draft onto the computer: only on a clear request too (ADR-112).
+_FILE_CREATE_TOOLS = frozenset({"write_file", "make_folder", "save_draft"})
 _FILE_EDIT_TOOLS = frozenset({"replace_file"})
 _POMODORO_TOOLS = frozenset({"start_pomodoro"})
 _FILE_TARGET = re.compile(

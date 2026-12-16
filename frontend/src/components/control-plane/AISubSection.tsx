@@ -16,16 +16,17 @@ import ClaudeCodeCard from "@/components/control-plane/ClaudeCodeCard";
 import GeminiPlanCard from "@/components/control-plane/GeminiPlanCard";
 import VibeCard from "@/components/control-plane/VibeCard";
 import styles from "@/components/control-plane/control.module.css";
+import providerStyles from "./providers.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
 
 const TEXT = catalog("AISubSection.TEXT", {
     en: {
         title: "AI subscriptions",
-        help: "Your plans through each AI's own program: requests count toward the plan, not toward a bill. The sign-in is the program's own, ÆHub never sees the credentials.",
+        help: "Connect your accounts through the providers' own apps, then assign their models to roles.",
     },
     it: {
         title: "Abbonamenti AI",
-        help: "I tuoi piani tramite il programma di ogni AI: le richieste contano sul piano, non su una fattura. L'accesso è quello del programma, ÆHub non vede mai le credenziali.",
+        help: "Collega i tuoi account tramite le app dei provider, poi assegna i modelli ai ruoli.",
     },
 });
 
@@ -36,10 +37,12 @@ export default function AISubSection({ onChange }: { onChange?: () => void }) {
         <section className={styles.section} aria-label={t.title}>
             <h2 className={styles.h2}>{t.title}</h2>
             <p className={styles.help}>{t.help}</p>
-            <ChatGPTPlanCard onChange={onChange} />
-            <GeminiPlanCard onChange={onChange} />
-            <ClaudeCodeCard onChange={onChange} />
-            <VibeCard onChange={onChange} />
+            <div className={providerStyles.list}>
+                <ChatGPTPlanCard onChange={onChange} />
+                <ClaudeCodeCard onChange={onChange} />
+                <VibeCard onChange={onChange} />
+                <GeminiPlanCard onChange={onChange} />
+            </div>
         </section>
     );
 }

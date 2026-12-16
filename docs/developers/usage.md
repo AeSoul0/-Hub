@@ -126,7 +126,23 @@ At the start of every run the skill index, a SQLite database of its own, picks f
 
 ## Slash commands
 
-`/stop` is the only command (`/clear`, `/precise`, `/creative`, `/deep` and `/fast` never had an effect and were removed in M15). To stop a running agent, use **Stop** on the Runs page.
+A command that starts with `/` and a name says exactly what to do, so it never needs a model to be understood (ADR-113). Each has an Italian and an English name; both work, and the answer follows the name used. `GET /api/instant/commands` lists them for the Nucleo's menu.
+
+| Command | What it does | Model |
+|---|---|---|
+| `/aiuto` `/help` | Every command, in a line | no |
+| `/nuova` `/new` | A new conversation (done by the Nucleo itself) | no |
+| `/voce` `/voice` | Spoken answers on or off (done by the Nucleo itself) | no |
+| `/ferma` `/stop` | Stops the work running in this conversation, like each run's Stop | no |
+| `/apri` `/open` *app or folder* | Opens it (on your PC only) | no |
+| `/volume su\|giù\|muto`, `/volume up\|down\|mute` | The computer's volume (on your PC only) | no |
+| `/pausa` `/pause`, `/avanti` `/next`, `/indietro` `/previous` | Media keys (on your PC only) | no |
+| `/blocca` `/lock`, `/screenshot` | Locks the screen, saves a screenshot (on your PC only) | no |
+| `/timer` *minutes*, `/ricordami` `/remind` *when what*, `/pomodoro` | Timers and reminders | no |
+| `/cerca` `/search` *what* | Searches the web, with the sources | **yes** |
+| `/riassumi` `/summarize` *(focus)* | Summarizes this conversation | **yes** |
+
+The instant ones run through the Tool Gateway like every instant command (policy, audit), also when `AEHUB_INSTANT_COMMANDS` is `off` (that setting is about guessing commands from sentences) and with no model connected. One that cannot run (an unknown command or app, wrong words, a computer control where ÆHub is not on your PC) is answered at once with how it is used; it never goes to the model. A text such as `/home/marco/note.txt` is a path, not a command. `/clear`, `/precise`, `/creative`, `/deep` and `/fast` never had an effect and were removed in M15.
 
 ## The client API (`/api/v1`)
 

@@ -21,6 +21,7 @@
 
 import type { NucleoState } from "./engine";
 import type { RunsState } from "./runTypes";
+import type { Schemas } from "@/lib/api/types";
 
 export interface ChatLine {
     id: number;
@@ -42,7 +43,7 @@ export interface NucleoSnapshot {
     /** The tab on the right (events or runs): back from a run's details, on runs. */
     tab: "events" | "runs";
     /** The tab on the left: the conversation, or the past conversations (N6). */
-    leftTab?: "chat" | "history";
+    leftTab?: "chat" | "history" | "files";
 }
 
 export interface LiveCommand {
@@ -84,6 +85,22 @@ export function onCommandEnded(listener: (id: string) => void): () => void {
     endListeners.add(listener);
     return () => {
         endListeners.delete(listener);
+    };
+}
+
+const interruptListeners = new Set<() => void>();
+
+/** A command was stopped or failed, or ÆHub restarted: the queue pauses (point 5). */
+export function commandInterrupted(): void {
+    for (const listener of interruptListeners) {
+        listener();
+    }
+}
+
+export function onCommandInterrupted(listener: () => void): () => void {
+    interruptListeners.add(listener);
+    return () => {
+        interruptListeners.delete(listener);
     };
 }
 
@@ -144,6 +161,39 @@ export function keepLine(line: Omit<ChatLine, "id">): void {
     }
     const id = snapshot.chat.reduce((top, entry) => Math.max(top, entry.id), 0) + 1;
     snapshot = { ...snapshot, chat: [...snapshot.chat, { ...line, id }] };
+}
+
+export function keepReply(reply: Schemas["CommandReply"], heard?: string): void {
+    if (heard) keepLine({ who: "me", text: heard, channel: "voice" });
+    if (reply.stopped) {
+        keepLine({ who: "system", text: reply.stopped });
+    } else if (reply.transcription) {
+        keepLine({
+            who: "aehub",
+            text: reply.transcription,
+            runId: reply.full_in_run ? (reply.run_id ?? undefined) : undefined,
+            written: reply.written ?? undefined,
+        });
+    }
+}
+
+/** The app-wide stream stays connected when the Nucleo is off screen. */
+export function keepBackgroundOutcome(
+    type: "answer.final" | "answer.failed",
+    data: Record<string, unknown>,
+    failureLabel: string
+): void {
+    const id = String(data.command_id ?? "");
+    const command = liveCommands.get(id);
+    if (receiver || !command || !liveCommands.delete(id)) return;
+    commandEnded(id);
+    if (type === "answer.failed") {
+        keepLine({ who: "system", text: `${failureLabel} ${String(data.detail ?? "")}`.trim() });
+    } else if (data.reply && typeof data.reply === "object") {
+        const heard =
+            !command.heardShown && typeof data.heard === "string" ? data.heard : undefined;
+        keepReply(data.reply as Schemas["CommandReply"], heard);
+    }
 }
 
 /** A new command's id (letters, digits and dashes, as the backend accepts). */

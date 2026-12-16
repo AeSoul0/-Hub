@@ -133,6 +133,8 @@ function routes(extra: Record<string, () => { status: number; body: unknown }> =
         "GET /api/system/evals": () => ({ status: 200, body: evals() }),
         "GET /api/system/logs": () => ({ status: 200, body: { logs: [] } }),
         "GET /api/system/timings": () => ({ status: 200, body: timings() }),
+        // Without it the devices card fails and its own alert races the page's.
+        "GET /api/system/access-devices": () => ({ status: 200, body: [] }),
         ...extra,
     });
 }

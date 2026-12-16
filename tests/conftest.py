@@ -32,6 +32,8 @@ _TEST_ENV_DEFAULTS = {
     # the eval gate turn it on.
     "AEHUB_SKILL_INDEX_PATH": ":memory:",
     "AEHUB_TOOL_SELECTION": "off",
+    # No test downloads LiteLLM's prices; their own tests serve them.
+    "AEHUB_PRICE_UPDATES": "off",
 }
 
 for _key, _value in _TEST_ENV_DEFAULTS.items():

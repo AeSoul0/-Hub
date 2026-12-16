@@ -317,6 +317,8 @@ describe("the voice keeps its own language", () => {
                     ],
                 },
             }),
+            "GET /api/voice/piper/voices": () => ({ status: 502, body: { detail: "offline" } }),
+            "GET /api/voice/piper/install": () => ({ status: 200, body: { state: "idle" } }),
             "GET /api/voice": () => ({
                 status: 200,
                 body: {

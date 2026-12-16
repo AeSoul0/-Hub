@@ -12,6 +12,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         loading: "Loading the settings…",
         title: "SETTINGS",
         firstRun: "Finish the first start →",
+        limitsMoved: "What is left with each provider, and what ÆHub has used, is on USAGE →",
         ready: "ready",
         blocked: "runs are blocked",
         language: "Language",
@@ -24,6 +25,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         check: "What needs fixing",
         providers: "AI services and models",
         keys: "AI service keys",
+        editKeys: "Add or replace keys",
         keysHelp:
             "The keys of the services you pay per use. A plan you already pay for can stand in for a key, below.",
         roles: "Which model does what",
@@ -33,12 +35,13 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         answersHelp: "How much the models think, and how Aurora writes.",
         prices: "Model prices",
         pricesHelp:
-            "From the provider's price list. Without a price the cost is estimated high, so the budget stops runs early rather than late.",
+            "Your price first; without it, the price the provider publishes (from LiteLLM's table, read once a day). Enter both amounts to use yours, clear both to go back. With neither, the price is unknown and the cost is estimated high, so the budget stops runs early rather than late.",
         limits: "Spending",
         limitsHelp:
             "How much Aurora may spend in a month and in one run, and when she asks you first.",
         attachments: "Message attachments",
         attachmentsHelp: "How many files, and how large, can go with one message.",
+        busyMessages: "Messages written while Aurora works",
         apps: "Apps",
         appsHelp:
             'The apps you can open by saying their name ("open Spotify"), at once and without the model. Only these, and only when ÆHub runs on this computer, not in Docker.',
@@ -71,6 +74,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         loading: "Carico le impostazioni…",
         title: "IMPOSTAZIONI",
         firstRun: "Completa il primo avvio →",
+        limitsMoved: "Quanto resta con ogni provider, e quanto ha usato ÆHub, è in UTILIZZO →",
         ready: "pronto",
         blocked: "le run sono bloccate",
         language: "Lingua",
@@ -83,6 +87,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         check: "Cosa sistemare",
         providers: "Servizi AI e modelli",
         keys: "Chiavi dei servizi AI",
+        editKeys: "Aggiungi o sostituisci chiavi",
         keysHelp:
             "Le chiavi dei servizi che paghi a consumo. Un abbonamento che paghi già può sostituire una chiave, qui sotto.",
         roles: "Quale modello fa cosa",
@@ -92,11 +97,12 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         answersHelp: "Quanto ragionano i modelli, e come scrive Aurora.",
         prices: "Prezzi dei modelli",
         pricesHelp:
-            "Dal listino del provider. Senza prezzo il costo si stima alto, così il budget ferma le run prima e non dopo.",
+            "Prima il tuo prezzo; senza, quello che pubblica il provider (dalla tabella di LiteLLM, letta una volta al giorno). Inserisci entrambi gli importi per usare il tuo, svuotali per tornare indietro. Senza nessuno dei due il prezzo è sconosciuto e il costo si stima alto, così il budget ferma le run prima e non dopo.",
         limits: "Spesa",
         limitsHelp: "Quanto Aurora può spendere in un mese e in una run, e quando ti chiede prima.",
         attachments: "Allegati dei messaggi",
         attachmentsHelp: "Quanti file, e quanto grandi, possono andare con un messaggio.",
+        busyMessages: "Messaggi scritti mentre Aurora lavora",
         apps: "App",
         appsHelp:
             'Le app che apri dicendone il nome ("apri Spotify"), subito e senza il modello. Solo queste, e solo quando ÆHub gira su questo computer, non in Docker.',

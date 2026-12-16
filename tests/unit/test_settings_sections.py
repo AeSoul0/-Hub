@@ -27,6 +27,7 @@ def _page_groups(source: str) -> set[str]:
 
 def _placed(source: str) -> Counter[str]:
     # Every setting name in the lists; JSON_FIELDS is listed once and reused by ADVANCED.json.
+    # The lists after PAGE_GROUPS hold settings of other groups the page shows too.
     body = source.split("export const PAGE_GROUPS")[0]
     return Counter(re.findall(r'"((?:AEHUB|OPENAI)_[A-Z_]+)"', body))
 

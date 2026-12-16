@@ -84,7 +84,7 @@ redis>=8.2.0
 psutil>=7.2.2
 
 # Text of PDF files in the working folder (document search, M13).
-pypdf>=6.0.0
+pypdf>=7.2.0
 
 
 # ==============================================================================

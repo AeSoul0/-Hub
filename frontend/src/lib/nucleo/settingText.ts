@@ -39,6 +39,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
             label: "Prices (JSON)",
             help: 'Model → {"input": USD, "output": USD} per 1M tokens. The price table writes it.',
         },
+        AEHUB_PRICE_UPDATES: {
+            label: "Read the published prices every day",
+            help: "on: once a day ÆHub reads the prices the providers publish (LiteLLM's public table) and uses them for the models you gave no price. off: nothing is downloaded.",
+        },
         AEHUB_DEFAULT_MODEL_PRICE: {
             label: "Price assumed for a model with no known price",
             help: "input,output in USD per 1M tokens. High on purpose: without a price the spend is overestimated.",
@@ -46,6 +50,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         AEHUB_RUN_MAX_COST: {
             label: "Maximum cost of a run (USD)",
             help: "The run stops when it reaches this cost. 0 removes the limit.",
+        },
+        AEHUB_BUSY_MESSAGES: {
+            label: "While Aurora works, a new message",
+            help: "queue: waits in a queue you can edit, reorder, pause or send all at once, and goes when the answer ends. steer: reaches the answer being written, which takes it into account (a message with files waits in the queue). parallel: starts its own answer at once. Alt+Enter sends with the other of queue and steer.",
         },
         AEHUB_ATTACHMENTS_MAX_FILES: {
             label: "Maximum attachments per message",
@@ -165,6 +173,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
             label: "Prezzi (JSON)",
             help: 'Modello → {"input": USD, "output": USD} per 1M di token. Lo scrive la tabella dei prezzi.',
         },
+        AEHUB_PRICE_UPDATES: {
+            label: "Leggi ogni giorno i prezzi pubblicati",
+            help: "on: una volta al giorno ÆHub legge i prezzi che pubblicano i provider (la tabella pubblica di LiteLLM) e li usa per i modelli a cui non hai dato un prezzo. off: non scarica nulla.",
+        },
         AEHUB_DEFAULT_MODEL_PRICE: {
             label: "Prezzo supposto per un modello senza prezzo noto",
             help: "input,output in USD per 1M di token. Alto apposta: senza prezzo la spesa si sovrastima.",
@@ -172,6 +184,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         AEHUB_RUN_MAX_COST: {
             label: "Costo massimo di una run (USD)",
             help: "La run si ferma quando arriva a questo costo. 0 toglie il limite.",
+        },
+        AEHUB_BUSY_MESSAGES: {
+            label: "Mentre Aurora lavora, un nuovo messaggio",
+            help: "queue: aspetta in una coda che puoi modificare, riordinare, mettere in pausa o inviare tutta insieme, e parte quando la risposta finisce. steer: arriva alla risposta in corso, che ne tiene conto (un messaggio con file aspetta in coda). parallel: avvia subito una risposta a sé. Alt+Invio invia con l'altra modalità tra queue e steer.",
         },
         AEHUB_ATTACHMENTS_MAX_FILES: {
             label: "Numero massimo di allegati per messaggio",

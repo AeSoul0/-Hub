@@ -386,7 +386,7 @@ describe("Settings panels", () => {
         expect(screen.getByText("python scripts/aehub.py setup")).toBeInTheDocument();
     });
 
-    it("builds the price table JSON and takes OpenRouter's prices", () => {
+    it("shows automatic prices and persists only manual overrides", () => {
         const onSave = vi.fn();
         render(
             <PriceTable
@@ -401,12 +401,12 @@ describe("Settings panels", () => {
                         model: "anthropic/claude-sonnet-5.5",
                         providers: ["openrouter"],
                         roles: ["critic"],
-                        priced: false,
+                        priced: true,
+                        catalog_price: { input: 3, output: 15 },
                     },
                 ]}
                 pricesJson={JSON.stringify({ "old-model": { input: 1, output: 2 } })}
                 busy={false}
-                catalog={{ "anthropic/claude-sonnet-5.5": { input: 3, output: 15 } }}
                 onSave={onSave}
             />
         );
@@ -417,10 +417,9 @@ describe("Settings panels", () => {
         fireEvent.change(screen.getByLabelText("Prezzo output di worker-model"), {
             target: { value: "10" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Usa i prezzi di OpenRouter (1)" }));
-        expect(screen.getByLabelText("Prezzo output di anthropic/claude-sonnet-5.5")).toHaveValue(
-            "15"
-        );
+        const automatic = screen.getByLabelText("Prezzo output di anthropic/claude-sonnet-5.5");
+        expect(automatic).toHaveAttribute("placeholder", "15");
+        expect(automatic).toHaveValue("");
         fireEvent.click(screen.getByRole("button", { name: "Salva i prezzi" }));
 
         const rows = onSave.mock.calls[0][0];
@@ -429,10 +428,12 @@ describe("Settings panels", () => {
         ).toEqual({
             "old-model": { input: 1, output: 2 },
             "worker-model": { input: 1.25, output: 10 },
-            "anthropic/claude-sonnet-5.5": { input: 3, output: 15 },
         });
         // Empty rows add nothing.
         expect(mergePrices("", { x: { input: "", output: "" } })).toBe("{}");
+        expect(mergePrices('{"x":{"input":1,"output":2}}', { x: { input: "", output: "" } })).toBe(
+            "{}"
+        );
     });
 });
 
@@ -622,6 +623,7 @@ describe("SettingsPage", () => {
             "Spesa",
             "Prezzi dei modelli",
             "Allegati dei messaggi",
+            "Messaggi scritti mentre Aurora lavora",
             "Cartella di lavoro",
         ]) {
             expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();

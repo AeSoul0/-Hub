@@ -612,3 +612,112 @@ async def test_a_fixed_token_needs_no_sign_in(desktop, monkeypatch):
         assert started["sign_in"] is None
         assert _allowlist() == [server.url]
         assert not mcp_oauth._flows
+
+
+# ==============================================================================
+# THE SPECIFICATION, AND WHERE THE TOKENS GO (roadmap point 9)
+# ==============================================================================
+
+
+async def test_the_sign_in_follows_the_specification(desktop, monkeypatch):
+    """
+    MCP's authorization (2025-06-18 and later): the protected resource's
+    metadata (RFC 9728) leads to the authorization server's (RFC 8414); the
+    client registers itself (RFC 7591); the sign-in uses PKCE with S256
+    (RFC 7636) and names the resource (RFC 8707).
+    """
+    with mcp_server() as server:
+        started = await _connect(_catalog(monkeypatch, server.url))
+        assert "/.well-known/oauth-protected-resource/mcp" in server.paths or "/.well-known/oauth-protected-resource" in server.paths
+        assert any(path.startswith("/.well-known/oauth-authorization-server") for path in server.paths)
+        assert "/register" in server.paths and server.provider.registrations == 1
+        registered = next(iter(server.provider.clients.values()))
+        assert [str(uri) for uri in registered.redirect_uris] == [CALLBACK]
+
+        asked = {key: values[0] for key, values in parse_qs(urlsplit(started["sign_in"]).query).items()}
+        assert asked["response_type"] == "code"
+        assert asked["code_challenge_method"] == "S256"
+        assert len(asked["code_challenge"]) == 43  # base64url of a SHA-256, unpadded
+        assert asked["redirect_uri"] == CALLBACK
+        assert asked["resource"] == server.url
+        assert len(asked["state"]) >= 32
+
+        # The authorization server checks the verifier against the challenge:
+        # the sign-in ends only if PKCE was right.
+        await _come_back(await _browser(started["sign_in"]))
+        assert _service(server.url)["status"] == "connected"
+        assert "/token" in server.paths
+
+
+async def test_an_authorization_server_that_names_another_issuer_is_refused(desktop, monkeypatch):
+    """RFC 8414 section 3.3: metadata for another issuer is not followed; nothing is kept."""
+    with mcp_server(wrong_issuer=True) as server:
+        service = _catalog(monkeypatch, server.url)
+        with pytest.raises(HTTPException) as refused:
+            await _connect(service)
+        assert refused.value.status_code == 502
+        assert "presented itself as another server" in str(refused.value.detail)
+        await _cleanups()
+        assert server.provider.sign_ins == 0
+        assert not mcp_oauth.signed_in(server.url)
+        kept = {name: value for name, value in desktop.store.values.items() if name.startswith(mcp_oauth.SECRET_PREFIX) and value}
+        assert not kept, kept
+        assert _allowlist() == []
+
+
+async def test_a_reconnect_refused_by_the_issuer_check_keeps_the_sign_in_there_was(desktop, monkeypatch):
+    with mcp_server() as server:
+        await _signed_in(monkeypatch, server)
+        kept = dict(desktop.store.values)
+        # The service's metadata now names another issuer: the new sign-in is
+        # refused, and the one there was stays as it was.
+        server.recorder.wrong_issuer = True
+        _restart()
+        server.provider.revoke_all()
+        with pytest.raises(HTTPException) as refused:
+            await _connect(url=server.url)
+        assert refused.value.status_code == 502
+        assert desktop.store.values == kept
+        assert mcp_oauth.signed_in(server.url)
+        assert _allowlist() == [server.url]
+
+
+async def test_the_tokens_never_leave_the_key_store(desktop, monkeypatch, caplog):
+    """Not in a log, not in what the Tools page reads, not in a setting, not in what the model sees."""
+    caplog.set_level("DEBUG")
+    with mcp_server() as server:
+        await _signed_in(monkeypatch, server)
+        # A renewal too: the new tokens must not leak either.
+        server.provider.expire_access()
+        name = mcp_oauth.secret_name(server.url)
+        document = json.loads(split_secret.read_secret(name) or "{}")
+        document["expires_at"] = time.time() - 60
+        split_secret.write_secret(name, json.dumps(document))
+        _restart()
+        await mcp_bridge.refresh_mcp_servers()
+        assert server.provider.renewals == 1
+
+        answer = await mcp_bridge.get_skill().tools[0]()
+        assert "signed in" in str(answer)
+
+        secrets_issued = [*server.provider.access, *server.provider.refresh]
+        secrets_issued += [client.client_secret for client in server.provider.clients.values() if client.client_secret]
+        assert secrets_issued
+        places = {
+            "log": caplog.text,
+            "Tools page": json.dumps(connect.services(CALLBACK), default=str),
+            "MCP status": json.dumps(mcp_bridge.get_skill().status(), default=str),
+            "settings": json.dumps(stored_values()),
+            "audit": json.dumps(desktop.audit),
+            "model's tools": json.dumps(
+                {key: meta.model_dump() if hasattr(meta, "model_dump") else str(meta) for key, meta in mcp_bridge.get_skill().get_tool_metadata().items()},
+                default=str,
+            ),
+            "tool result": str(answer),
+        }
+        for place, text in places.items():
+            for secret in secrets_issued:
+                assert secret not in text, f"A token is in the {place}."
+        # Where they are: the key store, under ÆHub's own names.
+        kept = "".join(value for key, value in desktop.store.values.items() if key.startswith(mcp_oauth.SECRET_PREFIX))
+        assert any(token in kept for token in server.provider.access)

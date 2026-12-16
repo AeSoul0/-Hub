@@ -11,6 +11,14 @@
     move_path       MEDIUM  move or rename; never replaces
     replace_file    HIGH    overwrite an existing file: needs approval
     delete_path     HIGH    move a file or folder to ÆHub's trash: needs approval (N5)
+    create_draft    LOW     a file made for the owner, kept as a draft of the chat (ADR-112)
+    save_draft      MEDIUM  copy a draft onto the computer, asked for clearly (ADR-112)
+
+A file the model makes for the owner is a draft of the conversation
+(app.files.drafts): it never lands on the computer by itself. The owner sees
+it in the Nucleo with a preview and saves it; write_file and save_draft
+write on the computer only when the request clearly asks to create or save a
+file (app_access), never over an existing file.
 
 Every path argument is checked twice: by the Tool Gateway before the call
 (filesystem tools, ToolGuardrail.validate_resource_access) and here again.
@@ -37,6 +45,7 @@ from typing import Any, Callable, Dict, List
 from app.core.guardrails import GuardrailException, allowed_directories, validate_path
 from app.core.stopping import check_stop, run_stoppable
 from app.documents.office import OFFICE_SUFFIXES, office_text
+from app.files import drafts
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
@@ -73,6 +82,8 @@ EXAMPLES = {
     "move_path": ["sposta", "rinomina", "move", "rename"],
     "replace_file": ["sovrascrivi", "sostituisci il file", "modifica il file", "aggiorna", "overwrite", "replace the file", "edit file", "update file"],
     "delete_path": ["elimina", "cancella", "delete", "remove"],
+    "create_draft": ["crea un file", "prepara un file", "genera", "bozza", "esporta", "create a file", "make a file", "draft", "export", "generate"],
+    "save_draft": ["salva sul computer", "salva la bozza", "salva nei download", "save to computer", "save the draft", "save to downloads"],
 }
 
 
@@ -442,7 +453,37 @@ async def delete_path(path: str) -> str:
     return await asyncio.to_thread(_delete, path)
 
 
-TOOLS: List[Callable[..., Any]] = [list_folder, find_files, search_in_files, read_file, write_file, make_folder, move_path, replace_file, delete_path]
+def _create_draft(name: str, content: str) -> str:
+    session = drafts.current_session() or ""
+    draft, replaced = drafts.save(session, name, content.encode("utf-8"))
+    what = "updated" if replaced else "made"
+    return (
+        f"Draft {what}: {draft.name} ({_size(draft.size)}). It is in this conversation's drafts, not on the computer: "
+        "the owner previews it in the Nucleo and saves it from there."
+    )
+
+
+def _save_draft(name: str, folder: str) -> str:
+    session = drafts.current_session() or ""
+    target_folder = _checked(folder) if folder.strip() else drafts.downloads_folder()
+    saved = drafts.save_to_computer(session, name, target_folder)
+    return f"Saved {name} on the computer as {saved}."
+
+
+async def create_draft(name: str, content: str) -> str:
+    """Make a file for the owner as a draft of this conversation."""
+    return await asyncio.to_thread(_create_draft, name, content)
+
+
+async def save_draft(name: str, folder: str = "") -> str:
+    """Copy a draft onto the computer: an allowed folder, or the Downloads folder."""
+    return await asyncio.to_thread(_save_draft, name, folder)
+
+
+TOOLS: List[Callable[..., Any]] = [
+    list_folder, find_files, search_in_files, read_file, write_file, make_folder, move_path, replace_file, delete_path,
+    create_draft, save_draft,
+]
 
 
 class FilesSkill(BaseSkill):
@@ -462,13 +503,13 @@ class FilesSkill(BaseSkill):
         path = {"type": "string", "minLength": 1, "maxLength": 1024}
 
         def meta(name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any) -> ToolMetadata:
+            extra.setdefault("permissions_required", ["fs:access"])
+            extra.setdefault("filesystem_access", True)
             return ToolMetadata(
                 name=name,
                 examples=EXAMPLES[name],
                 description=description,
                 risk_level=risk,
-                permissions_required=["fs:access"],
-                filesystem_access=True,
                 max_runtime=30,
                 max_output=MAX_READ_BYTES + 200,
                 idempotent=False,
@@ -493,6 +534,28 @@ class FilesSkill(BaseSkill):
             "move_path": meta("move_path", "Move or rename a file or folder. Fails if the destination exists.", RiskLevel.MEDIUM, {"source_path": path, "destination_path": path}, ["source_path", "destination_path"], modifies_files=True),
             "replace_file": meta("replace_file", "Overwrite an existing text file. Needs the owner's approval.", RiskLevel.HIGH, {"path": path, "content": content}, ["path", "content"], modifies_files=True, requires_approval=True),
             "delete_path": meta("delete_path", "Delete a file or a folder: it goes to ÆHub's trash, which the owner can restore from. Needs the owner's approval.", RiskLevel.HIGH, {"path": path}, ["path"], modifies_files=True, requires_approval=True),
+            "create_draft": meta(
+                "create_draft",
+                "Make a file for the owner (a report, a table, code, a list): it is kept as a draft of this conversation, "
+                "never written on the computer. The owner sees it with a preview and saves it with one click. "
+                "Use this whenever you produce a file the owner did not ask to save in a given place. "
+                "The same name replaces your earlier draft.",
+                RiskLevel.LOW,
+                {"name": {"type": "string", "minLength": 1, "maxLength": 200}, "content": content},
+                ["name", "content"],
+                filesystem_access=False,
+                permissions_required=[],
+            ),
+            "save_draft": meta(
+                "save_draft",
+                "Copy a draft of this conversation onto the computer, only when the owner asks to save it: into an "
+                "allowed folder, or the Downloads folder when no folder is given. Never replaces a file: a number "
+                "is added to the name.",
+                RiskLevel.MEDIUM,
+                {"name": {"type": "string", "minLength": 1, "maxLength": 200}, "folder": path},
+                ["name"],
+                modifies_files=True,
+            ),
         }
 
 

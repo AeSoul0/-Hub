@@ -24,6 +24,9 @@ export const SPENDING = [
     "AEHUB_PLAN_CONFIRM_MINUTES",
 ];
 
+/** Prices: whether the published prices are read once a day (roadmap point 8). */
+export const PRICES = ["AEHUB_PRICE_UPDATES"];
+
 export const ATTACHMENTS = [
     "AEHUB_ATTACHMENTS_MAX_FILES",
     "AEHUB_ATTACHMENTS_MAX_FILE_MB",
@@ -62,10 +65,18 @@ export const ADVANCED = {
 /** The groups of settings this page shows; the others have pages of their own. */
 export const PAGE_GROUPS: SettingField["group"][] = ["models", "prices", "limits", "engine"];
 
+/**
+ * Settings of other groups that this page shows too, after PAGE_GROUPS on
+ * purpose: they are not part of the page's own groups. What a message
+ * written while Aurora works does (roadmap point 5).
+ */
+export const BUSY = ["AEHUB_BUSY_MESSAGES"];
+
 const PLACED = new Set<string>([
     ...ANSWERS,
     ...SPENDING,
     ...ATTACHMENTS,
+    ...PRICES,
     ...Object.values(ADVANCED).flat(),
 ]);
 

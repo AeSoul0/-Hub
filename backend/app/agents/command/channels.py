@@ -2,49 +2,16 @@
 @file backend/app/agents/command/channels.py
 @description How a command reaches the engine and how its answer comes
 back: input channels, deliveries ("full" or "live"), outputs, the page's
-command and conversation ids, and the slash commands.
+command and conversation ids. The slash commands are app.instant.slash
+(ADR-113).
 """
 
 from __future__ import annotations
 
 import re
 from contextvars import ContextVar
-from typing import Any
 
 INPUT_CHANNELS = ("text", "voice")
-
-# ==============================================================================
-# SLASH COMMAND PROCESSING
-# ==============================================================================
-
-
-async def execute_slash_command(
-    cmd: str,
-    session_id: str,
-) -> dict[str, Any]:
-    """
-    Execute a slash command. Only /stop exists: /clear, /precise, /creative,
-    /deep and /fast wrote session settings nobody read, so they never had an
-    effect and were removed with the legacy database module (M15). To stop a
-    running agent, use Stop on the Runs page (the kill switch).
-    """
-    del session_id
-    cmd = cmd.lower().strip()
-
-    if cmd == "/stop":
-        return {
-            "transcription": (
-                "[Sistema: Operazione interrotta. "
-                "In attesa di istruzioni.]"
-            ),
-            "audio_base64": "",
-        }
-
-    return {
-        "transcription": "Comando sconosciuto. Direttive accettate: stop.",
-        "audio_base64": "",
-    }
-
 
 # "live" delivery (N1, ADR-040): the Nucleo shows the draft while the model
 # writes and speaks the accepted answer sentence by sentence itself, so the
@@ -55,6 +22,9 @@ _live: ContextVar[bool] = ContextVar("aehub_live_delivery", default=False)
 # commands sent one after another, still running together, are told apart.
 _command: ContextVar[str] = ContextVar("aehub_command_id", default="")
 _COMMAND_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
+# The model chosen in the Nucleo for this command, "provider:model" or ""
+# (roadmap point 6): it answers first, the role's chain follows.
+_model: ContextVar[str] = ContextVar("aehub_command_model", default="")
 
 
 def command_id_of(raw: str) -> str:
@@ -85,5 +55,4 @@ __all__ = [
     "OUTPUTS",
     "command_id_of",
     "conversation_session",
-    "execute_slash_command",
 ]

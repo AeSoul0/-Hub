@@ -6,10 +6,12 @@
  * Files also arrive by a drag onto the dock or a paste in the field, and a
  * long pasted text becomes a text file (roadmap point 4): each refused file
  * says why. The attached files show above the field, where the text is typed.
+ * A "/" at the start of the field opens the slash commands' menu (roadmap
+ * point 13, ADR-113).
  */
 "use client";
 
-import React, { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import type { UploadProgress } from "@/lib/api/upload";
 import {
@@ -24,12 +26,18 @@ import type { CommandAttachment } from "@/lib/nucleo/attachments";
 import type { ListenerStatus } from "@/lib/nucleo/wakeListener";
 import { useInterface, useText } from "@/lib/i18n";
 
-import AttachmentPicker from "./AttachmentPicker";
 import AttachmentStrip from "./AttachmentStrip";
+import SlashMenu from "./SlashMenu";
 import { ATTACH_TEXT } from "./attachText";
 import attach from "./attachments.module.css";
 import { TEXT } from "./nucleoText";
 import styles from "./dock.module.css";
+import { useImageReader } from "./useImageReader";
+
+// The "+" menu, its folders and its search load the first time it opens:
+// the Nucleo's first paint does not carry them (Lighthouse floor, ADR-077).
+const AttachmentPicker = lazy(() => import("./AttachmentPicker"));
+import { useSlash } from "./useSlash";
 
 interface Props {
     listening: boolean;
@@ -39,11 +47,16 @@ interface Props {
     /** The answers are also spoken; off: written only (ADR-087). */
     voiceOn: boolean;
     onVoice: (on: boolean) => void;
-    onSend: (command: string, attachments: CommandAttachment[]) => void;
+    /** `alternate`: Alt+Enter, the other of queue and steer (roadmap point 5). */
+    onSend: (command: string, attachments: CommandAttachment[], alternate: boolean) => void;
+    /** Shown above everything else: the queue of messages (roadmap point 5). */
+    above?: React.ReactNode;
     wake: { label: string } | null;
     wakeStatus: { status: ListenerStatus; detail: string } | null;
     /** The files of the commands on their way up, when they are large. */
     upload?: UploadProgress | null;
+    /** "/nuova": a new conversation, done by the app itself. */
+    onNewConversation?: () => void;
 }
 
 const DEFAULT_LIMITS = { max_files: 4, max_file_mb: 5, max_total_mb: 10 };
@@ -55,13 +68,17 @@ export default function CommandDock(props: Props) {
     const [attachments, setAttachments] = useState<CommandAttachment[]>([]);
     const [refused, setRefused] = useState<Refusal[]>([]);
     const [pasted, setPasted] = useState<string | null>(null);
+    // Point 4b: the model that would get these images and cannot read them.
+    const imagesUnread = useImageReader(text, attachments);
     const [pickerOpen, setPickerOpen] = useState(false);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
+    const alternate = useRef(false);
     const picker = useRef<HTMLInputElement>(null);
     const pickerGroup = useRef<HTMLDivElement>(null);
     const pickerButton = useRef<HTMLButtonElement>(null);
     const pickerId = useId();
+    const slashId = useId();
     const { listening, busy, wake, wakeStatus, upload } = props;
     const limits = useInterface()?.attachments ?? DEFAULT_LIMITS;
     const canSend = !busy && (text.trim() || attachments.length > 0);
@@ -139,6 +156,25 @@ export default function CommandDock(props: Props) {
         };
     }, [busy]);
 
+    const send = (command: string) => {
+        props.onSend(command, attachments, alternate.current);
+        alternate.current = false;
+        setText("");
+        setAttachments([]);
+        setRefused([]);
+        setPasted(null);
+        setPickerOpen(false);
+    };
+
+    const slash = useSlash({
+        text,
+        setText,
+        send: (command) => !busy && send(command),
+        onNew: props.onNewConversation,
+        voiceOn: props.voiceOn,
+        onVoice: props.onVoice,
+    });
+
     const onPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
         const files = filesOf(event.clipboardData);
         if (files.length > 0) {
@@ -159,6 +195,7 @@ export default function CommandDock(props: Props) {
             className={`${styles.dock} ${dragging ? attach.dropping : ""}`}
             data-dragging={dragging || undefined}
         >
+            {props.above}
             {dragging && (
                 <p className={attach.dropHint} role="status">
                     {a.drop}
@@ -177,6 +214,11 @@ export default function CommandDock(props: Props) {
             {pasted && (
                 <p className={attach.note} role="status">
                     {a.pasted(pasted)}
+                </p>
+            )}
+            {imagesUnread && (
+                <p className={attach.warning} role="status">
+                    {a.imagesUnread(imagesUnread)}
                 </p>
             )}
             {upload && upload.total > 0 && <UploadBar upload={upload} label={a.uploading} />}
@@ -216,13 +258,8 @@ export default function CommandDock(props: Props) {
                     className={styles.ask}
                     onSubmit={(event) => {
                         event.preventDefault();
-                        if (canSend) {
-                            props.onSend(text.trim() || t.attachmentPrompt, attachments);
-                            setText("");
-                            setAttachments([]);
-                            setRefused([]);
-                            setPasted(null);
-                            setPickerOpen(false);
+                        if (canSend && !slash.runLocal(text)) {
+                            send(text.trim() || t.attachmentPrompt);
                         }
                     }}
                 >
@@ -259,31 +296,57 @@ export default function CommandDock(props: Props) {
                             title={t.attach}
                             disabled={busy}
                             onClick={() => setPickerOpen(!pickerOpen)}
+                            // Fetched as the pointer or the focus reaches "+": open at once.
+                            onPointerEnter={() => void import("./AttachmentPicker")}
+                            onFocus={() => void import("./AttachmentPicker")}
                         >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 5v14M5 12h14" />
                             </svg>
                         </button>
                         {pickerOpen && !busy && (
-                            <AttachmentPicker
-                                id={pickerId}
-                                selected={chosenPaths}
-                                onBrowse={() => {
-                                    closePicker();
-                                    picker.current?.click();
-                                }}
-                                onSelect={(file) => {
-                                    if (addAttachments([file])) closePicker();
-                                }}
-                            />
+                            <Suspense fallback={null}>
+                                <AttachmentPicker
+                                    id={pickerId}
+                                    selected={chosenPaths}
+                                    onBrowse={() => {
+                                        closePicker();
+                                        picker.current?.click();
+                                    }}
+                                    onSelect={(file) => {
+                                        if (addAttachments([file])) closePicker();
+                                    }}
+                                />
+                            </Suspense>
                         )}
                     </div>
+                    {slash.open && (
+                        <SlashMenu
+                            id={slashId}
+                            choices={slash.choices}
+                            active={slash.active}
+                            modelProblem={slash.modelProblem}
+                            onPick={slash.pick}
+                            onHover={slash.setActive}
+                        />
+                    )}
                     <input
                         aria-label={t.command}
                         autoComplete="off"
                         placeholder={t.placeholder}
                         value={text}
+                        aria-autocomplete="list"
+                        aria-controls={slash.open && slash.choices.length > 0 ? slashId : undefined}
+                        aria-activedescendant={
+                            slash.open && slash.choices[slash.active]
+                                ? `${slashId}-${slash.choices[slash.active].command.id}`
+                                : undefined
+                        }
                         onChange={(event) => setText(event.target.value)}
+                        onKeyDown={(event) => {
+                            slash.onKeyDown(event);
+                            if (event.key === "Enter") alternate.current = event.altKey;
+                        }}
                         onPaste={onPaste}
                     />
                     <button type="submit" disabled={!canSend}>

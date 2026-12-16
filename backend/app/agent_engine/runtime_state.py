@@ -280,6 +280,8 @@ class StateMixin(RuntimeHost):
             "plan": worker_context.get("plan") or {},
             # What the user heard of the accepted answer (Z2b).
             "spoken": worker_context.get("spoken"),
+            # The model that wrote the answer (roadmap point 6).
+            "worker_model": worker_context.get("worker_model"),
             "observations": observations,
         }
 

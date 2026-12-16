@@ -31,7 +31,9 @@ import {
 import { attachmentName, isDiskAttachment, type CommandAttachment } from "@/lib/nucleo/attachments";
 import {
     commandEnded,
+    commandInterrupted,
     keepLine,
+    keepReply,
     liveCommands,
     newCommandId,
     onCommandEnded,
@@ -52,21 +54,19 @@ import {
 
 interface Options {
     say: Say;
-    /** The conversation the command goes on in (N6). */
+    /** The conversation the command goes on in (N6), and the model chosen for it (point 6). */
     conversation: string;
+    model?: string;
     /** The answers are also spoken; false: written only (ADR-087). */
     voiceOn: boolean;
     playAudio: (audioBase64: string) => Promise<void>;
     speakText: (reply: string) => Promise<void>;
 }
 
-const without = <T>(current: Record<string, T>, id: string) => {
-    const next = { ...current };
-    delete next[id];
-    return next;
-};
+const without = <T>(current: Record<string, T>, id: string) =>
+    Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
 
-export function useCommands({ say, conversation, voiceOn, playAudio, speakText }: Options) {
+export function useCommands({ say, conversation, model, voiceOn, playAudio, speakText }: Options) {
     const t = useText(TEXT);
     // Commands sent and not answered yet: more can be sent meanwhile.
     const [inFlight, setInFlight] = useState(() => liveCommands.size);
@@ -119,6 +119,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         async (reply: Reply) => {
             if (reply.stopped) {
                 say("system", reply.stopped);
+                commandInterrupted();
                 return;
             }
             if (reply.transcription) {
@@ -188,9 +189,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
 
     /** A gateway cut the request (GitHub's port forwarding, after about a minute): wait for the events. */
     const cutByProxy = (id: string, response: Response) => {
-        if (response.status !== 502 && response.status !== 504) {
-            return false;
-        }
+        if (response.status !== 502 && response.status !== 504) return false;
         adrift(id, t.stillWorking);
         return true;
     };
@@ -201,17 +200,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
             return;
         }
         if (!mounted.current) {
-            if (heard) {
-                keepLine({ who: "me", text: heard, channel: "voice" });
-            }
-            if (reply.stopped || reply.transcription) {
-                keepLine({
-                    who: reply.stopped ? "system" : "aehub",
-                    text: reply.stopped || reply.transcription || "",
-                    runId: reply.full_in_run && reply.run_id ? reply.run_id : undefined,
-                    written: reply.written ?? undefined,
-                });
-            }
+            keepReply(reply, heard);
             return;
         }
         if (heard) {
@@ -238,6 +227,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
      */
     const streamBack = useCallback(
         (restarted: boolean) => {
+            if (restarted) commandInterrupted();
             for (const [id, command] of [...liveCommands]) {
                 if (!restarted && !command.lost) {
                     continue;
@@ -260,6 +250,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         if (!finish(id)) {
             return;
         }
+        commandInterrupted();
         if (mounted.current) {
             say("system", line);
         } else {
@@ -273,6 +264,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         form.append("delivery", "live");
         form.append("command_id", id);
         form.append("conversation", conversation);
+        if (model) form.append("model", model);
         rememberConversation(conversation);
         return form;
     };
@@ -328,9 +320,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         }
         try {
             const reply = await post(id, "/api/orchestrator/ask", form);
-            if (!reply) {
-                return;
-            }
+            if (!reply) return;
             if (reply.working) {
                 adrift(id, t.longTask);
                 return;

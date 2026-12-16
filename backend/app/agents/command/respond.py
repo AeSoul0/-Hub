@@ -20,6 +20,7 @@ from app.agents.command.channels import (
     OUTPUTS,
     _command,
     _live,
+    _model,
     command_id_of,
 )
 from app.agents.command.live import (
@@ -36,6 +37,7 @@ from app.agents.command.shortcuts import (
     _decision_reply,
     _instant_reply,
     _parked_question,
+    _slash_reply,
     _stopped_note,
 )
 from app.agents.command.speech import _voice, clean_text_for_speech
@@ -262,6 +264,17 @@ async def _generate_ai_response(
                     recovery={"mode": mode, "evidence": f"Original task: {(retry.description or '')[:400]}\n{retry.evidence}"},
                 )
 
+    if isinstance(user_intent, str):
+        # ADR-113: "/timer 10" runs at once, with no model; "/cerca ..." asks the engine.
+        slash_answer, slash_prompt = await _slash_reply(intent_str, principal, session_id, input_channel)
+        if slash_answer is not None:
+            timing = current_timing()
+            if timing is not None:
+                timing.request_class = "instant"
+            return slash_answer
+        if slash_prompt is not None:
+            intent_str = slash_prompt
+
     if isinstance(user_intent, str) and not attachments:
         timing = current_timing()
         decided = await _decision_reply(intent_str, principal, session_id, input_channel)
@@ -319,6 +332,8 @@ async def _execute_intent(
         "system_prompt": system_prompt,
         "input_channel": input_channel,
         "role": role,
+        # The model chosen in the Nucleo (roadmap point 6), if any.
+        "model": _model.get() or None,
     }
     if retry_of is not None:
         initial_state.update(run_id=str(uuid4()), retry_of=retry_of)
@@ -336,19 +351,28 @@ async def _execute_intent(
         else None
     )
 
+    from app.agent_engine.reply.steering import steering
+
     try:
         app_instance = await get_aurora_app()
 
-        with streaming_answer(draft), collecting_spoken() as slot:
-            final_state = await app_instance.ainvoke(
-                initial_state,
-                config={
-                    "configurable": {
-                        "thread_id": session_id,
+        # A live command takes the messages written while it runs (roadmap point 5).
+        async with steering(
+            getattr(principal, "id", "") if draft is not None else "",
+            draft.command_id if draft is not None else "",
+            session_id,
+            getattr(principal, "workspace_id", "") or "",
+        ):
+            with streaming_answer(draft), collecting_spoken() as slot:
+                final_state = await app_instance.ainvoke(
+                    initial_state,
+                    config={
+                        "configurable": {
+                            "thread_id": session_id,
+                        },
+                        "recursion_limit": 15,
                     },
-                    "recursion_limit": 15,
-                },
-            )
+                )
 
         messages = final_state.get(
             "messages",

@@ -24,6 +24,12 @@ AGENT_ENTRYPOINTS = {
 
 # Session, control-plane and observability routes: they never run a tool.
 MANAGEMENT = {
+    # A note for a command already running: the run reads it as text, its
+    # tool calls still go through the Gateway (roadmap point 5, ADR-103).
+    ("POST", "/api/orchestrator/steer"),
+    # Which role and model would answer a text, and whether it reads images
+    # (roadmap point 4b): triage without a model call, nothing runs.
+    ("POST", "/api/orchestrator/route"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/logout"),
     ("GET", "/api/auth/verify"),
@@ -53,6 +59,10 @@ MANAGEMENT = {
     ("GET", "/api/settings/provider-models/{provider}"),
     # ADR-099: what is left of each provider in use; read only.
     ("GET", "/api/settings/provider-limits"),
+    # ADR-107: the providers' prices from LiteLLM, and Update now (admin only,
+    # one download of a public table; no tool runs).
+    ("GET", "/api/settings/prices"),
+    ("POST", "/api/settings/prices/refresh"),
     ("GET", "/api/memory"),
     ("DELETE", "/api/memory/{memory_id}"),
     # F6: the user writes, edits, vouches for and forgets memories; vectors
@@ -117,17 +127,29 @@ MANAGEMENT = {
     ("GET", "/api/desktop"),
     ("PUT", "/api/desktop/secrets"),
     # F3: voice status, the ElevenLabs voice list and speaking a reply.
+    # Roadmap point 12 (ADR-112): the drafts of a conversation.
+    ("GET", "/api/conversations/{conversation_id}/drafts"),
+    ("GET", "/api/conversations/{conversation_id}/drafts/{name}"),
+    ("POST", "/api/conversations/{conversation_id}/drafts/{name}/save"),
+    ("DELETE", "/api/conversations/{conversation_id}/drafts/{name}"),
     ("GET", "/api/voice"),
     ("GET", "/api/voice/elevenlabs/voices"),
     ("POST", "/api/voice/speak"),
     # N2 (ADR-041): the wake word models, only the feature models and the
     # chosen word; files of a pinned release (SHA-256) or the user's own.
     ("GET", "/api/voice/wake/{model}"),
+    # Roadmap point 11 (ADR-111): the Piper voice browser, admin only.
+    ("GET", "/api/voice/piper/voices"),
+    ("DELETE", "/api/voice/piper/voices/{name}"),
+    ("GET", "/api/voice/piper/install"),
+    ("POST", "/api/voice/piper/install"),
+    ("DELETE", "/api/voice/piper/install"),
     # F5: the tool catalog (read only; switching tools is a setting) and
     # skills imported as SKILL.md text. A skill never runs from here: the
     # agent reads an enabled one through the use_skill tool, untrusted.
     ("GET", "/api/tools"),
     # ADR-034: the interface language, the voice language and the notice.
+    ("GET", "/api/instant/commands"),
     ("GET", "/api/interface"),
     # ADR-033: connect again to the allowed MCP servers (owner only).
     ("POST", "/api/tools/mcp/refresh"),
@@ -143,6 +165,14 @@ MANAGEMENT = {
     ("POST", "/api/skills/import"),
     ("PUT", "/api/skills/{skill_id}"),
     ("DELETE", "/api/skills/{skill_id}"),
+    # Skills and plugins from GitHub marketplaces (ADR-110): admin only;
+    # only SKILL.md text is imported, off, through the audited import.
+    ("GET", "/api/skill-hub"),
+    ("GET", "/api/skill-hub/plugin"),
+    ("DELETE", "/api/skill-hub/plugin"),
+    ("GET", "/api/skill-hub/install"),
+    ("POST", "/api/skill-hub/install"),
+    ("DELETE", "/api/skill-hub/install"),
     ("GET", "/api/home"),
     ("PUT", "/api/home/devices"),
     ("POST", "/api/home/devices/{device_id}/command"),
