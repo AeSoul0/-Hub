@@ -160,6 +160,24 @@ def test_a_corrupt_file_on_disk_prices_nothing_and_a_download_mends_it():
     assert price_catalog.price_of("openai", "gpt-5.5") == (5.0, 30.0)
 
 
+def test_a_copy_replaced_within_the_same_clock_tick_is_read_again():
+    # Windows: a file replaced at once can keep the time it had; its size
+    # still tells, and what ÆHub writes itself is used without reading back.
+    path = price_catalog.catalog_path()
+    path.write_text("{half a file", encoding="utf-8")
+    tick = path.stat().st_mtime_ns
+    assert price_catalog.price_of("openai", "gpt-5.5") is None
+    assert price_catalog.refresh(_serve(_table())).state == "ok"
+    os.utime(path, ns=(tick, tick))
+    assert price_catalog.price_of("openai", "gpt-5.5") == (5.0, 30.0)
+
+    body = json.loads(path.read_text(encoding="utf-8"))
+    body["prices"]["openai:gpt-5.5"] = [1.25, 10.0]
+    path.write_text(json.dumps(body), encoding="utf-8")
+    os.utime(path, ns=(tick, tick))
+    assert price_catalog.price_of("openai", "gpt-5.5") == (1.25, 10.0)
+
+
 def test_a_day_passes_between_downloads(monkeypatch):
     calls = []
 
