@@ -11,7 +11,7 @@ import shutil
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 STATUS_SECONDS = 15.0
 STATUS_CACHE_SECONDS = 30.0
@@ -73,7 +73,47 @@ class PlanState:
     checked: float = 0.0
     status: Optional[Dict[str, Any]] = None
     limit: Optional[Dict[str, Any]] = None
+    usage: Dict[str, Any] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    async def check(
+        self,
+        refresh: bool,
+        find_path: Callable[[], Optional[str]],
+        environment: Callable[[], Dict[str, str]],
+        read_sign_in: Callable[[str, Dict[str, Any]], Awaitable[Optional[Dict[str, Any]]]],
+        *,
+        capture_errors: bool = False,
+        **defaults: Any,
+    ) -> Dict[str, Any]:
+        """Run probes outside the lock, then publish the status and optional quota together."""
+        if not refresh:
+            cached = self.cached_status(STATUS_CACHE_SECONDS)
+            if cached is not None:
+                return cached
+
+        path = find_path()
+        status: Dict[str, Any] = {
+            "installed": False,
+            "version": None,
+            "signed_in": False,
+            **defaults,
+            "error": None,
+        }
+        usage = None
+        if path is not None:
+            try:
+                status["installed"], status["version"] = await check_version(
+                    path, environment(), STATUS_SECONDS, capture_errors=capture_errors
+                )
+                if status["installed"]:
+                    usage = await read_sign_in(path, status)
+            except (OSError, ValueError, asyncio.TimeoutError) as exc:
+                status["error"] = type(exc).__name__
+
+        with self.lock:
+            self.status, self.checked, self.usage = status, time.monotonic(), usage or {}
+        return dict(status)
 
     def cached_status(self, max_age: Optional[float] = None) -> Optional[Dict[str, Any]]:
         with self.lock:

@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Protocol
 from fastapi import HTTPException, Request
 
 from app.api.callback_url import LOOPBACK_HOSTS as LOOPBACK_HOSTS
+from app.api.shapes import Shape
 from app.core.security import Principal
 from app.domain.models.identity import RoleEnum
 
@@ -52,6 +53,18 @@ def terminal_command(arguments: List[str]) -> Optional[List[str]]:
         if found:
             return [found, *([flag] if flag else []), *arguments]
     return None
+
+
+# Concrete subclasses keep the provider-specific names in the OpenAPI contract.
+class PlanLogin(Shape):
+    opened: bool
+    command: str
+
+
+class PlanLimit(Shape):
+    kind: str
+    code: str
+    at: float
 
 
 class CliPlan(Protocol):

@@ -23,16 +23,13 @@ sign-in.
 
 from __future__ import annotations
 
-import asyncio
 import os
-import time
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.llm_config.cli import STATUS_CACHE_SECONDS as STATUS_CACHE_SECONDS
+from app.llm_config.cli import STATUS_SECONDS as STATUS_SECONDS
 from app.llm_config.cli import (
-    STATUS_CACHE_SECONDS,
-    STATUS_SECONDS,
     PlanState,
-    check_version,
     find_program,
 )
 
@@ -99,35 +96,18 @@ def configured_key() -> bool:
 _state = PlanState()
 
 
+async def _read_sign_in(path: str, status: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    status["signed_in"] = configured_key()
+    return None
+
+
 async def check(refresh: bool = False) -> Dict[str, Any]:
     """
     Whether Vibe can answer: installed (its version) and with a key to
     answer with, as far as can be known without reading one. Cached
     STATUS_CACHE_SECONDS.
     """
-    if not refresh:
-        cached = _state.cached_status(STATUS_CACHE_SECONDS)
-        if cached is not None:
-            return cached
-
-    path = cli_path()
-    status: Dict[str, Any] = {
-        "installed": False,
-        "version": None,
-        "signed_in": False,
-        "error": None,
-    }
-    if path is not None:
-        try:
-            status["installed"], status["version"] = await check_version(
-                path, environment(), STATUS_SECONDS
-            )
-            status["signed_in"] = status["installed"] and configured_key()
-        except (OSError, ValueError, asyncio.TimeoutError) as exc:
-            status["error"] = type(exc).__name__
-    with _state.lock:
-        _state.status, _state.checked = status, time.monotonic()
-    return dict(status)
+    return await _state.check(refresh, cli_path, environment, _read_sign_in)
 
 
 def cached_status() -> Optional[Dict[str, Any]]:

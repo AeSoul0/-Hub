@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Request
 
-from app.api.plan_login import plan_status, sign_in
+from app.api.plan_login import PlanLimit, PlanLogin, plan_status, sign_in
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 from app.llm_config import gemini_plan
@@ -49,10 +49,8 @@ class GeminiPlanWindow(Shape):
     resets_in_seconds: Optional[float]
 
 
-class GeminiPlanLimit(Shape):
-    kind: str
-    code: str
-    at: float
+class GeminiPlanLimit(PlanLimit):
+    pass
 
 
 class GeminiPlanStatus(Shape):
@@ -65,9 +63,8 @@ class GeminiPlanStatus(Shape):
     login_command: str
 
 
-class GeminiPlanLogin(Shape):
-    opened: bool
-    command: str
+class GeminiPlanLogin(PlanLogin):
+    pass
 
 
 @router.get("", response_model=GeminiPlanStatus)

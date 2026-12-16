@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends, Request
 
 from app.api.plan_login import LINUX_TERMINALS as LINUX_TERMINALS
 from app.api.plan_login import LOOPBACK_HOSTS as LOOPBACK_HOSTS
-from app.api.plan_login import plan_status, sign_in
+from app.api.plan_login import PlanLimit, PlanLogin, plan_status, sign_in
 from app.api.plan_login import terminal_command as terminal_command
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
@@ -54,10 +54,8 @@ class ClaudeCodeWindow(Shape):
     status: str
 
 
-class ClaudeCodeLimit(Shape):
-    kind: str
-    code: str
-    at: float
+class ClaudeCodeLimit(PlanLimit):
+    pass
 
 
 class ClaudeCodeStatus(Shape):
@@ -70,9 +68,8 @@ class ClaudeCodeStatus(Shape):
     login_command: str
 
 
-class ClaudeCodeLogin(Shape):
-    opened: bool
-    command: str
+class ClaudeCodeLogin(PlanLogin):
+    pass
 
 
 @router.get("", response_model=ClaudeCodeStatus)

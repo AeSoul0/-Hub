@@ -27,7 +27,6 @@ Code, never touches the sign-in:
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import sys
@@ -35,11 +34,10 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.llm_config.cli import STATUS_CACHE_SECONDS as STATUS_CACHE_SECONDS
 from app.llm_config.cli import (
-    STATUS_CACHE_SECONDS,
     STATUS_SECONDS,
     PlanState,
-    check_version,
     find_program,
     probe,
 )
@@ -146,50 +144,31 @@ class _State(PlanState):
 _state = _State()
 
 
+async def _read_sign_in(path: str, status: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    _, answer, _ = await probe(
+        path, "auth", "status", "--json", env=environment(), timeout=STATUS_SECONDS
+    )
+    auth = json.loads(answer or "{}")
+    status["signed_in"] = bool(auth.get("loggedIn"))
+    method = str(auth.get("authMethod") or "none")[:40]
+    status["auth_method"] = method
+    # A Claude plan signs in through claude.ai; a Console key or
+    # a cloud provider is billed per token instead.
+    per_token = any(
+        word in method.lower() for word in ("key", "console", "bedrock", "vertex", "foundry")
+    )
+    status["plan"] = status["signed_in"] and not per_token
+    return None
+
+
 async def check(refresh: bool = False) -> Dict[str, Any]:
     """
     Whether Claude Code can answer: installed (its version), signed in, and
     with what (a Claude plan or another method). Cached STATUS_CACHE_SECONDS.
     """
-    if not refresh:
-        cached = _state.cached_status(STATUS_CACHE_SECONDS)
-        if cached is not None:
-            return cached
-
-    path = cli_path()
-    status: Dict[str, Any] = {
-        "installed": False,
-        "version": None,
-        "signed_in": False,
-        "auth_method": None,
-        "plan": False,
-        "error": None,
-    }
-    if path is not None:
-        try:
-            status["installed"], status["version"] = await check_version(
-                path, environment(), STATUS_SECONDS
-            )
-            if status["installed"]:
-                _, answer, _ = await probe(
-                    path, "auth", "status", "--json", env=environment(), timeout=STATUS_SECONDS
-                )
-                auth = json.loads(answer or "{}")
-                status["signed_in"] = bool(auth.get("loggedIn"))
-                method = str(auth.get("authMethod") or "none")[:40]
-                status["auth_method"] = method
-                # A Claude plan signs in through claude.ai; a Console key or
-                # a cloud provider is billed per token instead.
-                per_token = any(
-                    word in method.lower()
-                    for word in ("key", "console", "bedrock", "vertex", "foundry")
-                )
-                status["plan"] = status["signed_in"] and not per_token
-        except (OSError, ValueError, asyncio.TimeoutError) as exc:
-            status["error"] = type(exc).__name__
-    with _state.lock:
-        _state.status, _state.checked = status, time.monotonic()
-    return dict(status)
+    return await _state.check(
+        refresh, cli_path, environment, _read_sign_in, auth_method=None, plan=False
+    )
 
 
 def cached_status() -> Optional[Dict[str, Any]]:

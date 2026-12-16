@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Request
 
-from app.api.plan_login import plan_status, sign_in
+from app.api.plan_login import PlanLimit, PlanLogin, plan_status, sign_in
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 from app.llm_config import vibe
@@ -41,10 +41,8 @@ class VibeCheck(Shape):
     error: Optional[str]
 
 
-class VibeLimit(Shape):
-    kind: str
-    code: str
-    at: float
+class VibeLimit(PlanLimit):
+    pass
 
 
 class VibeStatus(Shape):
@@ -57,9 +55,8 @@ class VibeStatus(Shape):
     login_command: str
 
 
-class VibeLogin(Shape):
-    opened: bool
-    command: str
+class VibeLogin(PlanLogin):
+    pass
 
 
 @router.get("", response_model=VibeStatus)

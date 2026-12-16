@@ -25,18 +25,15 @@ signed in is run as published, and ÆHub never touches the sign-in.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import time
-from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.llm_config.cli import STATUS_CACHE_SECONDS as STATUS_CACHE_SECONDS
 from app.llm_config.cli import (
-    STATUS_CACHE_SECONDS,
     STATUS_SECONDS,
     PlanState,
-    check_version,
     find_program,
     probe,
 )
@@ -133,12 +130,7 @@ def windows_of(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
     return windows
 
 
-@dataclass
-class _State(PlanState):
-    usage: Dict[str, Any] = field(default_factory=dict)
-
-
-_state = _State()
+_state = PlanState()
 
 
 def _signed_out_said(said: str) -> bool:
@@ -156,65 +148,46 @@ def _quota_said(said: str) -> bool:
     )
 
 
+async def _read_sign_in(path: str, status: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    code, said, err = await probe(
+        path,
+        "usage",
+        "--output-format",
+        "json",
+        env=environment(),
+        timeout=STATUS_SECONDS,
+        capture_errors=True,
+    )
+    if code == 0:
+        try:
+            payload = json.loads(said)
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict):
+            status["signed_in"] = True
+            return payload
+        else:
+            # The quota that answers is the sign-in: what cannot be
+            # read is no proof either way.
+            status["signed_in"] = None
+            status["error"] = "usage_not_json"
+    elif _signed_out_said(f"{said} {err}"):
+        status["signed_in"] = False
+    else:
+        # A quota that could not be read is not proof of a sign-out:
+        # the plan may still answer.
+        status["signed_in"] = None
+        status["error"] = f"usage_failed_{code}"
+    return None
+
+
 async def check(refresh: bool = False) -> Dict[str, Any]:
     """
     Whether the Antigravity CLI can answer: installed (its version) and with
     a sign-in cached (its quota answers, which costs no conversation).
     Cached STATUS_CACHE_SECONDS.
     """
-    if not refresh:
-        cached = _state.cached_status(STATUS_CACHE_SECONDS)
-        if cached is not None:
-            return cached
-
-    path = cli_path()
-    status: Dict[str, Any] = {
-        "installed": False,
-        "version": None,
-        "signed_in": False,
-        "error": None,
-    }
-    usage: Dict[str, Any] = {}
-    if path is not None:
-        try:
-            status["installed"], status["version"] = await check_version(
-                path, environment(), STATUS_SECONDS, capture_errors=True
-            )
-            if status["installed"]:
-                code, said, err = await probe(
-                    path,
-                    "usage",
-                    "--output-format",
-                    "json",
-                    env=environment(),
-                    timeout=STATUS_SECONDS,
-                    capture_errors=True,
-                )
-                if code == 0:
-                    try:
-                        payload = json.loads(said)
-                    except ValueError:
-                        payload = None
-                    if isinstance(payload, dict):
-                        usage = payload
-                        status["signed_in"] = True
-                    else:
-                        # The quota that answers is the sign-in: what cannot be
-                        # read is no proof either way.
-                        status["signed_in"] = None
-                        status["error"] = "usage_not_json"
-                elif _signed_out_said(f"{said} {err}"):
-                    status["signed_in"] = False
-                else:
-                    # A quota that could not be read is not proof of a sign-out:
-                    # the plan may still answer.
-                    status["signed_in"] = None
-                    status["error"] = f"usage_failed_{code}"
-        except (OSError, ValueError, asyncio.TimeoutError) as exc:
-            status["error"] = type(exc).__name__
-    with _state.lock:
-        _state.status, _state.checked, _state.usage = status, time.monotonic(), usage
-    return dict(status)
+    return await _state.check(refresh, cli_path, environment, _read_sign_in, capture_errors=True)
 
 
 def cached_status() -> Optional[Dict[str, Any]]:

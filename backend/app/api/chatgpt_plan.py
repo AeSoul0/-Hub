@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field
 
 from app.api.callback_url import LOOPBACK_HOSTS, desktop_done, return_origin
 from app.api.connection_audit import audit_connection
+from app.api.plan_login import PlanLimit
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
@@ -49,10 +50,8 @@ class ChatGPTConnectRequest(BaseModel):
     origin: str = Field(default="", max_length=300)
 
 
-class ChatGPTLimit(Shape):
-    kind: str
-    code: str
-    at: float
+class ChatGPTLimit(PlanLimit):
+    pass
 
 
 class ChatGPTUsageWindow(Shape):
