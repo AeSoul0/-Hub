@@ -11,6 +11,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 
 import { getJson } from "@/lib/api/client";
@@ -64,6 +65,7 @@ const TEXT = catalog("LimitsChip.TEXT", {
         month: "month",
         refresh: "refresh now",
         refreshing: "refreshing\u2026",
+        allUsage: "All providers and usage \u2192",
     },
     it: {
         limits: "Limiti",
@@ -96,6 +98,7 @@ const TEXT = catalog("LimitsChip.TEXT", {
         month: "mese",
         refresh: "aggiorna ora",
         refreshing: "aggiorno\u2026",
+        allUsage: "Tutti i provider e l'utilizzo \u2192",
     },
 });
 
@@ -174,7 +177,7 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
         const spent = budget?.month_spent;
         if (!budget || spent == null) return null;
         return (
-            <span className={styles.chip}>
+            <Link href="/control-plane/usage" className={styles.chip} title={t.allUsage}>
                 {t.month} <b>${spent.toFixed(2)}</b> / ${budget.monthly_budget.toFixed(2)}
                 <span className={styles.meter} aria-hidden="true">
                     <i
@@ -183,7 +186,7 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
                         }}
                     />
                 </span>
-            </span>
+            </Link>
         );
     }
 
@@ -271,6 +274,12 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
                         </div>
                     );
                 })}
+                {/* Every provider, ÆHub's own use and when each was read (point 7). */}
+                <div className={styles.menuRow}>
+                    <Link href="/control-plane/usage" className={styles.menuCell}>
+                        {t.allUsage}
+                    </Link>
+                </div>
             </div>
         </details>
     );

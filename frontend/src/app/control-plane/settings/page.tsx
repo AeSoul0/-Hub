@@ -18,7 +18,6 @@ import AISubSection from "@/components/control-plane/AISubSection";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
-import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SectionLinks from "@/components/control-plane/SectionLinks";
 import SettingsForm from "@/components/control-plane/SettingsForm";
@@ -205,7 +204,12 @@ export default function SettingsPage() {
                 {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
             </Card>
             <AISubSection onChange={refreshView} />
-            <ProviderLimitsCard />
+            {/* The limits per provider moved to USAGE (roadmap point 7). */}
+            <p className={styles.help}>
+                <Link href="/control-plane/usage" className={styles.link}>
+                    {t.limitsMoved}
+                </Link>
+            </p>
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.roles}</h2>

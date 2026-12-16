@@ -2223,6 +2223,22 @@ One memory as the MEMORIA page shows it (MemoryHit.to_dict).
 | `input` | `number` | yes |
 | `output` | `number` | yes |
 
+### ModelUsage
+
+What ÆHub asked of one model over the period (roadmap point 7).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `calls` | `integer` | yes |
+| `cost` | `number` | yes |
+| `input_tokens` | `integer` | yes |
+| `last_at` | `string` or `null` | yes |
+| `model` | `string` | yes |
+| `plan` | `boolean` | yes |
+| `priced` | `boolean` | yes |
+| `provider` | `string` or `null` | yes |
+| `total_tokens` | `integer` | yes |
+
 ### Notice
 
 | Field | Type | Required |
@@ -2558,7 +2574,9 @@ The per-run limits; 0 turns one off.
 | `efficiency` | [Efficiency](#efficiency) | yes |
 | `failed_tool_calls` | [FailedToolCalls](#failedtoolcalls) | yes |
 | `inferences_per_day` | map of map of `integer` | yes |
+| `read_at` | `string` | yes |
 | `runs` | list of [StatsRun](#statsrun) | yes |
+| `usage_by_model` | list of [ModelUsage](#modelusage) | yes |
 
 ### RunTimeline
 

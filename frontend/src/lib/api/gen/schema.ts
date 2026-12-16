@@ -3316,6 +3316,30 @@ export interface components {
             /** Output */
             output: number;
         };
+        /**
+         * ModelUsage
+         * @description What ÆHub asked of one model over the period (roadmap point 7).
+         */
+        ModelUsage: {
+            /** Calls */
+            calls: number;
+            /** Cost */
+            cost: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Last At */
+            last_at: string | null;
+            /** Model */
+            model: string;
+            /** Plan */
+            plan: boolean;
+            /** Priced */
+            priced: boolean;
+            /** Provider */
+            provider: string | null;
+            /** Total Tokens */
+            total_tokens: number;
+        };
         /** Notice */
         Notice: {
             /** Approval Id */
@@ -3767,8 +3791,12 @@ export interface components {
                     [key: string]: number;
                 };
             };
+            /** Read At */
+            read_at: string;
             /** Runs */
             runs: components["schemas"]["StatsRun"][];
+            /** Usage By Model */
+            usage_by_model: components["schemas"]["ModelUsage"][];
         };
         /** RunTimeline */
         RunTimeline: {

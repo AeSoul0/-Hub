@@ -183,7 +183,7 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 
 ## 8. Costs and limits
 
-- At the top of the Nucleo you see what you spent this month, against the budget.
+- At the top of the Nucleo you see what you spent this month, against the budget (or your plan's nearest limit). Click it for **USAGE**.
 - Every run has limits: cost, time, errors, modified files. The bars of the RUNS pane show what is left.
 - When a limit or the budget runs out, the run stops by itself and tells you.
 - Limits and budget change in SETTINGS.
@@ -194,7 +194,8 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 - **Mistral.** Put your key from Mistral's AI Studio under Keys (Mistral); then Mistral's chat models that can use tools appear in the role editor. With a Pro plan, the API calls use the plan's API allowance, as Mistral explains in its own docs.
 - **Your Mistral plan (Vibe).** If you use Mistral through the Vibe program (ADR-101), SETTINGS → Mistral plan → **Sign in** connects your plan instead of a key (path setting `AEHUB_VIBE_PATH`, ADR-101). The plan's windows, as Vibe reports them, appear with the other limits.
 - **Your Gemini plan (Antigravity).** If you use Gemini through Google's Antigravity CLI (ADR-102), SETTINGS → Gemini plan → **Sign in** connects it (path setting `AEHUB_GEMINI_PLAN_PATH`): the plan runs the jobs you choose, and the windows Antigravity reports appear with the other limits.
-- **What is left of each provider.** SETTINGS → **Limits per provider** shows, for every provider you use, what it tells apps. That is the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's when Claude Code reports them, the Mistral plan's when Vibe reports them, the Gemini plan's when Antigravity reports them, the credit left on your OpenRouter key, and Anthropic's per-minute limits from its latest answer. OpenAI, Anthropic, Groq, Gemini and Mistral give apps no way to read the credit left, so those lines say "not available": check the provider's own site. **Check again** asks the providers again.
+- **What is left of each provider.** **USAGE** (in the Control Plane, or click the month's spending at the top of the Nucleo) shows in **Limits per provider**, for every provider you use, what it tells apps. That is the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's when Claude Code reports them, the Mistral plan's when Vibe reports them, the Gemini plan's when Antigravity reports them, the credit left on your OpenRouter key, and Anthropic's per-minute limits from its latest answer. OpenAI, Anthropic, Groq, Gemini and Mistral give apps no way to read the credit left, so those lines say "not available": check the provider's own site. **Check again** asks the providers again.
+- **What ÆHub used.** USAGE → **Used through ÆHub** lists, for the last day, 7, 30 or 90 days, each model ÆHub asked: its provider, the calls, the tokens (input and total) as the providers reported them, the cost at your prices and when it was last used. A model of a plan says "in the plan"; a model without a price in SETTINGS says "price unknown" instead of a guessed cost; a model no role uses any more says its provider is "not available". **Read again** reads it again, and the time of the reading is beside it. The month's spending against the budget is below the table.
 
 ![RUNS: the running runs, the month's budget and the history](../images/runs.jpg)
 

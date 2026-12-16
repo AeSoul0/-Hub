@@ -5349,6 +5349,75 @@
         "title": "ModelPrice",
         "type": "object"
       },
+      "ModelUsage": {
+        "additionalProperties": false,
+        "description": "What ÆHub asked of one model over the period (roadmap point 7).",
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "boolean"
+          },
+          "priced": {
+            "title": "Priced",
+            "type": "boolean"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "plan",
+          "calls",
+          "input_tokens",
+          "total_tokens",
+          "cost",
+          "priced",
+          "last_at"
+        ],
+        "title": "ModelUsage",
+        "type": "object"
+      },
       "Notice": {
         "additionalProperties": false,
         "properties": {
@@ -6669,11 +6738,22 @@
             "title": "Inferences Per Day",
             "type": "object"
           },
+          "read_at": {
+            "title": "Read At",
+            "type": "string"
+          },
           "runs": {
             "items": {
               "$ref": "#/components/schemas/StatsRun"
             },
             "title": "Runs",
+            "type": "array"
+          },
+          "usage_by_model": {
+            "items": {
+              "$ref": "#/components/schemas/ModelUsage"
+            },
+            "title": "Usage By Model",
             "type": "array"
           }
         },
@@ -6687,7 +6767,9 @@
           "failed_tool_calls",
           "cost_estimated",
           "budget",
-          "efficiency"
+          "efficiency",
+          "usage_by_model",
+          "read_at"
         ],
         "title": "RunStats",
         "type": "object"
