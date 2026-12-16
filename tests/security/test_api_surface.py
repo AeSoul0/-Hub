@@ -143,6 +143,14 @@ MANAGEMENT = {
     ("POST", "/api/skills/import"),
     ("PUT", "/api/skills/{skill_id}"),
     ("DELETE", "/api/skills/{skill_id}"),
+    # Skills and plugins from GitHub marketplaces (ADR-110): admin only;
+    # only SKILL.md text is imported, off, through the audited import.
+    ("GET", "/api/skill-hub"),
+    ("GET", "/api/skill-hub/plugin"),
+    ("DELETE", "/api/skill-hub/plugin"),
+    ("GET", "/api/skill-hub/install"),
+    ("POST", "/api/skill-hub/install"),
+    ("DELETE", "/api/skill-hub/install"),
     ("GET", "/api/home"),
     ("PUT", "/api/home/devices"),
     ("POST", "/api/home/devices/{device_id}/command"),

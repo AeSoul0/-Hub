@@ -475,6 +475,26 @@ ITALIAN: Dict[str, str] = {
     "'{name}': give a path or command, or a list of program and arguments.": (
         "'{name}': indica un percorso o un comando, oppure una lista con programma e argomenti."
     ),
+    # The skill and plugin browser (ADR-110).
+    "Only an admin can browse and install skills.": "Solo un admin può sfogliare e installare skill.",
+    "Write a GitHub repository as owner/name.": "Scrivi un repository GitHub come proprietario/nome.",
+    "The plugin points outside its repository.": "Il plugin punta fuori dal suo repository.",
+    "GitHub sent the request to another site, so ÆHub stopped.": "GitHub ha mandato la richiesta a un altro sito, quindi ÆHub si è fermato.",
+    "Not found on GitHub.": "Non trovato su GitHub.",
+    "GitHub's limit for reads without an account was reached: try again within an hour.": (
+        "È stato raggiunto il limite di GitHub per le letture senza account: riprova entro un'ora."
+    ),
+    "GitHub answered {code}.": "GitHub ha risposto {code}.",
+    "The file is larger than ÆHub accepts.": "Il file è più grande di quanto ÆHub accetti.",
+    "GitHub cannot be reached ({error}).": "GitHub non è raggiungibile ({error}).",
+    "GitHub sent something that is not JSON.": "GitHub ha mandato qualcosa che non è JSON.",
+    "GitHub's list of files has an unexpected shape.": "L'elenco dei file di GitHub ha una forma inattesa.",
+    "The marketplace file has an unexpected shape.": "Il file del marketplace ha una forma inattesa.",
+    "No plugin called '{name}' in {repo}.": "Nessun plugin si chiama '{name}' in {repo}.",
+    "This plugin is not on GitHub: ÆHub cannot read it.": "Questo plugin non è su GitHub: ÆHub non può leggerlo.",
+    "This plugin brings no skill ÆHub can install.": "Questo plugin non porta skill che ÆHub possa installare.",
+    "{failed} of {total} skills could not be read.": "{failed} skill su {total} non si possono leggere.",
+    "Another install is running: wait for it or cancel it.": "C'è già un'installazione in corso: aspetta che finisca o annullala.",
 }
 
 # Parts of messages, never a message on their own: the values of a template.

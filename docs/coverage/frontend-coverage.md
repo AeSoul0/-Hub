@@ -81,6 +81,7 @@ pie title Rows by area
 | 28 | The catalogue of tools and skills, with each one's risk | Control Plane → TOOLS | ✓ | F5 |
 | 29 | Turning tools on and off (workspace policy, `AEHUB_DISABLED_TOOLS`) | TOOLS, a switch per tool | ✓ | F5 |
 | 30 | `SKILL.md` skills downloaded from the internet | Control Plane → SKILLS: import from a link or a file, text and warnings, on or off, delete | ✓ | F5 |
+| 30b | Skills and plugins from GitHub marketplaces: a source (`anthropics/skills`, `anthropics/claude-plugins-official`, or a repository the owner adds, `AEHUB_SKILL_SOURCES`), its plugins and a search, a plugin's skills with their warnings and the parts left out before installing, the install window (progress in files and KB, result, Cancel, Retry), Uninstall in the app's dialog (`GET /api/skill-hub`, `GET /api/skill-hub/plugin`, `DELETE /api/skill-hub/plugin`, `GET /api/skill-hub/install`, `POST /api/skill-hub/install`, `DELETE /api/skill-hub/install`) | Control Plane → SKILLS → Browse skills and plugins | ✓ | ADR-110 |
 | 31 | Allowed MCP servers | TOOLS → Boundaries | ✓ | F5 |
 | 32 | Tool selection (the skill index) | TOOLS → Skill index; the chosen tools in the run's view | ✓ | F5 |
 | 33 | Folders allowed to the tools: the working folder (`AEHUB_ALLOWED_DIRS`, a start-up parameter) and the folders chosen for the agents (`AEHUB_AGENT_FOLDERS`) | TOOLS → Boundaries: the working folder read-only, the others added and removed | ✓ | F5, F11 |
@@ -245,6 +246,12 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/settings/onboarding` | 42 |
 | `GET /api/settings/provider-models/{provider}` | 19 |
 | `GET /api/settings/provider-limits` | 70b |
+| `GET /api/skill-hub` | 30b |
+| `GET /api/skill-hub/plugin` | 30b |
+| `DELETE /api/skill-hub/plugin` | 30b |
+| `GET /api/skill-hub/install` | 30b |
+| `POST /api/skill-hub/install` | 30b |
+| `DELETE /api/skill-hub/install` | 30b |
 | `GET /api/skills` | 30 |
 | `POST /api/skills/import` | 30 |
 | `DELETE /api/skills/{skill_id}` | 30 |
@@ -348,6 +355,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_TERSE_STYLE` | 27 |
 | `AEHUB_TOOL_SELECTION` | 32 |
 | `AEHUB_TOOL_TOP_K` | 32 |
+| `AEHUB_SKILL_SOURCES` | 30b |
 | `AEHUB_TTS_ENGINE` | 5 |
 | `AEHUB_TTS_VOICE` | 5 |
 | `AEHUB_UI_LANGUAGE` | 54 |
@@ -388,6 +396,8 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | Variable | What it is | Row |
 |---|---|---|
 | `AEHUB_SECRET_KEY` | The access key: rotated from SYSTEM (in the keyring) | 41, 47 |
+| `AEHUB_SKILL_HUB_RAW` | Where the skill browser reads GitHub's files (default `https://raw.githubusercontent.com`): a mirror or a test, environment only (ADR-110) | 30b |
+| `AEHUB_SKILL_HUB_API` | Where the skill browser reads GitHub's lists of files (default `https://api.github.com`): a mirror or a test, environment only (ADR-110) | 30b |
 | `OPENAI_API_KEY` | The provider's key, in the keyring | 23 |
 | `OPENROUTER_API_KEY` | The provider's key, in the keyring | 23 |
 | `ELEVENLABS_API_KEY` | The cloud voice's key, in the keyring | 5 |

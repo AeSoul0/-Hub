@@ -399,6 +399,18 @@ SPECS: Tuple[SettingSpec, ...] = (
         maximum=50,
     ),
     SettingSpec(
+        name="AEHUB_SKILL_SOURCES",
+        group="tools",
+        label="Skill sources",
+        kind="text",
+        default="",
+        help=(
+            "GitHub repositories (owner/name, comma-separated) offered in SKILLS → Browse, "
+            "besides anthropics/skills and anthropics/claude-plugins-official (ADR-110)."
+        ),
+        pattern=r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}(,[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100})*",
+    ),
+    SettingSpec(
         name="AEHUB_MCP_ALLOWED_SERVERS",
         group="tools",
         label="Allowed MCP servers",

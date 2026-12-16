@@ -149,6 +149,8 @@ If you go to another page and come back, the conversation is still there, with t
 
 TOOLS lists every tool with its risk, and switches any of them off. A tool that is off is never shown to the agent.
 
+SKILLS → **Browse skills and plugins** shows Anthropic's marketplaces and any GitHub repository you add. Open a plugin to see its skills, their warnings and what ÆHub leaves out (commands, hooks, MCP servers, scripts: ÆHub never runs them), then **Install**: a small window shows the progress, and you can cancel or retry. The skills arrive off in the list: read each before turning it on. **Uninstall** removes them.
+
 ![TOOLS: the skill index and the catalogue, each tool with its risk](../images/tools.jpg)
 
 ---
