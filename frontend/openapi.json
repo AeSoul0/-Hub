@@ -2653,6 +2653,21 @@
         "title": "DocumentsView",
         "type": "object"
       },
+      "DownloadRequest": {
+        "properties": {
+          "voice": {
+            "maxLength": 80,
+            "minLength": 5,
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "voice"
+        ],
+        "title": "DownloadRequest",
+        "type": "object"
+      },
       "DownloadedModel": {
         "additionalProperties": false,
         "properties": {
@@ -6367,6 +6382,241 @@
         "title": "PhaseMedians",
         "type": "object"
       },
+      "PiperCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fetched_at": {
+            "title": "Fetched At",
+            "type": "number"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/PiperLanguage"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "offline": {
+            "title": "Offline",
+            "type": "boolean"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "string"
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/PiperVoice"
+            },
+            "title": "Voices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "voices",
+          "languages",
+          "fetched_at",
+          "offline",
+          "error",
+          "selected"
+        ],
+        "title": "PiperCatalog",
+        "type": "object"
+      },
+      "PiperDownload": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "PiperDownload",
+        "type": "object"
+      },
+      "PiperLanguage": {
+        "additionalProperties": false,
+        "properties": {
+          "english": {
+            "title": "English",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "native": {
+            "title": "Native",
+            "type": "string"
+          },
+          "voices": {
+            "title": "Voices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "family",
+          "native",
+          "english",
+          "voices"
+        ],
+        "title": "PiperLanguage",
+        "type": "object"
+      },
+      "PiperVoice": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "language_english": {
+            "title": "Language English",
+            "type": "string"
+          },
+          "language_native": {
+            "title": "Language Native",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quality": {
+            "title": "Quality",
+            "type": "string"
+          },
+          "speakers": {
+            "title": "Speakers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "language",
+          "family",
+          "language_native",
+          "language_english",
+          "country",
+          "quality",
+          "speakers",
+          "bytes",
+          "installed"
+        ],
+        "title": "PiperVoice",
+        "type": "object"
+      },
       "PlanEstimate": {
         "additionalProperties": false,
         "description": "What a long task will cost and take, the part already spent included (Z4).",
@@ -6897,6 +7147,20 @@
           "documents"
         ],
         "title": "Reembedded",
+        "type": "object"
+      },
+      "RemovedVoice": {
+        "additionalProperties": false,
+        "properties": {
+          "removed": {
+            "title": "Removed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "title": "RemovedVoice",
         "type": "object"
       },
       "Restored": {
@@ -13724,6 +13988,171 @@
           }
         },
         "summary": "List Elevenlabs Voices",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voice/piper/install": {
+      "delete": {
+        "operationId": "cancel_download_api_voice_piper_install_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperDownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel Download",
+        "tags": [
+          "voice"
+        ]
+      },
+      "get": {
+        "operationId": "download_state_api_voice_piper_install_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperDownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download State",
+        "tags": [
+          "voice"
+        ]
+      },
+      "post": {
+        "operationId": "download_api_voice_piper_install_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperDownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voice/piper/voices": {
+      "get": {
+        "operationId": "list_voices_api_voice_piper_voices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiperCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Voices",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voice/piper/voices/{name}": {
+      "delete": {
+        "operationId": "remove_voice_api_voice_piper_voices__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedVoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Voice",
         "tags": [
           "voice"
         ]

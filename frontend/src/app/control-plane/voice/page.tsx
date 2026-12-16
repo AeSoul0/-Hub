@@ -3,7 +3,8 @@
  * @description Voice (F3, ADR-021, ADR-024): speech recognition model and
  * language, the voice of the replies (Piper on this computer or, optional,
  * ElevenLabs or SpaceXAI, ADR-038) and the language it speaks, a preview in that language
- * (ADR-034), the wake word (N2, ADR-041) and the speech models already on disk.
+ * (ADR-034), the wake word (N2, ADR-041), the Piper voice browser (ADR-111) and
+ * the speech models already on disk.
  *
  * Reads GET /api/voice and the "voice" group of GET /api/settings; saves
  * through PUT /api/settings (applied to the next sentence, no restart). The
@@ -18,6 +19,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "@/components/control-plane/control.module.css";
 import { useKeyStore } from "@/components/control-plane/DesktopKeys";
 import SectionLinks from "@/components/control-plane/SectionLinks";
+import PiperVoices from "@/components/control-plane/voice/PiperVoices";
 import ReplyVoice from "@/components/control-plane/voice/ReplyVoice";
 import { DownloadedCard, PreviewCard } from "@/components/control-plane/voice/VoiceExtras";
 import { StatusBadge } from "@/components/control-plane/voice/VoiceParts";
@@ -141,6 +143,7 @@ export default function VoicePage() {
                 links={{
                     recognition: t.recognition,
                     "reply-voice": t.engine,
+                    "piper-voices": t.piperVoices,
                     preview: t.preview,
                     "voice-models": t.downloaded,
                 }}
@@ -189,6 +192,15 @@ export default function VoicePage() {
                     )}
                 </div>
             </form>
+
+            <div id="piper-voices">
+                <PiperVoices
+                    chosen={form.AEHUB_TTS_VOICE}
+                    saved={status?.tts.piper_voice}
+                    onPick={(voice) => set("AEHUB_TTS_VOICE", voice)}
+                    onChanged={() => void refreshStatus()}
+                />
+            </div>
 
             <div className={styles.grid}>
                 <div id="preview">

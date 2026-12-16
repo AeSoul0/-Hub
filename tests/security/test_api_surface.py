@@ -133,6 +133,12 @@ MANAGEMENT = {
     # N2 (ADR-041): the wake word models, only the feature models and the
     # chosen word; files of a pinned release (SHA-256) or the user's own.
     ("GET", "/api/voice/wake/{model}"),
+    # Roadmap point 11 (ADR-111): the Piper voice browser, admin only.
+    ("GET", "/api/voice/piper/voices"),
+    ("DELETE", "/api/voice/piper/voices/{name}"),
+    ("GET", "/api/voice/piper/install"),
+    ("POST", "/api/voice/piper/install"),
+    ("DELETE", "/api/voice/piper/install"),
     # F5: the tool catalog (read only; switching tools is a setting) and
     # skills imported as SKILL.md text. A skill never runs from here: the
     # agent reads an enabled one through the use_skill tool, untrusted.

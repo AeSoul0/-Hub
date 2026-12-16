@@ -64,6 +64,7 @@ from app.api import system as system_api
 from app.api import tools as tools_api
 from app.api import vibe as vibe_api
 from app.api import voice as voice_api
+from app.api import voice_catalog as voice_catalog_api
 from app.api.shapes import Shape
 from app.core import log_buffer
 from app.core.messages import translate, translate_detail
@@ -617,6 +618,10 @@ app.include_router(
 
 app.include_router(
     voice_api.router
+)
+
+app.include_router(
+    voice_catalog_api.router
 )
 
 app.include_router(

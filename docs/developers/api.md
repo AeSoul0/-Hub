@@ -25,7 +25,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [skills](#skills) (11)
 - [system](#system) (12)
 - [tools](#tools) (16)
-- [voice](#voice) (4)
+- [voice](#voice) (9)
 
 ## approvals
 
@@ -1035,6 +1035,46 @@ List Elevenlabs Voices
 
 **Answers** 200: [CloudVoices](#cloudvoices)
 
+### `GET /api/voice/piper/install`
+
+Download State
+
+**Answers** 200: [PiperDownload](#piperdownload)
+
+### `POST /api/voice/piper/install`
+
+Download
+
+**Takes** (application/json): [DownloadRequest](#downloadrequest)
+
+**Answers** 200: [PiperDownload](#piperdownload)
+
+### `DELETE /api/voice/piper/install`
+
+Cancel Download
+
+**Answers** 200: [PiperDownload](#piperdownload)
+
+### `GET /api/voice/piper/voices`
+
+List Voices
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `refresh` | query | `boolean` | no |
+
+**Answers** 200: [PiperCatalog](#pipercatalog)
+
+### `DELETE /api/voice/piper/voices/{name}`
+
+Remove Voice
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `name` | path | `string` | yes |
+
+**Answers** 200: [RemovedVoice](#removedvoice)
+
 ### `POST /api/voice/speak`
 
 Speak Text
@@ -1669,6 +1709,12 @@ What the device last said; state is None when it was unreadable.
 | `stale_vectors` | `integer` | yes |
 | `suffixes` | list of `string` | yes |
 | `totals` | [DocumentTotals](#documenttotals) | yes |
+
+### DownloadRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `voice` | `string` | yes |
 
 ### DownloadedModel
 
@@ -2515,6 +2561,56 @@ OCR of scanned PDFs (ADR-071): the setting, and whether Tesseract is installed.
 | `model` | `number` or `null` | yes |
 | `tools` | `number` or `null` | yes |
 
+### PiperCatalog
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `error` | `string` or `null` | yes |
+| `fetched_at` | `number` | yes |
+| `languages` | list of [PiperLanguage](#piperlanguage) | yes |
+| `offline` | `boolean` | yes |
+| `selected` | `string` | yes |
+| `voices` | list of [PiperVoice](#pipervoice) | yes |
+
+### PiperDownload
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `current` | `string` or `null` | no |
+| `done` | `integer` | no |
+| `error` | `string` or `null` | no |
+| `finished_at` | `number` or `null` | no |
+| `id` | `string` or `null` | no |
+| `started_at` | `number` or `null` | no |
+| `state` | `string` | yes |
+| `total` | `integer` | no |
+| `voice` | `string` or `null` | no |
+
+### PiperLanguage
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `english` | `string` | yes |
+| `family` | `string` | yes |
+| `native` | `string` | yes |
+| `voices` | `integer` | yes |
+
+### PiperVoice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `bytes` | `integer` | yes |
+| `country` | `string` | yes |
+| `family` | `string` | yes |
+| `installed` | `boolean` | yes |
+| `key` | `string` | yes |
+| `language` | `string` | yes |
+| `language_english` | `string` | yes |
+| `language_native` | `string` | yes |
+| `name` | `string` | yes |
+| `quality` | `string` | yes |
+| `speakers` | `integer` | yes |
+
 ### PlanEstimate
 
 What a long task will cost and take, the part already spent included (Z4).
@@ -2663,6 +2759,12 @@ One model a provider offers, for the role editor (F4).
 | --- | --- | --- |
 | `documents` | `integer` | yes |
 | `memories` | `integer` | yes |
+
+### RemovedVoice
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | `string` | yes |
 
 ### Restored
 

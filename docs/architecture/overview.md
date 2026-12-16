@@ -130,7 +130,7 @@ Redis carries the live events (the Nucleo and the Control Plane follow runs and 
 
 #### External services
 
-Only what you turn on: the model providers you give a key to, DuckDuckGo for web search, the pages the browser tool opens, your MQTT broker, ElevenLabs if you choose it for voice, and GitHub Releases for desktop updates. The voice, the embedder and the database run on this machine.
+Only what you turn on: the model providers you give a key to, DuckDuckGo for web search, the pages the browser tool opens, your MQTT broker, ElevenLabs if you choose it for voice, Hugging Face for the Piper voice catalogue and the voices you download (ADR-111), and GitHub Releases for desktop updates. The voice, the embedder and the database run on this machine.
 
 ---
 

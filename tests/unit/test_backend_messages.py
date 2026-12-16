@@ -56,6 +56,7 @@ USER_FACING_ERRORS = {
     "TaskTimeoutError",
     "TrashError",
     "UnknownDevice",
+    "VoiceDownloadError",
     "VoiceUnavailable",
     "WakeModelUnavailable",
 }

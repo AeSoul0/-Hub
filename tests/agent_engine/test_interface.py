@@ -119,6 +119,9 @@ def test_aurora_reads_configured_voice_and_cached_models(monkeypatch, tmp_path):
     piper = tmp_path / "piper"
     piper.mkdir()
     (piper / "it_IT-paola-medium.onnx").write_bytes(b"model")
+    (piper / "it_IT-paola-medium.onnx.json").write_bytes(b"{}")
+    # Half a voice (no config, ADR-111) cannot speak: not offered.
+    (piper / "en_GB-alan-low.onnx").write_bytes(b"model")
     replace_stored({"AEHUB_VOICE": "local", "AEHUB_TTS_VOICE": "en_US-lessac-medium"})
 
     settings = interface_skill.get_voice_settings()

@@ -344,6 +344,8 @@ jobs:
           pytest ../tests/desktop/test_desktop_mcp_page.py -v -rs --import-mode=importlib
           # Browse, install and uninstall skills and plugins (roadmap point 10).
           pytest ../tests/desktop/test_desktop_skill_hub.py -v -rs --import-mode=importlib
+          # The Piper voice browser: checked downloads, cancel, delete (roadmap point 11).
+          pytest ../tests/desktop/test_desktop_piper_voices.py -v -rs --import-mode=importlib
           # The desktop experience in a real Chromium: every page's time.
           AEHUB_EXPERIENCE_REPORT=$GITHUB_WORKSPACE/experience-linux-browser.json \
             pytest ../tests/desktop/test_desktop_experience.py -k browser -v -rs -s --import-mode=importlib
