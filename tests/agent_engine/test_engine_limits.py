@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
+from agent_test_data import scripted_engine, tool_names
 
 from app.agent_engine import events as events_module
 from app.agent_engine import runtime as runtime_module
@@ -27,7 +28,6 @@ from app.agent_engine.application import AgentEngine
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.control import run_registry
 from app.agent_engine.resources import PROFILES, TaskClass
-from app.agent_engine.runtime import AgentRuntime
 from app.contracts.errors import TaskTimeoutError
 from app.core.clock import utc_now
 from app.core.security import Principal, RoleEnum
@@ -200,17 +200,6 @@ def admin() -> Principal:
     return Principal(id="admin-m9", role=RoleEnum.ADMIN, workspace_id=WORKSPACE_ID)
 
 
-def _engine(fake_model, worker_script: List[Any], checker_script: List[Any]) -> AgentEngine:
-    worker = fake_model.adapter(worker_script)
-    engine = AgentEngine(
-        model_provider=worker,
-        checker_provider=fake_model.checker(checker_script),
-        runtime=AgentRuntime(),
-    )
-    engine.model_requests = worker._client.responses.requests
-    return engine
-
-
 def _row(db_session_factory, run_id: str) -> DbAgentRun:
     with db_session_factory() as db:
         return db.query(DbAgentRun).filter(DbAgentRun.id == run_id).one()
@@ -254,7 +243,7 @@ def _outputs(request: Dict[str, Any]) -> List[str]:
 async def test_calls_after_a_parked_one_run_after_approval(
     work, admin, fake_model, db_session_factory
 ):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             _calls(
@@ -290,7 +279,7 @@ async def test_calls_after_a_parked_one_run_after_approval(
 
 
 async def test_a_denial_drops_the_queued_calls(work, admin, fake_model, db_session_factory):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             _calls(
@@ -314,7 +303,7 @@ async def test_a_denial_drops_the_queued_calls(work, admin, fake_model, db_sessi
 
 
 async def test_a_queued_high_call_parks_the_run_again(work, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             _calls(
@@ -353,7 +342,7 @@ async def test_default_time_limit_stops_a_run(
 ):
     monkeypatch.setenv("AEHUB_RUN_TIMEOUT_SECONDS", "0.2")
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_slow", "slow", {"seconds": 0.4}),
@@ -375,7 +364,7 @@ async def test_waiting_for_approval_does_not_count_toward_the_limit(
 ):
     monkeypatch.setenv("AEHUB_RUN_TIMEOUT_SECONDS", "60")
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_del", "delete_record", {"record_id": "r1"}),
@@ -413,7 +402,7 @@ async def test_repeated_tool_failures_stop_the_run(
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_FAILED_TOOL_CALLS", "2")
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "broken", {"reason": "one"}),
@@ -440,7 +429,7 @@ async def test_modified_files_limit_refuses_a_new_file(
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_FILES_MODIFIED", "2")
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             _calls(
@@ -470,12 +459,8 @@ async def test_modified_files_limit_refuses_a_new_file(
 # ==============================================================================
 
 
-def _tool_names(request: Dict[str, Any]) -> List[str]:
-    return sorted(tool["name"] for tool in request.get("tools") or [])
-
-
 async def test_subagent_gets_only_its_delegated_tools(work, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_n", "note", {"text": "sub"}),
@@ -496,7 +481,7 @@ async def test_subagent_gets_only_its_delegated_tools(work, admin, fake_model):
 
     assert outcome["result"] == "Subtask done."
     assert work.calls == ["note:sub"]
-    assert _tool_names(engine.model_requests[0]) == ["fetch_page", "note"]
+    assert tool_names(engine.model_requests[0]) == ["fetch_page", "note"]
 
 
 async def test_subagent_is_announced_live_with_its_role(work, admin, fake_model, monkeypatch):
@@ -504,7 +489,7 @@ async def test_subagent_is_announced_live_with_its_role(work, admin, fake_model,
     seen = []
     monkeypatch.setattr(events_module, "broadcast", seen.append)
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [fake_model.text("Subtask done.")],
         [fake_model.accept()],
@@ -530,7 +515,7 @@ async def test_subagent_is_announced_live_with_its_role(work, admin, fake_model,
 
 
 async def test_subagent_cannot_call_a_tool_it_was_not_delegated(work, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_c", "run_cleanup", {"scope": "all"}),
@@ -556,7 +541,7 @@ async def test_subagent_cannot_call_a_tool_it_was_not_delegated(work, admin, fak
 async def test_untainted_subagent_runs_a_high_tool_its_role_allows(work, admin, fake_model):
     # Control for the next test: without a tainted parent the same HIGH call
     # (no requires_approval) runs for an ADMIN.
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_c", "run_cleanup", {"scope": "tmp"}),
@@ -588,7 +573,7 @@ async def test_subagent_inherits_the_parent_taint_and_budget(
         json.dumps({"fake-model": {"input": 1_000_000, "output": 1_000_000}}),
     )
 
-    parent = _engine(
+    parent = scripted_engine(
         fake_model,
         [
             fake_model.function_call(
@@ -604,7 +589,7 @@ async def test_subagent_inherits_the_parent_taint_and_budget(
     parent_cost = _snapshot(db_session_factory, parent_run_id)["usage"]["cost"]
     assert parent_cost >= 40
 
-    child = _engine(
+    child = scripted_engine(
         fake_model,
         [fake_model.function_call("call_c", "run_cleanup", {"scope": "tmp"})],
         [],
@@ -631,11 +616,11 @@ async def test_subagent_inherits_the_parent_taint_and_budget(
 
 
 async def test_subagent_needs_a_parent_of_the_same_principal(work, admin, fake_model):
-    parent = _engine(fake_model, [fake_model.text("Hi.")], [fake_model.accept()])
+    parent = scripted_engine(fake_model, [fake_model.text("Hi.")], [fake_model.accept()])
     parent_result = await parent.run(session_id=SESSION_ID, task="Say hi.", principal=admin)
 
     stranger = Principal(id="other-admin", role=RoleEnum.ADMIN, workspace_id=WORKSPACE_ID)
-    child = _engine(fake_model, [], [])
+    child = scripted_engine(fake_model, [], [])
 
     with pytest.raises(PermissionError):
         await child.spawn_subagent(

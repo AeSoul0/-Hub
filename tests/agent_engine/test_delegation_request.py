@@ -11,12 +11,12 @@ or the model working alone.
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 import pytest
+from agent_test_data import NoteSkill, scripted_engine, tool_names
 
 from app.agent_engine import runtime as runtime_module
-from app.agent_engine.application import AgentEngine
 from app.agent_engine.control import run_registry
 from app.agent_engine.delegation_request import (
     WORKER_INSTRUCTION,
@@ -26,9 +26,7 @@ from app.agent_engine.delegation_request import (
     with_delegation_notice,
 )
 from app.agent_engine.resources import PROFILES, TaskClass
-from app.agent_engine.runtime import AgentRuntime
 from app.core.security import Principal, RoleEnum
-from app.skills.base import BaseSkill, SkillMetadata, ToolMetadata
 from app.skills.orchestration_skill import OrchestrationSkill
 
 SESSION_ID = "session-agents"
@@ -136,33 +134,6 @@ def test_the_spoken_line_joins_paragraphs_with_one_full_stop():
 # ==============================================================================
 
 
-class NoteSkill(BaseSkill):
-    @property
-    def metadata(self) -> SkillMetadata:
-        return SkillMetadata(name="notes", description="Notes.")
-
-    @property
-    def tools(self):
-        def note(text: str) -> str:
-            return f"noted {text}"
-
-        return [note]
-
-    def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
-        return {
-            "note": ToolMetadata(
-                name="note",
-                description="Write a note.",
-                input_schema={
-                    "type": "object",
-                    "properties": {"text": {"type": "string"}},
-                    "required": ["text"],
-                    "additionalProperties": False,
-                },
-            ),
-        }
-
-
 @pytest.fixture
 def skills(agent_infrastructure) -> None:
     agent_infrastructure.use_skills(OrchestrationSkill(), NoteSkill())
@@ -189,27 +160,12 @@ def admin() -> Principal:
     return Principal(id="admin-agents", role=RoleEnum.ADMIN, workspace_id=WORKSPACE_ID)
 
 
-def _engine(fake_model, worker_script: List[Any], checker_script: List[Any]) -> AgentEngine:
-    worker = fake_model.adapter(worker_script)
-    engine = AgentEngine(
-        model_provider=worker,
-        checker_provider=fake_model.checker(checker_script),
-        runtime=AgentRuntime(),
-    )
-    engine.model_requests = worker._client.responses.requests
-    return engine
-
-
-def _tools(request: Dict[str, Any]) -> List[str]:
-    return sorted(tool["name"] for tool in request.get("tools") or [])
-
-
 def _instructions(request: Dict[str, Any]) -> str:
     return json.dumps(request.get("instructions") or request.get("input"), ensure_ascii=False)
 
 
 async def test_asked_for_agents_it_delegates_and_says_nothing_more(skills, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_d", "delegate_task", {"task": "Riassumi le note."}),
@@ -224,7 +180,7 @@ async def test_asked_for_agents_it_delegates_and_says_nothing_more(skills, admin
     )
 
     first = engine.model_requests[0]
-    assert "delegate_task" in _tools(first)
+    assert "delegate_task" in tool_names(first)
     assert "explicitly asked you to use subagents" in _instructions(first)
     # The subagent is not told to delegate: it cannot.
     assert "explicitly asked you to use subagents" not in _instructions(engine.model_requests[1])
@@ -232,7 +188,7 @@ async def test_asked_for_agents_it_delegates_and_says_nothing_more(skills, admin
 
 
 async def test_asked_for_agents_and_none_ran_the_answer_says_so(skills, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model, [fake_model.text("Le note parlano del giardino.")], [fake_model.accept()]
     )
 
@@ -249,19 +205,19 @@ async def test_asked_for_agents_with_delegation_off_the_answer_says_why(
     skills, admin, fake_model, monkeypatch
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_SUBAGENTS", "0")
-    engine = _engine(fake_model, [fake_model.text("Fatto da me.")], [fake_model.accept()])
+    engine = scripted_engine(fake_model, [fake_model.text("Fatto da me.")], [fake_model.accept()])
 
     result = await engine.run(
         session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin
     )
 
     # Off is off: the tool stays hidden even when asked for.
-    assert "delegate_task" not in _tools(engine.model_requests[0])
+    assert "delegate_task" not in tool_names(engine.model_requests[0])
     assert "la delega è spenta nelle impostazioni" in result["messages"][0].content
 
 
 async def test_a_request_without_agents_is_left_as_it_was(skills, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model, [fake_model.text("Le note parlano del giardino.")], [fake_model.accept()]
     )
 

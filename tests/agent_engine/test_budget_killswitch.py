@@ -18,11 +18,12 @@ import json
 from typing import Any, Dict, List
 
 import pytest
+from agent_test_data import scripted_engine
 from fastapi import HTTPException
 
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.control import SpendLedger, current_period, run_registry
-from app.agent_engine.runtime import AgentRuntime, _usd
+from app.agent_engine.runtime import _usd
 from app.api import runs as runs_api
 from app.api.run_shapes import (
     LiveView,
@@ -146,17 +147,6 @@ def user() -> Principal:
     return Principal(id="user-m4", role=RoleEnum.USER, workspace_id=WORKSPACE_ID)
 
 
-def _engine(fake_model, worker_script: List[Any], checker_script: List[Any]) -> AgentEngine:
-    worker = fake_model.adapter(worker_script)
-    engine = AgentEngine(
-        model_provider=worker,
-        checker_provider=fake_model.checker(checker_script),
-        runtime=AgentRuntime(),
-    )
-    engine.model_requests = worker._client.responses.requests
-    return engine
-
-
 def _run_row(db_session_factory, run_id: str) -> Dict[str, Any]:
     with db_session_factory() as db:
         row = db.query(DbAgentRun).filter(DbAgentRun.id == run_id).one()
@@ -227,7 +217,7 @@ def test_input_from_the_prompt_cache_is_priced_at_its_own_rate(monkeypatch):
 async def test_run_cost_equals_the_sum_of_model_usage(
     ops, user, fake_model, db_session_factory, agent_infrastructure
 ):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "ping", {"target": "a"}, usage=(2, 1)),
@@ -267,7 +257,7 @@ async def test_run_budget_stops_the_loop_midway(
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_COST", "10")
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "ping", {"target": "a"}, usage=(2, 1)),
@@ -297,7 +287,9 @@ async def test_monthly_budget_blocks_before_any_model_call(ops, user, fake_model
     monkeypatch.setenv("AEHUB_MONTHLY_BUDGET", "50")
     SpendLedger.add(user.id, 50)
 
-    engine = _engine(fake_model, [fake_model.text("Hi.", usage=(1, 1))], [fake_model.accept()])
+    engine = scripted_engine(
+        fake_model, [fake_model.text("Hi.", usage=(1, 1))], [fake_model.accept()]
+    )
 
     result = await engine.run(session_id=SESSION_ID, task="Say hi.", principal=user)
     outcome = result["messages"][0].content
@@ -313,7 +305,7 @@ async def test_a_run_cost_limit_of_zero_is_no_cap(
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_COST", "0")
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "ping", {"target": "a"}, usage=(2, 1)),
@@ -333,7 +325,7 @@ async def test_the_monthly_budget_applies_without_a_run_cap(ops, user, fake_mode
     monkeypatch.setenv("AEHUB_RUN_MAX_COST", "0")
     monkeypatch.setenv("AEHUB_MONTHLY_BUDGET", "10")
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "ping", {"target": "a"}, usage=(2, 1)),
@@ -367,7 +359,7 @@ async def test_monthly_budget_warns_at_eighty_percent(
     monkeypatch.setenv("AEHUB_MONTHLY_BUDGET", "100")
     SpendLedger.add(user.id, 78)
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [fake_model.text("Hi.", usage=(1, 1))],
         [fake_model.accept()],
@@ -386,7 +378,7 @@ async def test_spend_ledger_failure_blocks_model_calls(ops, user, fake_model, mo
 
     monkeypatch.setattr(SpendLedger, "spent", staticmethod(broken))
 
-    engine = _engine(fake_model, [fake_model.text("Hi.")], [fake_model.accept()])
+    engine = scripted_engine(fake_model, [fake_model.text("Hi.")], [fake_model.accept()])
 
     result = await engine.run(session_id=SESSION_ID, task="Say hi.", principal=user)
 
@@ -412,7 +404,7 @@ async def _start_long_run(engine: AgentEngine, user: Principal, ops: OpsSkill):
 async def test_kill_switch_interrupts_a_long_tool(
     ops, user, fake_model, db_session_factory, agent_infrastructure
 ):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "long_job", {"seconds": 600}),
@@ -459,7 +451,7 @@ async def test_kill_switch_interrupts_a_long_tool(
 async def test_stop_all_cancels_live_runs_and_blocks_new_ones(ops, user, fake_model):
     admin = Principal(id="admin-m4", role=RoleEnum.ADMIN, workspace_id=WORKSPACE_ID)
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [fake_model.function_call("call_1", "long_job", {"seconds": 600})],
         [fake_model.accept()],
@@ -474,7 +466,7 @@ async def test_stop_all_cancels_live_runs_and_blocks_new_ones(ops, user, fake_mo
     assert result["messages"][0].content["status"] == "CANCELLED"
 
     # While halted, a new run never reaches the model.
-    blocked = _engine(fake_model, [fake_model.text("Hi.")], [fake_model.accept()])
+    blocked = scripted_engine(fake_model, [fake_model.text("Hi.")], [fake_model.accept()])
     refused = await blocked.run(session_id=SESSION_ID, task="Say hi.", principal=user)
 
     assert refused["messages"][0].content["status"] == "CANCELLED"
@@ -511,7 +503,7 @@ async def test_kill_switch_permissions(user, agent_infrastructure):
 
 
 async def test_stats_report_inferences_cost_and_failed_tools(ops, user, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "ping", {"target": "a"}, usage=(2, 1)),
@@ -559,7 +551,7 @@ def _engine_events(agent_infrastructure, event_type: str) -> List[Dict[str, Any]
 
 
 async def test_live_events_carry_the_run_totals(ops, user, fake_model, agent_infrastructure):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "ping", {"target": "a"}, usage=(2, 1)),
@@ -585,7 +577,7 @@ async def test_live_events_carry_the_run_totals(ops, user, fake_model, agent_inf
 
 
 async def test_live_view_shows_task_totals_and_limits(ops, user, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [fake_model.function_call("call_1", "long_job", {"seconds": 600}, usage=(2, 1))],
         [fake_model.accept()],
@@ -611,7 +603,7 @@ async def test_live_view_shows_task_totals_and_limits(ops, user, fake_model):
 
 async def test_history_filters_by_status_and_text(ops, user, fake_model):
     for target in ("alpha", "beta"):
-        engine = _engine(
+        engine = scripted_engine(
             fake_model,
             [
                 fake_model.function_call("call_1", "ping", {"target": target}),
@@ -653,7 +645,7 @@ async def test_history_filters_by_status_and_text(ops, user, fake_model):
 
 
 async def test_timeline_lists_the_run_events_in_order(ops, user, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "ping", {"target": "a"}),

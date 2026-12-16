@@ -6,31 +6,20 @@ The tests mock the shared SQLAlchemy session boundary so budget semantics can
 be validated without requiring a live PostgreSQL instance.
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
+from db_test_data import mock_session
 
 from app.agent_engine.budget import BudgetManager
 from app.domain.models.runtime_state import Budget
-
-
-def _mock_session():
-    """
-    Build a mocked SQLAlchemy session context.
-    """
-    session = MagicMock()
-    context = MagicMock()
-    context.__enter__.return_value = session
-    context.__exit__.return_value = False
-
-    return context, session
 
 
 def test_get_budget_creates_missing_budget() -> None:
     """
     Missing principal budgets must be created with deterministic defaults.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     db.query.return_value.filter.return_value.first.return_value = None
 
@@ -54,7 +43,7 @@ def test_check_budget_is_read_only() -> None:
     """
     Checking affordability must not mutate or commit budget state.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     existing = Budget(
         principal_id="principal-1",
@@ -80,7 +69,7 @@ def test_consume_budget_success() -> None:
     """
     Successful consumption must debit exactly the requested amount.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     existing = Budget(
         principal_id="principal-1",
@@ -111,7 +100,7 @@ def test_consume_budget_rejects_overspend() -> None:
     """
     Overspending attempts must leave persisted consumption unchanged.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     existing = Budget(
         principal_id="principal-1",

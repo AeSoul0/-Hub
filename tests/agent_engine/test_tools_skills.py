@@ -25,6 +25,7 @@ from unittest.mock import patch
 
 import httpx
 import pytest
+from agent_test_data import tool_names
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -150,10 +151,6 @@ def _client(*routers: Any, principal: Principal = ADMIN) -> TestClient:
     return TestClient(app)
 
 
-def _tool_names(request: Dict[str, Any]) -> List[str]:
-    return sorted(tool["name"] for tool in request.get("tools") or [])
-
-
 # ==============================================================================
 # DISABLED TOOLS AND THE SKILL INDEX
 # ==============================================================================
@@ -277,7 +274,7 @@ async def test_disabled_tool_is_hidden_and_never_runs(agent_infrastructure, fake
 
     assert skill.executed == []
     requests = worker._client.responses.requests
-    assert requests and all("wipe_records" not in _tool_names(request) for request in requests)
+    assert requests and all("wipe_records" not in tool_names(request) for request in requests)
     assert "disabled in the Control Plane" in json.dumps(requests[-1]["input"], default=str)
 
 
@@ -584,7 +581,7 @@ async def test_same_high_call_without_a_skill_runs(agent_infrastructure, fake_mo
     assert desk.executed == ["transfer_funds"]
     # No skill is on: the agent was not offered use_skill.
     assert all(
-        "use_skill" not in _tool_names(request) for request in worker._client.responses.requests
+        "use_skill" not in tool_names(request) for request in worker._client.responses.requests
     )
 
 

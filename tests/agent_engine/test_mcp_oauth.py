@@ -20,8 +20,6 @@ MCP SDK's), on this computer.
 from __future__ import annotations
 
 import asyncio
-import secrets
-import socket
 import threading
 import time
 from types import SimpleNamespace
@@ -32,6 +30,7 @@ import httpx
 import pytest
 import uvicorn
 from fastapi import HTTPException
+from mcp_test_server import Provider, free_port
 
 from app.api import mcp_oauth as routes
 from app.core.runtime_config import replace_stored
@@ -50,91 +49,6 @@ RETURN_TO = "http://localhost:3000/control-plane/tools"
 # ==============================================================================
 
 
-class Provider:
-    """The SDK's OAuthAuthorizationServerProvider, in memory; it approves every sign-in."""
-
-    def __init__(self) -> None:
-        self.clients: Dict[str, Any] = {}
-        self.codes: Dict[str, Any] = {}
-        self.access: Dict[str, Any] = {}
-        self.refresh: Dict[str, Any] = {}
-        self.sign_ins = 0
-
-    async def get_client(self, client_id: str) -> Any:
-        return self.clients.get(client_id)
-
-    async def register_client(self, client_info: Any) -> None:
-        self.clients[client_info.client_id] = client_info
-
-    async def authorize(self, client: Any, params: Any) -> str:
-        from mcp.server.auth.provider import AuthorizationCode, construct_redirect_uri
-
-        self.sign_ins += 1
-        code = secrets.token_urlsafe(16)
-        self.codes[code] = AuthorizationCode(
-            code=code,
-            scopes=params.scopes or [],
-            expires_at=time.time() + 300,
-            client_id=client.client_id,
-            code_challenge=params.code_challenge,
-            redirect_uri=params.redirect_uri,
-            redirect_uri_provided_explicitly=params.redirect_uri_provided_explicitly,
-            resource=params.resource,
-        )
-        return construct_redirect_uri(str(params.redirect_uri), code=code, state=params.state)
-
-    async def load_authorization_code(self, client: Any, authorization_code: str) -> Any:
-        return self.codes.get(authorization_code)
-
-    def _issue(self, client_id: str, scopes: List[str], resource: Optional[str]) -> Any:
-        from mcp.server.auth.provider import AccessToken, RefreshToken
-        from mcp.shared.auth import OAuthToken
-
-        access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
-        self.access[access] = AccessToken(
-            token=access,
-            client_id=client_id,
-            scopes=scopes,
-            expires_at=int(time.time()) + 3600,
-            resource=resource,
-        )
-        self.refresh[refresh] = RefreshToken(
-            token=refresh, client_id=client_id, scopes=scopes, resource=resource
-        )
-        return OAuthToken(
-            access_token=access,
-            token_type="Bearer",
-            expires_in=3600,
-            refresh_token=refresh,
-            scope=" ".join(scopes) or None,
-        )
-
-    async def exchange_authorization_code(self, client: Any, authorization_code: Any) -> Any:
-        self.codes.pop(authorization_code.code, None)
-        return self._issue(client.client_id, authorization_code.scopes, authorization_code.resource)
-
-    async def load_refresh_token(self, client: Any, refresh_token: str) -> Any:
-        return self.refresh.get(refresh_token)
-
-    async def exchange_refresh_token(
-        self, client: Any, refresh_token: Any, scopes: List[str]
-    ) -> Any:
-        self.refresh.pop(refresh_token.token, None)
-        return self._issue(client.client_id, scopes or refresh_token.scopes, refresh_token.resource)
-
-    async def load_access_token(self, token: str) -> Any:
-        return self.access.get(token)
-
-    async def revoke_token(self, token: Any) -> None:
-        self.access.pop(getattr(token, "token", ""), None)
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 @pytest.fixture
 def secure_server(monkeypatch):
     from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
@@ -146,7 +60,7 @@ def secure_server(monkeypatch):
     mcp_oauth._flows.clear()
     mcp_oauth._providers.clear()
 
-    port = _free_port()
+    port = free_port()
     base = f"http://127.0.0.1:{port}"
     provider = Provider()
     server = MCPServer(

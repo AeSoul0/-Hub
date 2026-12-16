@@ -7,26 +7,16 @@ principal, run, and argument isolation without requiring PostgreSQL.
 """
 
 from datetime import timedelta
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
+from db_test_data import mock_session
 
 from app.agent_engine.approval.manager import ApprovalManager
 from app.agent_engine.state.idempotency import IdempotencyManager
 from app.core.clock import utc_now
 from app.domain.models.audit import ApprovalRecord
 from app.domain.models.runtime_state import IdempotencyKey
-
-
-def _mock_session():
-    """
-    Build a mocked SQLAlchemy session context.
-    """
-    session = MagicMock()
-    context = MagicMock()
-    context.__enter__.return_value = session
-    context.__exit__.return_value = False
-    return context, session
 
 
 def test_argument_hash_is_deterministic() -> None:
@@ -45,7 +35,7 @@ async def test_missing_approval_is_not_approved() -> None:
     """
     No approval record must fail closed.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     (db.query.return_value.filter.return_value.order_by.return_value.first.return_value) = None
 
@@ -71,7 +61,7 @@ async def test_approved_execution_requires_exact_context() -> None:
     Approval lookup is bound to the exact session, tenant, principal, run,
     tool, and argument hash.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     record = ApprovalRecord(
         id="approval-1",
@@ -109,7 +99,7 @@ async def test_expired_approval_is_not_authorized() -> None:
     """
     Expired ALLOW records must not authorize execution.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     record = ApprovalRecord(
         id="approval-2",
@@ -147,7 +137,7 @@ async def test_idempotency_result_is_persisted() -> None:
     """
     Saving an idempotency result must create a durable DB record.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     db.query.return_value.filter.return_value.first.return_value = None
 
@@ -174,7 +164,7 @@ def test_idempotency_expiry_is_a_cache_miss() -> None:
     """
     Expired records must be deleted and treated as absent.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     expired = IdempotencyKey(
         key="idem-expired",
@@ -199,7 +189,7 @@ def test_idempotency_returns_json_result() -> None:
     """
     A valid non-expired record must return its decoded result.
     """
-    context, db = _mock_session()
+    context, db = mock_session()
 
     valid = IdempotencyKey(
         key="idem-valid",
