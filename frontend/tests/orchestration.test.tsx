@@ -6,6 +6,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { chooseLanguage } from "@/lib/i18n";
 import RunsPage from "@/app/control-plane/runs/page";
 import RunDetailView from "@/components/control-plane/RunDetailView";
 import type { RunDetail } from "@/components/control-plane/runDetailTypes";
@@ -18,8 +19,7 @@ import { meters, treeRows } from "@/lib/nucleo/runMeters";
 import { EMPTY_USAGE, toUsage, type TrackedRun } from "@/lib/nucleo/runTypes";
 
 import { installEventSource, stubFetch } from "./helpers";
-
-import { chooseLanguage } from "@/lib/i18n";
+import { EFFICIENCY, LIMITS } from "./runFixtures";
 
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
@@ -57,33 +57,6 @@ it("opens the picker before choosing local files and sends the remaining attachm
     expect(send).toHaveBeenCalledWith("Esamina i file allegati.", [image]);
     expect(screen.queryByText("screen.webp")).not.toBeInTheDocument();
 });
-
-// ADR-087: what the prompt cache saved and how full the context windows got.
-const EFFICIENCY = {
-    input_tokens: 120000,
-    cache_read_tokens: 90000,
-    cache_write_tokens: 10000,
-    cache_hit_ratio: 0.75,
-    cache_saved: 0.21,
-    runs_measured: 4,
-    average_context_fill: 0.22,
-    peak_context_fill: 0.64,
-    runs_compacted: 1,
-    compact_at: 0.6,
-    terse_style: true,
-    short_runs: 10,
-    short_first_try: 0.9,
-    long_runs: 4,
-    long_first_try: 0.5,
-};
-const LIMITS = {
-    max_run_cost: 2,
-    max_run_seconds: 900,
-    max_failed_tool_calls: 10,
-    max_files_modified: 20,
-    max_subagents: 3,
-    monthly_budget: 30,
-};
 
 function engine(event_type: string, extra: Partial<EngineEvent> = {}): EngineEvent {
     return { event_type, run_id: "run-1234", timestamp: "2026-11-04T10:00:00", ...extra };

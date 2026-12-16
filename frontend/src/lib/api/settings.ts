@@ -13,6 +13,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, getJson, postJson, putJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 export type SettingGroup = Schemas["SettingField"]["group"];
 export type SettingKind = Schemas["SettingField"]["kind"];
@@ -54,7 +56,7 @@ function failure(err: unknown): SaveOutcome {
     if (err instanceof ApiError) {
         return { ok: false, message: err.message, errors: err.errors };
     }
-    return { ok: false, message: err instanceof Error ? err.message : String(err), errors: {} };
+    return { ok: false, message: errorMessage(err), errors: {} };
 }
 
 export function useSettings() {
@@ -66,14 +68,11 @@ export function useSettings() {
             setView(await getJson<SettingsView>("/api/settings"));
             setError(null);
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
         }
     }, []);
 
-    useEffect(() => {
-        const first = setTimeout(refresh, 0);
-        return () => clearTimeout(first);
-    }, [refresh]);
+    useDeferredLoad(refresh);
 
     const save = useCallback(
         async (values: SettingChanges, confirmMcpDowngrade = false): Promise<SaveOutcome> => {
@@ -151,7 +150,7 @@ export function useProviderModels(providers: ProviderName[]) {
                         active &&
                         setMissing((current) => ({
                             ...current,
-                            [provider]: err instanceof Error ? err.message : String(err),
+                            [provider]: errorMessage(err),
                         }))
                 );
         }

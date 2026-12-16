@@ -33,7 +33,6 @@ import {
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Check } from "@/components/ui/Field";
-import { LoadError, Loading } from "@/components/ui/LoadState";
 import {
     mergePrices,
     useProviderModels,
@@ -42,6 +41,8 @@ import {
     type SettingField,
 } from "@/lib/api/settings";
 import { LANGS, chooseLanguage, chooseVoiceWarning, useLanguage, type Lang } from "@/lib/i18n";
+import SettingsLoadState from "@/components/control-plane/SettingsLoadState";
+import { settingFields, settingValue } from "@/lib/settingFields";
 
 const DEFAULT_MODELS = [
     "OPENAI_MODEL",
@@ -106,29 +107,14 @@ export default function SettingsPage() {
     };
 
     if (!view) {
-        return (
-            <main className={styles.page}>
-                {error ? (
-                    <LoadError error={error} onRetry={() => void refresh()} />
-                ) : (
-                    <Loading>{t.loading}</Loading>
-                )}
-            </main>
-        );
+        return <SettingsLoadState error={error} refresh={refresh} loading={t.loading} />;
     }
+    const { version, pick } = settingFields(view.settings);
+    const pricesJson = settingValue(view.settings, "AEHUB_MODEL_PRICES") ?? "";
 
-    const version = view.settings
-        .map((field) => `${field.name}=${field.value}:${field.source}`)
-        .join("|");
-    const pricesJson =
-        view.settings.find((field) => field.name === "AEHUB_MODEL_PRICES")?.value ?? "";
-    const pick = (names: string[]) =>
-        names
-            .map((name) => view.settings.find((field) => field.name === name))
-            .filter((field): field is SettingField => Boolean(field));
     const group = (name: SettingField["group"]) =>
         view.settings.filter((field) => field.group === name && !JSON_FIELDS.includes(field.name));
-    const valueOf = (name: string) => view.settings.find((field) => field.name === name)?.value;
+    const valueOf = (name: string) => settingValue(view.settings, name);
     const noticeOn = (valueOf("AEHUB_VOICE_LANGUAGE_WARNING") ?? "on") !== "off";
 
     return (

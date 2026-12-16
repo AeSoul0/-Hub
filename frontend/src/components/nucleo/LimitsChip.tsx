@@ -20,6 +20,7 @@ import { catalog, useLanguage } from "@/lib/i18n";
 import { useDocumentVisible } from "@/lib/useDocumentVisible";
 
 import styles from "./top.module.css";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 type ProviderLimits = Schemas["ProviderLimits"];
 type Limit = ProviderLimits["providers"][number];
@@ -153,10 +154,7 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
     // restarts and brings the answers back.
     const visible = useDocumentVisible();
 
-    useEffect(() => {
-        const first = setTimeout(() => void load(), 0);
-        return () => clearTimeout(first);
-    }, [load]);
+    useDeferredLoad(load);
 
     useEffect(() => {
         if (!visible) return;

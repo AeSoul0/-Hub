@@ -7,7 +7,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import Button from "@/components/ui/Button";
@@ -16,6 +16,8 @@ import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { timeOf } from "@/lib/time";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 export type TrashItem = Schemas["TrashItem"];
 
@@ -72,23 +74,18 @@ export default function TrashCard() {
         try {
             setView(await getJson<Schemas["Trash"]>("/api/tools/trash"));
         } catch (error) {
-            setNote(
-                `${TEXT[lang].failed} ${error instanceof Error ? error.message : String(error)}`
-            );
+            setNote(`${TEXT[lang].failed} ${errorMessage(error)}`);
         }
     }, [lang]);
 
-    useEffect(() => {
-        const first = setTimeout(() => void load(), 0);
-        return () => clearTimeout(first);
-    }, [load]);
+    useDeferredLoad(load);
 
     const act = async (work: () => Promise<string>) => {
         setBusy(true);
         try {
             setNote(await work());
         } catch (error) {
-            setNote(`${t.failed} ${error instanceof Error ? error.message : String(error)}`);
+            setNote(`${t.failed} ${errorMessage(error)}`);
         } finally {
             setBusy(false);
             setConfirm(false);

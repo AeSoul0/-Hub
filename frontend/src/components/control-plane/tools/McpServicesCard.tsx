@@ -14,7 +14,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import forms from "@/components/control-plane/forms.module.css";
@@ -28,6 +28,8 @@ import { useSignInReturn } from "@/lib/signInReturn";
 
 import { GoogleClientGuide, ServiceRow, SignInWaiting } from "./McpServiceParts";
 import { SERVICES_TEXT } from "./mcpServicesText";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 type Services = Schemas["McpServices"];
 type Service = Schemas["McpService"];
@@ -36,10 +38,6 @@ interface Waiting {
     url: string;
     name: string;
     link: string;
-}
-
-function message(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
 }
 
 /** An address the backend will take for a server of its own. */
@@ -78,7 +76,7 @@ export default function McpServicesCard({ onChange }: Props) {
             setError(null);
             return next;
         } catch (err) {
-            setError(message(err));
+            setError(errorMessage(err));
             return null;
         }
     }, []);
@@ -103,10 +101,7 @@ export default function McpServicesCard({ onChange }: Props) {
         }, [back])
     );
 
-    useEffect(() => {
-        const first = setTimeout(() => void refresh(), 0);
-        return () => clearTimeout(first);
-    }, [refresh]);
+    useDeferredLoad(refresh);
 
     const connect = async (service: Pick<Service, "id" | "url" | "name" | "client">) => {
         setBusy(true);
@@ -138,7 +133,7 @@ export default function McpServicesCard({ onChange }: Props) {
                 setGoogleFor(service as Service);
                 setGoogleOpen(true);
             } else {
-                setNote(`${t.failed} ${message(err)}`);
+                setNote(`${t.failed} ${errorMessage(err)}`);
             }
         } finally {
             setBusy(false);
@@ -156,7 +151,7 @@ export default function McpServicesCard({ onChange }: Props) {
             setNote(t.cancelled);
             await refresh();
         } catch (err) {
-            setNote(`${t.failed} ${message(err)}`);
+            setNote(`${t.failed} ${errorMessage(err)}`);
         } finally {
             setBusy(false);
         }
@@ -171,7 +166,7 @@ export default function McpServicesCard({ onChange }: Props) {
             await refresh();
             onChange?.();
         } catch (err) {
-            setNote(`${t.failed} ${message(err)}`);
+            setNote(`${t.failed} ${errorMessage(err)}`);
         } finally {
             setBusy(false);
         }
@@ -189,7 +184,7 @@ export default function McpServicesCard({ onChange }: Props) {
             setNote(t.googleSaved);
             await refresh();
         } catch (err) {
-            setNote(`${t.failed} ${message(err)}`);
+            setNote(`${t.failed} ${errorMessage(err)}`);
             setBusy(false);
             return;
         }
@@ -207,7 +202,7 @@ export default function McpServicesCard({ onChange }: Props) {
             await deleteJson("/api/tools/mcp/services/google-client");
             await refresh();
         } catch (err) {
-            setNote(`${t.failed} ${message(err)}`);
+            setNote(`${t.failed} ${errorMessage(err)}`);
         } finally {
             setBusy(false);
         }
