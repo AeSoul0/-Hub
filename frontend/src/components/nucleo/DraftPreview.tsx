@@ -7,14 +7,17 @@
  */
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 
 import { fetchApi } from "@/lib/api/client";
 import { useText } from "@/lib/i18n";
 
 import styles from "./drafts.module.css";
 import { DRAFTS_TEXT } from "./draftsText";
-import Markdown from "./Markdown";
+
+// The Markdown renderer loads only when a Markdown draft is previewed: the
+// Nucleo's first load stays inside its JavaScript budget (Z9, ADR-087).
+const Markdown = lazy(() => import("./Markdown"));
 
 const PREVIEW_CHARS = 200_000;
 
@@ -100,7 +103,9 @@ export default function DraftPreview({
         <>
             {/\.(md|markdown)$/i.test(name) ? (
                 <div className={`${styles.preview} ${styles.rendered}`} aria-label={t.preview}>
-                    <Markdown text={shown} />
+                    <Suspense fallback={<pre>{shown}</pre>}>
+                        <Markdown text={shown} />
+                    </Suspense>
                 </div>
             ) : (
                 <pre className={styles.preview} aria-label={t.preview}>
