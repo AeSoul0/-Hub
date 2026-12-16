@@ -134,6 +134,16 @@ A stopped run says so in the conversation ("Command stopped.").
 
 If you go to another page and come back, the conversation is still there, with the answers that arrived meanwhile.
 
+### Files Aurora makes
+
+When Aurora makes a file for you (a report, a list, a picture made with Python), it does not put it on your computer straight away. It keeps it as a **draft** of that conversation, in the **FILES** tab of the left pane:
+
+- each draft shows its size and when it was made; click it to see a preview (text and Markdown as text, pictures as pictures; other files are not opened);
+- **Save to computer** copies it to your Downloads folder, or to one of your allowed folders chosen in "Save in". A file already there is never replaced: the copy is called "name (1)";
+- **Delete** removes the draft, after you confirm.
+
+If you clearly ask Aurora to save a file ("save it in my Downloads"), it can do it itself. Drafts are kept per conversation: up to 100 files, 10 MB each.
+
 ---
 
 ## 6. Folders

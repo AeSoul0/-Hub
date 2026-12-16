@@ -245,8 +245,12 @@ def test_risks_and_flags():
         "move_path": "medium",
         "replace_file": "high",
         "delete_path": "high",
+        "create_draft": "low",
+        "save_draft": "medium",
     }
-    assert all(meta.filesystem_access for meta in tools.values())
+    # A draft is not a file of the computer: no path to check (ADR-112).
+    assert not tools["create_draft"].filesystem_access
+    assert all(meta.filesystem_access for name, meta in tools.items() if name != "create_draft")
     assert tools["replace_file"].requires_approval and tools["delete_path"].requires_approval
     assert tools["read_file"].untrusted_output and tools["list_folder"].untrusted_output
     assert tools["search_in_files"].untrusted_output

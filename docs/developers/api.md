@@ -8,7 +8,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [approvals](#approvals) (2)
 - [audit](#audit) (1)
 - [auth](#auth) (4)
-- [conversations](#conversations) (2)
+- [conversations](#conversations) (6)
 - [desktop](#desktop) (2)
 - [device access](#device access) (3)
 - [documents](#documents) (9)
@@ -113,6 +113,51 @@ Get Conversation
 | `conversation_id` | path | `string` | yes |
 
 **Answers** 200: [Conversation](#conversation)
+
+### `GET /api/conversations/{conversation_id}/drafts`
+
+List Drafts
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+
+**Answers** 200: [DraftList](#draftlist)
+
+### `GET /api/conversations/{conversation_id}/drafts/{name}`
+
+Get Draft
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+| `name` | path | `string` | yes |
+
+**Answers** 200: `any`
+
+### `DELETE /api/conversations/{conversation_id}/drafts/{name}`
+
+Delete Draft
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+| `name` | path | `string` | yes |
+
+**Answers** 200: [RemovedDraft](#removeddraft)
+
+### `POST /api/conversations/{conversation_id}/drafts/{name}/save`
+
+Save Draft
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `conversation_id` | path | `string` | yes |
+| `name` | path | `string` | yes |
+
+**Takes** (application/json): [SaveRequest](#saverequest)
+
+**Answers** 200: [SavedDraft](#saveddraft)
 
 ## desktop
 
@@ -1588,6 +1633,24 @@ What the device last said; state is None when it was unreadable.
 | `piper` | list of [DownloadedModel](#downloadedmodel) | yes |
 | `whisper` | list of [DownloadedModel](#downloadedmodel) | yes |
 
+### DraftList
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `downloads` | `string` | yes |
+| `drafts` | list of [DraftView](#draftview) | yes |
+| `folders` | list of `string` | yes |
+
+### DraftView
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `kind` | `string` | yes |
+| `mime` | `string` | yes |
+| `modified` | `number` | yes |
+| `name` | `string` | yes |
+| `size` | `integer` | yes |
+
 ### Efficiency
 
 What ADR-087 saved over the period, measured from the runs' own usage.
@@ -2431,6 +2494,12 @@ One model a provider offers, for the role editor (F4).
 | `documents` | `integer` | yes |
 | `memories` | `integer` | yes |
 
+### RemovedDraft
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | `string` | yes |
+
 ### Restored
 
 | Field | Type | Required |
@@ -2595,6 +2664,18 @@ The run totals the per-run limits apply to (F2).
 | `network` | `boolean` | yes |
 | `python_without_docker` | [PythonWithoutDocker](#pythonwithoutdocker) | yes |
 | `state` | `service` | `ready` | `not_running` | `not_installed` | yes |
+
+### SaveRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `folder` | `string` or `null` | no |
+
+### SavedDraft
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `path` | `string` | yes |
 
 ### SavedSecrets
 

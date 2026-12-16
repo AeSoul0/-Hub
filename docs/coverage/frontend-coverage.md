@@ -30,6 +30,7 @@ pie title Rows by area
 |---|---|---|---|---|
 | 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
+| 1b | Files a model makes are drafts of their conversation, never written on the computer by themselves: `create_draft` (text), and the files Python without Docker leaves in `/tmp/out`; kept under the data folder per conversation (`GET /api/conversations/{conversation_id}/drafts`, a draft served so it cannot run `GET …/drafts/{name}`); Save to computer into Downloads or an allowed folder, never over a file (`POST …/drafts/{name}/save`, and `save_draft` on a clear request); delete (`DELETE …/drafts/{name}`) | Nucleo → FILES tab: each draft with kind and size, Preview (Markdown formatted, text as its source, images), Save to computer (Save in: Downloads or an allowed folder), Delete in the app's own dialog | ✓ | Roadmap 12, ADR-112 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
 | 4 | Speech recognition model and language | Control Plane → VOICE | ✓ | F3 |
 | 5 | Voice engine (Piper, ElevenLabs or SpaceXAI), voice, model or language, key | Control Plane → VOICE | ✓ | F3 |
@@ -284,6 +285,10 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GET /api/voice` | 4, 5, 8, 9 |
 | `GET /api/voice/elevenlabs/voices` | 5 |
 | `POST /api/voice/speak` | 6 |
+| `GET /api/conversations/{conversation_id}/drafts` | 1b |
+| `GET /api/conversations/{conversation_id}/drafts/{name}` | 1b |
+| `POST /api/conversations/{conversation_id}/drafts/{name}/save` | 1b |
+| `DELETE /api/conversations/{conversation_id}/drafts/{name}` | 1b |
 | `GET /api/voice/wake/{model}` | 61 |
 | `GET /desktop/launch/{token}` | S1 |
 | `GET /docs` | 51 |
