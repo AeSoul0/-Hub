@@ -1545,6 +1545,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/voice/piper/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download State */
+        get: operations["download_state_api_voice_piper_install_get"];
+        put?: never;
+        /** Download */
+        post: operations["download_api_voice_piper_install_post"];
+        /** Cancel Download */
+        delete: operations["cancel_download_api_voice_piper_install_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voice/piper/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Voices */
+        get: operations["list_voices_api_voice_piper_voices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voice/piper/voices/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Voice */
+        delete: operations["remove_voice_api_voice_piper_voices__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/voice/speak": {
         parameters: {
             query?: never;
@@ -2439,6 +2492,11 @@ export interface components {
             /** Suffixes */
             suffixes: string[];
             totals: components["schemas"]["DocumentTotals"];
+        };
+        /** DownloadRequest */
+        DownloadRequest: {
+            /** Voice */
+            voice: string;
         };
         /** DownloadedModel */
         DownloadedModel: {
@@ -3444,6 +3502,84 @@ export interface components {
             /** Tools */
             tools: number | null;
         };
+        /** PiperCatalog */
+        PiperCatalog: {
+            /** Error */
+            error: string | null;
+            /** Fetched At */
+            fetched_at: number;
+            /** Languages */
+            languages: components["schemas"]["PiperLanguage"][];
+            /** Offline */
+            offline: boolean;
+            /** Selected */
+            selected: string;
+            /** Voices */
+            voices: components["schemas"]["PiperVoice"][];
+        };
+        /** PiperDownload */
+        PiperDownload: {
+            /** Current */
+            current?: string | null;
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /** Error */
+            error?: string | null;
+            /** Finished At */
+            finished_at?: number | null;
+            /** Id */
+            id?: string | null;
+            /** Started At */
+            started_at?: number | null;
+            /** State */
+            state: string;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /** Voice */
+            voice?: string | null;
+        };
+        /** PiperLanguage */
+        PiperLanguage: {
+            /** English */
+            english: string;
+            /** Family */
+            family: string;
+            /** Native */
+            native: string;
+            /** Voices */
+            voices: number;
+        };
+        /** PiperVoice */
+        PiperVoice: {
+            /** Bytes */
+            bytes: number;
+            /** Country */
+            country: string;
+            /** Family */
+            family: string;
+            /** Installed */
+            installed: boolean;
+            /** Key */
+            key: string;
+            /** Language */
+            language: string;
+            /** Language English */
+            language_english: string;
+            /** Language Native */
+            language_native: string;
+            /** Name */
+            name: string;
+            /** Quality */
+            quality: string;
+            /** Speakers */
+            speakers: number;
+        };
         /**
          * PlanEstimate
          * @description What a long task will cost and take, the part already spent included (Z4).
@@ -3587,6 +3723,11 @@ export interface components {
             documents: number;
             /** Memories */
             memories: number;
+        };
+        /** RemovedVoice */
+        RemovedVoice: {
+            /** Removed */
+            removed: string;
         };
         /** Restored */
         Restored: {
@@ -7231,6 +7372,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CloudVoices"];
+                };
+            };
+        };
+    };
+    download_state_api_voice_piper_install_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiperDownload"];
+                };
+            };
+        };
+    };
+    download_api_voice_piper_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiperDownload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_download_api_voice_piper_install_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiperDownload"];
+                };
+            };
+        };
+    };
+    list_voices_api_voice_piper_voices_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiperCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_voice_api_voice_piper_voices__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedVoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

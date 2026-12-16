@@ -158,6 +158,39 @@ ITALIAN: Dict[str, str] = {
         "Il modello Aurora non c'è: metti il tuo modello openWakeWord in {path}, oppure scegli una parola pronta."
     ),
     "The bundled Aurora Gen 2 model is missing or damaged.": "Il modello Aurora Gen 2 incluso è mancante o danneggiato.",
+    # --- Piper voice browser (ADR-111) -------------------------------------
+    "ÆHub reads Piper voices only from Hugging Face, not from {host}.": (
+        "ÆHub legge le voci Piper solo da Hugging Face, non da {host}."
+    ),
+    "{what} is not on Hugging Face any more (404).": "{what} non è più su Hugging Face (404).",
+    "Hugging Face asked to slow down (429): try again in a minute.": (
+        "Hugging Face ha chiesto di rallentare (429): riprova tra un minuto."
+    ),
+    "Hugging Face answered {status_code} for {what}.": "Hugging Face ha risposto {status_code} per {what}.",
+    "Hugging Face cannot be reached.": "Hugging Face non è raggiungibile.",
+    "The voice catalogue is larger than expected: not read.": (
+        "Il catalogo delle voci è più grande del previsto: non letto."
+    ),
+    "The voice catalogue has no voice ÆHub can use.": "Il catalogo non ha nessuna voce che ÆHub possa usare.",
+    "{name} is not a Piper voice name.": "{name} non è il nome di una voce Piper.",
+    "This voice speaks the replies: choose and save another one first.": (
+        "Questa voce legge le risposte: prima scegline e salvane un'altra."
+    ),
+    "{name} is not installed.": "{name} non è installata.",
+    "{name} is larger than the catalogue says: not kept.": "{name} è più grande di quanto dice il catalogo: scartata.",
+    "{name} arrived cut short ({got} of {expected} bytes): not kept.": (
+        "{name} è arrivata incompleta ({got} di {expected} byte): scartata."
+    ),
+    "{name} does not match the catalogue (MD5): not kept.": "{name} non corrisponde al catalogo (MD5): scartata.",
+    "{name} is not valid JSON: not kept.": "{name} non è un JSON valido: scartato.",
+    "The voice could not be written to disk: {detail}": "Non è stato possibile scrivere la voce sul disco: {detail}",
+    "{name} is not in the Piper catalogue.": "{name} non è nel catalogo Piper.",
+    "Another voice is downloading: wait for it or cancel it.": (
+        "Un'altra voce si sta scaricando: aspetta che finisca o annullala."
+    ),
+    "{key} was not downloaded.": "{key} non è stata scaricata.",
+    "The Piper voice {name} could not be downloaded: {exc}": "Non è stato possibile scaricare la voce Piper {name}: {exc}",
+    "Only an admin can download or delete voices.": "Solo un amministratore può scaricare o eliminare le voci.",
     "{path} is too large to be a wake word model.": "{path} è troppo grande per essere un modello d'attivazione.",
     "Wake model {file} has SHA-256 {actual}, expected {sha256}. The file was not used.": (
         "Il modello d'attivazione {file} ha SHA-256 {actual}, atteso {sha256}. Il file non è stato usato."

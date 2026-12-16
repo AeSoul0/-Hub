@@ -36,6 +36,7 @@ pie title Rows by area
 | 6 | Voice preview | Control Plane → VOICE | ✓ | F3 |
 | 7 | Voice answer of a run asked by voice and resumed after an approval | Nucleo | ✓ | F3 |
 | 8 | Voice models already downloaded, with their size | Control Plane → VOICE | ✓ | F3 |
+| 8b | The Piper voice catalogue: every voice with its language, quality and size, read once a day and kept for offline (`GET /api/voice/piper/voices`); a download checked against the catalogue's size and MD5, with progress, cancel and retry, nothing half written (`GET/POST/DELETE /api/voice/piper/install`); delete an installed voice, never the one in use (`DELETE /api/voice/piper/voices/{name}`) | Control Plane → VOICE → Piper voices (search, language, quality, only installed; Use, Download, Delete in the app's own dialog) | ✓ | Roadmap 11, ADR-111 |
 | 9 | Voice on or off (`AEHUB_VOICE`) and when the models are freed (`AEHUB_VOICE_IDLE_MINUTES`) | Control Plane → VOICE, Power and memory | ✓ | F9 |
 | 63 | Past conversations: list, search in commands and answers, going back (`GET /api/conversations`, `GET /api/conversations/{conversation_id}`; the `conversation` field of `/ask` and `/listen`) | Nucleo → HISTORY (search, open to go on, New conversation) | ✓ | N6, ADR-045 |
 
@@ -285,6 +286,11 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `GET /api/voice/elevenlabs/voices` | 5 |
 | `POST /api/voice/speak` | 6 |
 | `GET /api/voice/wake/{model}` | 61 |
+| `GET /api/voice/piper/voices` | 8b |
+| `DELETE /api/voice/piper/voices/{name}` | 8b |
+| `GET /api/voice/piper/install` | 8b |
+| `POST /api/voice/piper/install` | 8b |
+| `DELETE /api/voice/piper/install` | 8b |
 | `GET /desktop/launch/{token}` | S1 |
 | `GET /docs` | 51 |
 | `GET /docs/oauth2-redirect` | 51 |
@@ -392,6 +398,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `OPENROUTER_API_KEY` | The provider's key, in the keyring | 23 |
 | `ELEVENLABS_API_KEY` | The cloud voice's key, in the keyring | 5 |
 | `XAI_API_KEY` | The SpaceXAI voice's key, in the keyring | 5 |
+| `AEHUB_PIPER_VOICES_URL` | Where Piper voices are read instead of Hugging Face (a mirror; the desktop tests' fake server); unset, `huggingface.co/rhasspy/piper-voices` (ADR-111) | 8b |
 | `AEHUB_CHATGPT_PLAN` | The ChatGPT plan's tokens and issued client id, in the keyring or the vault; written by Continue with ChatGPT (ADR-092) | 70 |
 | `AEHUB_CHATGPT_HOST_ID` | This installation's opaque id for OpenAI, made on the first ChatGPT sign-in | 70 |
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |

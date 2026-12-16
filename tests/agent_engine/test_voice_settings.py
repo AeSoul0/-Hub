@@ -241,6 +241,9 @@ def test_status_lists_settings_and_models_on_disk(tmp_path):
     (whisper / "model").write_bytes(b"w" * 300)
     (root / "piper").mkdir(parents=True)
     (root / "piper" / "it_IT-paola-medium.onnx").write_bytes(b"p" * 120)
+    (root / "piper" / "it_IT-paola-medium.onnx.json").write_bytes(b"{}" * 5)
+    # A model without its config cannot speak: not listed (ADR-111).
+    (root / "piper" / "en_US-lessac-medium.onnx").write_bytes(b"p" * 50)
     replace_stored({"AEHUB_STT_LANGUAGE": "auto"})
 
     status = voice_client().get("/api/voice").json()
@@ -252,7 +255,7 @@ def test_status_lists_settings_and_models_on_disk(tmp_path):
     assert status["tts"]["elevenlabs_key"] is False
     assert status["downloaded"] == {
         "whisper": [{"name": "base", "bytes": 300}],
-        "piper": [{"name": "it_IT-paola-medium", "bytes": 120}],
+        "piper": [{"name": "it_IT-paola-medium", "bytes": 130}],
     }
 
 

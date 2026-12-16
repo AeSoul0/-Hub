@@ -158,7 +158,8 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 - **VOICE:**
   - turn the voice on or off and choose which voice reads the answers (Piper, on the computer, or an online voice with its key);
   - choose the recognition language and the wake word;
-  - "Preview" plays the voice.
+  - "Preview" plays the voice;
+  - **Piper voices** lists every voice of the Piper catalogue: search by name, language or country, filter by language (the chosen voice's comes first), quality or "only installed". **Download** shows the percent and the MB, can be cancelled and tried again; each voice is checked against the catalogue before it is kept, so a cut or wrong download leaves nothing behind. **Use** puts the voice in the field, and **Save** makes it read the answers. **Delete** frees the disk, but not for the voice in use. Offline, the list is the last copy read, and says so.
 
   ![VOICE: on/off, wake word, interruption and recognition](../images/voice.jpg)
 
@@ -263,7 +264,7 @@ To disconnect the editors, revoke **Editor (ACP)** in SYSTEM, or run `acp.py --l
 | "The connection dropped, but ÆHub is still working" | Wait: the answer still arrives in the conversation |
 | The Critic often rejects the answers | In SETTINGS choose a more capable model for the Critic |
 | The microphone does not work | The browser needs the microphone permission; in the Codespace the address is HTTPS, so it works. Check that the voice switch is on |
-| You want an English Piper voice | In **Voice → Reply voice**, select **Piper** and set `en_US-lessac-medium`, or ask Aurora to select it. ÆHub downloads the voice model on first use. The interface and microphone language have their own settings. |
+| You want an English Piper voice | In **Voice → Piper voices**, choose English, **Download** a voice (for example `en_US-lessac-medium`), then **Use** and **Save**; or ask Aurora to select it, and ÆHub downloads it on first use. The interface and microphone language have their own settings. |
 | "The context window of … is not known" | Set the model's real window in SETTINGS → Engine → Context windows (for Ollama, its `OLLAMA_CONTEXT_LENGTH`) |
 | You do not know what it is doing | RUNS pane → Timeline, or "Details →" for the whole run |
 

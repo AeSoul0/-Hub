@@ -535,8 +535,12 @@ SPECS: Tuple[SettingSpec, ...] = (
         label="Piper voice",
         kind="text",
         default="it_IT-paola-medium",
-        help="A voice of the Piper catalogue, e.g. it_IT-paola-medium; downloaded on first use.",
-        pattern=r"[a-z]{2,3}_[A-Z]{2}-[A-Za-z0-9_]{1,40}-(x_low|low|medium|high)",
+        help=(
+            "A voice of the Piper catalogue, e.g. it_IT-paola-medium; pick and install it "
+            "under Piper voices, or it is downloaded (checked) on first use."
+        ),
+        # \w: a few catalogue names are not ASCII (pt_PT-tugão-medium).
+        pattern=r"[a-z]{2,3}_[A-Z]{2}-\w{1,40}-(x_low|low|medium|high)",
     ),
     SettingSpec(
         name="AEHUB_ELEVENLABS_VOICE",
