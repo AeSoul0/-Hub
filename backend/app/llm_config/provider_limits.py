@@ -25,8 +25,9 @@ internal endpoint is called, and the keys go only to their own provider:
   Anthropic exposes no credit balance. The rate limits come from the
   `anthropic-ratelimit-*` headers of the answers the official Python SDK
   receives (the adapter's `AsyncAnthropic`), when there has been one.
-- **openai**, **groq**, **google**, **mistral**: no official endpoint for the credit
-  left: "not available".
+- **openai**, **groq**: rate limits from their documented HTTP response
+  headers. These windows measure traffic, independently of billing.
+- **google**, **mistral**: no readable residual balance.
 - **local**: no limits; not listed.
 
 A provider is listed when it can be called: its key is set, or the plan is
@@ -35,13 +36,15 @@ connected. Answers are cached for CACHE_SECONDS; `refresh` asks again.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import os
+import re
 import threading
 import time
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Mapping, Optional
 
 from app.llm_config.providers import OPENROUTER_BASE_URL, PROVIDER_KEYS
@@ -52,6 +55,17 @@ TIMEOUT_SECONDS = 10.0
 CACHE_SECONDS = 60
 ANTHROPIC_HEADER_PREFIX = "anthropic-ratelimit-"
 ANTHROPIC_WINDOWS = ("requests", "tokens", "input-tokens", "output-tokens")
+RATE_WINDOWS: dict[str, dict[str, int | None]] = {
+    "openai": {"requests": None, "tokens": None},
+    "groq": {"requests": 1440, "tokens": 1},
+}
+MAX_RATE_MODELS = 32
+MANAGE_URLS = {
+    "openai": "https://platform.openai.com/settings/organization/limits",
+    "groq": "https://console.groq.com/settings/limits",
+    "google": "https://aistudio.google.com/usage",
+    "mistral": "https://console.mistral.ai/usage",
+}
 
 # The order SETTINGS shows them in.
 ORDER = (
@@ -79,6 +93,7 @@ class Window:
     window_minutes: Optional[int] = None
     resets_in_seconds: Optional[int] = None
     resets_at: Optional[str] = None
+    model: Optional[str] = None
 
 
 @dataclass
@@ -121,6 +136,7 @@ class ProviderLimit:
 
 
 _seen: Dict[str, tuple[float, List[Window]]] = {}
+_seen_models: Dict[str, Dict[str, tuple[bytes, float, List[Window]]]] = {}
 _seen_lock = threading.Lock()
 
 
@@ -193,11 +209,54 @@ def anthropic_http_client(transport: Any = None) -> Any:
     return client
 
 
+def api_rate_windows(provider: str, model: str, headers: Mapping[str, str], now: float) -> List[Window]:
+    found = []
+    for name, duration in RATE_WINDOWS[provider].items():
+        limit = _number(headers.get(f"x-ratelimit-limit-{name}"))
+        remaining = _number(headers.get(f"x-ratelimit-remaining-{name}"))
+        if limit is None or limit == 0 or remaining is None:
+            continue
+        reset = (headers.get(f"x-ratelimit-reset-{name}") or "")[:50]
+        seconds = None
+        if re.fullmatch(r"(?:\d+(?:\.\d+)?(?:ms|s|m|h|d))+", reset):
+            units = {"ms": 0.001, "s": 1, "m": 60, "h": 3600, "d": 86400}
+            delay = sum(float(value) * units[unit] for value, unit in re.findall(r"(\d+(?:\.\d+)?)(ms|s|m|h|d)", reset))
+            if delay < 365 * 86400:
+                seconds = datetime.fromtimestamp(now + delay, tz=timezone.utc).isoformat()
+        found.append(Window(name=name, limit=limit, remaining=min(remaining, limit), window_minutes=duration, resets_at=seconds, model=model))
+    return found
+
+
+def api_rate_http_client(provider: str, model: str, api_key: str) -> Any:
+    from pydantic_ai._http import create_async_httpx2_client
+    from pydantic_ai.models import create_async_http_client
+
+    client = create_async_httpx2_client() if provider == "openai" else create_async_http_client()
+    key_id = hashlib.sha256(api_key.encode()).digest()
+
+    async def keep(response: Any) -> None:
+        if _key(provider) != api_key:
+            return
+        now = time.time()
+        windows = api_rate_windows(provider, model, response.headers, now)
+        if windows:
+            with _seen_lock:
+                seen = _seen_models.setdefault(provider, {})
+                seen.pop(model, None)
+                if len(seen) >= MAX_RATE_MODELS:
+                    del seen[next(iter(seen))]
+                seen[model] = (key_id, now, windows)
+
+    client.event_hooks["response"] = [*client.event_hooks.get("response", []), keep]
+    return client
+
+
 def clear() -> None:
     """Forget the cache and the limits seen (tests, a key change)."""
     global _cache
     with _seen_lock:
         _seen.clear()
+        _seen_models.clear()
     with _cache_lock:
         _cache = None
 
@@ -292,14 +351,14 @@ def _vibe() -> Optional[ProviderLimit]:
 
     plan = vibe.status()
     check = plan["check"]
-    if not check:
+    if not check or not check.get("installed"):
         return None
 
     entry = ProviderLimit(
         provider="vibe",
         kind="plan",
-        state="ok" if check.get("signed_in") else "signed_out",
-        reason="" if check.get("signed_in") else "vibe_no_key",
+        state="unavailable" if check.get("signed_in") or not check.get("installed") else "signed_out",
+        reason="vibe_windows_unreported" if check.get("signed_in") else "vibe_no_key",
         source="vibe",
         manage_url=plan["usage_page"],
     )
@@ -316,15 +375,16 @@ def _gemini_plan() -> Optional[ProviderLimit]:
 
     plan = gemini_plan.status()
     check = plan["check"]
-    if not check:
+    if not check or not check.get("installed"):
         return None
 
-    signed_in = bool(check.get("signed_in"))
+    signed_out = check.get("installed") and check.get("signed_in") is False
+    has_windows = bool(plan["windows"])
     entry = ProviderLimit(
         provider="gemini_plan",
         kind="plan",
-        state="ok" if signed_in else "signed_out",
-        reason="" if signed_in else "gemini_plan_signed_out",
+        state="ok" if has_windows else "signed_out" if signed_out else "unavailable",
+        reason="" if has_windows else "gemini_plan_signed_out" if signed_out else "gemini_plan_unreported",
         source="antigravity",
         manage_url=plan["usage_page"],
         windows=[
@@ -365,10 +425,22 @@ def _anthropic() -> Optional[ProviderLimit]:
     return entry
 
 
-def _without_endpoint(provider: str) -> Optional[ProviderLimit]:
-    if not _key(provider):
+def _api_key_limits(provider: str) -> Optional[ProviderLimit]:
+    key = _key(provider)
+    if not key:
         return None
-    return ProviderLimit(provider=provider, kind="credit", state="unavailable", reason="no_balance_endpoint")
+    key_id = hashlib.sha256(key.encode()).digest()
+    with _seen_lock:
+        readings = [(at, windows) for identity, at, windows in _seen_models.get(provider, {}).values() if identity == key_id]
+    return ProviderLimit(
+        provider=provider,
+        kind="credit",
+        state="ok" if readings else "unavailable",
+        reason="no_balance_endpoint",
+        windows=[window for _, windows in reversed(readings) for window in windows],
+        at=readings[-1][0] if readings else None,
+        manage_url=MANAGE_URLS.get(provider),
+    )
 
 
 def _openrouter_balance(data: Any) -> Balance:
@@ -438,12 +510,24 @@ async def limits(refresh: bool = False, transport: Any = None) -> List[Dict[str,
     limits. Never raises for one provider: its line says what went wrong.
     `transport` is for the tests: answers without the network.
     """
+    import asyncio
+
     import httpx
+
+    from app.llm_config import claude_code, gemini_plan, vibe
 
     global _cache
     with _cache_lock:
         if not refresh and _cache and time.monotonic() - _cache[0] < CACHE_SECONDS:
             return _cache[1]
+
+    # These checks read CLI state and quotas without starting a model turn.
+    await asyncio.gather(
+        claude_code.check(refresh=refresh),
+        vibe.check(refresh=refresh),
+        gemini_plan.check(refresh=refresh),
+        return_exceptions=True,
+    )
 
     entries: List[Optional[ProviderLimit]] = []
     for provider in ORDER:
@@ -462,7 +546,7 @@ async def limits(refresh: bool = False, transport: Any = None) -> List[Dict[str,
                 async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as client:
                     entries.append(await _openrouter(client))
             else:
-                entries.append(_without_endpoint(provider))
+                entries.append(_api_key_limits(provider))
         except Exception as exc:  # noqa: BLE001 - one provider never hides the others
             logger.warning("Limits of %s not read: %s", provider, type(exc).__name__)
             entries.append(ProviderLimit(provider=provider, kind="credit", state="unexpected", reason="error"))

@@ -16,14 +16,12 @@ import { type LiveView } from "@/lib/nucleo/runTypes";
 import { initialRuns, runsReducer } from "@/lib/nucleo/runs";
 import { useText } from "@/lib/i18n";
 
-import { CONFIRM_MS, errorOf, LIVE_REFRESH_MS, TEXT, type Budget, type Say } from "./nucleoText";
-import type { Schemas } from "@/lib/api/types";
+import { CONFIRM_MS, errorOf, LIVE_REFRESH_MS, TEXT, type Say } from "./nucleoText";
 
 export function useRunControls(say: Say, dispatch: Dispatch<NucleoAction>) {
     const t = useText(TEXT);
     const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
     const [deciding, setDeciding] = useState(false);
-    const [budget, setBudget] = useState<Budget | null>(null);
     const [runs, runsDispatch] = useReducer(
         runsReducer,
         initialRuns,
@@ -31,6 +29,7 @@ export function useRunControls(say: Say, dispatch: Dispatch<NucleoAction>) {
     );
     const [confirmStop, setConfirmStop] = useState(false);
     const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const liveRequest = useRef(0);
 
     const refreshApprovals = useCallback(async () => {
         try {
@@ -42,28 +41,21 @@ export function useRunControls(say: Say, dispatch: Dispatch<NucleoAction>) {
         }
     }, [dispatch]);
 
-    const refreshBudget = useCallback(async () => {
-        try {
-            const stats = await getJson<Schemas["RunStats"]>("/api/runs/stats", {
-                params: { days: 1 },
-            });
-            setBudget(stats.budget);
-        } catch {
-            // Optional: the chip just stays hidden.
-        }
-    }, []);
-
     const refreshLive = useCallback(async () => {
+        const request = ++liveRequest.current;
         try {
             const view = await getJson<LiveView>("/api/runs/live");
+            if (liveRequest.current !== request) return;
             runsDispatch({ type: "live", view, now: Date.now() });
+            dispatch({ type: "liveRuns", ids: view.runs.map((run) => run.run_id) });
         } catch {
             // The meters keep following the live events.
         }
-    }, []);
+    }, [dispatch]);
 
     // A burst of run events reads the live runs once.
     const refreshLiveSoon = useCallback(() => {
+        liveRequest.current += 1;
         if (liveTimer.current) {
             clearTimeout(liveTimer.current);
         }
@@ -73,14 +65,13 @@ export function useRunControls(say: Say, dispatch: Dispatch<NucleoAction>) {
         }, LIVE_REFRESH_MS);
     }, [refreshLive]);
 
-    useEffect(
-        () => () => {
-            if (liveTimer.current) {
-                clearTimeout(liveTimer.current);
-            }
-        },
-        []
-    );
+    useEffect(() => {
+        if (recallNucleo()?.nucleo.activeRuns.length) void refreshLive();
+        return () => {
+            liveRequest.current += 1;
+            if (liveTimer.current) clearTimeout(liveTimer.current);
+        };
+    }, [refreshLive]);
 
     // "Stop all" asks for a second click, then forgets it.
     useEffect(() => {
@@ -144,12 +135,10 @@ export function useRunControls(say: Say, dispatch: Dispatch<NucleoAction>) {
     return {
         approvals,
         deciding,
-        budget,
         runs,
         runsDispatch,
         confirmStop,
         refreshApprovals,
-        refreshBudget,
         refreshLive,
         refreshLiveSoon,
         decide,

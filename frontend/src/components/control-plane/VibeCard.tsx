@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { useSignInReturn } from "@/lib/signInReturn";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
@@ -30,13 +31,13 @@ const POLL_TRIES = 45;
 const TEXT = catalog("VibeCard.TEXT", {
     en: {
         title: "Mistral plan (Vibe)",
-        help: "Use your Mistral plan for the models through Vibe, Mistral's own program: requests count toward your plan, not toward a bill. ÆHub never reads your key: you sign in inside Vibe, on this computer. Add vibe models to the roles below once signed in.",
+        help: "Use Vibe to connect your Mistral account. In Vibe's setup, choose Launch browser to use your plan or enter an API key. Add Vibe models to your roles once setup is complete.",
         checking: "Checking Vibe…",
         missing: "Vibe is not installed on this computer.",
         install: "How to install it",
         installed: (version: string) =>
             `Vibe ${version} is installed, but has no Mistral key to answer with.`,
-        connected: (version: string) => `Using Mistral plan · Vibe ${version}`,
+        connected: (version: string) => `Vibe is configured · ${version}`,
         error: (code: string) => `Vibe did not answer (${code}).`,
         signIn: "Sign in",
         recheck: "Check again",
@@ -45,19 +46,19 @@ const TEXT = catalog("VibeCard.TEXT", {
         copy: "Copy",
         copied: "Copied",
         limitsHelp:
-            "The plan's limits apply, shared with your other Mistral apps. Mistral gives apps no way to read what is left, so no window is shown here; the runs stop on the budget you set below.",
+            "Check the remaining allowance and pay-as-you-go settings in your Mistral dashboard.",
         manage: "Manage usage",
         failed: "Not done:",
     },
     it: {
         title: "Piano Mistral (Vibe)",
-        help: "Usa il tuo piano Mistral per i modelli tramite Vibe, il programma di Mistral: le richieste contano sul piano, non su una fattura. ÆHub non legge mai la tua chiave: l'accesso lo fai dentro Vibe, su questo computer. Dopo l'accesso, aggiungi i modelli vibe ai ruoli qui sotto.",
+        help: "Collega il tuo account Mistral tramite Vibe. Nella configurazione di Vibe scegli Launch browser per usare il piano oppure inserisci una chiave API. Poi puoi assegnare i modelli Vibe ai ruoli.",
         checking: "Controllo Vibe…",
         missing: "Vibe non è installato su questo computer.",
         install: "Come installarlo",
         installed: (version: string) =>
             `Vibe ${version} è installato, ma non ha una chiave Mistral per rispondere.`,
-        connected: (version: string) => `Piano Mistral in uso · Vibe ${version}`,
+        connected: (version: string) => `Vibe configurato · ${version}`,
         error: (code: string) => `Vibe non ha risposto (${code}).`,
         signIn: "Accedi",
         recheck: "Ricontrolla",
@@ -66,7 +67,7 @@ const TEXT = catalog("VibeCard.TEXT", {
         copy: "Copia",
         copied: "Copiato",
         limitsHelp:
-            "Valgono i limiti del piano, condivisi con le altre app Mistral. Mistral non dà alle app un modo di leggere quanto resta, quindi qui non c'è nessuna finestra; le run si fermano sul budget che imposti qui sotto.",
+            "Controlla la quota residua e le impostazioni del consumo a pagamento nel pannello Mistral.",
         manage: "Gestisci l'uso",
         failed: "Non fatto:",
     },
@@ -126,6 +127,11 @@ export default function VibeCard({ onChange }: { onChange?: () => void }) {
         return () => clearTimeout(next);
     }, [polls, load]);
 
+    const probeOnReturn = useCallback(() => {
+        if (polls > 0) void load(true);
+    }, [load, polls]);
+    const signInLeft = useSignInReturn(probeOnReturn);
+
     const signIn = async () => {
         setBusy(true);
         setNote("");
@@ -133,6 +139,7 @@ export default function VibeCard({ onChange }: { onChange?: () => void }) {
             const done = await postJson<Schemas["VibeLogin"]>("/api/models/vibe/login", {});
             setCommand(done.opened ? "" : done.command);
             setNote(done.opened ? t.opened : "");
+            signInLeft();
             setPolls(POLL_TRIES);
         } catch (error) {
             setNote(`${t.failed} ${errorText(error)}`);

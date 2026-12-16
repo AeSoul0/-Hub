@@ -14,6 +14,7 @@
  */
 "use client";
 
+import { useSignInReturn } from "@/lib/signInReturn";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
@@ -32,7 +33,7 @@ const POLL_TRIES = 45;
 const TEXT = catalog("GeminiPlanCard.TEXT", {
     en: {
         title: "Gemini plan (Antigravity)",
-        help: "Use your Gemini plan through Antigravity, Google's own program: requests count toward your plan, not toward a bill. ÆHub never reads your credentials: you sign in inside Antigravity, on this computer. Add gemini_plan models to the roles below once signed in.",
+        help: "Connect your Google account through Antigravity on this computer, then assign its models to your roles.",
         checking: "Checking Antigravity\u2026",
         missing: "The Antigravity CLI (agy) is not installed on this computer.",
         install: "How to install it",
@@ -47,13 +48,13 @@ const TEXT = catalog("GeminiPlanCard.TEXT", {
         copy: "Copy",
         copied: "Copied",
         limitsHelp:
-            "The plan's limits apply, shared with your other Gemini apps. When Antigravity reports what is left of the quota, the limits chip shows it; otherwise the runs stop on the budget you set below.",
+            "Antigravity reports the remaining quota for each model group in Limits. Models in the same group share their quota.",
         manage: "Manage usage",
         failed: "Not done:",
     },
     it: {
         title: "Piano Gemini (Antigravity)",
-        help: "Usa il tuo piano Gemini tramite Antigravity, il programma di Google: le richieste contano sul piano, non su una fattura. \u00c6Hub non legge mai le tue credenziali: l'accesso lo fai dentro Antigravity, su questo computer. Dopo l'accesso, aggiungi i modelli gemini_plan ai ruoli qui sotto.",
+        help: "Collega il tuo account Google tramite Antigravity su questo computer, poi assegna i suoi modelli ai ruoli.",
         checking: "Controllo Antigravity\u2026",
         missing: "La CLI di Antigravity (agy) non \u00e8 installata su questo computer.",
         install: "Come installarla",
@@ -68,7 +69,7 @@ const TEXT = catalog("GeminiPlanCard.TEXT", {
         copy: "Copia",
         copied: "Copiato",
         limitsHelp:
-            "Valgono i limiti del piano, condivisi con le altre app Gemini. Quando Antigravity dice quanto resta della quota, la chip dei limiti lo mostra; altrimenti le run si fermano sul budget che imposti qui sotto.",
+            "Antigravity riporta in Limiti la quota residua per gruppo. I modelli dello stesso gruppo condividono la quota.",
         manage: "Gestisci l'uso",
         failed: "Non fatto:",
     },
@@ -128,6 +129,11 @@ export default function GeminiPlanCard({ onChange }: { onChange?: () => void }) 
         return () => clearTimeout(next);
     }, [polls, load]);
 
+    const probeOnReturn = useCallback(() => {
+        if (polls > 0) void load(true);
+    }, [load, polls]);
+    const signInLeft = useSignInReturn(probeOnReturn);
+
     const signIn = async () => {
         setBusy(true);
         setNote("");
@@ -138,6 +144,7 @@ export default function GeminiPlanCard({ onChange }: { onChange?: () => void }) 
             );
             setCommand(done.opened ? "" : done.command);
             setNote(done.opened ? t.opened : "");
+            signInLeft();
             setPolls(POLL_TRIES);
         } catch (error) {
             setNote(`${t.failed} ${errorText(error)}`);

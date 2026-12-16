@@ -2930,6 +2930,8 @@ export interface components {
         LimitWindow: {
             /** Limit */
             limit: number | null;
+            /** Model */
+            model?: string | null;
             /** Name */
             name: string;
             /** Remaining */
@@ -3639,6 +3641,10 @@ export interface components {
         };
         /** RoutedModel */
         RoutedModel: {
+            /** Catalog Price */
+            catalog_price?: {
+                [key: string]: number;
+            } | null;
             /** Model */
             model: string;
             /** Priced */

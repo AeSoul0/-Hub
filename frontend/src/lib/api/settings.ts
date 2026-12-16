@@ -120,6 +120,7 @@ export function mergePrices(
 
     for (const [model, price] of Object.entries(rows)) {
         if (price.input.trim() === "" && price.output.trim() === "") {
+            delete table[model];
             continue;
         }
         table[model] = { input: Number(price.input), output: Number(price.output) };
