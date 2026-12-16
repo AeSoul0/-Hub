@@ -21,7 +21,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (14)
+- [settings](#settings) (16)
 - [skills](#skills) (5)
 - [system](#system) (12)
 - [tools](#tools) (16)
@@ -646,6 +646,18 @@ Update Settings
 Finish Onboarding
 
 **Answers** 200: [SettingsView](#settingsview)
+
+### `GET /api/settings/prices`
+
+Get Price Catalog
+
+**Answers** 200: [PriceCatalog](#pricecatalog)
+
+### `POST /api/settings/prices/refresh`
+
+Download LiteLLM's prices now; the copy on disk changes only if the new one is right.
+
+**Answers** 200: [PriceCatalog](#pricecatalog)
 
 ### `GET /api/settings/provider-limits`
 
@@ -2375,6 +2387,28 @@ One step of a run's plan (N7).
 | `status` | `pending` | `doing` | `done` | `failed` | `skipped` | yes |
 | `text` | `string` | yes |
 
+### PriceCatalog
+
+The providers' prices from LiteLLM (roadmap point 8, ADR-107).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `enabled` | `boolean` | yes |
+| `models` | `integer` | yes |
+| `source_url` | `string` | yes |
+| `state` | `string` | yes |
+| `updated_at` | `number` or `null` | yes |
+
+### PriceInUse
+
+The price a model is charged at now, USD per 1M tokens (point 8).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `input` | `number` or `null` | yes |
+| `output` | `number` or `null` | yes |
+| `source` | `string` or `null` | yes |
+
 ### ProcessMemory
 
 | Field | Type | Required |
@@ -2541,6 +2575,7 @@ The new key, in this answer only.
 | --- | --- | --- |
 | `catalog_price` | map of `number` or `null` | no |
 | `model` | `string` | yes |
+| `price` | [PriceInUse](#priceinuse) or `null` | no |
 | `priced` | `boolean` | yes |
 | `providers` | list of `string` | yes |
 | `roles` | list of `string` | yes |

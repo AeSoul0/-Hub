@@ -242,12 +242,23 @@ async def lifespan(
 
     vectors = asyncio.create_task(catch_up_vectors())
 
+    # The providers' published prices from LiteLLM (roadmap point 8): a look
+    # every hour, a download when the copy is a day old.
+    async def keep_prices() -> None:
+        from app.llm_config import price_catalog
+
+        while True:
+            try:
+                await asyncio.to_thread(price_catalog.refresh_if_stale)
+            except Exception as exc:  # noqa: BLE001 - a failed look must not stop the next one
+                logger.warning("Price update failed: %s", type(exc).__name__)
+            await asyncio.sleep(price_catalog.CHECK_EVERY_SECONDS)
+
+    prices = asyncio.create_task(keep_prices())
+
     from app.instant.reminders import run_scheduler
 
     scheduler = asyncio.create_task(run_scheduler())
-    from app.llm_config.price_catalog import refresh_price_catalogs
-
-    price_refresh = asyncio.create_task(refresh_price_catalogs())
 
     try:
         yield
@@ -257,8 +268,7 @@ async def lifespan(
         await asyncio.gather(scheduler, return_exceptions=True)
         voice_sweeper.cancel()
         vectors.cancel()
-        price_refresh.cancel()
-        await asyncio.gather(price_refresh, return_exceptions=True)
+        prices.cancel()
         if mcp_refresh is not None:
             mcp_refresh.cancel()
         shutdown_telemetry()

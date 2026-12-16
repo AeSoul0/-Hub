@@ -133,15 +133,9 @@ def test_prices_from_settings_are_not_estimated():
 
 
 def test_automatic_prices_are_scoped_to_the_provider_and_manual_overrides_win(monkeypatch):
-    direct = price_catalog.parse_catalog("litellm", {"gemini/shared": {
-        "mode": "chat", "litellm_provider": "gemini",
-        "input_cost_per_token": 0.000002, "output_cost_per_token": 0.00001,
-    }})
-    reseller = price_catalog.parse_catalog("openrouter", {"data": [
-        {"id": "shared", "pricing": {"prompt": "0.000003", "completion": "0.000012"}},
-        {"id": "invalid", "pricing": {"prompt": "NaN", "completion": "0"}},
-    ]})
-    monkeypatch.setattr(price_catalog, "_rates", {"litellm": direct, "openrouter": reseller})
+    # LiteLLM's table as price_catalog keeps it: one price per provider's model.
+    table = {"google:shared": (2.0, 10.0), "openrouter:shared": (3.0, 12.0)}
+    monkeypatch.setattr(price_catalog, "_read", lambda: (table, 0.0))
     assert price_for("shared", "google") == (2.0, 10.0, False)
     assert price_for("shared", "openrouter") == (3.0, 12.0, False)
     assert price_for("shared", "anthropic")[2] is True

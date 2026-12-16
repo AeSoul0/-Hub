@@ -29,7 +29,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         defaults: "Default models and local server",
         prices: "Prices",
         pricesHelp:
-            "Rates come from public catalogs. Enter both amounts to override a rate. Clear both to return to the catalog.",
+            "Your price first; without it, the provider's published price from LiteLLM (refreshed daily). Enter both amounts to override it, clear both to go back. With neither, the price is unknown and the cost is estimated high, so the budget stops runs early rather than late.",
         limits: "Budget and limits",
         attachments: "Message attachments",
         busyMessages: "Messages written while Aurora works",
@@ -68,7 +68,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         defaults: "Modelli predefiniti e server locale",
         prices: "Prezzi",
         pricesHelp:
-            "I prezzi arrivano dai cataloghi pubblici. Inserisci entrambi gli importi per usare un prezzo manuale. Svuotali per tornare al catalogo.",
+            "Prima il tuo prezzo; senza, quello pubblicato dal provider, da LiteLLM (aggiornato ogni giorno). Inserisci entrambi gli importi per sostituirlo, svuotali per tornare indietro. Senza nessuno dei due il prezzo è sconosciuto e il costo si stima alto, così il budget ferma le run prima e non dopo.",
         limits: "Budget e limiti",
         attachments: "Allegati dei messaggi",
         busyMessages: "Messaggi scritti mentre Aurora lavora",

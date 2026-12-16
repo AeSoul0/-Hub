@@ -40,10 +40,11 @@ const TEXT = textCatalog("SettingsPanels.TEXT", {
         priceOf: (side: string, model: string) =>
             `${side === "input" ? "Input" : "Output"} price of ${model}`,
         savePrices: "Save the prices",
-        automatic: "Automatic",
-        manual: "Manual",
-        unknown: "Price unavailable",
-        configured: "Rate configured",
+        inUse: "In use",
+        yours: "yours",
+        litellm: "LiteLLM",
+        inPlan: "in the plan",
+        unknownPrice: "price unknown",
     },
     it: {
         severity: { error: "blocca le run", warning: "da controllare", info: "nota" } as Record<
@@ -66,10 +67,11 @@ const TEXT = textCatalog("SettingsPanels.TEXT", {
         outputPrice: "Output · USD per 1M token",
         priceOf: (side: string, model: string) => `Prezzo ${side} di ${model}`,
         savePrices: "Salva i prezzi",
-        automatic: "Automatico",
-        manual: "Manuale",
-        unknown: "Prezzo non disponibile",
-        configured: "Prezzo configurato",
+        inUse: "In uso",
+        yours: "tuo",
+        litellm: "LiteLLM",
+        inPlan: "nel piano",
+        unknownPrice: "prezzo sconosciuto",
     },
 });
 
@@ -150,6 +152,21 @@ export function SecretList({
 
 export type PriceRows = Record<string, { input: string; output: string }>;
 
+/**
+ * The price a model is charged at now (point 8): the owner's, LiteLLM's,
+ * the plan's, or "price unknown" (never the estimate).
+ */
+export function priceInUse(
+    price: RoutedModel["price"],
+    t: { yours: string; litellm: string; inPlan: string; unknownPrice: string }
+): string {
+    if (price?.source === "plan") return t.inPlan;
+    if (!price || price.source == null || price.input == null || price.output == null) {
+        return t.unknownPrice;
+    }
+    return `$${price.input} / $${price.output} · ${price.source === "manual" ? t.yours : t.litellm}`;
+}
+
 /** Current price of a model from the AEHUB_MODEL_PRICES JSON, if any. */
 function priceOf(pricesJson: string, model: string): { input: string; output: string } {
     try {
@@ -206,6 +223,7 @@ export function PriceTable({
                             <th>{t.model}</th>
                             <th>{t.inputPrice}</th>
                             <th>{t.outputPrice}</th>
+                            <th>{t.inUse}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -213,16 +231,8 @@ export function PriceTable({
                             <tr key={entry.model}>
                                 <td>
                                     <span className={styles.mono}>{entry.model}</span>
-                                    <span className={styles.sub}>
-                                        {entry.roles.join(", ")} ·{" "}
-                                        {rows[entry.model]?.input || rows[entry.model]?.output
-                                            ? t.manual
-                                            : entry.catalog_price
-                                              ? t.automatic
-                                              : entry.priced
-                                                ? t.configured
-                                                : t.unknown}
-                                    </span>
+                                    {/* Where the price comes from is in the In use column. */}
+                                    <span className={styles.sub}>{entry.roles.join(", ")}</span>
                                 </td>
                                 {(["input", "output"] as const).map((side) => (
                                     <td key={side}>
@@ -242,6 +252,7 @@ export function PriceTable({
                                         />
                                     </td>
                                 ))}
+                                <td>{priceInUse(entry.price, t)}</td>
                             </tr>
                         ))}
                     </tbody>

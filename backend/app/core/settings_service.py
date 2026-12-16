@@ -377,7 +377,7 @@ def check_configuration() -> List[ConfigIssue]:
                 roles_by_provider.setdefault(target.provider, [])
                 if role.value not in roles_by_provider[target.provider]:
                     roles_by_provider[target.provider].append(role.value)
-                # The ChatGPT and Claude plans have no price per token (ADR-092, ADR-100).
+                # Plans cost no tokens (ADR-092, ADR-100); a price of the owner's or LiteLLM's is not estimated.
                 if target.provider not in PLAN_PROVIDERS and price_for(target.model, target.provider)[2]:
                     models.add(target.model)
 
@@ -623,8 +623,8 @@ def routed_models() -> List[Dict[str, object]]:
     Every model the current routing can call, with its roles and whether it
     has a configured price. Empty when the routing is invalid.
     """
-    from app.llm_config.price_catalog import catalog_rate
-    from app.llm_config.pricing import price_for
+    from app.llm_config.price_catalog import price_of
+    from app.llm_config.pricing import price_for, price_in_use
     from app.llm_config.routing import RoutingConfig, RoutingConfigError
 
     try:
@@ -647,6 +647,8 @@ def routed_models() -> List[Dict[str, object]]:
                     "roles": roles[target.model],
                     "priced": True,
                 }
+                # The price in use and where it comes from (point 8).
+                models[target.model]["price"] = price_in_use(target.model, target.provider)
             if target.provider not in PLAN_PROVIDERS and price_for(target.model, target.provider)[2]:
                 models[target.model]["priced"] = False
             if target.provider not in providers[target.model]:
@@ -655,7 +657,7 @@ def routed_models() -> List[Dict[str, object]]:
                 roles[target.model].append(role.value)
 
     for model, entry in models.items():
-        rates = {catalog_rate(provider, model) for provider in providers[model] if provider not in PLAN_PROVIDERS}
+        rates = {price_of(provider, model) for provider in providers[model] if provider not in PLAN_PROVIDERS}
         rate = next(iter(rates)) if len(rates) == 1 else None
         entry["catalog_price"] = {"input": rate[0], "output": rate[1]} if rate is not None else None
     return sorted(models.values(), key=lambda entry: str(entry["model"]))

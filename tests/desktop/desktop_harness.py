@@ -231,6 +231,8 @@ def sidecar_env(root: Path, model_url: str) -> Dict[str, str]:
             "AEHUB_EMBEDDER": "hash",
             # No speech model downloads in a test run.
             "AEHUB_VOICE": "off",
+            # No download of LiteLLM's prices (their desktop test serves them).
+            "AEHUB_PRICE_UPDATES": "off",
             # The first run goes through the Critic too (a simple answer would skip it).
             "AEHUB_CRITIC_SIMPLE": "check",
             "AEHUB_TELEMETRY_CONSOLE": "0",

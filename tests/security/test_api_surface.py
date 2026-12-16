@@ -59,6 +59,10 @@ MANAGEMENT = {
     ("GET", "/api/settings/provider-models/{provider}"),
     # ADR-099: what is left of each provider in use; read only.
     ("GET", "/api/settings/provider-limits"),
+    # ADR-107: the providers' prices from LiteLLM, and Update now (admin only,
+    # one download of a public table; no tool runs).
+    ("GET", "/api/settings/prices"),
+    ("POST", "/api/settings/prices/refresh"),
     ("GET", "/api/memory"),
     ("DELETE", "/api/memory/{memory_id}"),
     # F6: the user writes, edits, vouches for and forgets memories; vectors

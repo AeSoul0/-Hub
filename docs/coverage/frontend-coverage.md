@@ -62,7 +62,7 @@ pie title Rows by area
 | 19 | Models per role with failover (`AEHUB_MODEL_ROLES`), on the OpenAI, OpenRouter and local-server providers and, from P1, Groq, Anthropic and Google Gemini | SETTINGS → Models per role (editor, with each provider's model list; new providers appear when they have a key) | ✓ | F4, P1 |
 | 20 | The Critic's model | SETTINGS → Models per role and Default models | ✓ | M12, F4 |
 | 20b | Model effort (`AEHUB_MODEL_EFFORT`: auto · low · medium · high · xhigh · max) | SETTINGS → Default models | ✓ | ADR-079, ADR-087 |
-| 21 | Model prices | SETTINGS → Prices, also from OpenRouter's price list | ✓ | M12, F4 |
+| 21 | Model prices: the owner's, else the provider's published price from LiteLLM's table, read once a day (`AEHUB_PRICE_UPDATES`, `GET /api/settings/prices`, `POST /api/settings/prices/refresh`), else "price unknown"; the price in use and its source per model | SETTINGS → Prices (the In use column, Update now), also from OpenRouter's price list | ✓ | M12, F4, ADR-107 |
 | 22 | Monthly budget, warning threshold, limits for runs and message attachments, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
 | 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
 | 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
@@ -248,6 +248,8 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `POST /api/settings/onboarding` | 42 |
 | `GET /api/settings/provider-models/{provider}` | 19 |
 | `GET /api/settings/provider-limits` | 70b |
+| `GET /api/settings/prices` | 21 |
+| `POST /api/settings/prices/refresh` | 21 |
 | `GET /api/skills` | 30 |
 | `POST /api/skills/import` | 30 |
 | `DELETE /api/skills/{skill_id}` | 30 |
@@ -338,6 +340,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_MQTT_USERNAME` | 40 |
 | `AEHUB_PLAN_CONFIRM_COST` | 22 |
 | `AEHUB_PLAN_CONFIRM_MINUTES` | 22 |
+| `AEHUB_PRICE_UPDATES` | 21 |
 | `AEHUB_PROMPT_CACHE` | 27 |
 | `AEHUB_RUN_MAX_COST` | 22 |
 | `AEHUB_RUN_MAX_FAILED_TOOL_CALLS` | 22 |
@@ -401,6 +404,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Docker sandbox, the state is "available (sandbox service)" with the service; without it, available, installed but not running, or not installed, with what to do (ADR-094) | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
+| `AEHUB_PRICE_CATALOG_URL` | Another address for LiteLLM's price table (a mirror); empty reads it from LiteLLM's repository (ADR-107). SETTINGS → Prices shows where the prices come from | 21 |
 | `AEHUB_PYTHON_WASI` | `0` turns Python without Docker off (ADR-095): without Docker, `execute_python_code` runs in WebAssembly when wasmtime is installed (the desktop app). In TOOLS → Docker sandbox, the line "Python without Docker" says on, on (downloaded at first use) or off, and the note says what it cannot do | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` makes the Critic check simple requests with no writing tools too (by default `skip`: skipped; `checker.skipped` in the timeline) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` removes the "yes, delete" by voice or in writing to delete and overwrite (on by default) | 62 |
