@@ -245,6 +245,9 @@ async def lifespan(
     from app.instant.reminders import run_scheduler
 
     scheduler = asyncio.create_task(run_scheduler())
+    from app.llm_config.price_catalog import refresh_price_catalogs
+
+    price_refresh = asyncio.create_task(refresh_price_catalogs())
 
     try:
         yield
@@ -254,6 +257,8 @@ async def lifespan(
         await asyncio.gather(scheduler, return_exceptions=True)
         voice_sweeper.cancel()
         vectors.cancel()
+        price_refresh.cancel()
+        await asyncio.gather(price_refresh, return_exceptions=True)
         if mcp_refresh is not None:
             mcp_refresh.cancel()
         shutdown_telemetry()

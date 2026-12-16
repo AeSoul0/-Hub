@@ -49,7 +49,15 @@ At the first start the Control Plane takes you to the **First run**: language, t
 
 ÆHub voice works one recording at a time. The wake word is detected in the browser. When the recording ends, the browser uploads the complete clip, faster-whisper transcribes it locally, and Aurora handles the transcript as a text command. The Nucleo receives progress over server-sent events and plays the synthesized reply. GPT Live Voice uses a continuous two-way audio session. In ÆHub, interrupting playback by speaking starts a new recording. Use the run's Stop control to cancel work that is still in progress.
 
-You can send **several commands one after another** without waiting: each has its own "moon" around the sphere, and the answers arrive in the conversation as they come.
+You can write while Aurora is still answering. What happens to that message is set in **Settings → Messages written while Aurora works**:
+
+| Choice | What the message does |
+|---|---|
+| **queue** (default) | It waits in the **queue** above the command field and goes when the answer ends, one message after the other. In the queue you can edit a message, move it up or down, remove it, send them all at once as one message, or send one now as a note. Attachments stay with their message. |
+| **steer** | It reaches the answer being written: Aurora reads it at her next step and takes it into account ("Sent to the answer being written"). A message with files, or one that arrives just as the answer ends, waits in the queue instead. |
+| **parallel** | It starts its own answer at once: each command has its own "moon" around the sphere, and the answers arrive as they come. |
+
+**Alt+Enter** sends with the other of queue and steer. The queue **pauses** (nothing goes until you press Resume) when you stop an answer, when one fails, when ÆHub restarts or when the page reloads: what is in it is kept in the browser and never lost.
 
 Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that reads them. When the model that would answer your message cannot read images, the Nucleo says so above the field before you send, naming the model; the model then gets only the image's name. ÆHub knows this only where the provider says it (OpenRouter, Mistral) or for the plans that cannot pass images on (Vibe, Gemini plan); for other models it says nothing. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
 

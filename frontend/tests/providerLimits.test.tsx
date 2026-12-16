@@ -112,10 +112,10 @@ describe("Limits per provider", () => {
 
         const plan = await screen.findByRole("group", { name: "ChatGPT plan" });
         expect(
-            within(plan).getByRole("progressbar", { name: "5 hours: 40% used" })
+            within(plan).getByRole("progressbar", { name: "5 hours: 60% left" })
         ).toBeInTheDocument();
         expect(
-            within(plan).getByRole("progressbar", { name: "Week: 10% used" })
+            within(plan).getByRole("progressbar", { name: "Week: 90% left" })
         ).toBeInTheDocument();
         expect(within(plan).getByRole("link", { name: "Manage usage" })).toHaveAttribute(
             "href",

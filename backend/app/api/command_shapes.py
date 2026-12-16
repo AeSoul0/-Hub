@@ -7,7 +7,8 @@ One body for every kind of reply: a field is there only when it says
 something (the routes leave out the empty ones), so a reply carries its
 text and audio and, as the case may be, the instant command that answered
 it, the approval it decided, the run that answered and whether the run is
-still working or was stopped.
+still working or was stopped. Also the message for a running command and
+its answer (POST /api/orchestrator/steer, roadmap point 5).
 """
 
 from __future__ import annotations
@@ -49,3 +50,20 @@ class CommandReply(Shape):
     full_in_run: Optional[bool] = None
     # The voice is off (ADR-087): transcription is the whole answer, in markdown.
     written: Optional[bool] = None
+
+
+class SteerRequest(Shape):
+    """A message for a command that is running (roadmap point 5)."""
+
+    command_id: str
+    # The Nucleo's id of the message, so its events name it.
+    note_id: str
+    text: str
+
+
+class SteerReply(Shape):
+    # accepted, not_running (the Nucleo queues the message) or full.
+    status: Literal["accepted", "not_running", "full"]
+
+
+

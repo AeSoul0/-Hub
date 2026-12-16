@@ -256,6 +256,11 @@ class PydanticAIAdapter(ModelProvider):
         if self._base_url:
             options["base_url"] = self._base_url
 
+        if self.provider == "openai":
+            from app.llm_config.provider_limits import api_rate_http_client
+
+            options["http_client"] = api_rate_http_client(self.provider, self.model_name, options["api_key"])
+
         return AsyncOpenAI(**options)
 
     def _build_model(self) -> Any:
@@ -325,7 +330,13 @@ class PydanticAIAdapter(ModelProvider):
 
             if self._client is not None:
                 return GroqModel(self.model_name, provider=GroqProvider(groq_client=self._client))
-            return GroqModel(self.model_name, provider=GroqProvider(api_key=self._require_key(), base_url=self._base_url))
+            from app.llm_config.provider_limits import api_rate_http_client
+
+            key = self._require_key()
+            return GroqModel(
+                self.model_name,
+                provider=GroqProvider(api_key=key, base_url=self._base_url, http_client=api_rate_http_client(provider, self.model_name, key)),
+            )
 
         if provider == "anthropic":
             from pydantic_ai.models.anthropic import AnthropicModel
@@ -562,7 +573,9 @@ class PydanticAIAdapter(ModelProvider):
             "tool_proposals": tool_proposals(calls, run_id=run_id),
             "response_id": response.provider_response_id,
             "usage": usage_from_response(
-                f"{self.provider}:{self.model_name}" if self._on_plan else self.model_name, response.usage
+                f"{self.provider}:{self.model_name}" if self._on_plan else self.model_name,
+                response.usage,
+                provider=self.provider,
             ).to_dict(),
         }
 

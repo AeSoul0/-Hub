@@ -18,7 +18,7 @@ import {
 } from "@/lib/nucleo/keep";
 import { useText } from "@/lib/i18n";
 
-import { conversationPath } from "./HistoryPanel";
+import { conversationPath } from "@/lib/nucleo/conversationPath";
 import { CHAT_LIMIT, errorOf, TEXT, type Say } from "./nucleoText";
 import type { Schemas } from "@/lib/api/types";
 

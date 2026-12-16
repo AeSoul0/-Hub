@@ -20,11 +20,13 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { APPROVAL_EVENTS, useApprovalNotices } from "@/components/interface/ApprovalNotifier";
+import { TEXT as NUCLEO_TEXT } from "@/components/nucleo/nucleoText";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { Check } from "@/components/ui/Field";
 import { getJson, putJson } from "@/lib/api/client";
 import { useWorkspaceEvents } from "@/lib/api/events";
+import { keepBackgroundOutcome } from "@/lib/nucleo/keep";
 import {
     LANGUAGE_NAMES,
     applyInterface,
@@ -154,6 +156,7 @@ export function VoiceLanguageNotice() {
 
 /** Reads the interface from the backend and keeps it current. */
 export default function InterfaceProvider() {
+    const nucleo = useText(NUCLEO_TEXT);
     const load = useCallback(async () => {
         try {
             applyInterface(await getJson<InterfaceState>("/api/interface"));
@@ -176,10 +179,12 @@ export default function InterfaceProvider() {
     const approvals = useApprovalNotices();
 
     useWorkspaceEvents(
-        ["interface.changed", ...APPROVAL_EVENTS],
+        ["interface.changed", ...APPROVAL_EVENTS, "answer.final", "answer.failed"],
         (event) => {
             if (event.type === "interface.changed") {
                 applyInterface(event.data as unknown as InterfaceState);
+            } else if (event.type === "answer.final" || event.type === "answer.failed") {
+                keepBackgroundOutcome(event.type, event.data, nucleo.commandFailed);
             } else {
                 approvals.onEvent(event);
             }

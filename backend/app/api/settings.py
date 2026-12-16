@@ -91,6 +91,7 @@ class RoutedModel(Shape):
     providers: List[str]
     roles: List[str]
     priced: bool
+    catalog_price: Optional[Dict[str, float]] = None
 
 
 class RoleChain(Shape):
@@ -180,6 +181,7 @@ class ProviderModels(Shape):
 
 class LimitWindow(Shape):
     name: str
+    model: Optional[str] = None
     used_percent: Optional[float]
     limit: Optional[float]
     remaining: Optional[float]
@@ -302,6 +304,7 @@ INTERFACE_SETTINGS = {
     "AEHUB_WAKE_WORD",
     "AEHUB_WAKE_SENSITIVITY",
     "AEHUB_BARGE_IN",
+    "AEHUB_BUSY_MESSAGES",
 }
 
 

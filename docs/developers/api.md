@@ -17,7 +17,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [interface](#interface) (1)
 - [memory](#memory) (6)
 - [notifications](#notifications) (2)
-- [orchestrator](#orchestrator) (3)
+- [orchestrator](#orchestrator) (4)
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
@@ -441,6 +441,17 @@ Command Route
 **Takes** (application/json): [RouteRequest](#routerequest)
 
 **Answers** 200: [CommandRoute](#commandroute)
+
+### `POST /api/orchestrator/steer`
+
+A message for a live command of this principal that is running (roadmap
+point 5): its run reads it at the start of its next turn. not_running
+when the command ended (or ÆHub restarted): the Nucleo queues the
+message and sends it as the next command.
+
+**Takes** (application/json): [SteerRequest](#steerrequest)
+
+**Answers** 200: [SteerReply](#steerreply)
 
 ## other
 
@@ -1912,6 +1923,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `attachments` | [InterfaceAttachments](#interfaceattachments) or `null` | no |
+| `busy_messages` | `queue` | `steer` | `parallel` or `null` | no |
 | `language` | `en` | `it` | yes |
 | `languages` | list of `en` | `it` | yes |
 | `voice` | [InterfaceVoice](#interfacevoice) | yes |
@@ -1944,6 +1956,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `limit` | `number` or `null` | yes |
+| `model` | `string` or `null` | no |
 | `name` | `string` | yes |
 | `remaining` | `number` or `null` | yes |
 | `resets_at` | `string` or `null` | yes |
@@ -2505,6 +2518,7 @@ The new key, in this answer only.
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `catalog_price` | map of `number` or `null` | no |
 | `model` | `string` | yes |
 | `priced` | `boolean` | yes |
 | `providers` | list of `string` | yes |
@@ -2766,6 +2780,22 @@ What the settings pages read: never a secret's value.
 | `status` | `string` | yes |
 | `tool_calls` | `integer` | yes |
 | `total_tokens` | `integer` | yes |
+
+### SteerReply
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `accepted` | `not_running` | `full` | yes |
+
+### SteerRequest
+
+A message for a command that is running (roadmap point 5).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command_id` | `string` | yes |
+| `note_id` | `string` | yes |
+| `text` | `string` | yes |
 
 ### StoppedAll
 

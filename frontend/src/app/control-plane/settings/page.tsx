@@ -11,7 +11,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 
 import AppListEditor from "@/components/control-plane/AppListEditor";
 import AISubSection from "@/components/control-plane/AISubSection";
@@ -27,7 +27,6 @@ import {
     IssueList,
     PriceTable,
     SecretList,
-    type CatalogPrices,
     type PriceRows,
 } from "@/components/control-plane/SettingsPanels";
 import Badge from "@/components/ui/Badge";
@@ -36,12 +35,14 @@ import { Check } from "@/components/ui/Field";
 import { LoadError, Loading } from "@/components/ui/LoadState";
 import {
     mergePrices,
-    useProviderModels,
     useSettings,
     type SettingChanges,
     type SettingField,
 } from "@/lib/api/settings";
 import { LANGS, chooseLanguage, chooseVoiceWarning, useLanguage, type Lang } from "@/lib/i18n";
+
+// Roadmap point 5: what a message written while Aurora works does.
+const BUSY_FIELDS = ["AEHUB_BUSY_MESSAGES"];
 
 const DEFAULT_MODELS = [
     "OPENAI_MODEL",
@@ -61,18 +62,7 @@ export default function SettingsPage() {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
     const [busy, setBusy] = useState(false);
-    const { models: catalog } = useProviderModels(["openrouter"]);
-
-    const catalogPrices: CatalogPrices = useMemo(
-        () =>
-            Object.fromEntries(
-                (catalog.openrouter ?? [])
-                    .filter((model) => model.price)
-                    .map((model) => [model.id, model.price as { input: number; output: number }])
-            ),
-        [catalog.openrouter]
-    );
-
+    const [providerRevision, setProviderRevision] = useState(0);
     const apply = async (changes: SettingChanges, done?: string) => {
         if (Object.keys(changes).length === 0) {
             return;
@@ -89,7 +79,10 @@ export default function SettingsPage() {
     };
 
     // A connected or disconnected plan changes the providers the role editor offers.
-    const refreshView = useCallback(() => void refresh(), [refresh]);
+    const refreshView = useCallback(() => {
+        void refresh();
+        setProviderRevision((current) => current + 1);
+    }, [refresh]);
 
     const switchLanguage = (next: Lang) => {
         // The pages switch at once; the backend keeps the choice for Aurora and every browser.
@@ -202,10 +195,15 @@ export default function SettingsPage() {
             <Card as="section" id="providers">
                 <h2 className={styles.h2}>{t.keys}</h2>
                 <SecretList secrets={view.secrets} desktop={desktop} />
-                {desktop && <DesktopKeys secrets={view.secrets} onSaved={() => void refresh()} />}
+                {desktop && (
+                    <details className={styles.details}>
+                        <summary>{t.editKeys}</summary>
+                        <DesktopKeys secrets={view.secrets} onSaved={refreshView} />
+                    </details>
+                )}
             </Card>
             <AISubSection onChange={refreshView} />
-            <ProviderLimitsCard />
+            <ProviderLimitsCard revision={providerRevision} />
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.roles}</h2>
@@ -237,7 +235,6 @@ export default function SettingsPage() {
                     models={view.models}
                     pricesJson={pricesJson}
                     busy={busy}
-                    catalog={catalogPrices}
                     onSave={(rows: PriceRows) =>
                         void apply({ AEHUB_MODEL_PRICES: mergePrices(pricesJson, rows) })
                     }
@@ -280,6 +277,17 @@ export default function SettingsPage() {
                 />
             </Card>
 
+            <Card as="section" aria-label={t.busyMessages}>
+                <h2 className={styles.h2}>{t.busyMessages}</h2>
+                <SettingsForm
+                    key={version}
+                    fields={pick(BUSY_FIELDS)}
+                    errors={errors}
+                    busy={busy}
+                    onSave={(changes) => void apply(changes)}
+                />
+            </Card>
+
             <Card as="section">
                 <h2 className={styles.h2}>{t.engine}</h2>
                 <SettingsForm
@@ -304,13 +312,13 @@ export default function SettingsPage() {
             </Card>
 
             <Card as="section" id="workspace">
-                <h2 className={styles.h2}>{t.workspace}</h2>
-                <p className={styles.muted}>
-                    <span className={styles.mono}>{view.workspace.path}</span>{" "}
+                <div className={styles.head}>
+                    <h2 className={styles.h2}>{t.workspace}</h2>
                     <Badge tone={view.workspace.exists ? "ok" : "bad"}>
                         {view.workspace.exists ? t.exists : t.missing}
                     </Badge>
-                </p>
+                </div>
+                <code className={styles.paths}>{view.workspace.path}</code>
                 <p className={styles.help}>
                     {t.workspaceHelp}{" "}
                     <code className={styles.mono}>python scripts/aehub.py setup</code>.

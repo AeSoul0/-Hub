@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { useSignInReturn } from "@/lib/signInReturn";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
@@ -187,6 +188,11 @@ export default function ClaudeCodeCard({ onChange }: { onChange?: () => void }) 
         return () => clearTimeout(next);
     }, [polls, load]);
 
+    const probeOnReturn = useCallback(() => {
+        if (polls > 0) void load(true);
+    }, [load, polls]);
+    const signInLeft = useSignInReturn(probeOnReturn);
+
     const signIn = async () => {
         setBusy(true);
         setNote("");
@@ -197,6 +203,7 @@ export default function ClaudeCodeCard({ onChange }: { onChange?: () => void }) 
             );
             setCommand(done.opened ? "" : done.command);
             setNote(done.opened ? t.opened : "");
+            signInLeft();
             setPolls(POLL_TRIES);
         } catch (error) {
             setNote(`${t.failed} ${errorText(error)}`);
