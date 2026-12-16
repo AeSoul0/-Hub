@@ -154,3 +154,5 @@ The model, price and limit variables (`OPENAI_MODEL`, `AEHUB_CHECKER_MODEL`, `AE
 | `AEHUB_MQTT_URL` / `AEHUB_MQTT_USERNAME` | Home MQTT broker (`mqtt://host:1883`, `mqtts://host:8883`) and user; also editable on the HOME page, without a restart | none |
 | `AEHUB_TOOL_SELECTION` / `AEHUB_TOOL_TOP_K` | Skill index: show each run only the tools its task names (`AEHUB_TOOL_TOP_K` 1–50); also editable on the TOOLS page | `on` / `6` |
 | `AEHUB_SKILL_INDEX_PATH` | The skill index's own SQLite file | `~/.cache/aehub/skill_index.sqlite3` |
+| `AEHUB_SKILL_SOURCES` | GitHub repositories (`owner/name`, comma-separated) offered in SKILLS → Browse skills and plugins, besides `anthropics/skills` and `anthropics/claude-plugins-official`; also added from that card (ADR-110) | empty |
+| `AEHUB_SKILL_HUB_RAW` / `AEHUB_SKILL_HUB_API` | Where the skill browser reads GitHub's files and lists of files: a mirror or a test; environment only, and no redirect leaves these hosts | `https://raw.githubusercontent.com` / `https://api.github.com` |

@@ -23,6 +23,15 @@ import {
 
 import { stubFetch } from "./helpers";
 
+const EMPTY_HUB = {
+    repo: "anthropics/skills",
+    title: "anthropic-agent-skills",
+    description: null,
+    marketplace: true,
+    plugins: [],
+    sources: ["anthropics/skills"],
+};
+
 import { chooseLanguage } from "@/lib/i18n";
 import buttons from "@/components/ui/button.module.css";
 
@@ -597,6 +606,8 @@ describe("Skill", () => {
         let stored: ImportedSkillDetail[] = [];
         const fetchMock = stubFetch({
             "GET /api/skills": () => ({ status: 200, body: { skills: stored, max_chars: 100000 } }),
+            // The browser of skills and plugins (ADR-110) reads its first source.
+            "GET /api/skill-hub": () => ({ status: 200, body: EMPTY_HUB }),
             "POST /api/skills/import": () => {
                 stored = [SKILL];
                 return { status: 200, body: { ...SKILL, replaced: false } };
@@ -657,6 +668,8 @@ describe("Skill", () => {
         let calls = 0;
         const fetchMock = stubFetch({
             "GET /api/skills": () => ({ status: 200, body: { skills: [], max_chars: 100000 } }),
+            // The browser of skills and plugins (ADR-110) reads its first source.
+            "GET /api/skill-hub": () => ({ status: 200, body: EMPTY_HUB }),
             "POST /api/skills/import": () => {
                 calls += 1;
                 // The backend writes its errors in the language of the interface (Z2).

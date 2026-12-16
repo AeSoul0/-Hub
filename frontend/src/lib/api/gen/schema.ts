@@ -1022,6 +1022,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/skill-hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse */
+        get: operations["browse_api_skill_hub_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-hub/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Install State */
+        get: operations["install_state_api_skill_hub_install_get"];
+        put?: never;
+        /** Install */
+        post: operations["install_api_skill_hub_install_post"];
+        /** Cancel Install */
+        delete: operations["cancel_install_api_skill_hub_install_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-hub/plugin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plugin */
+        get: operations["plugin_api_skill_hub_plugin_get"];
+        put?: never;
+        post?: never;
+        /** Uninstall */
+        delete: operations["uninstall_api_skill_hub_plugin_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skills": {
         parameters: {
             query?: never;
@@ -2849,6 +2903,86 @@ export interface components {
                 [key: string]: components["schemas"]["HomeToolStatus"];
             };
         };
+        /** HubFailedFile */
+        HubFailedFile: {
+            /** Path */
+            path: string;
+            /** Reason */
+            reason: string;
+        };
+        /** HubPlugin */
+        HubPlugin: {
+            /** Available */
+            available: boolean;
+            /** Category */
+            category: string | null;
+            /** Description */
+            description: string;
+            /** Installed */
+            installed: number;
+            /** Listed Skills */
+            listed_skills: number | null;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string | null;
+        };
+        /** HubPluginDetail */
+        HubPluginDetail: {
+            /** Available */
+            available: boolean;
+            /** Category */
+            category: string | null;
+            /** Description */
+            description: string;
+            /** Installed */
+            installed: number;
+            left_out: components["schemas"]["LeftOut"];
+            /** Listed Skills */
+            listed_skills: number | null;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string | null;
+            /** Skills */
+            skills: components["schemas"]["HubSkill"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** HubSkill */
+        HubSkill: {
+            /** Chars */
+            chars: number | null;
+            /** Description */
+            description: string | null;
+            /** Error */
+            error: string | null;
+            /** Folder */
+            folder: string;
+            /** Installed */
+            installed: boolean;
+            /** Name */
+            name: string | null;
+            /** Path */
+            path: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** HubSource */
+        HubSource: {
+            /** Description */
+            description: string | null;
+            /** Marketplace */
+            marketplace: boolean;
+            /** Plugins */
+            plugins: components["schemas"]["HubPlugin"][];
+            /** Repo */
+            repo: string;
+            /** Sources */
+            sources: string[];
+            /** Title */
+            title: string;
+        };
         /**
          * ImportedSkill
          * @description An imported SKILL.md skill, without its text.
@@ -2945,6 +3079,65 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** InstallJob */
+        InstallJob: {
+            /**
+             * Bytes
+             * @default 0
+             */
+            bytes: number;
+            /** Current */
+            current?: string | null;
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /** Error */
+            error?: string | null;
+            /**
+             * Failed
+             * @default []
+             */
+            failed: components["schemas"]["HubFailedFile"][];
+            /** Finished At */
+            finished_at?: number | null;
+            /** Id */
+            id?: string | null;
+            /**
+             * Imported
+             * @default []
+             */
+            imported: string[];
+            /** Plugin */
+            plugin?: string | null;
+            /** Repo */
+            repo?: string | null;
+            /** Started At */
+            started_at?: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "running" | "done" | "partial" | "failed" | "cancelled";
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Unchanged
+             * @default []
+             */
+            unchanged: string[];
+        };
+        /** InstallRequest */
+        InstallRequest: {
+            /** Plugin */
+            plugin: string;
+            /** Repo */
+            repo: string;
+        };
         /** InstalledAppView */
         InstalledAppView: {
             /** Name */
@@ -3012,6 +3205,22 @@ export interface components {
             language: string | null;
             /** Name */
             name: string;
+        };
+        /**
+         * LeftOut
+         * @description What ÆHub does not install: only the SKILL.md text is imported.
+         */
+        LeftOut: {
+            /** Agents */
+            agents: number;
+            /** Bundled Files */
+            bundled_files: number;
+            /** Commands */
+            commands: number;
+            /** Hooks */
+            hooks: boolean;
+            /** Mcp Servers */
+            mcp_servers: boolean;
         };
         /** LimitBalance */
         LimitBalance: {
@@ -4497,6 +4706,11 @@ export interface components {
         TrashRemoved: {
             /** Removed */
             removed: string;
+        };
+        /** Uninstalled */
+        Uninstalled: {
+            /** Removed */
+            removed: string[];
         };
         /** UpdateCheck */
         UpdateCheck: {
@@ -6383,6 +6597,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderModels"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse_api_skill_hub_get: {
+        parameters: {
+            query?: {
+                repo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubSource"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    install_state_api_skill_hub_install_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallJob"];
+                };
+            };
+        };
+    };
+    install_api_skill_hub_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_install_api_skill_hub_install_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallJob"];
+                };
+            };
+        };
+    };
+    plugin_api_skill_hub_plugin_get: {
+        parameters: {
+            query: {
+                repo: string;
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubPluginDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uninstall_api_skill_hub_plugin_delete: {
+        parameters: {
+            query: {
+                repo: string;
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Uninstalled"];
                 };
             };
             /** @description Validation Error */

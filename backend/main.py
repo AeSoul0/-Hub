@@ -58,6 +58,7 @@ from app.api import interface as interface_api
 from app.api import mcp_connect as mcp_connect_api
 from app.api import mcp_oauth as mcp_oauth_api
 from app.api import settings as settings_api
+from app.api import skill_hub as skill_hub_api
 from app.api import skills as skills_api
 from app.api import system as system_api
 from app.api import tools as tools_api
@@ -624,6 +625,10 @@ app.include_router(
 
 app.include_router(
     skills_api.router
+)
+
+app.include_router(
+    skill_hub_api.router
 )
 
 app.include_router(

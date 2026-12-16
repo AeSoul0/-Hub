@@ -22,7 +22,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
 - [settings](#settings) (16)
-- [skills](#skills) (5)
+- [skills](#skills) (11)
 - [system](#system) (12)
 - [tools](#tools) (16)
 - [voice](#voice) (4)
@@ -680,6 +680,58 @@ List Provider Models
 **Answers** 200: [ProviderModels](#providermodels)
 
 ## skills
+
+### `GET /api/skill-hub`
+
+Browse
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `repo` | query | `string` | no |
+
+**Answers** 200: [HubSource](#hubsource)
+
+### `GET /api/skill-hub/install`
+
+Install State
+
+**Answers** 200: [InstallJob](#installjob)
+
+### `POST /api/skill-hub/install`
+
+Install
+
+**Takes** (application/json): [InstallRequest](#installrequest)
+
+**Answers** 200: [InstallJob](#installjob)
+
+### `DELETE /api/skill-hub/install`
+
+Cancel Install
+
+**Answers** 200: [InstallJob](#installjob)
+
+### `GET /api/skill-hub/plugin`
+
+Plugin
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `repo` | query | `string` | yes |
+| `name` | query | `string` | yes |
+
+**Answers** 200: [HubPluginDetail](#hubplugindetail)
+
+### `DELETE /api/skill-hub/plugin`
+
+Uninstall
+
+| Parameter | In | Type | Required |
+| --- | --- | --- | --- |
+| `repo` | query | `string` | yes |
+| `name` | query | `string` | yes |
+
+**Answers** 200: [Uninstalled](#uninstalled)
 
 ### `GET /api/skills`
 
@@ -1848,6 +1900,64 @@ What ADR-087 saved over the period, measured from the runs' own usage.
 | `limits` | [HomeLimits](#homelimits) | yes |
 | `tools` | map of [HomeToolStatus](#hometoolstatus) | yes |
 
+### HubFailedFile
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `path` | `string` | yes |
+| `reason` | `string` | yes |
+
+### HubPlugin
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `category` | `string` or `null` | yes |
+| `description` | `string` | yes |
+| `installed` | `integer` | yes |
+| `listed_skills` | `integer` or `null` | yes |
+| `name` | `string` | yes |
+| `origin` | `string` or `null` | yes |
+
+### HubPluginDetail
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `available` | `boolean` | yes |
+| `category` | `string` or `null` | yes |
+| `description` | `string` | yes |
+| `installed` | `integer` | yes |
+| `left_out` | [LeftOut](#leftout) | yes |
+| `listed_skills` | `integer` or `null` | yes |
+| `name` | `string` | yes |
+| `origin` | `string` or `null` | yes |
+| `skills` | list of [HubSkill](#hubskill) | yes |
+| `truncated` | `boolean` | yes |
+
+### HubSkill
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `chars` | `integer` or `null` | yes |
+| `description` | `string` or `null` | yes |
+| `error` | `string` or `null` | yes |
+| `folder` | `string` | yes |
+| `installed` | `boolean` | yes |
+| `name` | `string` or `null` | yes |
+| `path` | `string` | yes |
+| `warnings` | list of `string` | yes |
+
+### HubSource
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `description` | `string` or `null` | yes |
+| `marketplace` | `boolean` | yes |
+| `plugins` | list of [HubPlugin](#hubplugin) | yes |
+| `repo` | `string` | yes |
+| `sources` | list of `string` | yes |
+| `title` | `string` | yes |
+
 ### ImportedSkill
 
 An imported SKILL.md skill, without its text.
@@ -1903,6 +2013,32 @@ The background indexing of the caller's workspace (ADR-069).
 | `state` | `idle` | `running` | `done` | `failed` | `cancelled` | yes |
 | `total` | `integer` | yes |
 
+### InstallJob
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `bytes` | `integer` | no |
+| `current` | `string` or `null` | no |
+| `done` | `integer` | no |
+| `error` | `string` or `null` | no |
+| `failed` | list of [HubFailedFile](#hubfailedfile) | no |
+| `finished_at` | `number` or `null` | no |
+| `id` | `string` or `null` | no |
+| `imported` | list of `string` | no |
+| `plugin` | `string` or `null` | no |
+| `repo` | `string` or `null` | no |
+| `started_at` | `number` or `null` | no |
+| `state` | `idle` | `running` | `done` | `partial` | `failed` | `cancelled` | yes |
+| `total` | `integer` | no |
+| `unchanged` | list of `string` | no |
+
+### InstallRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `plugin` | `string` | yes |
+| `repo` | `string` | yes |
+
 ### InstalledAppView
 
 | Field | Type | Required |
@@ -1956,6 +2092,18 @@ The command ran at once, without the engine (ADR-035).
 | `engine` | `string` | yes |
 | `language` | `string` or `null` | yes |
 | `name` | `string` | yes |
+
+### LeftOut
+
+What ÆHub does not install: only the SKILL.md text is imported.
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `agents` | `integer` | yes |
+| `bundled_files` | `integer` | yes |
+| `commands` | `integer` | yes |
+| `hooks` | `boolean` | yes |
+| `mcp_servers` | `boolean` | yes |
 
 ### LimitBalance
 
@@ -3025,6 +3173,12 @@ Only the tools closest to the request reach the model (AEHUB_TOOL_SELECTION).
 | Field | Type | Required |
 | --- | --- | --- |
 | `removed` | `string` | yes |
+
+### Uninstalled
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `removed` | list of `string` | yes |
 
 ### UpdateCheck
 

@@ -408,6 +408,18 @@ SPECS: Tuple[SettingSpec, ...] = (
         maximum=50,
     ),
     SettingSpec(
+        name="AEHUB_SKILL_SOURCES",
+        group="tools",
+        label="Skill sources",
+        kind="text",
+        default="",
+        help=(
+            "GitHub repositories (owner/name, comma-separated) offered in SKILLS → Browse, "
+            "besides anthropics/skills and anthropics/claude-plugins-official (ADR-110)."
+        ),
+        pattern=r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}(,[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100})*",
+    ),
+    SettingSpec(
         name="AEHUB_MCP_ALLOWED_SERVERS",
         group="tools",
         label="Allowed MCP servers",
@@ -750,11 +762,7 @@ def replace_stored(values: Mapping[str, str]) -> None:
     Install a new version of the database values (unknown names are ignored).
     """
     global _stored
-    _stored = {
-        name: str(value)
-        for name, value in values.items()
-        if name in SPEC_BY_NAME
-    }
+    _stored = {name: str(value) for name, value in values.items() if name in SPEC_BY_NAME}
 
 
 @contextmanager
@@ -780,14 +788,6 @@ def candidate_values(values: Mapping[str, Optional[str]]) -> Iterator[None]:
 
 
 __all__ = [
-    "SPECS",
-    "SPEC_BY_NAME",
-    "SettingGroup",
-    "SettingKind",
-    "SettingSpec",
-    "candidate_values",
-    "config_value",
-    "replace_stored",
-    "source_of",
-    "stored_values",
+    "SPECS", "SPEC_BY_NAME", "SettingGroup", "SettingKind", "SettingSpec", "candidate_values",
+    "config_value", "replace_stored", "source_of", "stored_values",
 ]

@@ -41,6 +41,7 @@ USER_FACING_ERRORS = {
     "CatalogUnavailable",
     "DeviceConfigError",
     "GoogleError",
+    "HubError",
     "GoogleNotConnected",
     "GuardrailException",
     "KeyStoreUnavailable",
