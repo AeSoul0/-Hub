@@ -100,9 +100,11 @@ def test_the_installed_engine_finds_the_docs_beside_it_in_isolated_mode(resource
         "found = library.search('GET /api/runs', 3, ('developers',))\n"
         "item, heading, text, cut = library.section(found[0].path, found[0].anchor)\n"
         "print(json.dumps({'root': str(library.root()), 'file': library.__file__, 'pages': len(library.pages()),\n"
-        "    'hit': [found[0].path, found[0].anchor], 'text': text[:200]}, ensure_ascii=False))\n"
+        "    'hit': [found[0].path, found[0].anchor], 'text': text[:200]}))\n"
     )
-    environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
+    # python -I ignores PYTHONIOENCODING: on Windows stdout is the ANSI code page,
+    # so the answer is ASCII JSON (non-ASCII letters as \\u escapes).
+    environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     environment.pop("PYTHONPATH", None)
     environment.pop("AEHUB_DOCS_DIR", None)
     done = subprocess.run(  # noqa: S603 - the test's own interpreter
