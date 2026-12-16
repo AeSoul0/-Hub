@@ -727,6 +727,7 @@
   "nucleo.ATTACH_TEXT.refused.twice": "«{0}» is already attached.",
   "nucleo.ATTACH_TEXT.pasted": "The long text you pasted is attached as «{0}».",
   "nucleo.ATTACH_TEXT.uploading": "Uploading the attachments: {0}%",
+  "nucleo.ATTACH_TEXT.imagesUnread": "This message goes to {0}, which cannot read images: it gets only their names. Settings → Models by role can give this role a model that reads them.",
   "nucleoText.TEXT.denied": "denied · the call does not start",
   "nucleoText.TEXT.allowed": "allowed",
   "nucleoText.TEXT.commandFailed": "Command failed:",

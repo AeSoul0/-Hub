@@ -7,15 +7,20 @@ the routing is validated when it is saved.
 - openrouter: GET https://openrouter.ai/api/v1/models. It includes prices
   (USD per token, turned into USD per 1M tokens like AEHUB_MODEL_PRICES) and
   keeps only the models that can call tools, which the agent needs.
+  `architecture.input_modalities` says whether a model reads images.
 - openai: GET https://api.openai.com/v1/models with the key; no prices.
 - local: GET <AEHUB_LOCAL_BASE_URL>/models (Ollama, LM Studio, vLLM).
 - groq: GET https://api.groq.com/openai/v1/models with the key (P1).
 - anthropic: GET https://api.anthropic.com/v1/models, key in `x-api-key` (P1).
 - google: GET the Gemini API models, key in `x-goog-api-key`; only the
   models that generate content (P1).
-- mistral: GET https://api.mistral.ai/v1/models with the key (ADR-100).
+- mistral: GET https://api.mistral.ai/v1/models with the key (ADR-100);
+  `capabilities.vision` says whether a model reads images.
 - claude_code: the models Claude Code takes by name (ADR-100), no request.
 - vibe: the one model Vibe is configured with (ADR-101), no request.
+
+Each model has `images`: True or False where the provider says whether it
+reads images, None where it does not (roadmap point 4b, image_input.py).
 
 Answers are cached for CACHE_SECONDS per provider and address. The key is
 sent only to its own provider and never returned.
@@ -116,6 +121,8 @@ def _openrouter(payload: Any) -> List[Dict[str, Any]]:
             pricing = {}
         input_price = _per_million(pricing.get("prompt"))
         output_price = _per_million(pricing.get("completion"))
+        architecture = item.get("architecture")
+        modalities = architecture.get("input_modalities") if isinstance(architecture, dict) else None
 
         models.append(
             {
@@ -127,6 +134,7 @@ def _openrouter(payload: Any) -> List[Dict[str, Any]]:
                     if input_price is not None and output_price is not None
                     else None
                 ),
+                "images": "image" in modalities if isinstance(modalities, list) else None,
             }
         )
 
@@ -142,7 +150,7 @@ def _plain(payload: Any, prefixes: Tuple[str, ...] = ()) -> List[Dict[str, Any]]
         if not model_id or (prefixes and not model_id.startswith(prefixes)):
             continue
 
-        models.append({"id": model_id[:200], "name": model_id[:200], "context": None, "price": None})
+        models.append({"id": model_id[:200], "name": model_id[:200], "context": None, "price": None, "images": None})
 
     return models
 
@@ -165,6 +173,7 @@ def _mistral(payload: Any) -> List[Dict[str, Any]]:
                 "name": str(item.get("name") or model_id)[:200],
                 "context": int(context) if isinstance(context, int) else None,
                 "price": None,
+                "images": capabilities["vision"] if isinstance(capabilities.get("vision"), bool) else None,
             })
 
     return models
@@ -198,6 +207,7 @@ def _google(payload: Any) -> List[Dict[str, Any]]:
                     "name": str(item.get("displayName") or model_id)[:200],
                     "context": item.get("inputTokenLimit") if isinstance(item.get("inputTokenLimit"), int) else None,
                     "price": None,
+                    "images": None,
                 }
             )
 
@@ -211,11 +221,11 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
     """
     headers: Optional[Dict[str, str]] = None
     if provider == "claude_code":
-        return [{"id": name, "name": name, "context": None, "price": None} for name in CLAUDE_CODE_MODELS]
+        return [{"id": name, "name": name, "context": None, "price": None, "images": True} for name in CLAUDE_CODE_MODELS]
     if provider == "vibe":
-        return [{"id": name, "name": name, "context": None, "price": None} for name in VIBE_MODELS]
+        return [{"id": name, "name": name, "context": None, "price": None, "images": False} for name in VIBE_MODELS]
     if provider == "gemini_plan":
-        return [{"id": name, "name": name, "context": None, "price": None} for name in GEMINI_PLAN_MODELS]
+        return [{"id": name, "name": name, "context": None, "price": None, "images": False} for name in GEMINI_PLAN_MODELS]
     if provider == "openrouter":
         url, key = OPENROUTER_MODELS_URL, os.getenv("OPENROUTER_API_KEY") or None
     elif provider == "openai":
@@ -228,6 +238,9 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
         url, key = f"{base}/models", os.getenv("AEHUB_LOCAL_API_KEY") or None
     elif provider in _KEYED:
         variable, url, keyed_headers = _KEYED[provider]
+        if provider == "mistral" and os.getenv("MISTRAL_BASE_URL"):
+            # The same server the runs use (ADR-100).
+            url = f"{os.environ['MISTRAL_BASE_URL'].rstrip('/')}/v1/models"
         key = os.getenv(variable) or None
         if not key:
             raise CatalogUnavailable(f"{variable} is not set.")
@@ -262,6 +275,16 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
         _cache[cache_key] = (now, models)
 
     return models
+
+
+def cached_models(provider: str) -> Optional[List[Dict[str, Any]]]:
+    """The models of `provider` if a fresh list is cached, without asking it."""
+    now = time.monotonic()
+    with _cache_lock:
+        for (name, _url), (at, models) in _cache.items():
+            if name == provider and now - at < CACHE_SECONDS:
+                return models
+    return None
 
 
 def clear_cache() -> None:

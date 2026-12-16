@@ -59,7 +59,7 @@ You can write while Aurora is still answering. What happens to that message is s
 
 **Alt+Enter** sends with the other of queue and steer. The queue **pauses** (nothing goes until you press Resume) when you stop an answer, when one fails, when ÆHub restarts or when the page reloads: what is in it is kept in the browser and never lost.
 
-Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that supports image input. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
+Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that reads them. When the model that would answer your message cannot read images, the Nucleo says so above the field before you send, naming the model; the model then gets only the image's name. ÆHub knows this only where the provider says it (OpenRouter, Mistral) or for the plans that cannot pass images on (Vibe, Gemini plan); for other models it says nothing. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
 
 ### Voice on or off
 

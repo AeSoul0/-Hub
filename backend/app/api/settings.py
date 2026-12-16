@@ -170,6 +170,8 @@ class ProviderModel(Shape):
     context: Optional[int]
     # When the provider publishes it (OpenRouter).
     price: Optional[ModelPrice]
+    # Whether it reads images, where the provider says so (roadmap point 4b).
+    images: Optional[bool] = None
 
 
 class ProviderModels(Shape):
