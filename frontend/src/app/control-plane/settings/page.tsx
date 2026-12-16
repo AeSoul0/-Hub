@@ -18,7 +18,6 @@ import AISubSection from "@/components/control-plane/AISubSection";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
-import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SectionLinks from "@/components/control-plane/SectionLinks";
 import SettingsForm from "@/components/control-plane/SettingsForm";
@@ -62,7 +61,6 @@ export default function SettingsPage() {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
     const [busy, setBusy] = useState(false);
-    const [providerRevision, setProviderRevision] = useState(0);
     const apply = async (changes: SettingChanges, done?: string) => {
         if (Object.keys(changes).length === 0) {
             return;
@@ -81,7 +79,6 @@ export default function SettingsPage() {
     // A connected or disconnected plan changes the providers the role editor offers.
     const refreshView = useCallback(() => {
         void refresh();
-        setProviderRevision((current) => current + 1);
     }, [refresh]);
 
     const switchLanguage = (next: Lang) => {
@@ -203,7 +200,12 @@ export default function SettingsPage() {
                 )}
             </Card>
             <AISubSection onChange={refreshView} />
-            <ProviderLimitsCard revision={providerRevision} />
+            {/* The limits per provider moved to USAGE (roadmap point 7). */}
+            <p className={styles.help}>
+                <Link href="/control-plane/usage" className={styles.link}>
+                    {t.limitsMoved}
+                </Link>
+            </p>
 
             <section className={styles.section}>
                 <h2 className={styles.h2}>{t.roles}</h2>

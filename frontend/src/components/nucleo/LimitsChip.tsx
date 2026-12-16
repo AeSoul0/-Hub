@@ -4,6 +4,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 
 import { getJson } from "@/lib/api/client";
@@ -61,6 +62,7 @@ const TEXT = catalog("LimitsChip.TEXT", {
         remaining: "remaining",
         refresh: "refresh now",
         refreshing: "refreshing\u2026",
+        allUsage: "All providers and usage \u2192",
     },
     it: {
         limits: "Limiti",
@@ -100,6 +102,7 @@ const TEXT = catalog("LimitsChip.TEXT", {
         remaining: "residuo",
         refresh: "aggiorna ora",
         refreshing: "aggiorno\u2026",
+        allUsage: "Tutti i provider e l'utilizzo \u2192",
     },
 });
 
@@ -275,6 +278,12 @@ export default function LimitsChip() {
                         </div>
                     );
                 })}
+                {/* Every provider, ÆHub's own use and when each was read (point 7). */}
+                <div className={styles.menuRow}>
+                    <Link href="/control-plane/usage" className={styles.menuCell}>
+                        {t.allUsage}
+                    </Link>
+                </div>
             </div>
         </details>
     );
