@@ -53,6 +53,7 @@ from app.api import claude_code as claude_code_api
 from app.api import gemini_plan as gemini_plan_api
 from app.api import google as google_api
 from app.api import home as home_api
+from app.api import instant as instant_api
 from app.api import interface as interface_api
 from app.api import mcp_connect as mcp_connect_api
 from app.api import mcp_oauth as mcp_oauth_api
@@ -583,6 +584,7 @@ app.include_router(chatgpt_plan_api.callback_router)
 app.include_router(claude_code_api.router)
 app.include_router(vibe_api.router)
 app.include_router(gemini_plan_api.router)
+app.include_router(instant_api.router)
 
 app.include_router(
     audit.router

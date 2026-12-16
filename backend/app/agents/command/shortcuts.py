@@ -38,7 +38,33 @@ async def _instant_reply(
         return None
     if instant is None:
         return None
+    return await _instant_answer(instant, session_id, input_channel)
 
+
+async def _slash_reply(
+    text: str,
+    principal: Any,
+    session_id: str,
+    input_channel: str,
+) -> tuple[Optional[dict[str, Any]], Optional[str]]:
+    """
+    A slash command (ADR-113): (reply, None) when it is done or refused with
+    no model; (None, prompt) for a model command; (None, None) when the text
+    is not a slash command.
+    """
+    from app.instant.slash import parse, run
+
+    parsed = parse(text)
+    if parsed is None:
+        return None, None
+    instant, prompt = await run(parsed, principal, session_id, input_channel)
+    if instant is None:
+        return None, prompt
+    return await _instant_answer(instant, session_id, input_channel), None
+
+
+async def _instant_answer(instant: dict[str, Any], session_id: str, input_channel: str) -> dict[str, Any]:
+    """The reply of an instant command, spoken when the command was."""
     await event_bus.publish(
         session_id,
         "log",

@@ -170,9 +170,13 @@ def _resolve_clarification(text: str, choices: Sequence[str], language: str) -> 
     return None
 
 
-def recognize(text: str) -> Optional[InstantCommand]:
-    """The instant command the text is, against what the user declared, or None."""
-    if not enabled():
+def recognize(text: str, explicit: bool = False) -> Optional[InstantCommand]:
+    """
+    The instant command the text is, against what the user declared, or None.
+    explicit: a slash command (ADR-113), run even with the guessing from
+    sentences switched off.
+    """
+    if not enabled() and not explicit:
         return None
     lights, locks = _home_devices()
     if in_container():
@@ -242,21 +246,23 @@ async def try_instant(
     principal: Any,
     session_id: str,
     input_channel: str = "text",
+    explicit: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """
     Run the text as an instant command. Returns the reply and what was done,
-    or None when the engine must handle it.
+    or None when the engine must handle it. explicit: the sentence of a
+    slash command (ADR-113), which no pending question answers.
     """
     from app.contracts.errors import ApprovalRequiredError
     from app.runtime.direct_tool import needs_approval, run_action, run_tool, tool_spec
 
     started = time.perf_counter()
     command: Optional[InstantCommand] = None
-    pending = _pop_clarification(principal, session_id)
+    pending = None if explicit else _pop_clarification(principal, session_id)
     if pending is not None and enabled():
         command = _resolve_clarification(text, pending[0], pending[1])
     if command is None:
-        command = recognize(text)
+        command = recognize(text, explicit=explicit)
     if command is None:
         return None
 

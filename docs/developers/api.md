@@ -14,6 +14,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [documents](#documents) (9)
 - [google](#google) (4)
 - [home](#home) (5)
+- [instant](#instant) (1)
 - [interface](#interface) (1)
 - [memory](#memory) (6)
 - [notifications](#notifications) (2)
@@ -307,6 +308,14 @@ Read State
 | `device_id` | path | `string` | yes |
 
 **Answers** 200: [DeviceRead](#deviceread)
+
+## instant
+
+### `GET /api/instant/commands`
+
+Slash Commands
+
+**Answers** 200: [SlashCommands](#slashcommands)
 
 ## interface
 
@@ -2699,6 +2708,25 @@ What the settings pages read: never a secret's value.
 | Field | Type | Required |
 | --- | --- | --- |
 | `enabled` | `boolean` | yes |
+
+### SlashCommand
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `args` | `none` | `optional` | `required` | yes |
+| `en` | `string` | yes |
+| `id` | `string` | yes |
+| `it` | `string` | yes |
+| `kind` | `instant` | `model` | `interface` | yes |
+| `where` | `anywhere` | `computer` | yes |
+
+### SlashCommands
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `commands` | list of [SlashCommand](#slashcommand) | yes |
+| `computer` | `boolean` | yes |
+| `model_problem` | `string` or `null` | no |
 
 ### SpeakRequest
 

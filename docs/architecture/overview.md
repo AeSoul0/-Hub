@@ -43,6 +43,7 @@ The frontend is a **Next.js application** using React, TypeScript and Tailwind C
   - the conversation sits on the left and the engine's live events on the right; both panes grow from their top edge and can be hidden;
   - pending approvals are decided there;
   - the **RUN** tab of the right pane follows each run of the session (ADR-023): cost, active time, failed tool calls, written files and subagents against the per-run limits, live, with a stop button and the run's timeline; **FERMA TUTTO** in the top bar stops every run (a second click confirms) and **RIPRENDI** lifts the stop;
+  - a **/** in the command field opens the slash commands' menu: they run with no model, except `/cerca` and `/riassumi`, which the menu marks (ADR-113);
   - next to the command field a role can be chosen for the next commands (Architect, Research, Fast Worker, Triage); "auto" leaves it to the triage (ADR-029).
 - **The Control Plane** (`/control-plane`) has runs, approvals, memory, documents, home, tools, skills, security, voice, settings, system and setup, all in the Nucleo's style; the history of the runs filters by text, status, period and subagents, and shows each subagent under its parent. A run's page lists its subagents, and its timeline shows each verdict of the Critic with the attempt and the correction it asked for (ADR-029).
 - **Settings** (ADR-025) choose the LLM of each role (Architect, Research, Critic, Fast Worker, Triage) with its fallbacks, suggesting each provider's models (OpenRouter with prices), and refuse a Critic that shares a model with another role. They also hold keys, default models, the local server, prices, budget and limits, the approval window, the circuit breaker and the context budget, all applied without a restart.
@@ -150,7 +151,7 @@ Only what you turn on: the model providers you give a key to, DuckDuckGo for web
 │       ├── api/             # HTTP, SSE and WebSocket routes, and the /api/v1 client API
 │       ├── core/            # database, event bus, cache, security (principal, identity, policy), settings, telemetry
 │       ├── skills/          # tools: web, browser, sandbox, files, documents, memory, home, MCP, delegation
-│       ├── instant/         # instant commands, reminders, notifications
+│       ├── instant/         # instant and slash commands, reminders, notifications
 │       ├── memory/          # long-term memory
 │       ├── documents/       # index of the working folder
 │       ├── files/ google/   # ÆHub's trash (ADR-044); Calendar and Gmail

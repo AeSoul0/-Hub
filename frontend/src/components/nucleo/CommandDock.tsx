@@ -6,6 +6,8 @@
  * Files also arrive by a drag onto the dock or a paste in the field, and a
  * long pasted text becomes a text file (roadmap point 4): each refused file
  * says why. The attached files show above the field, where the text is typed.
+ * A "/" at the start of the field opens the slash commands' menu (roadmap
+ * point 13, ADR-113).
  */
 "use client";
 
@@ -26,10 +28,12 @@ import { useInterface, useText } from "@/lib/i18n";
 
 import AttachmentPicker from "./AttachmentPicker";
 import AttachmentStrip from "./AttachmentStrip";
+import SlashMenu from "./SlashMenu";
 import { ATTACH_TEXT } from "./attachText";
 import attach from "./attachments.module.css";
 import { TEXT } from "./nucleoText";
 import styles from "./dock.module.css";
+import { useSlash } from "./useSlash";
 
 interface Props {
     listening: boolean;
@@ -44,6 +48,8 @@ interface Props {
     wakeStatus: { status: ListenerStatus; detail: string } | null;
     /** The files of the commands on their way up, when they are large. */
     upload?: UploadProgress | null;
+    /** "/nuova": a new conversation, done by the app itself. */
+    onNewConversation?: () => void;
 }
 
 const DEFAULT_LIMITS = { max_files: 4, max_file_mb: 5, max_total_mb: 10 };
@@ -62,6 +68,7 @@ export default function CommandDock(props: Props) {
     const pickerGroup = useRef<HTMLDivElement>(null);
     const pickerButton = useRef<HTMLButtonElement>(null);
     const pickerId = useId();
+    const slashId = useId();
     const { listening, busy, wake, wakeStatus, upload } = props;
     const limits = useInterface()?.attachments ?? DEFAULT_LIMITS;
     const canSend = !busy && (text.trim() || attachments.length > 0);
@@ -138,6 +145,24 @@ export default function CommandDock(props: Props) {
             setDragging(false);
         };
     }, [busy]);
+
+    const send = (command: string) => {
+        props.onSend(command, attachments);
+        setText("");
+        setAttachments([]);
+        setRefused([]);
+        setPasted(null);
+        setPickerOpen(false);
+    };
+
+    const slash = useSlash({
+        text,
+        setText,
+        send: (command) => !busy && send(command),
+        onNew: props.onNewConversation,
+        voiceOn: props.voiceOn,
+        onVoice: props.onVoice,
+    });
 
     const onPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
         const files = filesOf(event.clipboardData);
@@ -216,13 +241,8 @@ export default function CommandDock(props: Props) {
                     className={styles.ask}
                     onSubmit={(event) => {
                         event.preventDefault();
-                        if (canSend) {
-                            props.onSend(text.trim() || t.attachmentPrompt, attachments);
-                            setText("");
-                            setAttachments([]);
-                            setRefused([]);
-                            setPasted(null);
-                            setPickerOpen(false);
+                        if (canSend && !slash.runLocal(text)) {
+                            send(text.trim() || t.attachmentPrompt);
                         }
                     }}
                 >
@@ -278,12 +298,30 @@ export default function CommandDock(props: Props) {
                             />
                         )}
                     </div>
+                    {slash.open && (
+                        <SlashMenu
+                            id={slashId}
+                            choices={slash.choices}
+                            active={slash.active}
+                            modelProblem={slash.modelProblem}
+                            onPick={slash.pick}
+                            onHover={slash.setActive}
+                        />
+                    )}
                     <input
                         aria-label={t.command}
                         autoComplete="off"
                         placeholder={t.placeholder}
                         value={text}
+                        aria-autocomplete="list"
+                        aria-controls={slash.open && slash.choices.length > 0 ? slashId : undefined}
+                        aria-activedescendant={
+                            slash.open && slash.choices[slash.active]
+                                ? `${slashId}-${slash.choices[slash.active].command.id}`
+                                : undefined
+                        }
                         onChange={(event) => setText(event.target.value)}
+                        onKeyDown={slash.onKeyDown}
                         onPaste={onPaste}
                     />
                     <button type="submit" disabled={!canSend}>

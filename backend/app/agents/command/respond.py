@@ -36,6 +36,7 @@ from app.agents.command.shortcuts import (
     _decision_reply,
     _instant_reply,
     _parked_question,
+    _slash_reply,
     _stopped_note,
 )
 from app.agents.command.speech import _voice, clean_text_for_speech
@@ -261,6 +262,17 @@ async def _generate_ai_response(
                     attachments=attachments if attachments else (None if mode == "analyze" else retry.attachments),
                     recovery={"mode": mode, "evidence": f"Original task: {(retry.description or '')[:400]}\n{retry.evidence}"},
                 )
+
+    if isinstance(user_intent, str):
+        # ADR-113: "/timer 10" runs at once, with no model; "/cerca ..." asks the engine.
+        slash_answer, slash_prompt = await _slash_reply(intent_str, principal, session_id, input_channel)
+        if slash_answer is not None:
+            timing = current_timing()
+            if timing is not None:
+                timing.request_class = "instant"
+            return slash_answer
+        if slash_prompt is not None:
+            intent_str = slash_prompt
 
     if isinstance(user_intent, str) and not attachments:
         timing = current_timing()
