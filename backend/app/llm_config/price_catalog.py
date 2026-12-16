@@ -75,7 +75,7 @@ class CatalogStatus:
 
 _lock = threading.Lock()
 # (path, mtime) -> prices "provider:model" -> (input, output) USD per 1M tokens.
-_loaded: Optional[Tuple[Tuple[str, float], Dict[str, Tuple[float, float]], Optional[float]]] = None
+_loaded: Optional[Tuple[Tuple[str, int, int], Dict[str, Tuple[float, float]], Optional[float]]] = None
 _last_state = "never"
 
 
@@ -130,12 +130,21 @@ def reduce(table: Any) -> Dict[str, Tuple[float, float]]:
     return prices
 
 
+def _stamp(path: Path) -> Tuple[str, int, int]:
+    """
+    What tells a changed copy: the time alone does not, since on Windows a
+    file replaced within the same clock tick keeps the time it had.
+    """
+    stat = path.stat()
+    return (str(path), stat.st_mtime_ns, stat.st_size)
+
+
 def _read() -> Tuple[Dict[str, Tuple[float, float]], Optional[float]]:
     """The copy on disk, read again only when it changed."""
     global _loaded
     path = catalog_path()
     try:
-        stamp = (str(path), path.stat().st_mtime)
+        stamp = _stamp(path)
     except OSError:
         return {}, None
     with _lock:
@@ -171,6 +180,7 @@ catalog_rate = price_of
 
 
 def _write(prices: Dict[str, Tuple[float, float]], updated: float) -> None:
+    global _loaded
     path = catalog_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
@@ -180,6 +190,9 @@ def _write(prices: Dict[str, Tuple[float, float]], updated: float) -> None:
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+    # What was just written is what is read next, whatever the file's time says.
+    with _lock:
+        _loaded = (_stamp(path), dict(prices), updated)
 
 
 def refresh(transport: Any = None) -> CatalogStatus:
