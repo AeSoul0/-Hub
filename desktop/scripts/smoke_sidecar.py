@@ -27,7 +27,6 @@ import threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
-
 RESOURCES = Path(__file__).resolve().parents[1] / "src-tauri" / "resources"
 
 

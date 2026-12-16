@@ -28,7 +28,13 @@ import os
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.llm_config.cli import STATUS_CACHE_SECONDS, STATUS_SECONDS, PlanState, find_program, probe
+from app.llm_config.cli import (
+    STATUS_CACHE_SECONDS,
+    STATUS_SECONDS,
+    PlanState,
+    check_version,
+    find_program,
+)
 
 PROVIDER = "vibe"
 PATH_SETTING = "AEHUB_VIBE_PATH"
@@ -93,11 +99,6 @@ def configured_key() -> bool:
 _state = PlanState()
 
 
-async def _run(path: str, *args: str) -> tuple[int, str]:
-    code, text, _ = await probe(path, *args, env=environment(), timeout=STATUS_SECONDS)
-    return code, text
-
-
 async def check(refresh: bool = False) -> Dict[str, Any]:
     """
     Whether Vibe can answer: installed (its version) and with a key to
@@ -118,9 +119,9 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     }
     if path is not None:
         try:
-            code, version = await _run(path, "--version")
-            status["installed"] = code == 0
-            status["version"] = version.strip().split(" ")[0][:40] or None
+            status["installed"], status["version"] = await check_version(
+                path, environment(), STATUS_SECONDS
+            )
             status["signed_in"] = status["installed"] and configured_key()
         except (OSError, ValueError, asyncio.TimeoutError) as exc:
             status["error"] = type(exc).__name__

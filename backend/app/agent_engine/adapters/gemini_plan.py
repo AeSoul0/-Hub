@@ -39,8 +39,8 @@ from app.agent_engine.adapters.cli_turn import (
     CliError,
     CliTurn,
     OnText,
-    model_for,
     run_process,
+    text_model_for,
     text_prompt,
 )
 from app.llm_config import gemini_plan as plan
@@ -207,7 +207,6 @@ async def run_turn(
 
 
 def build_model(model: str, timeout: float) -> Any:
-    from pydantic_ai.models.function import AgentInfo
     from pydantic_ai.usage import RequestUsage
 
     def usage(turn: Turn) -> RequestUsage:
@@ -216,12 +215,7 @@ def build_model(model: str, timeout: float) -> Any:
             output_tokens=turn.usage.get("output_tokens", 0),
         )
 
-    async def run(messages: List[Any], info: AgentInfo, on_text: Optional[OnText]) -> Turn:
-        return await run_turn(
-            model, info.instructions or "", messages, timeout=timeout, on_text=on_text
-        )
-
-    return model_for(f"{plan.PROVIDER}:{model}", run, usage, text_only=True)
+    return text_model_for(plan.PROVIDER, model, timeout, run_turn, usage, text_only=True)
 
 
 __all__ = [

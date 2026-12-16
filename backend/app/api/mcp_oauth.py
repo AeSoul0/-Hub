@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import asyncio
 import html
-import json
 import logging
 from typing import Any, Dict, Optional
 
@@ -24,9 +23,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from app.api.callback_url import callback_url, desktop_done
+from app.api.callback_url import callback_url, desktop_done, return_origin
+from app.api.connection_audit import audit_connection
 from app.api.shapes import Shape
-from app.core.security import Principal, is_origin_allowed, resolve_principal
+from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.skills import mcp_oauth
 
@@ -86,21 +86,7 @@ def _allowed_server(url: str) -> str:
 
 
 def _audit(owner_id: str, workspace_id: str, action: str, server_url: str) -> None:
-    from app.core.db import SessionLocal
-    from app.runtime.audit_chain import append_audit_record
-
-    with SessionLocal() as db:
-        append_audit_record(
-            db,
-            session_id="control-plane",
-            principal_id=owner_id or "owner",
-            workspace_id=workspace_id,
-            tool_name=f"mcp.oauth.{action}",
-            risk="medium",
-            decision="ALLOW",
-            success=True,
-            execution_result=json.dumps({"server": server_url}, sort_keys=True),
-        )
+    audit_connection(owner_id, workspace_id, f"mcp.oauth.{action}", {"server": server_url})
 
 
 async def _refresh() -> None:
@@ -119,14 +105,7 @@ async def mcp_sign_in(
     _owner(principal)
     server = _allowed_server(body.url)
     # The page's own origin (checked by the origin guard for this POST).
-    origin = (request.headers.get("origin") or body.origin or "").rstrip("/")
-    if not origin.startswith(("http://", "https://")):
-        raise HTTPException(status_code=422, detail="The page's origin is missing.")
-    # After the sign-in the browser goes back only to one of our pages (ADR-064).
-    if not is_origin_allowed(origin):
-        raise HTTPException(
-            status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS)."
-        )
+    origin = return_origin(request, body.origin)
 
     redirect = callback_url(request, mcp_oauth.CALLBACK_PATH, "AEHUB_MCP_REDIRECT_URI", "MCP")
     try:

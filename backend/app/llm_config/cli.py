@@ -57,6 +57,15 @@ async def probe(
     return process.returncode or 0, text, (err or b"").decode("utf-8", "replace")
 
 
+async def check_version(
+    path: str, env: Dict[str, str], timeout: float, *, capture_errors: bool = False
+) -> tuple[bool, Optional[str]]:
+    code, version, _ = await probe(
+        path, "--version", env=env, timeout=timeout, capture_errors=capture_errors
+    )
+    return code == 0, version.strip().split(" ")[0][:40] or None
+
+
 @dataclass
 class PlanState:
     """One lock per plan. A provider can update quota data under the same lock."""

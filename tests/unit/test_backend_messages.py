@@ -177,6 +177,11 @@ def user_messages() -> Iterator[Tuple[str, str]]:
                 for keyword in node.keywords:
                     if keyword.arg == "detail":
                         found += _template(keyword.value)
+            elif name == "sign_in" and relative.startswith("api/"):
+                # The CLI login routes pass the 403 and 404 details to plan_login.
+                for keyword in node.keywords:
+                    if keyword.arg in {"forbidden", "missing"}:
+                        found += _template(keyword.value)
             elif name == "JSONResponse":
                 # The errors the middleware answers with, before any route.
                 for keyword in node.keywords:
@@ -233,6 +238,9 @@ def _shown(template: str) -> str:
 
 def test_the_scan_finds_the_messages():
     found = {_shown(text) for _, text in user_messages()}
+    assert "Only the owner can sign Claude Code in." in found
+    assert "The Antigravity CLI is not installed." in found
+    assert "Vibe is not installed." in found
     assert "Skill not found." in found
     assert "The voice failed: {…}" in found
     assert "Enter a number between 0 and 1." in found

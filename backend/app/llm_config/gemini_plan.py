@@ -32,7 +32,14 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.llm_config.cli import STATUS_CACHE_SECONDS, STATUS_SECONDS, PlanState, find_program, probe
+from app.llm_config.cli import (
+    STATUS_CACHE_SECONDS,
+    STATUS_SECONDS,
+    PlanState,
+    check_version,
+    find_program,
+    probe,
+)
 
 PROVIDER = "gemini_plan"
 PATH_SETTING = "AEHUB_GEMINI_PLAN_PATH"
@@ -134,10 +141,6 @@ class _State(PlanState):
 _state = _State()
 
 
-async def _run(path: str, *args: str) -> tuple[int, str, str]:
-    return await probe(path, *args, env=environment(), timeout=STATUS_SECONDS, capture_errors=True)
-
-
 def _signed_out_said(said: str) -> bool:
     lowered = said.lower()
     return any(
@@ -174,11 +177,19 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     usage: Dict[str, Any] = {}
     if path is not None:
         try:
-            code, version, _ = await _run(path, "--version")
-            status["installed"] = code == 0
-            status["version"] = version.strip().split(" ")[0][:40] or None
+            status["installed"], status["version"] = await check_version(
+                path, environment(), STATUS_SECONDS, capture_errors=True
+            )
             if status["installed"]:
-                code, said, err = await _run(path, "usage", "--output-format", "json")
+                code, said, err = await probe(
+                    path,
+                    "usage",
+                    "--output-format",
+                    "json",
+                    env=environment(),
+                    timeout=STATUS_SECONDS,
+                    capture_errors=True,
+                )
                 if code == 0:
                     try:
                         payload = json.loads(said)

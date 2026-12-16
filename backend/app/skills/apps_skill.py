@@ -20,7 +20,7 @@ from typing import Any, Callable, Dict, List
 from app.instant.apps import FOLDERS, configured_apps, in_container, launch
 from app.instant.apps import open_folder as open_known_folder
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
 
 # Words that pick these tools in the skill index, Italian and English.
 EXAMPLES = {
@@ -93,26 +93,7 @@ class AppsSkill(BaseSkill):
         if not self.available():
             return {}
 
-        def meta(
-            name: str, description: str, risk: RiskLevel, properties: Dict[str, Any]
-        ) -> ToolMetadata:
-            return ToolMetadata(
-                name=name,
-                examples=EXAMPLES[name],
-                description=description,
-                risk_level=risk,
-                permissions_required=["tool:execute:safe"],
-                max_runtime=15,
-                max_output=500,
-                idempotent=False,
-                input_schema={
-                    "type": "object",
-                    "properties": properties,
-                    "required": list(properties),
-                    "additionalProperties": False,
-                },
-                output_schema={"type": "string"},
-            )
+        meta = ToolFactory(EXAMPLES, permission="tool:execute:safe", max_runtime=15, max_output=500)
 
         tools = {
             "open_folder": meta(
@@ -120,6 +101,7 @@ class AppsSkill(BaseSkill):
                 "Open a folder of the user (Downloads, Documents, Desktop, Pictures, Music, Videos) in the file manager.",
                 RiskLevel.LOW,
                 {"folder": {"type": "string", "enum": sorted(FOLDERS)}},
+                ["folder"],
             ),
         }
         apps = configured_apps()
@@ -129,6 +111,7 @@ class AppsSkill(BaseSkill):
                 "Open one of the user's apps on this computer (apri Spotify). Only names from the list.",
                 RiskLevel.MEDIUM,
                 {"app": {"type": "string", "enum": sorted(apps)}},
+                ["app"],
             )
         return tools
 

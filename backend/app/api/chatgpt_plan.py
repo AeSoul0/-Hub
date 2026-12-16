@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import asyncio
 import html
-import json
 import logging
 from typing import Any, Dict, List, Optional
 
@@ -31,9 +30,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from app.api.callback_url import desktop_done
+from app.api.callback_url import LOOPBACK_HOSTS, desktop_done, return_origin
+from app.api.connection_audit import audit_connection
 from app.api.shapes import Shape
-from app.core.security import Principal, is_origin_allowed, resolve_principal
+from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.llm_config import chatgpt_plan
 
@@ -43,7 +43,6 @@ router = APIRouter(prefix="/api/models/chatgpt", tags=["settings"])
 callback_router = APIRouter(tags=["settings"])
 
 RETURN_PATH = "/control-plane/settings"
-LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
 
 
 class ChatGPTConnectRequest(BaseModel):
@@ -89,21 +88,7 @@ def _owner(principal: Principal) -> None:
 
 
 def _audit(owner_id: str, workspace_id: str, action: str, detail: Dict[str, Any]) -> None:
-    from app.core.db import SessionLocal
-    from app.runtime.audit_chain import append_audit_record
-
-    with SessionLocal() as db:
-        append_audit_record(
-            db,
-            session_id="control-plane",
-            principal_id=owner_id or "owner",
-            workspace_id=workspace_id,
-            tool_name=f"chatgpt_plan.{action}",
-            risk="medium",
-            decision="ALLOW",
-            success=True,
-            execution_result=json.dumps(detail, sort_keys=True),
-        )
+    audit_connection(owner_id, workspace_id, f"chatgpt_plan.{action}", detail)
 
 
 @router.get("", response_model=ChatGPTPlan)
@@ -118,13 +103,7 @@ async def chatgpt_connect(
 ) -> Dict[str, Any]:
     _owner(principal)
     # After the sign-in the browser goes back only to one of our pages (ADR-064).
-    origin = (request.headers.get("origin") or body.origin or "").rstrip("/")
-    if not origin.startswith(("http://", "https://")):
-        raise HTTPException(status_code=422, detail="The page's origin is missing.")
-    if not is_origin_allowed(origin):
-        raise HTTPException(
-            status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS)."
-        )
+    origin = return_origin(request, body.origin)
 
     # OpenAI sends the browser back to 127.0.0.1 on this API's own port.
     host = (request.url.hostname or "").lower()

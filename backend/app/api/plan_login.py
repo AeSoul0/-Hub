@@ -14,10 +14,10 @@ from typing import Any, Dict, List, Optional, Protocol
 
 from fastapi import HTTPException, Request
 
+from app.api.callback_url import LOOPBACK_HOSTS as LOOPBACK_HOSTS
 from app.core.security import Principal
 from app.domain.models.identity import RoleEnum
 
-LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
 # Linux terminals, in order, with the flag that runs a program in them.
 LINUX_TERMINALS = (
     ("x-terminal-emulator", "-e"),

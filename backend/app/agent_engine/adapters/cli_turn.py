@@ -18,6 +18,7 @@ from typing import (
     Dict,
     List,
     Optional,
+    Protocol,
     TypeVar,
 )
 
@@ -155,6 +156,37 @@ async def run_process(
     exit_code = process.returncode or 0
 
     return result, stderr, exit_code
+
+
+class TextRunner[R: CliTurn](Protocol):
+    def __call__(
+        self,
+        model: str,
+        system_prompt: str,
+        messages: List[Any],
+        *,
+        timeout: float,
+        on_text: Optional[OnText],
+    ) -> Awaitable[R]: ...
+
+
+def text_model_for(
+    provider: str,
+    model: str,
+    timeout: float,
+    run_turn: TextRunner[T],
+    usage: Callable[[T], RequestUsage],
+    *,
+    text_only: bool = False,
+) -> Any:
+    """Bind the two CLI adapters that accept a transcript without tool definitions."""
+
+    async def run(messages: List[Any], info: AgentInfo, on_text: Optional[OnText]) -> T:
+        return await run_turn(
+            model, info.instructions or "", messages, timeout=timeout, on_text=on_text
+        )
+
+    return model_for(f"{provider}:{model}", run, usage, text_only=text_only)
 
 
 def model_for(

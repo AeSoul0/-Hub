@@ -16,7 +16,22 @@ from typing import Optional
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse
 
-from app.core.security import is_host_allowed
+from app.core.security import is_host_allowed, is_origin_allowed
+
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
+
+
+def return_origin(request: Request, fallback: str) -> str:
+    """Only allow sign-in redirects to a known frontend (ADR-064)."""
+    origin = (request.headers.get("origin") or fallback or "").rstrip("/")
+    if not origin.startswith(("http://", "https://")):
+        raise HTTPException(status_code=422, detail="The page's origin is missing.")
+    # After the sign-in the browser goes back only to one of our pages (ADR-064).
+    if not is_origin_allowed(origin):
+        raise HTTPException(
+            status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS)."
+        )
+    return origin
 
 
 def callback_url(request: Request, path: str, setting: str, service: str) -> str:
@@ -68,4 +83,4 @@ def desktop_done(service: str, connected: bool) -> Optional[HTMLResponse]:
     )
 
 
-__all__ = ["callback_url", "desktop_done"]
+__all__ = ["LOOPBACK_HOSTS", "return_origin", "callback_url", "desktop_done"]

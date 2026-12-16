@@ -35,7 +35,14 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.llm_config.cli import STATUS_CACHE_SECONDS, STATUS_SECONDS, PlanState, find_program, probe
+from app.llm_config.cli import (
+    STATUS_CACHE_SECONDS,
+    STATUS_SECONDS,
+    PlanState,
+    check_version,
+    find_program,
+    probe,
+)
 
 PROVIDER = "claude_code"
 PATH_SETTING = "AEHUB_CLAUDE_CODE_PATH"
@@ -139,11 +146,6 @@ class _State(PlanState):
 _state = _State()
 
 
-async def _run(path: str, *args: str) -> tuple[int, str]:
-    code, text, _ = await probe(path, *args, env=environment(), timeout=STATUS_SECONDS)
-    return code, text
-
-
 async def check(refresh: bool = False) -> Dict[str, Any]:
     """
     Whether Claude Code can answer: installed (its version), signed in, and
@@ -165,11 +167,13 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     }
     if path is not None:
         try:
-            code, version = await _run(path, "--version")
-            status["installed"] = code == 0
-            status["version"] = version.strip().split(" ")[0][:40] or None
+            status["installed"], status["version"] = await check_version(
+                path, environment(), STATUS_SECONDS
+            )
             if status["installed"]:
-                _, answer = await _run(path, "auth", "status", "--json")
+                _, answer, _ = await probe(
+                    path, "auth", "status", "--json", env=environment(), timeout=STATUS_SECONDS
+                )
                 auth = json.loads(answer or "{}")
                 status["signed_in"] = bool(auth.get("loggedIn"))
                 method = str(auth.get("authMethod") or "none")[:40]
