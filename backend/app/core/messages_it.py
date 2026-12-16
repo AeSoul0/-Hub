@@ -313,8 +313,8 @@ ITALIAN: Dict[str, str] = {
         "La ricerca non può essere vuota: di' cosa cercare nei documenti."
     ),
     "Search query cannot be empty: say what to search for.": "La ricerca non può essere vuota: di' cosa cercare.",
-    "No enabled imported skill is called '{name}': check the name, or turn the skill on in SKILLS.": (
-        "Nessuna skill importata attiva si chiama '{name}': controlla il nome, o attiva la skill in SKILL."
+    "No enabled imported skill is called '{name}': check the name (find_skill searches them), or turn the skill on in SKILLS.": (
+        "Nessuna skill importata attiva si chiama '{name}': controlla il nome (find_skill le cerca), o attiva la skill in SKILL."
     ),
     "The interface is available in: {languages}.": "L'interfaccia è disponibile in: {languages}.",
     "{label} memory content cannot be empty: say what to remember.": (

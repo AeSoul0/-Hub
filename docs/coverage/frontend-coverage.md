@@ -80,7 +80,7 @@ pie title Rows by area
 |---|---|---|---|---|
 | 28 | The catalogue of tools and skills, with each one's risk | Control Plane → TOOLS | ✓ | F5 |
 | 29 | Turning tools on and off (workspace policy, `AEHUB_DISABLED_TOOLS`) | TOOLS, a switch per tool | ✓ | F5 |
-| 30 | `SKILL.md` skills downloaded from the internet | Control Plane → SKILLS: import from a link or a file, text and warnings, on or off, delete | ✓ | F5 |
+| 30 | `SKILL.md` skills downloaded from the internet, as many on as wanted (one skill index entry each, `find_skill` in TOOLS' catalogue) | Control Plane → SKILLS: import from a link or a file, text and warnings, on or off, delete | ✓ | F5, ADR-109 |
 | 31 | Allowed MCP servers | TOOLS → Boundaries | ✓ | F5 |
 | 32 | Tool selection (the skill index) | TOOLS → Skill index; the chosen tools in the run's view | ✓ | F5 |
 | 33 | Folders allowed to the tools: the working folder (`AEHUB_ALLOWED_DIRS`, a start-up parameter) and the folders chosen for the agents (`AEHUB_AGENT_FOLDERS`) | TOOLS → Boundaries: the working folder read-only, the others added and removed | ✓ | F5, F11 |
