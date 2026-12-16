@@ -22,7 +22,7 @@ from typing import Any, Callable, Dict, List
 from app.core.security import Permission
 from app.google import api
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
 
 EXAMPLES = {
     "calendar_list_events": [
@@ -140,32 +140,13 @@ class GoogleSkill(BaseSkill):
         return list(TOOLS)
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
-        def meta(
-            name: str,
-            description: str,
-            risk: RiskLevel,
-            properties: Dict[str, Any],
-            required: List[str],
-            **extra: Any,
-        ) -> ToolMetadata:
-            return ToolMetadata(
-                name=name,
-                examples=EXAMPLES[name],
-                description=description,
-                risk_level=risk,
-                permissions_required=[Permission.NETWORK_ACCESS.value],
-                network_access=True,
-                max_runtime=30,
-                max_output=12000,
-                input_schema={
-                    "type": "object",
-                    "properties": properties,
-                    "required": required,
-                    "additionalProperties": False,
-                },
-                output_schema={"type": "string"},
-                **{"idempotent": False, **extra},
-            )
+        meta = ToolFactory(
+            EXAMPLES,
+            permission=Permission.NETWORK_ACCESS.value,
+            max_runtime=30,
+            max_output=12000,
+            network_access=True,
+        )
 
         moment = {
             "type": "string",

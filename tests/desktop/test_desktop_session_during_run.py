@@ -33,14 +33,13 @@ from __future__ import annotations
 import asyncio
 import json
 import mimetypes
-import os
 import sys
 import time
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_chromium
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -59,7 +58,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
 )
 
 WINDOWS = sys.platform == "win32"
-REQUIRED = os.getenv("AEHUB_BROWSER_SMOKE") == "1"
 ORIGIN = "http://127.0.0.1:47133"
 
 # The page gives up on the session check after this many seconds (lib/session.ts).
@@ -167,7 +165,7 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
         engine = Engine(tmp_path, model, EXPORT)
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
+            browser = launch_chromium(playwright)
             context = browser.new_context(viewport={"width": 1280, "height": 860})
             if order == "reply first":
                 context.add_init_script(REPLY_FIRST)
@@ -241,39 +239,6 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
 # ==============================================================================
 # 3. THE PAGE: A SESSION CHECK THE ENGINE NEVER ANSWERS
 # ==============================================================================
-
-
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Any]:
-    if not (EXPORT / "index.html").is_file():
-        if REQUIRED:
-            pytest.fail("The static export (frontend/out) is missing")
-        pytest.skip("The static export (frontend/out) is not built")
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if REQUIRED:
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if REQUIRED:
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
 
 
 class BusyEngine:

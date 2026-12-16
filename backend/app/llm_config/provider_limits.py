@@ -213,6 +213,20 @@ def _key(provider: str) -> Optional[str]:
     return (os.getenv(variable) or "").strip() or None if variable else None
 
 
+def _apply_windows(entry: ProviderLimit, plan: Dict[str, Any]) -> None:
+    windows = [
+        Window(
+            name=window["name"],
+            used_percent=window["used_percent"],
+            window_minutes=window["window_minutes"],
+            resets_in_seconds=window["resets_in_seconds"],
+        )
+        for window in plan["windows"]
+    ]
+    if windows:
+        entry.state, entry.reason, entry.windows, entry.at = "ok", "", windows, plan["windows_at"]
+
+
 def _chatgpt() -> Optional[ProviderLimit]:
     from app.llm_config import chatgpt_plan
 
@@ -228,17 +242,7 @@ def _chatgpt() -> Optional[ProviderLimit]:
         source="headers",
         manage_url=plan["usage_page"],
     )
-    windows = [
-        Window(
-            name=window["name"],
-            used_percent=window["used_percent"],
-            window_minutes=window["window_minutes"],
-            resets_in_seconds=window["resets_in_seconds"],
-        )
-        for window in plan["windows"]
-    ]
-    if windows:
-        entry.state, entry.reason, entry.windows, entry.at = "ok", "", windows, plan["windows_at"]
+    _apply_windows(entry, plan)
 
     limit = plan["limit"]
     if limit and limit["kind"] == "signed_out":
@@ -267,17 +271,7 @@ def _claude_code() -> Optional[ProviderLimit]:
         source="claude-code",
         manage_url=plan["usage_page"],
     )
-    windows = [
-        Window(
-            name=window["name"],
-            used_percent=window["used_percent"],
-            window_minutes=window["window_minutes"],
-            resets_in_seconds=window["resets_in_seconds"],
-        )
-        for window in plan["windows"]
-    ]
-    if windows:
-        entry.state, entry.reason, entry.windows, entry.at = "ok", "", windows, plan["windows_at"]
+    _apply_windows(entry, plan)
 
     limit = plan["limit"]
     if limit and limit["kind"] == "signed_out":

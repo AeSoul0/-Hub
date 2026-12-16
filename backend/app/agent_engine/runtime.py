@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from app.agent_engine.context import ContextManager
@@ -95,6 +96,29 @@ from app.agent_engine.runtime_start import StartMixin  # noqa: E402 - mixin spli
 # ==============================================================================
 # AGENT RUNTIME
 # ==============================================================================
+
+
+@dataclass(frozen=True, kw_only=True)
+class _Execution:
+    """Inputs fixed at registration, shared by new and resumed runs."""
+
+    task: Dict[str, Any]
+    worker: Any
+    checker: Any
+    max_attempts: int
+    max_turns: int
+    max_tool_calls: int
+    max_total_tool_calls: int
+    timeout: Optional[float]
+    cancellation_token: Any
+    run_id: str
+    session_id: str
+    workspace_id: str
+    principal: Optional[Principal]
+    capabilities: Optional[SubagentCapabilitySet]
+    max_cost: Optional[float]
+    inherit_untrusted: bool
+    parent_run_id: Optional[str]
 
 
 class AgentRuntime(
@@ -171,6 +195,7 @@ class AgentRuntime(
         as long as it executes; while the global stop is active no new run
         starts.
         """
+        del orchestrator
         run_id = run_id or str(uuid.uuid4())
 
         if run_registry.halted:
@@ -205,24 +230,25 @@ class AgentRuntime(
 
         try:
             result = await self._execute_task(
-                task=task,
-                orchestrator=orchestrator,
-                worker=worker,
-                checker=checker,
-                max_attempts=max_attempts,
-                max_turns=max_turns,
-                max_tool_calls=max_tool_calls,
-                max_total_tool_calls=max_total_tool_calls,
-                timeout=timeout,
-                cancellation_token=token,
-                run_id=run_id,
-                session_id=session_id,
-                workspace_id=workspace_id,
-                principal=principal,
-                capabilities=capabilities,
-                max_cost=max_cost,
-                inherit_untrusted=inherit_untrusted,
-                parent_run_id=parent_run_id,
+                _Execution(
+                    task=task,
+                    worker=worker,
+                    checker=checker,
+                    max_attempts=max_attempts,
+                    max_turns=max_turns,
+                    max_tool_calls=max_tool_calls,
+                    max_total_tool_calls=max_total_tool_calls,
+                    timeout=timeout,
+                    cancellation_token=token,
+                    run_id=run_id,
+                    session_id=session_id,
+                    workspace_id=workspace_id,
+                    principal=principal,
+                    capabilities=capabilities,
+                    max_cost=max_cost,
+                    inherit_untrusted=inherit_untrusted,
+                    parent_run_id=parent_run_id,
+                )
             )
             return result
         finally:
@@ -239,47 +265,19 @@ class AgentRuntime(
                 workspace_id=workspace_id,
             )
 
-    async def _execute_task(
-        self,
-        task: Dict[str, Any],
-        orchestrator: Any,
-        worker: Any,
-        checker: Any,
-        max_attempts: int = DEFAULT_MAX_ATTEMPTS,
-        max_turns: int = DEFAULT_MAX_TURNS,
-        max_tool_calls: int = DEFAULT_MAX_TOOL_CALLS,
-        max_total_tool_calls: int = DEFAULT_MAX_TOTAL_TOOL_CALLS,
-        timeout: Optional[float] = None,
-        cancellation_token: Optional[Any] = None,
-        run_id: Optional[str] = None,
-        session_id: str = "",
-        workspace_id: str = "",
-        principal: Optional[Principal] = None,
-        capabilities: Optional[SubagentCapabilitySet] = None,
-        max_cost: Optional[float] = None,
-        inherit_untrusted: bool = False,
-        parent_run_id: Optional[str] = None,
-    ) -> Any:
-        """
-        Execute one deterministic Worker -> ToolGateway -> Checker cycle.
-
-        The Principal is mandatory. Existing persisted runs are accepted only
-        when their session, workspace and principal identity match the current
-        authenticated execution context.
-        """
-        del orchestrator
-
+    async def _execute_task(self, run: _Execution) -> Any:
+        """Validate ownership before starting or resuming a persisted run."""
+        run_id, session_id, workspace_id = run.run_id, run.session_id, run.workspace_id
+        timeout = run.timeout
         principal = self._check_execution_arguments(
-            principal=principal,
+            principal=run.principal,
             session_id=session_id,
             workspace_id=workspace_id,
-            max_attempts=max_attempts,
-            max_turns=max_turns,
-            max_tool_calls=max_tool_calls,
-            max_total_tool_calls=max_total_tool_calls,
+            max_attempts=run.max_attempts,
+            max_turns=run.max_turns,
+            max_tool_calls=run.max_tool_calls,
+            max_total_tool_calls=run.max_total_tool_calls,
         )
-
-        run_id = run_id or str(uuid.uuid4())
 
         agent_run = AgentStateManager.load_agent_run(
             run_id,
@@ -290,21 +288,21 @@ class AgentRuntime(
 
         if agent_run is None:
             started = await self._start_run(
-                task=task,
+                task=run.task,
                 run_id=run_id,
-                parent_run_id=parent_run_id,
+                parent_run_id=run.parent_run_id,
                 session_id=session_id,
                 workspace_id=workspace_id,
                 principal=principal,
-                capabilities=capabilities,
-                max_cost=max_cost,
-                inherit_untrusted=inherit_untrusted,
-                max_attempts=max_attempts,
+                capabilities=run.capabilities,
+                max_cost=run.max_cost,
+                inherit_untrusted=run.inherit_untrusted,
+                max_attempts=run.max_attempts,
             )
             loop = _RunLoop(*started)
 
         else:
-            loop = _RunLoop(agent_run=agent_run, task=task)
+            loop = _RunLoop(agent_run=agent_run, task=run.task)
 
             ended = await self._resume_run(
                 loop,
@@ -332,21 +330,21 @@ class AgentRuntime(
         if timeout is None and limits.max_run_seconds > 0:
             timeout = limits.max_run_seconds
 
-        while loop.current_attempt <= max_attempts:
+        while loop.current_attempt <= run.max_attempts:
             ended = await self._run_attempt(
                 loop,
-                cancellation_token=cancellation_token,
+                cancellation_token=run.cancellation_token,
                 capability_set=capability_set,
                 limits=limits,
-                max_tool_calls=max_tool_calls,
-                max_total_tool_calls=max_total_tool_calls,
-                max_turns=max_turns,
+                max_tool_calls=run.max_tool_calls,
+                max_total_tool_calls=run.max_total_tool_calls,
+                max_turns=run.max_turns,
                 model_tools=model_tools,
                 principal=principal,
                 run_id=run_id,
                 session_id=session_id,
                 timeout=timeout,
-                worker=worker,
+                worker=run.worker,
                 workspace_id=workspace_id,
             )
 
@@ -363,10 +361,10 @@ class AgentRuntime(
 
             ended = await self._critic_verdict(
                 loop,
-                cancellation_token=cancellation_token,
-                checker=checker,
+                cancellation_token=run.cancellation_token,
+                checker=run.checker,
                 limits=limits,
-                max_attempts=max_attempts,
+                max_attempts=run.max_attempts,
                 principal=principal,
                 run_id=run_id,
                 session_id=session_id,
@@ -386,7 +384,7 @@ class AgentRuntime(
             loop.last_feedback,
         )
 
-        raise MaxTurnsReachedError(f"Task {run_id} failed after {max_attempts} attempts.")
+        raise MaxTurnsReachedError(f"Task {run_id} failed after {run.max_attempts} attempts.")
 
 
 __all__ = [

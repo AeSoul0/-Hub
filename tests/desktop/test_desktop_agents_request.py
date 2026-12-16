@@ -21,12 +21,12 @@ makes them required).
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
+from desktop_browser import launch_chromium
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -50,16 +50,6 @@ DELEGATED_ANSWER = "Summary from the subagent: Rayleigh scattering."
 ALONE_ANSWER = "Summary written alone: Rayleigh scattering."
 NOT_USED = "I did not use subagents, although you asked for them"
 TURNED_OFF = "I did not use subagents: delegation is turned off in the settings"
-
-
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
 
 
 class AgentsModel(FakeModelServer):
@@ -116,7 +106,7 @@ def test_asked_for_agents_aurora_uses_them_or_says_why_not(tmp_path):
         engine.start()
         try:
             with sync_playwright() as playwright:
-                browser = _launch(playwright)
+                browser = launch_chromium(playwright)
                 context = browser.new_context(viewport={"width": 1280, "height": 860})
                 page = context.new_page()
                 try:

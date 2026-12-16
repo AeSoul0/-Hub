@@ -51,8 +51,9 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+
+from app.core.clock import utc_timestamp
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from .mcp_connection import (  # noqa: F401 - re-exported: the bridge's names
@@ -393,10 +394,6 @@ def get_skill() -> MCPSkill:
     return _skill
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
 def _unique_names(listed: List[Any], server: str, taken: Set[str]) -> List[RemoteTool]:
     remote_tools: List[RemoteTool] = []
 
@@ -464,7 +461,7 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
                 name, suffix = f"{base}{suffix}", suffix + 1
             names.add(name)
 
-            entry = ServerStatus(url=url, name=name, checked_at=_now())
+            entry = ServerStatus(url=url, name=name, checked_at=utc_timestamp())
             status[key] = entry
 
             problem = transport_problem(url)

@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from app.instant.apps import FOLDERS
+from app.instant.language import guess_language
 from app.memory.retrieval import VectorCache, hybrid_rank
 
 MAX_WORDS = 12
@@ -382,79 +383,6 @@ _QUESTION_STARTS = frozenset(
         "tell",
     }
 )
-_ITALIAN_HINTS = frozenset(
-    {
-        "il",
-        "lo",
-        "la",
-        "i",
-        "gli",
-        "le",
-        "l'",
-        "un",
-        "una",
-        "alza",
-        "abbassa",
-        "aumenta",
-        "diminuisci",
-        "metti",
-        "togli",
-        "fai",
-        "blocca",
-        "schermo",
-        "schermata",
-        "cattura",
-        "canzone",
-        "brano",
-        "muto",
-        "silenzia",
-        "audio",
-        "suono",
-        "musica",
-        "piu",
-        "forte",
-        "piano",
-        "pomodoro",
-        "pausa",
-        "riprendi",
-        "successiva",
-        "prossima",
-        "precedente",
-        "salta",
-    }
-)
-_ENGLISH_HINTS = frozenset(
-    {
-        "the",
-        "turn",
-        "up",
-        "down",
-        "louder",
-        "quieter",
-        "lower",
-        "increase",
-        "decrease",
-        "mute",
-        "unmute",
-        "silence",
-        "pause",
-        "resume",
-        "next",
-        "previous",
-        "track",
-        "song",
-        "skip",
-        "lock",
-        "screen",
-        "screenshot",
-        "capture",
-        "computer",
-        "focus",
-        "music",
-        "sound",
-    }
-)
-
 _NUMBERS = {
     "un": 1,
     "uno": 1,
@@ -603,12 +531,6 @@ def _reminder_text(original: str, normalized_tail: str) -> str:
     return normalized_tail
 
 
-def _guess_language(words: Sequence[str]) -> str:
-    it_score = sum(1 for word in words if word in _ITALIAN_HINTS)
-    en_score = sum(1 for word in words if word in _ENGLISH_HINTS)
-    return "en" if en_score > it_score else "it"
-
-
 def _hybrid_system_command(
     sentence: str, original: str, words: Sequence[str]
 ) -> Optional[InstantCommand]:
@@ -649,7 +571,7 @@ def _hybrid_system_command(
         return None
 
     tool, arguments, reply, _ = _SYSTEM_INTENTS[top.id]
-    language = _guess_language(words)
+    language = guess_language(words)
     args = dict(arguments)
     if tool == "start_pomodoro":
         args["language"] = language

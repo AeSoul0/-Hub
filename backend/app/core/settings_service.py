@@ -35,6 +35,8 @@ from app.core.runtime_config import (
 )
 from app.domain.models.settings import AppSetting
 from app.llm_config.providers import PLAN_PROVIDERS, PROVIDER_KEYS
+from app.llm_config.views import role_view as role_view
+from app.llm_config.views import routed_models as routed_models
 
 logger = logging.getLogger(__name__)
 
@@ -653,98 +655,8 @@ def log_configuration_issues() -> List[ConfigIssue]:
 # ==============================================================================
 
 
-def routed_models() -> List[Dict[str, object]]:
-    """
-    Every model the current routing can call, with its roles and whether it
-    has a configured price. Empty when the routing is invalid.
-    """
-    from app.llm_config.pricing import configured_price_models
-    from app.llm_config.routing import RoutingConfig, RoutingConfigError
-
-    try:
-        routing = RoutingConfig.from_env()
-    except RoutingConfigError:
-        return []
-
-    priced = configured_price_models()
-    models: Dict[str, Dict[str, object]] = {}
-    providers: Dict[str, List[str]] = {}
-    roles: Dict[str, List[str]] = {}
-
-    for role, chain in routing.chains.items():
-        for target in chain:
-            if target.model not in models:
-                providers[target.model] = []
-                roles[target.model] = []
-                models[target.model] = {
-                    "model": target.model,
-                    "providers": providers[target.model],
-                    "roles": roles[target.model],
-                    "priced": target.model in priced or target.provider in PLAN_PROVIDERS,
-                }
-            if target.provider not in providers[target.model]:
-                providers[target.model].append(target.provider)
-            if role.value not in roles[target.model]:
-                roles[target.model].append(role.value)
-
-    return sorted(models.values(), key=lambda entry: str(entry["model"]))
-
-
-def role_view() -> Dict[str, Dict[str, object]]:
-    """
-    Each role's chain as the engine would use it now, and whether it is set
-    in AEHUB_MODEL_ROLES ("custom") or falls back to the default model. Empty
-    chains when the routing is invalid (the issue says why).
-    """
-    from app.llm_config.routing import Role, RoutingConfig, RoutingConfigError
-
-    try:
-        routing: Optional[RoutingConfig] = RoutingConfig.from_env()
-    except RoutingConfigError:
-        routing = None
-
-    try:
-        configured = json.loads(config_value("AEHUB_MODEL_ROLES") or "{}")
-    except ValueError:
-        configured = {}
-
-    if not isinstance(configured, dict):
-        configured = {}
-
-    return {
-        role.value: {
-            "chain": [target.label for target in routing.chain(role)] if routing else [],
-            "custom": role.value in configured,
-        }
-        for role in Role
-    }
-
-
-def _claude_code_connected() -> bool:
-    from app.llm_config import claude_code
-
-    status = claude_code.cached_status()
-    return bool(status and status["plan"])
-
-
-def _vibe_signed_in() -> bool:
-    from app.llm_config import vibe
-
-    status = vibe.cached_status()
-    return bool(status and status["signed_in"])
-
-
-def _gemini_plan_signed_in() -> bool:
-    from app.llm_config import gemini_plan
-
-    status = gemini_plan.cached_status()
-    return bool(status and status["signed_in"])
-
-
-def _chatgpt_connected() -> bool:
-    from app.llm_config import chatgpt_plan
-
-    return chatgpt_plan.signed_in()
+def _connected(status: Optional[Dict[str, Any]], field: str = "signed_in") -> bool:
+    return bool(status and status[field])
 
 
 def provider_view() -> Dict[str, Dict[str, object]]:
@@ -752,6 +664,8 @@ def provider_view() -> Dict[str, Dict[str, object]]:
     Whether each provider can be called: its key (never the value) and, for
     the local one, the server address.
     """
+    from app.llm_config import chatgpt_plan, claude_code, gemini_plan, vibe
+
     return {
         **{
             provider: {"key": _env_set(variable), "needs_key": True}
@@ -763,13 +677,13 @@ def provider_view() -> Dict[str, Dict[str, object]]:
             "base_url": config_value("AEHUB_LOCAL_BASE_URL") or "http://localhost:11434/v1",
         },
         # The ChatGPT plan: signed in from SETTINGS, no key (ADR-092).
-        "chatgpt": {"key": _chatgpt_connected(), "needs_key": False},
+        "chatgpt": {"key": chatgpt_plan.signed_in(), "needs_key": False},
         # The Claude plan: Claude Code signed in by the owner, no key (ADR-100).
-        "claude_code": {"key": _claude_code_connected(), "needs_key": False},
+        "claude_code": {"key": _connected(claude_code.cached_status(), "plan"), "needs_key": False},
         # The Mistral plan: Vibe with a key of this computer, no key here (ADR-101).
-        "vibe": {"key": _vibe_signed_in(), "needs_key": False},
+        "vibe": {"key": _connected(vibe.cached_status()), "needs_key": False},
         # The Gemini plan: Antigravity signed in by the owner, no key here (ADR-102).
-        "gemini_plan": {"key": _gemini_plan_signed_in(), "needs_key": False},
+        "gemini_plan": {"key": _connected(gemini_plan.cached_status()), "needs_key": False},
     }
 
 

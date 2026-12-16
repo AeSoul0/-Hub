@@ -19,13 +19,12 @@ from __future__ import annotations
 
 import json
 import mimetypes
-import os
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, List
 
 import pytest
+from desktop_browser import launch_chromium
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -41,18 +40,7 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     wait_for,
 )
 
-REQUIRED = os.getenv("AEHUB_BROWSER_SMOKE") == "1"
 ORIGIN = "http://127.0.0.1:47137"
-
-
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
 
 
 # ==============================================================================
@@ -71,7 +59,7 @@ def test_the_header_follows_the_real_engine(tmp_path, how):
         engine.start()
         try:
             with sync_playwright() as playwright:
-                browser = _launch(playwright)
+                browser = launch_chromium(playwright)
                 context = browser.new_context(viewport={"width": 1280, "height": 860})
                 page = context.new_page()
                 try:
@@ -114,29 +102,6 @@ def test_the_header_follows_the_real_engine(tmp_path, how):
 # ==============================================================================
 # THE HINT, CENTRED AT EVERY WIDTH
 # ==============================================================================
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Any]:
-    if not (EXPORT / "index.html").is_file():
-        if REQUIRED:
-            pytest.fail("The static export (frontend/out) is missing")
-        pytest.skip("The static export (frontend/out) is not built")
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if REQUIRED:
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if REQUIRED:
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
 
 
 FAKE_STREAM = """

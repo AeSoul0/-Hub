@@ -21,16 +21,13 @@ elsewhere, or when no terminal is found, the page shows the command to type.
 from __future__ import annotations
 
 import logging
-import os
-import subprocess
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 
-from app.api.claude_code import LOOPBACK_HOSTS, terminal_command
+from app.api.plan_login import plan_status, sign_in
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
-from app.domain.models.identity import RoleEnum
 from app.llm_config import gemini_plan
 
 logger = logging.getLogger(__name__)
@@ -78,40 +75,23 @@ async def gemini_plan_status(
     refresh: bool = False, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     del principal
-    check = await gemini_plan.check(refresh=refresh)
-    return {**gemini_plan.status(), "check": check, "login_command": gemini_plan.login_command()}
+    return await plan_status(gemini_plan, refresh)
 
 
 @router.post("/login", response_model=GeminiPlanLogin)
 async def gemini_plan_login(
     request: Request, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
-    if principal.role != RoleEnum.ADMIN:
-        raise HTTPException(status_code=403, detail="Only the owner can sign the Gemini plan in.")
-    path = gemini_plan.cli_path()
-    if path is None:
-        raise HTTPException(status_code=404, detail="The Antigravity CLI is not installed.")
-    command = gemini_plan.login_command()
-    # A terminal opens on the computer this API runs on: only when it is the owner's.
-    host = (request.url.hostname or "").lower()
-    terminal = terminal_command([path]) if host in LOOPBACK_HOSTS else None
-    if terminal is None:
-        return {"opened": False, "command": command}
-    try:
-        subprocess.Popen(  # noqa: S603 - a fixed program list, no shell
-            terminal,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            env=gemini_plan.environment(),
-            start_new_session=os.name != "nt",
-        )
-    except OSError as exc:
-        logger.warning("No terminal opened for the Gemini plan's sign-in: %s", type(exc).__name__)
-        return {"opened": False, "command": command}
-    # The next status asks the program again.
-    gemini_plan.forget_status()
-    return {"opened": True, "command": command}
+    return sign_in(
+        request,
+        principal,
+        gemini_plan,
+        arguments=gemini_plan.LOGIN_COMMAND,
+        label="the Gemini plan",
+        forbidden="Only the owner can sign the Gemini plan in.",
+        missing="The Antigravity CLI is not installed.",
+        logger=logger,
+    )
 
 
 __all__ = ["router"]

@@ -730,6 +730,10 @@ def config_value(name: str, default: Optional[str] = None) -> Optional[str]:
     return os.getenv(name, default)
 
 
+def voice_enabled() -> bool:
+    return (config_value("AEHUB_VOICE", "local") or "local").strip().lower() != "off"
+
+
 def source_of(name: str) -> Source:
     if name in _stored:
         return "database"
@@ -775,6 +779,7 @@ def candidate_values(values: Mapping[str, Optional[str]]) -> Iterator[None]:
 
 
 __all__ = [
+    "voice_enabled",
     "SPECS",
     "SPEC_BY_NAME",
     "SettingGroup",

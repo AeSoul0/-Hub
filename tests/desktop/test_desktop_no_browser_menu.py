@@ -25,9 +25,7 @@ otherwise, unless AEHUB_BROWSER_SMOKE=1 asks for it.
 
 from __future__ import annotations
 
-import os
 import re
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -113,39 +111,9 @@ EDITING_KEYS = [
 TARGETS = ["#text", "#link", "#image", "#field", "#area", "#editable"]
 
 
-def _launch(playwright):
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        # A machine with Chromium in a fixed place but not in Playwright's cache.
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[object]:
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if os.getenv("AEHUB_BROWSER_SMOKE") == "1":
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if os.getenv("AEHUB_BROWSER_SMOKE") == "1":
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
-
-
 @pytest.fixture
-def page(browser):
-    context = browser.new_context()
+def page(shell_browser):
+    context = shell_browser.new_context()
     context.grant_permissions(["clipboard-read", "clipboard-write"])
     context.add_init_script(script=SCRIPT.read_text(encoding="utf-8"))
     # A real navigation, as in the window (set_content's document.open

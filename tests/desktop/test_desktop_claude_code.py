@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_chromium
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -237,16 +238,6 @@ def use_plan(put: Any, first: str = "claude_code:sonnet") -> Dict[str, Any]:
     return answer
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
 # ==============================================================================
 # THE PLAN ANSWERS, ITS TOOLS GO THROUGH THE GATEWAY, ITS LIMIT MOVES THE RUN
 # ==============================================================================
@@ -356,7 +347,7 @@ def test_signing_in_from_settings(tmp_path):
             env=plan_env(program, "" if WINDOWS else str(terminals)),
         )
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
+            browser = launch_chromium(playwright)
             context = browser.new_context(viewport={"width": 1280, "height": 860})
             page = context.new_page()
             try:
@@ -438,7 +429,7 @@ def test_claude_code_missing(tmp_path):
     with FakeModelServer() as model:
         engine = Engine(tmp_path / "app", model, EXPORT, env=plan_env(missing))
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
+            browser = launch_chromium(playwright)
             context = browser.new_context(viewport={"width": 360, "height": 780}, locale="it-IT")
             context.add_init_script(
                 "try { localStorage.setItem('aehub.language', 'it'); } catch (e) {}"

@@ -49,6 +49,7 @@ from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.model_input import DEFAULT_SYSTEM_PROMPT, build_input, tool_proposals
 from app.agent_engine.reply.streaming import DraftStream, current_draft
 from app.agent_engine.timings import model_time
+from app.core.environment import positive_seconds
 from app.core.runtime_config import config_value
 from app.llm_config.pricing import usage_from_response
 from app.llm_config.providers import (
@@ -154,15 +155,6 @@ def model_settings(
     return settings
 
 
-def _seconds(variable: str, default: float) -> float:
-    """A positive number of seconds from the environment, else the default."""
-    try:
-        value = float(os.getenv(variable, ""))
-    except ValueError:
-        return default
-    return value if value > 0 else default
-
-
 def _prepared_model(adapter: "PydanticAIAdapter") -> Any:
     """The adapter's model, with the modules a request needs already imported (in a worker thread)."""
     import pydantic_ai.direct  # noqa: F401 - imported here, off the event loop
@@ -230,7 +222,7 @@ class PydanticAIAdapter(ModelProvider):
             kwargs.setdefault("api_key", os.getenv(LOCAL_KEY_VARIABLE, "local"))
             # A model on a CPU can take minutes for one answer.
             kwargs.setdefault(
-                "timeout", _seconds("AEHUB_LOCAL_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS)
+                "timeout", positive_seconds("AEHUB_LOCAL_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS)
             )
 
         if provider in PROVIDER_KEYS:

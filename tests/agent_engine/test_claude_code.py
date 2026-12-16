@@ -472,7 +472,7 @@ def test_the_adapters(monkeypatch):
 
 @pytest.mark.skipif(WINDOWS, reason="Linux terminals")
 def test_a_terminal_is_found_or_the_command_is_shown(tmp_path, monkeypatch):
-    monkeypatch.setattr(claude_code_api.sys, "platform", "linux")
+    monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setenv("PATH", str(tmp_path))
     assert claude_code_api.terminal_command(["claude", "auth", "login"]) is None
     terminal = tmp_path / "gnome-terminal"
@@ -488,7 +488,7 @@ def test_a_terminal_is_found_or_the_command_is_shown(tmp_path, monkeypatch):
 
 
 def test_on_macos_the_terminal_app_runs_it(monkeypatch):
-    monkeypatch.setattr(claude_code_api.sys, "platform", "darwin")
+    monkeypatch.setattr(sys, "platform", "darwin")
     command = claude_code_api.terminal_command(
         ["/Users/me/.local/bin/claude", "auth", "login", "--claudeai"]
     )

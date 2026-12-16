@@ -1,0 +1,108 @@
+"""
+@file backend/app/api/plan_login.py
+@description Shared terminal launch and status handling for owner-managed CLI plans.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import shutil
+import subprocess
+import sys
+from typing import Any, Dict, List, Optional, Protocol
+
+from fastapi import HTTPException, Request
+
+from app.core.security import Principal
+from app.domain.models.identity import RoleEnum
+
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
+# Linux terminals, in order, with the flag that runs a program in them.
+LINUX_TERMINALS = (
+    ("x-terminal-emulator", "-e"),
+    ("gnome-terminal", "--"),
+    ("konsole", "-e"),
+    ("xfce4-terminal", "-x"),
+    ("kitty", ""),
+    ("alacritty", "-e"),
+    ("xterm", "-e"),
+)
+
+
+def terminal_command(arguments: List[str]) -> Optional[List[str]]:
+    """
+    The command that opens a terminal running `arguments` on this system, or
+    None when no terminal is known. The arguments stay a list: nothing is
+    passed through a shell.
+    """
+    if sys.platform == "darwin":
+        line = " ".join(f"'{argument}'" for argument in arguments)
+        return [
+            "osascript",
+            "-e",
+            f'tell application "Terminal" to do script "{line}"',
+            "-e",
+            'tell application "Terminal" to activate',
+        ]
+    if os.name == "nt":
+        return ["cmd.exe", "/c", "start", "Claude Code", "cmd.exe", "/k", *arguments]
+    for name, flag in LINUX_TERMINALS:
+        found = shutil.which(name)
+        if found:
+            return [found, *([flag] if flag else []), *arguments]
+    return None
+
+
+class CliPlan(Protocol):
+    def cli_path(self) -> Optional[str]: ...
+    def login_command(self) -> str: ...
+    def environment(self) -> Dict[str, str]: ...
+    def forget_status(self) -> None: ...
+    def status(self) -> Dict[str, Any]: ...
+    async def check(self, refresh: bool = False) -> Dict[str, Any]: ...
+
+
+async def plan_status(plan: CliPlan, refresh: bool) -> Dict[str, Any]:
+    check = await plan.check(refresh=refresh)
+    return {**plan.status(), "check": check, "login_command": plan.login_command()}
+
+
+def sign_in(
+    request: Request,
+    principal: Principal,
+    plan: CliPlan,
+    *,
+    arguments: str,
+    label: str,
+    forbidden: str,
+    missing: str,
+    logger: logging.Logger,
+) -> Dict[str, Any]:
+    if principal.role != RoleEnum.ADMIN:
+        raise HTTPException(status_code=403, detail=forbidden)
+    path = plan.cli_path()
+    if path is None:
+        raise HTTPException(status_code=404, detail=missing)
+    command = plan.login_command()
+    fallback = {"opened": False, "command": command}
+    if (request.url.hostname or "").lower() not in LOOPBACK_HOSTS:
+        return fallback
+    args = arguments.split(" ") if arguments else []
+    terminal = terminal_command([path, *args])
+    if terminal is None:
+        return fallback
+    try:
+        subprocess.Popen(  # noqa: S603 - fixed provider arguments, no shell
+            terminal,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            env=plan.environment(),
+            start_new_session=os.name != "nt",
+        )
+    except OSError as exc:
+        logger.warning("No terminal opened for %s's sign-in: %s", label, type(exc).__name__)
+        return fallback
+    plan.forget_status()
+    return {"opened": True, "command": command}

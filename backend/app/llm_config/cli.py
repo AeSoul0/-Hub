@@ -1,0 +1,89 @@
+"""
+@file backend/app/llm_config/cli.py
+@description CLI discovery, status probes and per-provider cache for local model plans.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import shutil
+import threading
+import time
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional
+
+STATUS_SECONDS = 15.0
+STATUS_CACHE_SECONDS = 30.0
+
+
+def find_program(
+    setting: str, program: str, install_dirs: Callable[[], List[str]]
+) -> Optional[str]:
+    """An explicit environment override is authoritative, even if it is missing."""
+    configured = (os.environ.get(setting) or "").strip()
+    if configured:
+        return configured if os.path.isfile(configured) else None
+    found = shutil.which(program)
+    if found:
+        return found
+    names = (f"{program}.exe", f"{program}.cmd") if os.name == "nt" else (program,)
+    for folder in install_dirs():
+        for name in names:
+            candidate = os.path.join(folder, name)
+            if os.path.isfile(candidate) and (os.name == "nt" or os.access(candidate, os.X_OK)):
+                return candidate
+    return None
+
+
+async def probe(
+    path: str, *args: str, env: Dict[str, str], timeout: float, capture_errors: bool = False
+) -> tuple[int, str, str]:
+    process = await asyncio.create_subprocess_exec(
+        path,
+        *args,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE if capture_errors else asyncio.subprocess.DEVNULL,
+        env=env,
+    )
+    try:
+        out, err = await asyncio.wait_for(process.communicate(), timeout)
+    except asyncio.TimeoutError:
+        process.kill()
+        await process.wait()
+        raise
+    text = out.decode("utf-8", "replace")
+    return process.returncode or 0, text, (err or b"").decode("utf-8", "replace")
+
+
+@dataclass
+class PlanState:
+    """One lock per plan. A provider can update quota data under the same lock."""
+
+    checked: float = 0.0
+    status: Optional[Dict[str, Any]] = None
+    limit: Optional[Dict[str, Any]] = None
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def cached_status(self, max_age: Optional[float] = None) -> Optional[Dict[str, Any]]:
+        with self.lock:
+            if self.status is None or (
+                max_age is not None and time.monotonic() - self.checked >= max_age
+            ):
+                return None
+            return dict(self.status)
+
+    def forget_status(self) -> None:
+        with self.lock:
+            self.status = None
+
+    def note_failure(self, kind: str, code: str, *, clear_missing: bool = True) -> None:
+        with self.lock:
+            self.limit = {"kind": kind, "code": code[:80], "at": time.time()}
+            if kind == "signed_out" or (clear_missing and kind == "not_installed"):
+                self.status = None
+
+    def note_success(self) -> None:
+        with self.lock:
+            self.limit = None

@@ -35,12 +35,10 @@ each is skipped otherwise (unless AEHUB_BROWSER_SMOKE=1 asks for Chromium).
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -157,41 +155,12 @@ def test_every_payload_is_valid_json(scripts):
 # ==============================================================================
 
 
-def _launch(playwright):
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[object]:
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if os.getenv("AEHUB_BROWSER_SMOKE") == "1":
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if os.getenv("AEHUB_BROWSER_SMOKE") == "1":
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
-
-
 def _csp() -> str:
     return json.loads(CONF.read_text(encoding="utf-8"))["app"]["security"]["csp"]
 
 
-def _open(browser, locale: str, reduced_motion: str = "no-preference"):
-    context = browser.new_context(locale=locale, reduced_motion=reduced_motion)
+def _open(shell_browser, locale: str, reduced_motion: str = "no-preference"):
+    context = shell_browser.new_context(locale=locale, reduced_motion=reduced_motion)
     errors: list[str] = []
     files = {"/update.html": (PAGE, "text/html"), "/update.js": (SCRIPT, "text/javascript")}
 
@@ -217,15 +186,15 @@ def _open(browser, locale: str, reduced_motion: str = "no-preference"):
 
 
 @pytest.fixture
-def english(browser):
-    context, page, errors = _open(browser, "en-US")
+def english(shell_browser):
+    context, page, errors = _open(shell_browser, "en-US")
     yield page, errors
     context.close()
 
 
 @pytest.fixture
-def italian(browser):
-    context, page, errors = _open(browser, "it-IT")
+def italian(shell_browser):
+    context, page, errors = _open(shell_browser, "it-IT")
     yield page, errors
     context.close()
 
@@ -362,8 +331,8 @@ def test_nonsense_is_ignored(english):
     assert page.evaluate("typeof window.aehubUpdate.show") == "function"
 
 
-def test_a_call_before_the_page_is_ready_does_nothing(browser, scripts):
-    context = browser.new_context()
+def test_a_call_before_the_page_is_ready_does_nothing(shell_browser, scripts):
+    context = shell_browser.new_context()
     page = context.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -374,8 +343,8 @@ def test_a_call_before_the_page_is_ready_does_nothing(browser, scripts):
     context.close()
 
 
-def test_reduced_motion_keeps_a_still_bar(browser, scripts):
-    context, page, _ = _open(browser, "en-US", reduced_motion="reduce")
+def test_reduced_motion_keeps_a_still_bar(shell_browser, scripts):
+    context, page, _ = _open(shell_browser, "en-US", reduced_motion="reduce")
     page.evaluate(scripts[0])
     animation = page.evaluate("getComputedStyle(document.getElementById('bar')).animationName")
     assert animation == "none"

@@ -233,6 +233,43 @@ def save_user_preference(
 # ==============================================================================
 
 
+def _memory_tool(name: str, description: str, examples: List[str], field: str) -> ToolMetadata:
+    """Each write gets its own schema, including the optional replacement."""
+    return ToolMetadata(
+        name=name,
+        description=description,
+        examples=examples,
+        risk_level=RiskLevel.LOW,
+        permissions_required=[
+            "memory:write",
+        ],
+        input_schema={
+            "type": "object",
+            "properties": {
+                field: {
+                    "type": "string",
+                    "minLength": 1,
+                },
+                "replaces": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
+                },
+            },
+            "required": [
+                field,
+            ],
+            "additionalProperties": False,
+        },
+        output_schema={
+            "type": "string",
+        },
+        max_output=2000,
+        idempotent=False,
+        audit_policy="standard",
+    )
+
+
 class MemorySkill(BaseSkill):
     """
     Native A.U.R.O.R.A. memory skill.
@@ -271,8 +308,9 @@ class MemorySkill(BaseSkill):
         Return security and runtime metadata for each exposed tool.
         """
         return {
-            "save_semantic_memory": ToolMetadata(
+            "save_semantic_memory": _memory_tool(
                 name="save_semantic_memory",
+                description="Stores an authenticated semantic memory.",
                 examples=[
                     "ricorda",
                     "ricordati",
@@ -291,38 +329,11 @@ class MemorySkill(BaseSkill):
                     "changed",
                     "no longer",
                 ],
-                description="Stores an authenticated semantic memory.",
-                risk_level=RiskLevel.LOW,
-                permissions_required=[
-                    "memory:write",
-                ],
-                input_schema={
-                    "type": "object",
-                    "properties": {
-                        "fact": {
-                            "type": "string",
-                            "minLength": 1,
-                        },
-                        "replaces": {
-                            "type": "string",
-                            "maxLength": 2000,
-                            "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
-                        },
-                    },
-                    "required": [
-                        "fact",
-                    ],
-                    "additionalProperties": False,
-                },
-                output_schema={
-                    "type": "string",
-                },
-                max_output=2000,
-                idempotent=False,
-                audit_policy="standard",
+                field="fact",
             ),
-            "save_procedural_memory": ToolMetadata(
+            "save_procedural_memory": _memory_tool(
                 name="save_procedural_memory",
+                description="Stores an authenticated procedural memory.",
                 examples=[
                     "ricorda come si fa",
                     "procedura",
@@ -332,38 +343,11 @@ class MemorySkill(BaseSkill):
                     "steps",
                     "workflow",
                 ],
-                description="Stores an authenticated procedural memory.",
-                risk_level=RiskLevel.LOW,
-                permissions_required=[
-                    "memory:write",
-                ],
-                input_schema={
-                    "type": "object",
-                    "properties": {
-                        "rule": {
-                            "type": "string",
-                            "minLength": 1,
-                        },
-                        "replaces": {
-                            "type": "string",
-                            "maxLength": 2000,
-                            "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
-                        },
-                    },
-                    "required": [
-                        "rule",
-                    ],
-                    "additionalProperties": False,
-                },
-                output_schema={
-                    "type": "string",
-                },
-                max_output=2000,
-                idempotent=False,
-                audit_policy="standard",
+                field="rule",
             ),
-            "save_user_preference": ToolMetadata(
+            "save_user_preference": _memory_tool(
                 name="save_user_preference",
+                description="Stores a durable preference of the user.",
                 examples=[
                     "d'ora in poi",
                     "preferisco",
@@ -375,35 +359,7 @@ class MemorySkill(BaseSkill):
                     "answer me in",
                     "always",
                 ],
-                description="Stores a durable preference of the user.",
-                risk_level=RiskLevel.LOW,
-                permissions_required=[
-                    "memory:write",
-                ],
-                input_schema={
-                    "type": "object",
-                    "properties": {
-                        "preference": {
-                            "type": "string",
-                            "minLength": 1,
-                        },
-                        "replaces": {
-                            "type": "string",
-                            "maxLength": 2000,
-                            "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
-                        },
-                    },
-                    "required": [
-                        "preference",
-                    ],
-                    "additionalProperties": False,
-                },
-                output_schema={
-                    "type": "string",
-                },
-                max_output=2000,
-                idempotent=False,
-                audit_policy="standard",
+                field="preference",
             ),
         }
 

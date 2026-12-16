@@ -25,7 +25,7 @@ from app.home.devices import DeviceConfigError, find, light_message, lock_messag
 from app.home.mqtt import PUBLISH_TIMEOUT_SECONDS, publish
 from app.home.store import load_devices, record_command
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -136,33 +136,13 @@ class HomeSkill(BaseSkill):
         if not self.configured():
             return {}
 
-        def meta(
-            name: str,
-            description: str,
-            risk: RiskLevel,
-            properties: Dict[str, Any],
-            required: List[str],
-            **extra: Any,
-        ) -> ToolMetadata:
-            return ToolMetadata(
-                name=name,
-                examples=EXAMPLES[name],
-                description=description,
-                risk_level=risk,
-                permissions_required=["network:access"],
-                network_access=True,
-                max_runtime=PUBLISH_TIMEOUT_SECONDS + 10,
-                max_output=2000,
-                idempotent=False,
-                input_schema={
-                    "type": "object",
-                    "properties": properties,
-                    "required": required,
-                    "additionalProperties": False,
-                },
-                output_schema={"type": "string"},
-                **extra,
-            )
+        meta = ToolFactory(
+            EXAMPLES,
+            permission="network:access",
+            max_runtime=PUBLISH_TIMEOUT_SECONDS + 10,
+            max_output=2000,
+            network_access=True,
+        )
 
         return {
             "home_list_devices": meta(

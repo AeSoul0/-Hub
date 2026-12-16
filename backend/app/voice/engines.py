@@ -49,6 +49,7 @@ from typing import (
 )
 
 from app.core.runtime_config import config_value
+from app.core.runtime_config import voice_enabled as voice_enabled
 
 if TYPE_CHECKING:
     import httpx
@@ -90,11 +91,6 @@ class SpeechToText(Protocol):
 
 class TextToSpeech(Protocol):
     def synthesize(self, text: str) -> Tuple[bytes, str]: ...
-
-
-def voice_enabled() -> bool:
-    # A runtime setting since F9: switching voice off applies to the next sentence.
-    return (config_value("AEHUB_VOICE", "local") or "local").strip().lower() != "off"
 
 
 def idle_seconds_limit() -> float:
