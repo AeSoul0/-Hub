@@ -236,7 +236,7 @@ describe("the draft in the Nucleo", () => {
         fireEvent.change(command, { target: { value: "presentati" } });
         fireEvent.click(screen.getByRole("button", { name: "INVIA" }));
         expect(await screen.findByText(cut)).toBeInTheDocument();
-        expect(screen.queryByText(/Il comando non è partito/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Comando fallito/)).not.toBeInTheDocument();
 
         // The drafts still come (not shown: the voice is on), then the answer arrives on the stream.
         act(() => stream.emit("answer.delta", { text: "Sono Aurora", command_id: ids[0] }));
@@ -261,7 +261,7 @@ describe("the draft in the Nucleo", () => {
             stream.emit("answer.failed", { command_id: ids[1], detail: "Worker failed: timeout" })
         );
         expect(
-            await screen.findByText("Il comando non è partito: Worker failed: timeout")
+            await screen.findByText("Comando fallito: Worker failed: timeout")
         ).toBeInTheDocument();
 
         // A stopped run is a system line, not its raw state.
@@ -318,7 +318,7 @@ describe("the draft in the Nucleo", () => {
                 "Ci vuole più tempo: ÆHub continua a lavorare e la risposta arriverà qui."
             )
         ).toBeInTheDocument();
-        expect(screen.queryByText(/Il comando non è partito/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Comando fallito/)).not.toBeInTheDocument();
 
         act(() =>
             stream.emit("answer.final", {

@@ -735,6 +735,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orchestrator/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Command Route */
+        post: operations["command_route_api_orchestrator_route_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orchestrator/steer": {
         parameters: {
             query?: never;
@@ -2228,6 +2245,15 @@ export interface components {
             /** Written */
             written?: boolean | null;
         };
+        /** CommandRoute */
+        CommandRoute: {
+            /** Images */
+            images: boolean | null;
+            /** Model */
+            model: string;
+            /** Role */
+            role: string;
+        };
         /** ConfigIssue */
         ConfigIssue: {
             /** Code */
@@ -2969,6 +2995,8 @@ export interface components {
         LimitWindow: {
             /** Limit */
             limit: number | null;
+            /** Model */
+            model?: string | null;
             /** Name */
             name: string;
             /** Remaining */
@@ -3566,6 +3594,8 @@ export interface components {
             context: number | null;
             /** Id */
             id: string;
+            /** Images */
+            images?: boolean | null;
             /** Name */
             name: string;
             price: components["schemas"]["ModelPrice"] | null;
@@ -3676,8 +3706,25 @@ export interface components {
             /** Sessions Closed */
             sessions_closed: number;
         };
+        /** RouteRequest */
+        RouteRequest: {
+            /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** RoutedModel */
         RoutedModel: {
+            /** Catalog Price */
+            catalog_price?: {
+                [key: string]: number;
+            } | null;
             /** Model */
             model: string;
             /** Priced */
@@ -5770,6 +5817,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    command_route_api_orchestrator_route_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRoute"];
                 };
             };
             /** @description Validation Error */

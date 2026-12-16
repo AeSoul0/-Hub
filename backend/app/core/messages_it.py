@@ -96,7 +96,7 @@ ITALIAN: Dict[str, str] = {
     "OPENAI_API_KEY is not set.": "OPENAI_API_KEY non è impostata.",
     "{variable} is not set.": "{variable} non è impostata.",
     "Unknown provider '{provider}'.": "Fornitore sconosciuto: '{provider}'.",
-    "Prices cannot be negative.": "I prezzi non possono essere negativi.",
+    "Prices must be finite and non-negative.": "I prezzi devono essere numeri finiti e non negativi.",
     'Prices must be a JSON object: model -> {"input": USD, "output": USD}.': (
         'I prezzi devono essere un oggetto JSON: modello -> {"input": USD, "output": USD}.'
     ),

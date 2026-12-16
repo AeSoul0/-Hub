@@ -1865,6 +1865,37 @@
         "title": "CommandReply",
         "type": "object"
       },
+      "CommandRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "model",
+          "images"
+        ],
+        "title": "CommandRoute",
+        "type": "object"
+      },
       "ConfigIssue": {
         "additionalProperties": false,
         "properties": {
@@ -4194,6 +4225,17 @@
             ],
             "title": "Limit"
           },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -6000,6 +6042,17 @@
             "title": "Id",
             "type": "string"
           },
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -6310,9 +6363,40 @@
         "title": "RotatedKey",
         "type": "object"
       },
+      "RouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "default": "",
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "RouteRequest",
+        "type": "object"
+      },
       "RoutedModel": {
         "additionalProperties": false,
         "properties": {
+          "catalog_price": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Price"
+          },
           "model": {
             "title": "Model",
             "type": "string"
@@ -10442,6 +10526,47 @@
           }
         },
         "summary": "Process Orchestration Voice",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/route": {
+      "post": {
+        "operationId": "command_route_api_orchestrator_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRoute"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Command Route",
         "tags": [
           "orchestrator"
         ]

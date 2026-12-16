@@ -27,6 +27,9 @@ MANAGEMENT = {
     # A note for a command already running: the run reads it as text, its
     # tool calls still go through the Gateway (roadmap point 5, ADR-103).
     ("POST", "/api/orchestrator/steer"),
+    # Which role and model would answer a text, and whether it reads images
+    # (roadmap point 4b): triage without a model call, nothing runs.
+    ("POST", "/api/orchestrator/route"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/logout"),
     ("GET", "/api/auth/verify"),

@@ -33,6 +33,7 @@ import {
     commandEnded,
     commandInterrupted,
     keepLine,
+    keepReply,
     liveCommands,
     newCommandId,
     onCommandEnded,
@@ -199,17 +200,7 @@ export function useCommands({ say, conversation, model, voiceOn, playAudio, spea
             return;
         }
         if (!mounted.current) {
-            if (heard) {
-                keepLine({ who: "me", text: heard, channel: "voice" });
-            }
-            if (reply.stopped || reply.transcription) {
-                keepLine({
-                    who: reply.stopped ? "system" : "aehub",
-                    text: reply.stopped || reply.transcription || "",
-                    runId: reply.full_in_run && reply.run_id ? reply.run_id : undefined,
-                    written: reply.written ?? undefined,
-                });
-            }
+            keepReply(reply, heard);
             return;
         }
         if (heard) {

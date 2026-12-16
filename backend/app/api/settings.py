@@ -91,6 +91,7 @@ class RoutedModel(Shape):
     providers: List[str]
     roles: List[str]
     priced: bool
+    catalog_price: Optional[Dict[str, float]] = None
 
 
 class RoleChain(Shape):
@@ -169,6 +170,8 @@ class ProviderModel(Shape):
     context: Optional[int]
     # When the provider publishes it (OpenRouter).
     price: Optional[ModelPrice]
+    # Whether it reads images, where the provider says so (roadmap point 4b).
+    images: Optional[bool] = None
 
 
 class ProviderModels(Shape):
@@ -178,6 +181,7 @@ class ProviderModels(Shape):
 
 class LimitWindow(Shape):
     name: str
+    model: Optional[str] = None
     used_percent: Optional[float]
     limit: Optional[float]
     remaining: Optional[float]

@@ -6,8 +6,8 @@
  * was asked by voice), reminders (ADR-037), and the life of a live command:
  * what it looks like (answer.class), its draft (answer.delta, answer.reset)
  * and its end when its request no longer brings it (answer.final,
- * answer.failed). On every (re)connection the approvals, the budget and the
- * live runs are read again, and the stream's first event (stream.open) tells
+ * answer.failed). On every (re)connection the approvals and the live runs
+ * are read again, and the stream's first event (stream.open) tells
  * whether ÆHub restarted meanwhile (Z4).
  */
 import { useEffect, useRef, useState, type Dispatch } from "react";
@@ -78,7 +78,6 @@ interface Handlers {
     /** A line of progress (Z2b), said only when nothing else is being said. */
     announceAloud: (line: string) => Promise<void>;
     refreshApprovals: () => Promise<void>;
-    refreshBudget: () => Promise<void>;
     refreshLive: () => Promise<void>;
     refreshLiveSoon: () => void;
 }
@@ -144,9 +143,14 @@ export function useNucleoStream(handlers: Handlers) {
             }
             const commandId = String(event.data.command_id ?? "");
             if (event.type === "answer.final" || event.type === "answer.failed") {
-                // Only for a command whose request no longer brings the answer.
+                // A failed command ends on either transport. Finishing once
+                // keeps its HTTP error and its event from showing twice.
                 const command = liveCommands.get(commandId);
-                if (command?.adrift && finish(commandId)) {
+                if (
+                    command &&
+                    (command.adrift || event.type === "answer.failed") &&
+                    finish(commandId)
+                ) {
                     if (event.type === "answer.final") {
                         if (
                             typeof event.data.heard === "string" &&
@@ -157,6 +161,8 @@ export function useNucleoStream(handlers: Handlers) {
                         }
                         void handleReply(event.data.reply as Reply);
                     } else {
+                        handlers.hushLive(commandId);
+                        handlers.refreshLiveSoon();
                         say("system", `${t.commandFailed} ${String(event.data.detail ?? "")}`);
                     }
                 }
@@ -225,14 +231,13 @@ export function useNucleoStream(handlers: Handlers) {
                     amber: engineEvent.event_type === "tool.approval_required",
                 }));
                 if (
-                    engineEvent.event_type === "run.completed" ||
-                    engineEvent.event_type === "model.called"
-                ) {
-                    void handlers.refreshBudget();
-                }
-                if (
-                    engineEvent.event_type === "run.started" ||
-                    engineEvent.event_type === "subagent.spawned"
+                    [
+                        "run.started",
+                        "subagent.spawned",
+                        "run.completed",
+                        "run.cancelled",
+                        "checker.failed",
+                    ].includes(engineEvent.event_type)
                 ) {
                     handlers.refreshLiveSoon();
                 }
@@ -293,7 +298,6 @@ export function useNucleoStream(handlers: Handlers) {
         () => {
             void readReminders();
             void handlers.refreshApprovals();
-            void handlers.refreshBudget();
             void handlers.refreshLive();
         }
     );
