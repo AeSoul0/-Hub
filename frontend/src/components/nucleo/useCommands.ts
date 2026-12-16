@@ -53,21 +53,19 @@ import {
 
 interface Options {
     say: Say;
-    /** The conversation the command goes on in (N6). */
+    /** The conversation the command goes on in (N6), and the model chosen for it (point 6). */
     conversation: string;
+    model?: string;
     /** The answers are also spoken; false: written only (ADR-087). */
     voiceOn: boolean;
     playAudio: (audioBase64: string) => Promise<void>;
     speakText: (reply: string) => Promise<void>;
 }
 
-const without = <T>(current: Record<string, T>, id: string) => {
-    const next = { ...current };
-    delete next[id];
-    return next;
-};
+const without = <T>(current: Record<string, T>, id: string) =>
+    Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
 
-export function useCommands({ say, conversation, voiceOn, playAudio, speakText }: Options) {
+export function useCommands({ say, conversation, model, voiceOn, playAudio, speakText }: Options) {
     const t = useText(TEXT);
     // Commands sent and not answered yet: more can be sent meanwhile.
     const [inFlight, setInFlight] = useState(() => liveCommands.size);
@@ -275,6 +273,7 @@ export function useCommands({ say, conversation, voiceOn, playAudio, speakText }
         form.append("delivery", "live");
         form.append("command_id", id);
         form.append("conversation", conversation);
+        if (model) form.append("model", model);
         rememberConversation(conversation);
         return form;
     };

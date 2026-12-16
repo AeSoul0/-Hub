@@ -142,6 +142,15 @@ A stopped run says so in the conversation ("Command stopped.").
 
 If you go to another page and come back, the conversation is still there, with the answers that arrived meanwhile.
 
+### Changing model in the middle of a conversation
+
+The menu beside **CONVERSATION** and **HISTORY** chooses the model for the next messages of this conversation:
+
+- **Automatic (by role)**, the default: each request goes to its role's chain, as set in SETTINGS → Models per role.
+- **One of the models of those chains**: it answers first; if it fails, the role's chain goes on as usual. The Critic's models are not offered, because the Critic must stay independent of the model that answers.
+
+When you change it, the conversation says so. The new model gets the recent turns and the summary of the older ones, as much as its context window holds: a model that reads less gets a shorter history, never a cut message. Files attached to earlier messages do not go over: attach them again if they are needed. The choice is kept per conversation, also after a reload, and a past conversation shows where the model changed.
+
 ---
 
 ## 6. Folders

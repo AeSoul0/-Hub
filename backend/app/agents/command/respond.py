@@ -20,6 +20,7 @@ from app.agents.command.channels import (
     OUTPUTS,
     _command,
     _live,
+    _model,
     command_id_of,
 )
 from app.agents.command.live import (
@@ -319,6 +320,8 @@ async def _execute_intent(
         "system_prompt": system_prompt,
         "input_channel": input_channel,
         "role": role,
+        # The model chosen in the Nucleo (roadmap point 6), if any.
+        "model": _model.get() or None,
     }
     if retry_of is not None:
         initial_state.update(run_id=str(uuid4()), retry_of=retry_of)

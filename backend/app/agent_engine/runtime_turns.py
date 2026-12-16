@@ -264,6 +264,10 @@ class TurnsMixin(RuntimeHost):
             # The role that answered (for the quick path of simple requests).
             if step_result.get("role"):
                 loop.worker_context["worker_role"] = str(step_result["role"])
+            # The model that answered, "provider:model" (roadmap point 6): the
+            # conversation shows where it changed.
+            if step_result.get("provider"):
+                loop.worker_context["worker_model"] = str(step_result["provider"])
 
             usage_stop = self._record_usage(
                 loop.agent_run,

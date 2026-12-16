@@ -28,7 +28,7 @@ pie title Rows by area
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
-| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`) | Nucleo, command field and attachment button | ✓ | F1 |
+| 1 | Typed command with optional attachments (`POST /api/orchestrator/ask`); the model for the next messages, automatic or one of the implementers' chains, answering first (`model`, also on `/listen`), and where the model changed in a past conversation | Nucleo, command field and attachment button; the model picker beside CONVERSATION and HISTORY | ✓ | F1, ADR-105 |
 | 2 | Voice command (`POST /api/orchestrator/listen`) | Nucleo, microphone | ✓ | F1 |
 | 73 | Messages written while Aurora works (`AEHUB_BUSY_MESSAGES`): queue (default) in the browser, attachments included, with edit, reorder, remove, pause and resume, send all at once as one message; paused, not lost, after a stop, a failure, a restart of ÆHub or a reload; steer, a note to the answer being written (`POST /api/orchestrator/steer`), read at its next step, back to the queue when the answer ended; parallel; Alt+Enter sends with the other of queue and steer | Nucleo, the queue above the command field; SETTINGS → Messages written while Aurora works | ✓ | ADR-103 |
 | 69 | Written-only answers: the same engine loop, the `output=text` field of `/ask` (no spoken version or audio; the whole answer in markdown, `written`) | Nucleo, the voice switch beside the microphone (remembered in the browser); the formatted answer, the draft growing as it is written with a cursor | ✓ | ADR-087 |
