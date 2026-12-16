@@ -324,6 +324,8 @@ jobs:
           pytest ../tests/desktop/test_desktop_attachments.py -v -rs --import-mode=importlib
           # The Nucleo's header and hint (roadmap point 3).
           pytest ../tests/desktop/test_desktop_engine_header.py -v -rs --import-mode=importlib
+          # Prices from LiteLLM, served by the test (roadmap point 8).
+          pytest ../tests/desktop/test_desktop_prices.py -v -rs --import-mode=importlib
           # The Control Plane opened while Aurora is thinking (roadmap point 1).
           pytest ../tests/desktop/test_desktop_session_during_run.py -v -rs --import-mode=importlib
           # No grey pop-up of the browser: the app's own dialogs (roadmap point 2).

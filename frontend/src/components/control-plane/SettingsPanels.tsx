@@ -41,6 +41,11 @@ const TEXT = textCatalog("SettingsPanels.TEXT", {
             `${side === "input" ? "Input" : "Output"} price of ${model}`,
         savePrices: "Save the prices",
         useOpenRouter: (count: number) => `Use the OpenRouter prices (${count})`,
+        inUse: "In use",
+        yours: "yours",
+        litellm: "LiteLLM",
+        inPlan: "in the plan",
+        unknownPrice: "price unknown",
     },
     it: {
         severity: { error: "blocca le run", warning: "da controllare", info: "nota" } as Record<
@@ -64,6 +69,11 @@ const TEXT = textCatalog("SettingsPanels.TEXT", {
         priceOf: (side: string, model: string) => `Prezzo ${side} di ${model}`,
         savePrices: "Salva i prezzi",
         useOpenRouter: (count: number) => `Usa i prezzi di OpenRouter (${count})`,
+        inUse: "In uso",
+        yours: "tuo",
+        litellm: "LiteLLM",
+        inPlan: "nel piano",
+        unknownPrice: "prezzo sconosciuto",
     },
 });
 
@@ -143,6 +153,21 @@ export function SecretList({
 }
 
 export type PriceRows = Record<string, { input: string; output: string }>;
+
+/**
+ * The price a model is charged at now (point 8): the owner's, LiteLLM's,
+ * the plan's, or "price unknown" (never the estimate).
+ */
+export function priceInUse(
+    price: RoutedModel["price"],
+    t: { yours: string; litellm: string; inPlan: string; unknownPrice: string }
+): string {
+    if (price?.source === "plan") return t.inPlan;
+    if (!price || price.source == null || price.input == null || price.output == null) {
+        return t.unknownPrice;
+    }
+    return `$${price.input} / $${price.output} · ${price.source === "manual" ? t.yours : t.litellm}`;
+}
 export type CatalogPrices = Record<string, { input: number; output: number }>;
 
 /** Current price of a model from the AEHUB_MODEL_PRICES JSON, if any. */
@@ -214,6 +239,7 @@ export function PriceTable({
                             <th>{t.model}</th>
                             <th>{t.inputPrice}</th>
                             <th>{t.outputPrice}</th>
+                            <th>{t.inUse}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -241,6 +267,7 @@ export function PriceTable({
                                         />
                                     </td>
                                 ))}
+                                <td>{priceInUse(entry.price, t)}</td>
                             </tr>
                         ))}
                     </tbody>

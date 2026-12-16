@@ -18,6 +18,7 @@ import AISubSection from "@/components/control-plane/AISubSection";
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
 import DesktopKeys, { useKeyStore } from "@/components/control-plane/DesktopKeys";
+import PriceUpdates from "@/components/control-plane/PriceUpdates";
 import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
 import RoleEditor from "@/components/control-plane/RoleEditor";
 import SectionLinks from "@/components/control-plane/SectionLinks";
@@ -245,6 +246,7 @@ export default function SettingsPage() {
                 {errors.AEHUB_MODEL_PRICES && (
                     <p className={styles.error}>{errors.AEHUB_MODEL_PRICES}</p>
                 )}
+                <PriceUpdates onUpdated={refreshView} />
                 <SettingsForm
                     key={`p-${version}`}
                     fields={group("prices")}

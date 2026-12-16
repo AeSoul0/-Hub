@@ -27,7 +27,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         defaults: "Default models and local server",
         prices: "Prices",
         pricesHelp:
-            "From the provider's price list. Without a price the cost is estimated high, so the budget stops runs early rather than late.",
+            "Yours first; without it, the provider's published price from LiteLLM. With neither, the price is unknown and the cost is estimated high, so the budget stops runs early rather than late.",
         limits: "Budget and limits",
         attachments: "Message attachments",
         engine: "Engine",
@@ -63,7 +63,7 @@ export const TEXT = catalog("control-plane.settings.page.TEXT", {
         defaults: "Modelli predefiniti e server locale",
         prices: "Prezzi",
         pricesHelp:
-            "Dal listino del provider. Senza prezzo il costo si stima alto, così il budget ferma le run prima e non dopo.",
+            "Prima il tuo; senza, il prezzo pubblicato dal provider, da LiteLLM. Senza nessuno dei due il prezzo è sconosciuto e il costo si stima alto, così il budget ferma le run prima e non dopo.",
         limits: "Budget e limiti",
         attachments: "Allegati dei messaggi",
         engine: "Motore",

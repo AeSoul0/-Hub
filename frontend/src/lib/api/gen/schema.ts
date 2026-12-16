@@ -909,6 +909,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Price Catalog */
+        get: operations["get_price_catalog_api_settings_prices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/prices/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Price Catalog
+         * @description Download LiteLLM's prices now; the copy on disk changes only if the new one is right.
+         */
+        post: operations["refresh_price_catalog_api_settings_prices_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/provider-limits": {
         parameters: {
             query?: never;
@@ -3471,6 +3508,34 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * PriceCatalog
+         * @description The providers' prices from LiteLLM (roadmap point 8, ADR-107).
+         */
+        PriceCatalog: {
+            /** Enabled */
+            enabled: boolean;
+            /** Models */
+            models: number;
+            /** Source Url */
+            source_url: string;
+            /** State */
+            state: string;
+            /** Updated At */
+            updated_at: number | null;
+        };
+        /**
+         * PriceInUse
+         * @description The price a model is charged at now, USD per 1M tokens (point 8).
+         */
+        PriceInUse: {
+            /** Input */
+            input: number | null;
+            /** Output */
+            output: number | null;
+            /** Source */
+            source: string | null;
+        };
         /** ProcessMemory */
         ProcessMemory: {
             groups: components["schemas"]["MemoryGroups"];
@@ -3641,6 +3706,7 @@ export interface components {
         RoutedModel: {
             /** Model */
             model: string;
+            price?: components["schemas"]["PriceInUse"] | null;
             /** Priced */
             priced: boolean;
             /** Providers */
@@ -6013,6 +6079,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    get_price_catalog_api_settings_prices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceCatalog"];
+                };
+            };
+        };
+    };
+    refresh_price_catalog_api_settings_prices_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceCatalog"];
                 };
             };
         };

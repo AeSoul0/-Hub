@@ -7,7 +7,9 @@ prices change and must not be guessed in code:
 
     AEHUB_MODEL_PRICES='{"gpt-5.5": {"input": 1.25, "output": 10.0}}'
 
-A model missing from the table is priced with AEHUB_DEFAULT_MODEL_PRICE
+A model missing from the table is priced with the provider's price as
+LiteLLM publishes it (roadmap point 8, `price_catalog`, refreshed daily).
+Without that either, it is priced with AEHUB_DEFAULT_MODEL_PRICE
 ("input,output", deliberately high by default) and the usage is flagged as
 estimated, so a misconfiguration overstates spend instead of hiding it.
 
@@ -146,9 +148,60 @@ PLAN_PREFIX = "chatgpt:"
 PLAN_PREFIXES = (PLAN_PREFIX, "claude_code:", "vibe:", "gemini_plan:")
 
 
+def _providers_of_models() -> Dict[str, str]:
+    """Each routed model's provider: the first chain that names it."""
+    from app.llm_config.routing import RoutingConfig, RoutingConfigError
+
+    try:
+        chains = RoutingConfig.from_env().chains
+    except RoutingConfigError:
+        return {}
+    found: Dict[str, str] = {}
+    for chain in chains.values():
+        for target in chain:
+            found.setdefault(target.model, target.provider)
+    return found
+
+
+def published_price(model: str, provider: str = "") -> Optional[Tuple[float, float]]:
+    """LiteLLM's price of the model, for its provider in the routing (point 8)."""
+    from app.llm_config import price_catalog
+
+    return price_catalog.price_of(provider or _providers_of_models().get(model, ""), model)
+
+
+def price_source(model: str, provider: str = "") -> Optional[str]:
+    """
+    Where a model's price comes from: "plan" (it costs the plan), "manual"
+    (AEHUB_MODEL_PRICES), "litellm" (published), or None: price unknown.
+    """
+    if model.startswith(PLAN_PREFIXES) or provider in {prefix[:-1] for prefix in PLAN_PREFIXES}:
+        return "plan"
+    if model in _configured_prices():
+        return "manual"
+    if published_price(model, provider) is not None:
+        return "litellm"
+    return None
+
+
+def price_in_use(model: str, provider: str = "") -> Dict[str, Any]:
+    """
+    The price a model is charged at now and its source, for SETTINGS: the
+    owner's, LiteLLM's, the plan's, or none (input and output null: "price
+    unknown", never the estimate).
+    """
+    source = price_source(model, provider)
+    if source not in ("manual", "litellm"):
+        return {"input": None, "output": None, "source": source}
+    input_price, output_price, _ = price_for(model)
+    return {"input": input_price, "output": output_price, "source": source}
+
+
 def price_for(model: str) -> Tuple[float, float, bool]:
     """
-    Return (input price, output price, estimated) for a model.
+    Return (input price, output price, estimated) for a model: the owner's
+    price first, then LiteLLM's, then the deliberately high fallback
+    (estimated).
     """
     if model.startswith(PLAN_PREFIXES):
         return 0.0, 0.0, False
@@ -157,6 +210,10 @@ def price_for(model: str) -> Tuple[float, float, bool]:
 
     if model in prices:
         return (*prices[model], False)
+
+    published = published_price(model)
+    if published is not None:
+        return (*published, False)
 
     input_price, output_price = _fallback_price()
     return input_price, output_price, True
@@ -227,5 +284,8 @@ __all__ = [
     "ModelUsage",
     "compute_cost",
     "price_for",
+    "price_in_use",
+    "price_source",
+    "published_price",
     "usage_from_response",
 ]

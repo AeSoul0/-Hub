@@ -86,11 +86,22 @@ class ConfigIssue(Shape):
     params: Dict[str, str]
 
 
+class PriceInUse(Shape):
+    """The price a model is charged at now, USD per 1M tokens (point 8)."""
+
+    input: Optional[float]
+    output: Optional[float]
+    # manual (AEHUB_MODEL_PRICES) | litellm (published) | plan | null: unknown
+    source: Optional[str]
+
+
 class RoutedModel(Shape):
     model: str
     providers: List[str]
     roles: List[str]
+    # A price of the owner's (or a plan): AEHUB_MODEL_PRICES has it.
     priced: bool
+    price: Optional[PriceInUse] = None
 
 
 class RoleChain(Shape):
@@ -410,6 +421,41 @@ async def list_provider_limits(
 
     del principal
     return {"providers": await provider_limits.limits(refresh=refresh)}
+
+
+class PriceCatalog(Shape):
+    """The providers' prices from LiteLLM (roadmap point 8, ADR-107)."""
+
+    enabled: bool
+    # ok | never | offline | unexpected | off
+    state: str
+    # When the copy on disk was downloaded (seconds since the epoch).
+    updated_at: Optional[float]
+    models: int
+    source_url: str
+
+
+@router.get("/prices", response_model=PriceCatalog)
+async def get_price_catalog(
+    principal: Principal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    from app.llm_config import price_catalog
+
+    del principal
+    return await asyncio.to_thread(price_catalog.status_dict)
+
+
+@router.post("/prices/refresh", response_model=PriceCatalog)
+async def refresh_price_catalog(
+    principal: Principal = Depends(resolve_principal),
+) -> Dict[str, Any]:
+    """Download LiteLLM's prices now; the copy on disk changes only if the new one is right."""
+    from dataclasses import asdict
+
+    from app.llm_config import price_catalog
+
+    _require_admin(principal)
+    return asdict(await asyncio.to_thread(price_catalog.refresh))
 
 
 @router.post("/onboarding", response_model=SettingsView)

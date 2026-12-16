@@ -142,6 +142,15 @@ SPECS: Tuple[SettingSpec, ...] = (
         help="input,output in USD per 1M tokens. Deliberately high, so a missing price overstates spend.",
     ),
     SettingSpec(
+        name="AEHUB_PRICE_UPDATES",
+        group="prices",
+        label="Prices from LiteLLM",
+        kind="choice",
+        default="on",
+        help="on: once a day ÆHub reads the providers' published prices from LiteLLM's public table and uses them for models without a price of yours. off: no download.",
+        options=("on", "off"),
+    ),
+    SettingSpec(
         name="AEHUB_RUN_MAX_COST",
         group="limits",
         label="Maximum cost of one run (USD)",

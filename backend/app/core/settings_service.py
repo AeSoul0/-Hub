@@ -346,7 +346,7 @@ def check_configuration() -> List[ConfigIssue]:
     Everything that would stop or surprise a run, with how to fix it.
     """
     from app.core.guardrails import allowed_directories
-    from app.llm_config.pricing import FALLBACK_PRICE, configured_price_models
+    from app.llm_config.pricing import FALLBACK_PRICE, configured_price_models, published_price
     from app.llm_config.routing import (
         RoutingConfig,
         RoutingConfigError,
@@ -378,7 +378,8 @@ def check_configuration() -> List[ConfigIssue]:
                 if role.value not in roles_by_provider[target.provider]:
                     roles_by_provider[target.provider].append(role.value)
                 # The ChatGPT and Claude plans have no price per token (ADR-092, ADR-100).
-                if target.provider not in PLAN_PROVIDERS:
+                # A model with LiteLLM's published price (point 8) is priced too.
+                if target.provider not in PLAN_PROVIDERS and published_price(target.model, target.provider) is None:
                     models.add(target.model)
 
         for provider, roles in sorted(roles_by_provider.items()):
@@ -623,7 +624,7 @@ def routed_models() -> List[Dict[str, object]]:
     Every model the current routing can call, with its roles and whether it
     has a configured price. Empty when the routing is invalid.
     """
-    from app.llm_config.pricing import configured_price_models
+    from app.llm_config.pricing import configured_price_models, price_in_use
     from app.llm_config.routing import RoutingConfig, RoutingConfigError
 
     try:
@@ -647,6 +648,8 @@ def routed_models() -> List[Dict[str, object]]:
                     "roles": roles[target.model],
                     "priced": target.model in priced or target.provider in PLAN_PROVIDERS,
                 }
+                # The price in use and where it comes from (point 8).
+                models[target.model]["price"] = price_in_use(target.model, target.provider)
             if target.provider not in providers[target.model]:
                 providers[target.model].append(target.provider)
             if role.value not in roles[target.model]:

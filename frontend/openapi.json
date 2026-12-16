@@ -5785,6 +5785,94 @@
         "title": "PlanStep",
         "type": "object"
       },
+      "PriceCatalog": {
+        "additionalProperties": false,
+        "description": "The providers' prices from LiteLLM (roadmap point 8, ADR-107).",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "models": {
+            "title": "Models",
+            "type": "integer"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "updated_at",
+          "models",
+          "source_url"
+        ],
+        "title": "PriceCatalog",
+        "type": "object"
+      },
+      "PriceInUse": {
+        "additionalProperties": false,
+        "description": "The price a model is charged at now, USD per 1M tokens (point 8).",
+        "properties": {
+          "input": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "input",
+          "output",
+          "source"
+        ],
+        "title": "PriceInUse",
+        "type": "object"
+      },
       "ProcessMemory": {
         "additionalProperties": false,
         "properties": {
@@ -6279,6 +6367,16 @@
           "model": {
             "title": "Model",
             "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceInUse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "priced": {
             "title": "Priced",
@@ -10789,6 +10887,49 @@
           }
         },
         "summary": "Finish Onboarding",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/prices": {
+      "get": {
+        "operationId": "get_price_catalog_api_settings_prices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Price Catalog",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/prices/refresh": {
+      "post": {
+        "description": "Download LiteLLM's prices now; the copy on disk changes only if the new one is right.",
+        "operationId": "refresh_price_catalog_api_settings_prices_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refresh Price Catalog",
         "tags": [
           "settings"
         ]
