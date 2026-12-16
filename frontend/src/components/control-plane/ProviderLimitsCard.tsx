@@ -13,12 +13,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
+import providerStyles from "./providers.module.css";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { getJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
+import { PROVIDER_LABELS } from "@/lib/nucleo/models";
 
 export type ProviderLimits = Schemas["ProviderLimits"];
 type Limit = ProviderLimits["providers"][number];
@@ -30,16 +32,7 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
         help: "What is left of each provider you use, from each provider's official endpoint. When a provider does not tell apps, it says so: check its own site.",
         none: "No provider in use yet: add a key, or connect the ChatGPT or Claude plan.",
         refresh: "Check again",
-        names: {
-            chatgpt: "ChatGPT plan",
-            claude_code: "Claude plan (Claude Code)",
-            anthropic: "Anthropic",
-            openai: "OpenAI",
-            openrouter: "OpenRouter",
-            groq: "Groq",
-            google: "Google Gemini",
-            mistral: "Mistral",
-        },
+        kind: { plan: "Subscription", credit: "API key" },
         state: {
             ok: "ok",
             unavailable: "not available",
@@ -52,6 +45,12 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
         reason: {
             no_official_endpoint:
                 "OpenAI gives apps no endpoint for the five-hour and weekly limits: they appear here only when OpenAI's answers carry them. ChatGPT's usage page always has them.",
+            vibe_no_key: "Complete setup in Vibe.",
+            vibe_limited: "Vibe reported a usage limit.",
+            vibe_windows_unreported: "See the allowance in Mistral’s usage dashboard.",
+            gemini_plan_signed_out: "Connect Antigravity to check the plan.",
+            gemini_plan_limited: "Antigravity reported a quota limit.",
+            gemini_plan_unreported: "The Antigravity CLI returned no quota windows.",
             no_balance_endpoint: "This provider has no official endpoint for the credit left.",
             no_key_limit:
                 "This key has no spending limit: the account's credit needs a management key, which ÆHub does not keep.",
@@ -68,7 +67,7 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
             claude_limited:
                 "The Claude plan's limit was reached: runs moved to the next model until it resets.",
         },
-        anthropicRates: "Rate limits from the last answer (Anthropic SDK):",
+        apiRates: "Rate limits reported in API responses",
         window: (name: string, minutes: number | null) =>
             minutes === 300
                 ? "5 hours"
@@ -85,7 +84,7 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
                           : name === "output-tokens"
                             ? "Output tokens per minute"
                             : name,
-        used: (percent: number) => `${Math.round(percent)}% used`,
+        used: (percent: number) => `${Math.round(percent)}% left`,
         left: (remaining: string, limit: string) => `${remaining} of ${limit} left`,
         resetsIn: (seconds: number) =>
             seconds >= 86400
@@ -104,16 +103,7 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
         help: "Quanto resta di ogni provider che usi, dall'endpoint ufficiale di ciascuno. Quando un provider non lo dice alle app, lo trovi scritto: controlla il suo sito.",
         none: "Nessun provider in uso: aggiungi una chiave, o collega il piano ChatGPT o Claude.",
         refresh: "Controlla di nuovo",
-        names: {
-            chatgpt: "Piano ChatGPT",
-            claude_code: "Piano Claude (Claude Code)",
-            anthropic: "Anthropic",
-            openai: "OpenAI",
-            openrouter: "OpenRouter",
-            groq: "Groq",
-            google: "Google Gemini",
-            mistral: "Mistral",
-        },
+        kind: { plan: "Abbonamento", credit: "Chiave API" },
         state: {
             ok: "ok",
             unavailable: "non disponibile",
@@ -126,6 +116,12 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
         reason: {
             no_official_endpoint:
                 "OpenAI non dà alle app un endpoint per i limiti di cinque ore e settimanali: compaiono qui solo quando le risposte di OpenAI li riportano. La pagina d'uso di ChatGPT li ha sempre.",
+            vibe_no_key: "Completa la configurazione in Vibe.",
+            vibe_limited: "Vibe ha segnalato un limite.",
+            vibe_windows_unreported: "Controlla il residuo nella pagina di utilizzo di Mistral.",
+            gemini_plan_signed_out: "Collega Antigravity per leggere il piano.",
+            gemini_plan_limited: "Antigravity ha segnalato un limite.",
+            gemini_plan_unreported: "La CLI Antigravity non ha restituito le finestre di quota.",
             no_balance_endpoint:
                 "Questo provider non ha un endpoint ufficiale per il credito residuo.",
             no_key_limit:
@@ -144,7 +140,7 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
             claude_limited:
                 "Il limite del piano Claude è stato raggiunto: le run passano al modello successivo finché non si azzera.",
         },
-        anthropicRates: "Limiti di frequenza dall'ultima risposta (SDK Anthropic):",
+        apiRates: "Limiti di frequenza riportati nelle risposte API",
         window: (name: string, minutes: number | null) =>
             minutes === 300
                 ? "5 ore"
@@ -161,7 +157,7 @@ const TEXT = catalog("ProviderLimitsCard.TEXT", {
                           : name === "output-tokens"
                             ? "Token in uscita al minuto"
                             : name,
-        used: (percent: number) => `${Math.round(percent)}% usato`,
+        used: (percent: number) => `${Math.round(percent)}% residuo`,
         left: (remaining: string, limit: string) => `restano ${remaining} su ${limit}`,
         resetsIn: (seconds: number) =>
             seconds >= 86400
@@ -202,10 +198,20 @@ function count(value: number, lang: string): string {
     return new Intl.NumberFormat(lang).format(value);
 }
 
-function WindowLine({ window, lang }: { window: LimitWindow; lang: "en" | "it" }) {
+function WindowLine({
+    window,
+    lang,
+    named,
+}: {
+    window: LimitWindow;
+    lang: "en" | "it";
+    named: boolean;
+}) {
     const t = TEXT[lang];
-    const label = t.window(window.name, window.window_minutes);
-    const percent = window.used_percent;
+    const windowName =
+        named || window.model ? window.name : t.window(window.name, window.window_minutes);
+    const label = window.model ? `${window.model} · ${windowName}` : windowName;
+    const percent = window.used_percent == null ? null : Math.max(0, 100 - window.used_percent);
     const parts = [label];
     if (window.remaining != null && window.limit != null) {
         parts.push(t.left(count(window.remaining, lang), count(window.limit, lang)));
@@ -234,14 +240,16 @@ function reasonText(limit: Limit, lang: "en" | "it"): string {
 
 function ProviderLine({ limit, lang }: { limit: Limit; lang: "en" | "it" }) {
     const t = TEXT[lang];
-    const name = (t.names as Record<string, string>)[limit.provider] ?? limit.provider;
+    const name =
+        (PROVIDER_LABELS[lang] as Record<string, string>)[limit.provider] ?? limit.provider;
     const state = (t.state as Record<string, string>)[limit.state] ?? limit.state;
     const balance = limit.balance;
     const reason = reasonText(limit, lang);
     return (
-        <div className={styles.stack} aria-label={name} role="group">
+        <div className={providerStyles.details} aria-label={name} role="group">
             <p className={styles.muted}>
-                <strong>{name}</strong> <Badge tone={TONE[limit.state]}>{state}</Badge>
+                <strong>{name}</strong> · {limit.kind === "plan" ? t.kind.plan : t.kind.credit}{" "}
+                <Badge tone={TONE[limit.state]}>{state}</Badge>
                 {limit.at != null && clock(limit.at, lang) && (
                     <span className={styles.help}> · {t.checkedAt(clock(limit.at, lang))}</span>
                 )}
@@ -266,11 +274,16 @@ function ProviderLine({ limit, lang }: { limit: Limit; lang: "en" | "it" }) {
                         .join(" · ")}
                 </p>
             )}
-            {limit.provider === "anthropic" && limit.windows.length > 0 && (
-                <span className={styles.help}>{t.anthropicRates}</span>
+            {limit.kind !== "plan" && limit.windows.length > 0 && (
+                <span className={styles.help}>{t.apiRates}</span>
             )}
             {limit.windows.map((window) => (
-                <WindowLine key={window.name} window={window} lang={lang} />
+                <WindowLine
+                    key={window.name}
+                    window={window}
+                    lang={lang}
+                    named={limit.provider === "gemini_plan"}
+                />
             ))}
             {(reason || limit.manage_url) && (
                 <p className={limit.state === "ok" ? styles.help : styles.warn}>
@@ -291,7 +304,7 @@ function ProviderLine({ limit, lang }: { limit: Limit; lang: "en" | "it" }) {
     );
 }
 
-export default function ProviderLimitsCard() {
+export default function ProviderLimitsCard({ revision = 0 }: { revision?: number }) {
     const lang = useLanguage();
     const t = TEXT[lang];
     const [limits, setLimits] = useState<Limit[] | null>(null);
@@ -318,18 +331,20 @@ export default function ProviderLimitsCard() {
     );
 
     useEffect(() => {
-        const first = setTimeout(() => void load(false), 0);
+        const first = setTimeout(() => void load(revision > 0), 0);
         return () => clearTimeout(first);
-    }, [load]);
+    }, [load, revision]);
 
     return (
         <Card as="section" aria-label={t.title}>
             <h2 className={styles.h2}>{t.title}</h2>
             <p className={styles.help}>{t.help}</p>
             {limits && limits.length === 0 && <p className={styles.muted}>{t.none}</p>}
-            {limits?.map((limit) => (
-                <ProviderLine key={limit.provider} limit={limit} lang={lang} />
-            ))}
+            <div className={providerStyles.list}>
+                {limits?.map((limit) => (
+                    <ProviderLine key={limit.provider} limit={limit} lang={lang} />
+                ))}
+            </div>
             {note && (
                 <p className={styles.warn} role="alert">
                     {note}

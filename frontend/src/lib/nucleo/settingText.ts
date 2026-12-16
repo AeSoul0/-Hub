@@ -47,6 +47,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
             label: "Maximum cost of a run (USD)",
             help: "The run stops when it reaches this cost. 0 removes the limit.",
         },
+        AEHUB_BUSY_MESSAGES: {
+            label: "While Aurora works, a new message",
+            help: "queue: waits in a queue you can edit, reorder, pause or send all at once, and goes when the answer ends. steer: reaches the answer being written, which takes it into account (a message with files waits in the queue). parallel: starts its own answer at once. Alt+Enter sends with the other of queue and steer.",
+        },
         AEHUB_ATTACHMENTS_MAX_FILES: {
             label: "Maximum attachments per message",
             help: "How many files can go in one message.",
@@ -172,6 +176,10 @@ export const SETTING_TEXT = catalog<SettingText>("settingText.SETTING_TEXT", {
         AEHUB_RUN_MAX_COST: {
             label: "Costo massimo di una run (USD)",
             help: "La run si ferma quando arriva a questo costo. 0 toglie il limite.",
+        },
+        AEHUB_BUSY_MESSAGES: {
+            label: "Mentre Aurora lavora, un nuovo messaggio",
+            help: "queue: aspetta in una coda che puoi modificare, riordinare, mettere in pausa o inviare tutta insieme, e parte quando la risposta finisce. steer: arriva alla risposta in corso, che ne tiene conto (un messaggio con file aspetta in coda). parallel: avvia subito una risposta a sé. Alt+Invio invia con l'altra modalità tra queue e steer.",
         },
         AEHUB_ATTACHMENTS_MAX_FILES: {
             label: "Numero massimo di allegati per messaggio",

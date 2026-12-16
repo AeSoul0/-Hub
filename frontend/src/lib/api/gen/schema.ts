@@ -699,8 +699,9 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
-         *     pick. `output` "text" answers in writing only (the Nucleo's voice is
-         *     off, ADR-087).
+         *     pick. `model` ("provider:model", roadmap point 6) answers first, the
+         *     role's chain after it; empty leaves the chain as it is. `output` "text"
+         *     answers in writing only (the Nucleo's voice is off, ADR-087).
          */
         post: operations["process_orchestration_text_api_orchestrator_ask_post"];
         delete?: never;
@@ -725,8 +726,49 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     Session identity is derived from the authenticated Principal.
+         *     `model` is the model chosen in the Nucleo, as for /ask (point 6).
          */
         post: operations["process_orchestration_voice_api_orchestrator_listen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orchestrator/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Command Route */
+        post: operations["command_route_api_orchestrator_route_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orchestrator/steer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Steer Command
+         * @description A message for a live command of this principal that is running (roadmap
+         *     point 5): its run reads it at the start of its next turn. not_running
+         *     when the command ended (or ÆHub restarted): the Nucleo queues the
+         *     message and sends it as the next command.
+         */
+        post: operations["steer_command_api_orchestrator_steer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1839,6 +1881,11 @@ export interface components {
             /** Image */
             image?: string | null;
             /**
+             * Model
+             * @default
+             */
+            model: string;
+            /**
              * Output
              * @default voice
              */
@@ -1875,6 +1922,11 @@ export interface components {
             delivery: string;
             /** File */
             file: string;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
             /**
              * Ui Context
              * @default
@@ -2193,6 +2245,15 @@ export interface components {
             /** Written */
             written?: boolean | null;
         };
+        /** CommandRoute */
+        CommandRoute: {
+            /** Images */
+            images: boolean | null;
+            /** Model */
+            model: string;
+            /** Role */
+            role: string;
+        };
         /** ConfigIssue */
         ConfigIssue: {
             /** Code */
@@ -2263,6 +2324,8 @@ export interface components {
             created_at: string | null;
             /** Full In Run */
             full_in_run: boolean;
+            /** Model */
+            model?: string | null;
             /** Run Id */
             run_id: string;
             /** Status */
@@ -2883,6 +2946,8 @@ export interface components {
         /** InterfaceState */
         InterfaceState: {
             attachments?: components["schemas"]["InterfaceAttachments"] | null;
+            /** Busy Messages */
+            busy_messages?: ("queue" | "steer" | "parallel") | null;
             /**
              * Language
              * @enum {string}
@@ -2930,6 +2995,8 @@ export interface components {
         LimitWindow: {
             /** Limit */
             limit: number | null;
+            /** Model */
+            model?: string | null;
             /** Name */
             name: string;
             /** Remaining */
@@ -3551,6 +3618,8 @@ export interface components {
             context: number | null;
             /** Id */
             id: string;
+            /** Images */
+            images?: boolean | null;
             /** Name */
             name: string;
             price: components["schemas"]["ModelPrice"] | null;
@@ -3661,8 +3730,25 @@ export interface components {
             /** Sessions Closed */
             sessions_closed: number;
         };
+        /** RouteRequest */
+        RouteRequest: {
+            /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** RoutedModel */
         RoutedModel: {
+            /** Catalog Price */
+            catalog_price?: {
+                [key: string]: number;
+            } | null;
             /** Model */
             model: string;
             /** Priced */
@@ -4083,6 +4169,26 @@ export interface components {
             tool_calls: number;
             /** Total Tokens */
             total_tokens: number;
+        };
+        /** SteerReply */
+        SteerReply: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "not_running" | "full";
+        };
+        /**
+         * SteerRequest
+         * @description A message for a command that is running (roadmap point 5).
+         */
+        SteerRequest: {
+            /** Command Id */
+            command_id: string;
+            /** Note Id */
+            note_id: string;
+            /** Text */
+            text: string;
         };
         /** StoppedAll */
         StoppedAll: {
@@ -5739,6 +5845,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    command_route_api_orchestrator_route_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRoute"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    steer_command_api_orchestrator_steer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SteerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteerReply"];
                 };
             };
             /** @description Validation Error */

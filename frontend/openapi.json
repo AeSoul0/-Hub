@@ -718,6 +718,11 @@
             ],
             "title": "Image"
           },
+          "model": {
+            "default": "",
+            "title": "Model",
+            "type": "string"
+          },
           "output": {
             "default": "voice",
             "title": "Output",
@@ -764,6 +769,11 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "title": "File",
+            "type": "string"
+          },
+          "model": {
+            "default": "",
+            "title": "Model",
             "type": "string"
           },
           "ui_context": {
@@ -1855,6 +1865,37 @@
         "title": "CommandReply",
         "type": "object"
       },
+      "CommandRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "model",
+          "images"
+        ],
+        "title": "CommandRoute",
+        "type": "object"
+      },
       "ConfigIssue": {
         "additionalProperties": false,
         "properties": {
@@ -2053,6 +2094,17 @@
           "full_in_run": {
             "title": "Full In Run",
             "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           },
           "run_id": {
             "title": "Run Id",
@@ -3988,6 +4040,22 @@
               }
             ]
           },
+          "busy_messages": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queue",
+                  "steer",
+                  "parallel"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busy Messages"
+          },
           "language": {
             "enum": [
               "en",
@@ -4156,6 +4224,17 @@
               }
             ],
             "title": "Limit"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           },
           "name": {
             "title": "Name",
@@ -6032,6 +6111,17 @@
             "title": "Id",
             "type": "string"
           },
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -6342,9 +6432,40 @@
         "title": "RotatedKey",
         "type": "object"
       },
+      "RouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "default": "",
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "RouteRequest",
+        "type": "object"
+      },
       "RoutedModel": {
         "additionalProperties": false,
         "properties": {
+          "catalog_price": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Price"
+          },
           "model": {
             "title": "Model",
             "type": "string"
@@ -7492,6 +7613,50 @@
           "cost"
         ],
         "title": "StatsRun",
+        "type": "object"
+      },
+      "SteerReply": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "not_running",
+              "full"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SteerReply",
+        "type": "object"
+      },
+      "SteerRequest": {
+        "additionalProperties": false,
+        "description": "A message for a command that is running (roadmap point 5).",
+        "properties": {
+          "command_id": {
+            "title": "Command Id",
+            "type": "string"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "note_id",
+          "text"
+        ],
+        "title": "SteerRequest",
         "type": "object"
       },
       "StoppedAll": {
@@ -10342,7 +10507,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
+        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `model` (\"provider:model\", roadmap point 6) answers first, the\nrole's chain after it; empty leaves the chain as it is. `output` \"text\"\nanswers in writing only (the Nucleo's voice is off, ADR-087).",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {
@@ -10396,7 +10561,7 @@
     },
     "/api/orchestrator/listen": {
       "post": {
-        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.",
+        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.\n`model` is the model chosen in the Nucleo, as for /ask (point 6).",
         "operationId": "process_orchestration_voice_api_orchestrator_listen_post",
         "parameters": [
           {
@@ -10443,6 +10608,89 @@
           }
         },
         "summary": "Process Orchestration Voice",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/route": {
+      "post": {
+        "operationId": "command_route_api_orchestrator_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRoute"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Command Route",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/steer": {
+      "post": {
+        "description": "A message for a live command of this principal that is running (roadmap\npoint 5): its run reads it at the start of its next turn. not_running\nwhen the command ended (or ÆHub restarted): the Nucleo queues the\nmessage and sends it as the next command.",
+        "operationId": "steer_command_api_orchestrator_steer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SteerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteerReply"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Steer Command",
         "tags": [
           "orchestrator"
         ]

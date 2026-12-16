@@ -17,7 +17,7 @@
   - A model no chain names now has its provider `null`, shown as "not available".
   - `priced` is false when the model has no configured price. The page then says "price unknown" instead of the estimate.
   - A plan's model says "in the plan".
-- **The way in from the Nucleo.** The limits chip's menu ends with "All providers and usage", and the month's-spending chip is itself a link to USAGE.
+- **The way in from the Nucleo.** The limits chip's menu ends with "All providers and usage", a link to USAGE. (The chip no longer turns into the month's spending: #309 made it the Limits menu, always.)
 - No new colour or component: the page uses the Control Plane's Card, Field, Button, table and LoadState.
 
 ## Consequences
@@ -27,4 +27,4 @@
 - **Tests**:
   - `tests/agent_engine/test_usage_view.py`;
   - `frontend/tests/usage.test.tsx`;
-  - `tests/desktop/test_desktop_usage.py`: real engine and PostgreSQL, Chromium, Italian at 360 px and English at 1280 px. After a real command each model's calls and tokens are as reported, a removed price says "price unknown", and periods out of range are refused. The page is reached from the Nucleo's chip, shows the limits card and the table, changes period and reads again. SETTINGS links to it, and the navigation marks it.
+  - `tests/desktop/test_desktop_usage.py`: real engine and PostgreSQL, Chromium, Italian at 360 px and English at 1280 px. After a real command each model's calls and tokens are as reported, a removed price says "price unknown", and periods out of range are refused. The page is reached from the Nucleo's Limits menu, shows the limits card and the table, changes period and reads again. SETTINGS links to it, and the navigation marks it.

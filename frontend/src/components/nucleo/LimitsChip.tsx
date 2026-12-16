@@ -1,13 +1,6 @@
 /**
  * @file frontend/src/components/nucleo/LimitsChip.tsx
- * @description The limits chip of the Nucleo's top bar: the plan window of
- * the models in use that ends soonest, and a small menu with every chosen
- * model's windows at a glance (the chains' first entries only; a fallback
- * model's limits stay on SETTINGS, or Aurora can be asked for them).
- *
- * The backend reads the limits from the providers (ADR-099); the chip only
- * shows what arrived. It asks again every minute. With no window reported
- * yet, it is the month's spending against the budget, as before.
+ * @description Provider quota and credit, grouped by the models configured for each provider.
  */
 "use client";
 
@@ -23,10 +16,7 @@ import { useDocumentVisible } from "@/lib/useDocumentVisible";
 import styles from "./top.module.css";
 
 type ProviderLimits = Schemas["ProviderLimits"];
-type Limit = ProviderLimits["providers"][number];
-type LimitWindow = Limit["windows"][number];
 type SettingsView = Schemas["SettingsView"];
-type Budget = Pick<Schemas["Budget"], "month_spent" | "monthly_budget">;
 
 const POLL_MS = 60_000;
 
@@ -44,7 +34,7 @@ const TEXT = catalog("LimitsChip.TEXT", {
                   : minutes === 43200 || minutes === 44640
                     ? "Month"
                     : "Window",
-        used: (percent: number) => `${Math.round(percent)}%`,
+        used: (percent: number) => `${Math.max(0, Math.round(100 - percent))}%`,
         resets: (seconds: number) =>
             seconds >= 86_400
                 ? `resets in ${Math.max(1, Math.round(seconds / 86_400))} d`
@@ -60,9 +50,16 @@ const TEXT = catalog("LimitsChip.TEXT", {
         noWindow: (name: string) => `${name}: the provider does not report a window`,
         balance: (remaining: number, limit: number) =>
             `$${remaining.toFixed(2)} left of $${limit.toFixed(2)}`,
-        balanceUsed: (used: number) => `$${used.toFixed(2)} used this month`,
+        balanceUsed: (used: number) => `$${used.toFixed(2)} used`,
+        counts: (remaining: number, limit: number) => `${remaining} of ${limit} left`,
+        resetsAt: (time: string) => `resets at ${time}`,
+        plan: "Subscription",
+        key: "API key",
         manage: "manage",
-        month: "month",
+        noProviders: "No usage data available yet",
+        unknown: "Remaining usage unavailable",
+        checked: "Last read",
+        remaining: "remaining",
         refresh: "refresh now",
         refreshing: "refreshing\u2026",
         allUsage: "All providers and usage \u2192",
@@ -77,7 +74,7 @@ const TEXT = catalog("LimitsChip.TEXT", {
                   : minutes === 43200 || minutes === 44640
                     ? "Mese"
                     : "Finestra",
-        used: (percent: number) => `${Math.round(percent)}%`,
+        used: (percent: number) => `${Math.max(0, Math.round(100 - percent))}%`,
         resets: (seconds: number) =>
             seconds >= 86_400
                 ? `si azzera tra ${Math.max(1, Math.round(seconds / 86_400))} g`
@@ -93,9 +90,16 @@ const TEXT = catalog("LimitsChip.TEXT", {
         noWindow: (name: string) => `${name}: il provider non riporta una finestra`,
         balance: (remaining: number, limit: number) =>
             `$${remaining.toFixed(2)} su $${limit.toFixed(2)}`,
-        balanceUsed: (used: number) => `$${used.toFixed(2)} usati questo mese`,
+        balanceUsed: (used: number) => `$${used.toFixed(2)} usati`,
+        counts: (remaining: number, limit: number) => `${remaining} su ${limit} rimanenti`,
+        resetsAt: (time: string) => `si azzera alle ${time}`,
+        plan: "Abbonamento",
+        key: "Chiave API",
         manage: "gestisci",
-        month: "mese",
+        noProviders: "Nessun dato di utilizzo disponibile",
+        unknown: "Residuo non disponibile",
+        checked: "Ultima lettura",
+        remaining: "residuo",
         refresh: "aggiorna ora",
         refreshing: "aggiorno\u2026",
         allUsage: "Tutti i provider e l'utilizzo \u2192",
@@ -113,19 +117,19 @@ const STATE_KEYS = [
 ] as const;
 type StateKey = (typeof STATE_KEYS)[number];
 
-/** One model's first window with something to show, or its state's reason. */
-function windowScore(window: LimitWindow): number {
-    // The window that ends soonest first: the fullest, then the nearest reset.
-    const used = window.used_percent ?? 0;
-    const reset = window.resets_in_seconds ?? Number.MAX_SAFE_INTEGER;
-    return -used * 1_000_000_000 + reset;
+function clock(value: string | number | null, lang: string): string | null {
+    if (value == null) return null;
+    const time = new Date(typeof value === "number" ? value * 1000 : value);
+    return Number.isNaN(time.getTime())
+        ? null
+        : time.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 }
 
-export default function LimitsChip({ budget }: { budget: Budget | null }) {
+export default function LimitsChip() {
     const lang = useLanguage();
     const t = TEXT[lang];
     const [limits, setLimits] = useState<ProviderLimits | null>(null);
-    const [primary, setPrimary] = useState<string[]>([]);
+    const [models, setModels] = useState<Record<string, string[]>>({});
     const [refreshing, setRefreshing] = useState(false);
 
     const load = useCallback(async (refresh = false) => {
@@ -138,17 +142,21 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
                         : "/api/settings/provider-limits"
                 ),
             ]);
-            // The models in use: the first entry of each role's chain.
-            const names: string[] = [];
+            const names: Record<string, string[]> = {};
             for (const role of ROLES) {
-                const head = view.roles[role]?.chain[0] ?? "";
-                const provider = head.split(":")[0].trim();
-                if (provider && !names.includes(provider)) names.push(provider);
+                for (const target of view.roles[role]?.chain ?? []) {
+                    const colon = target.indexOf(":");
+                    if (colon < 1) continue;
+                    const provider = target.slice(0, colon);
+                    const model = target.slice(colon + 1);
+                    const namesForProvider = (names[provider] ??= []);
+                    if (model && !namesForProvider.includes(model)) namesForProvider.push(model);
+                }
             }
-            setPrimary(names);
+            setModels(names);
             setLimits(next);
         } catch {
-            // The chip stays the month's spending until the answers arrive.
+            // Keep the last reading on a transient error.
         }
     }, []);
 
@@ -167,51 +175,16 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
         return () => clearInterval(next);
     }, [visible, load]);
 
-    const chosen = (limits?.providers ?? []).filter((limit) => primary.includes(limit.provider));
-    const windows = chosen.flatMap((limit) => limit.windows.map((window) => ({ limit, window })));
-    const hasSomething =
-        chosen.length > 0 && (windows.length > 0 || chosen.some((limit) => limit.balance));
-
-    if (!hasSomething) {
-        // The month's spending against the budget, until a window is reported.
-        const spent = budget?.month_spent;
-        if (!budget || spent == null) return null;
-        return (
-            <Link href="/control-plane/usage" className={styles.chip} title={t.allUsage}>
-                {t.month} <b>${spent.toFixed(2)}</b> / ${budget.monthly_budget.toFixed(2)}
-                <span className={styles.meter} aria-hidden="true">
-                    <i
-                        style={{
-                            width: `${Math.min(100, (spent / Math.max(budget.monthly_budget, 0.01)) * 100)}%`,
-                        }}
-                    />
-                </span>
-            </Link>
-        );
-    }
-
-    const nearest = [...windows].sort((a, b) => windowScore(a.window) - windowScore(b.window))[0];
-    const nearestPercent = nearest?.window.used_percent;
-
+    const reported = limits?.providers ?? [];
+    const missing = Object.keys(models).filter(
+        (provider) => !reported.some((row) => row.provider === provider)
+    );
+    const label = (provider: string) =>
+        (PROVIDER_LABELS[lang] as Record<string, string>)[provider] ?? provider;
     return (
         <details className={styles.limits}>
-            <summary className={styles.chip} title={t.limits}>
-                {nearest ? (
-                    <>
-                        {t.window(nearest.window.window_minutes)}{" "}
-                        <b>{nearestPercent == null ? "—" : t.used(nearestPercent)}</b>
-                        {nearest.window.resets_in_seconds != null && (
-                            <span aria-hidden="true">
-                                {" "}
-                                · {t.resets(nearest.window.resets_in_seconds)}
-                            </span>
-                        )}
-                    </>
-                ) : (
-                    t.limits
-                )}
-            </summary>
-            <div className={styles.menu} role="menu">
+            <summary className={styles.chip}>{t.limits}</summary>
+            <div className={styles.menu}>
                 <button
                     type="button"
                     className={styles.menuRefresh}
@@ -223,11 +196,18 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
                 >
                     {refreshing ? t.refreshing : t.refresh}
                 </button>
-                {chosen.map((limit) => {
-                    const name =
-                        PROVIDER_LABELS[lang][
-                            limit.provider as keyof (typeof PROVIDER_LABELS)["en"]
-                        ] ?? limit.provider;
+                {reported.length === 0 && missing.length === 0 && <span>{t.noProviders}</span>}
+                {missing.map((provider) => (
+                    <div className={styles.menuRow} key={provider}>
+                        <span className={styles.menuCell}>
+                            <b>{label(provider)}</b> · {t.unknown}
+                        </span>
+                        <span className={styles.menuCell}>{models[provider].join(", ")}</span>
+                    </div>
+                ))}
+                {reported.map((limit) => {
+                    const name = label(limit.provider);
+                    const checkedAt = clock(limit.at, lang);
                     const stateKey: StateKey | null = (STATE_KEYS as readonly string[]).includes(
                         limit.state
                     )
@@ -237,6 +217,7 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
                         <div key={limit.provider} className={styles.menuRow}>
                             <span className={styles.menuCell}>
                                 <b>{name}</b>
+                                {` · ${limit.kind === "plan" ? t.plan : t.key}`}
                                 {stateKey && ` · ${t[stateKey]}`}
                                 {limit.manage_url && (
                                     <>
@@ -247,25 +228,48 @@ export default function LimitsChip({ budget }: { budget: Budget | null }) {
                                     </>
                                 )}
                             </span>
-                            {limit.windows.map((window, index) => (
-                                <span key={index} className={styles.menuCell}>
-                                    {t.window(window.window_minutes)} ·{" "}
-                                    {window.used_percent == null
-                                        ? "—"
-                                        : t.used(window.used_percent)}
-                                    {window.resets_in_seconds != null &&
-                                        ` · ${t.resets(window.resets_in_seconds)}`}
+                            {models[limit.provider]?.length > 0 && (
+                                <span className={styles.menuCell}>
+                                    {models[limit.provider].join(", ")}
                                 </span>
-                            ))}
+                            )}
+                            {checkedAt && (
+                                <span className={styles.menuCell}>
+                                    {t.checked} · {checkedAt}
+                                </span>
+                            )}
+                            {limit.windows.map((window, index) => {
+                                const resetAt = clock(window.resets_at, lang);
+                                const title =
+                                    window.name &&
+                                    (limit.provider === "gemini_plan" || limit.kind !== "plan")
+                                        ? window.name
+                                        : t.window(window.window_minutes);
+                                const usage =
+                                    window.used_percent != null
+                                        ? `${t.used(window.used_percent)} ${t.remaining}`
+                                        : window.remaining != null && window.limit != null
+                                          ? t.counts(window.remaining, window.limit)
+                                          : t.unknown;
+                                const reset =
+                                    window.resets_in_seconds != null
+                                        ? t.resets(window.resets_in_seconds)
+                                        : resetAt && t.resetsAt(resetAt);
+                                return (
+                                    <span key={index} className={styles.menuCell}>
+                                        {window.model && `${window.model} · `}
+                                        {title} · {usage}
+                                        {reset && ` · ${reset}`}
+                                    </span>
+                                );
+                            })}
                             {limit.windows.length === 0 && limit.balance && (
                                 <span className={styles.menuCell}>
                                     {limit.balance.remaining != null && limit.balance.limit != null
                                         ? t.balance(limit.balance.remaining, limit.balance.limit)
                                         : limit.balance.used != null
                                           ? t.balanceUsed(limit.balance.used)
-                                          : limit.balance.used_month != null
-                                            ? t.balanceUsed(limit.balance.used_month)
-                                            : t.noWindow(name)}
+                                          : t.noWindow(name)}
                                 </span>
                             )}
                             {limit.windows.length === 0 && !limit.balance && (

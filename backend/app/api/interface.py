@@ -57,6 +57,8 @@ class InterfaceState(Shape):
     voice: InterfaceVoice
     wake: WakeWord
     attachments: InterfaceAttachments | None = None
+    # A message written while Aurora works: queued, steering the answer, or its own run (roadmap point 5).
+    busy_messages: Literal["queue", "steer", "parallel"] | None = None
 
 
 @router.get("", response_model=InterfaceState)

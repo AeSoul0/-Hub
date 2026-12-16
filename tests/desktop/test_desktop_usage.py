@@ -10,7 +10,7 @@ engine, real PostgreSQL and the static export in Chromium:
   routing; a model whose price was removed says so (`priced` false) instead
   of passing the estimate off as a price; a period out of range is refused;
   the time of the reading is there;
-- in the page: the month's spending in the Nucleo opens USAGE; USAGE shows
+- in the page: the Nucleo's Limits menu opens USAGE; USAGE shows
   the limits card (no provider with a key: it says so) and the table, with
   "price unknown" where it applies, another period and Read again; SETTINGS
   no longer has the card and links to USAGE; the navigation has USAGE.
@@ -126,7 +126,8 @@ TEXT = {
         "again": "Read again",
         "read": re.compile(r"^read at "),
         "moved": "is on USAGE",
-        "month": re.compile(r"^month "),
+        "chip": "Limits",
+        "all": "All providers and usage \u2192",
     },
     "it": {
         "command": "Comando",
@@ -139,7 +140,8 @@ TEXT = {
         "again": "Leggi di nuovo",
         "read": re.compile(r"^letto alle "),
         "moved": "è in UTILIZZO",
-        "month": re.compile(r"^mese "),
+        "chip": "Limiti",
+        "all": "Tutti i provider e l'utilizzo \u2192",
     },
 }
 
@@ -204,8 +206,9 @@ def test_usage_opens_from_the_nucleo_and_shows_limits_and_use(tmp_path, language
                 expect(page.get_by_text("Apples are fruit.").first).to_be_visible(timeout=60_000)
                 _only_the_worker_priced(put)
 
-                # The month's spending opens USAGE.
-                page.get_by_role("link", name=say["month"]).click()
+                # The last line of the Nucleo's Limits menu opens USAGE.
+                page.get_by_text(say["chip"], exact=True).click()
+                page.get_by_role("link", name=say["all"]).click()
                 page.wait_for_url(f"{engine.origin}/control-plane/usage**")
                 expect(page.get_by_role("heading", name=say["title"], exact=True)).to_be_visible(timeout=30_000)
                 limits = page.get_by_role("region", name=say["limits"])

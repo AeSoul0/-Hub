@@ -55,6 +55,9 @@ _live: ContextVar[bool] = ContextVar("aehub_live_delivery", default=False)
 # commands sent one after another, still running together, are told apart.
 _command: ContextVar[str] = ContextVar("aehub_command_id", default="")
 _COMMAND_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
+# The model chosen in the Nucleo for this command, "provider:model" or ""
+# (roadmap point 6): it answers first, the role's chain follows.
+_model: ContextVar[str] = ContextVar("aehub_command_model", default="")
 
 
 def command_id_of(raw: str) -> str:

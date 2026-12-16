@@ -96,7 +96,7 @@ ITALIAN: Dict[str, str] = {
     "OPENAI_API_KEY is not set.": "OPENAI_API_KEY non è impostata.",
     "{variable} is not set.": "{variable} non è impostata.",
     "Unknown provider '{provider}'.": "Fornitore sconosciuto: '{provider}'.",
-    "Prices cannot be negative.": "I prezzi non possono essere negativi.",
+    "Prices must be finite and non-negative.": "I prezzi devono essere numeri finiti e non negativi.",
     'Prices must be a JSON object: model -> {"input": USD, "output": USD}.': (
         'I prezzi devono essere un oggetto JSON: modello -> {"input": USD, "output": USD}.'
     ),
@@ -209,6 +209,11 @@ ITALIAN: Dict[str, str] = {
     "Only the owner can back up or restore ÆHub.": "Solo il proprietario può fare il backup di ÆHub o ripristinarlo.",
     "Confirm the restore: every table is replaced and every session closed.": (
         "Conferma il ripristino: tutti i dati vengono sostituiti e tutte le sessioni chiuse."
+    ),
+    "Unknown command or message id.": "Comando o messaggio sconosciuto.",
+    "The message is empty.": "Il messaggio è vuoto.",
+    "A message for a running command takes up to {MAX_NOTE_CHARS} characters.": (
+        "Un messaggio per un comando in corso può avere al massimo {MAX_NOTE_CHARS} caratteri."
     ),
     "The passphrase must be at least {count} characters.": "La passphrase deve avere almeno {count} caratteri.",
     "This is not an ÆHub backup.": "Questo non è un backup di ÆHub.",

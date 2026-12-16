@@ -50,6 +50,7 @@ from app.api import (
 from app.api import backup as backup_api
 from app.api import chatgpt_plan as chatgpt_plan_api
 from app.api import claude_code as claude_code_api
+from app.api import command_route as command_route_api
 from app.api import gemini_plan as gemini_plan_api
 from app.api import google as google_api
 from app.api import home as home_api
@@ -244,6 +245,9 @@ async def lifespan(
     from app.instant.reminders import run_scheduler
 
     scheduler = asyncio.create_task(run_scheduler())
+    from app.llm_config.price_catalog import refresh_price_catalogs
+
+    price_refresh = asyncio.create_task(refresh_price_catalogs())
 
     try:
         yield
@@ -253,6 +257,8 @@ async def lifespan(
         await asyncio.gather(scheduler, return_exceptions=True)
         voice_sweeper.cancel()
         vectors.cancel()
+        price_refresh.cancel()
+        await asyncio.gather(price_refresh, return_exceptions=True)
         if mcp_refresh is not None:
             mcp_refresh.cancel()
         shutdown_telemetry()
@@ -581,6 +587,8 @@ app.include_router(
 app.include_router(chatgpt_plan_api.router)
 app.include_router(chatgpt_plan_api.callback_router)
 app.include_router(claude_code_api.router)
+# Which model would answer a command, and whether it reads images (point 4b).
+app.include_router(command_route_api.router)
 app.include_router(vibe_api.router)
 app.include_router(gemini_plan_api.router)
 

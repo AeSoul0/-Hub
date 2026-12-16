@@ -17,7 +17,7 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [interface](#interface) (1)
 - [memory](#memory) (6)
 - [notifications](#notifications) (2)
-- [orchestrator](#orchestrator) (2)
+- [orchestrator](#orchestrator) (4)
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
@@ -407,8 +407,9 @@ Authenticate the request and execute a text command with uploaded or indexed att
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
-pick. `output` "text" answers in writing only (the Nucleo's voice is
-off, ADR-087).
+pick. `model` ("provider:model", roadmap point 6) answers first, the
+role's chain after it; empty leaves the chain as it is. `output` "text"
+answers in writing only (the Nucleo's voice is off, ADR-087).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -425,6 +426,7 @@ Aurora with the transcript as a voice instruction.
 
 The client-provided X-Session-ID header is intentionally ignored.
 Session identity is derived from the authenticated Principal.
+`model` is the model chosen in the Nucleo, as for /ask (point 6).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -433,6 +435,25 @@ Session identity is derived from the authenticated Principal.
 **Takes** (multipart/form-data): [Body_process_orchestration_voice_api_orchestrator_listen_post](#body_process_orchestration_voice_api_orchestrator_listen_post)
 
 **Answers** 200: [CommandReply](#commandreply)
+
+### `POST /api/orchestrator/route`
+
+Command Route
+
+**Takes** (application/json): [RouteRequest](#routerequest)
+
+**Answers** 200: [CommandRoute](#commandroute)
+
+### `POST /api/orchestrator/steer`
+
+A message for a live command of this principal that is running (roadmap
+point 5): its run reads it at the start of its next turn. not_running
+when the command ended (or ÆHub restarted): the Nucleo queues the
+message and sends it as the next command.
+
+**Takes** (application/json): [SteerRequest](#steerrequest)
+
+**Answers** 200: [SteerReply](#steerreply)
 
 ## other
 
@@ -1121,6 +1142,7 @@ Logged in or out; the session itself is only in the cookie.
 | `document_paths` | list of `string` or `null` | no |
 | `file_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
+| `model` | `string` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |
 | `text` | `string` | yes |
@@ -1134,6 +1156,7 @@ Logged in or out; the session itself is only in the cookie.
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
 | `file` | `string` | yes |
+| `model` | `string` | no |
 | `ui_context` | `string` | no |
 
 ### Body_restore_api_system_backup_restore_post
@@ -1382,6 +1405,14 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `working` | `boolean` or `null` | no |
 | `written` | `boolean` or `null` | no |
 
+### CommandRoute
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `images` | `boolean` or `null` | yes |
+| `model` | `string` | yes |
+| `role` | `string` | yes |
+
 ### ConfigIssue
 
 | Field | Type | Required |
@@ -1432,6 +1463,7 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `channel` | `voice` | `text` | yes |
 | `created_at` | `string` or `null` | yes |
 | `full_in_run` | `boolean` | yes |
+| `model` | `string` or `null` | no |
 | `run_id` | `string` | yes |
 | `status` | `string` | yes |
 | `task` | `string` | yes |
@@ -1896,6 +1928,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `attachments` | [InterfaceAttachments](#interfaceattachments) or `null` | no |
+| `busy_messages` | `queue` | `steer` | `parallel` or `null` | no |
 | `language` | `en` | `it` | yes |
 | `languages` | list of `en` | `it` | yes |
 | `voice` | [InterfaceVoice](#interfacevoice) | yes |
@@ -1928,6 +1961,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `limit` | `number` or `null` | yes |
+| `model` | `string` or `null` | no |
 | `name` | `string` | yes |
 | `remaining` | `number` or `null` | yes |
 | `resets_at` | `string` or `null` | yes |
@@ -2389,6 +2423,7 @@ One model a provider offers, for the role editor (F4).
 | --- | --- | --- |
 | `context` | `integer` or `null` | yes |
 | `id` | `string` | yes |
+| `images` | `boolean` or `null` | no |
 | `name` | `string` | yes |
 | `price` | [ModelPrice](#modelprice) or `null` | yes |
 
@@ -2493,10 +2528,18 @@ The new key, in this answer only.
 | `key` | `string` | yes |
 | `sessions_closed` | `integer` | yes |
 
+### RouteRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `role` | `string` | no |
+| `text` | `string` | no |
+
 ### RoutedModel
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `catalog_price` | map of `number` or `null` | no |
 | `model` | `string` | yes |
 | `priced` | `boolean` | yes |
 | `providers` | list of `string` | yes |
@@ -2760,6 +2803,22 @@ What the settings pages read: never a secret's value.
 | `status` | `string` | yes |
 | `tool_calls` | `integer` | yes |
 | `total_tokens` | `integer` | yes |
+
+### SteerReply
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `accepted` | `not_running` | `full` | yes |
+
+### SteerRequest
+
+A message for a command that is running (roadmap point 5).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command_id` | `string` | yes |
+| `note_id` | `string` | yes |
+| `text` | `string` | yes |
 
 ### StoppedAll
 

@@ -40,6 +40,7 @@ from app.domain.models.audit import AuditLog
 from app.domain.models.identity import RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.domain.models.settings import AppSetting
+from app.llm_config import price_catalog
 from app.llm_config.pricing import price_for
 from app.runtime.aurora import reset_aurora_app
 
@@ -129,6 +130,26 @@ def test_prices_from_settings_are_not_estimated():
 
     assert price_for("m") == (1.0, 2.0, False)
     assert price_for("other")[2] is True
+
+
+def test_automatic_prices_are_scoped_to_the_provider_and_manual_overrides_win(monkeypatch):
+    direct = price_catalog.parse_catalog("litellm", {"gemini/shared": {
+        "mode": "chat", "litellm_provider": "gemini",
+        "input_cost_per_token": 0.000002, "output_cost_per_token": 0.00001,
+    }})
+    reseller = price_catalog.parse_catalog("openrouter", {"data": [
+        {"id": "shared", "pricing": {"prompt": "0.000003", "completion": "0.000012"}},
+        {"id": "invalid", "pricing": {"prompt": "NaN", "completion": "0"}},
+    ]})
+    monkeypatch.setattr(price_catalog, "_rates", {"litellm": direct, "openrouter": reseller})
+    assert price_for("shared", "google") == (2.0, 10.0, False)
+    assert price_for("shared", "openrouter") == (3.0, 12.0, False)
+    assert price_for("shared", "anthropic")[2] is True
+    assert price_for("invalid", "openrouter")[2] is True
+
+    replace_stored({"AEHUB_MODEL_PRICES": '{"google:shared":{"input":1,"output":2}}'})
+    assert price_for("shared", "google") == (1.0, 2.0, False)
+    assert price_for("shared", "openrouter") == (3.0, 12.0, False)
 
 
 def test_candidate_values_are_visible_only_inside_the_context(monkeypatch):

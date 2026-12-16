@@ -131,7 +131,10 @@ def _turns(principal: Principal, only: Optional[str] = None) -> Dict[str, List[D
             if not isinstance(task, str) or not task.strip():
                 continue
             # What the user heard (Z2b); the full answer is in the run's history.
-            spoken = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get("spoken")
+            worker = (snapshot.get("current_state") or {}).get("worker_context") or {}
+            spoken = worker.get("spoken")
+            # The model that wrote the answer (roadmap point 6), when known.
+            model = worker.get("worker_model")
             answer = _answer(row)
             grouped.setdefault(conversation, []).append(
                 {
@@ -142,6 +145,7 @@ def _turns(principal: Principal, only: Optional[str] = None) -> Dict[str, List[D
                     "status": str(row.status).lower(),
                     "channel": "voice" if channel == "voice" else "text",
                     "created_at": row.created_at.isoformat() if row.created_at else None,
+                    "model": model if isinstance(model, str) and model else None,
                 }
             )
     return grouped
@@ -171,6 +175,9 @@ class ConversationTurn(Shape):
     status: str
     channel: Literal["voice", "text"]
     created_at: Optional[str]
+    # "provider:model" that wrote the answer (roadmap point 6); null for a
+    # run from before, or one that ended without a model answer.
+    model: Optional[str] = None
 
 
 class Conversation(Shape):
