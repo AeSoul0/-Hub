@@ -54,28 +54,28 @@ pie title Rows by area
 | 15 | A run's view and timeline | Control Plane → RUNS → Details | ✓ | F2 |
 | 16 | Spend and statistics; what each model was asked (calls, tokens, cost, last use, `usage_by_model`); efficiency (prompt cache: reads, writes, net saving; context window fill and compacted conversations; the Critic's first answers on short and long tasks, ADR-087) | Nucleo (the Limits menu, whose last line opens USAGE); Control Plane → RUNS, EFFICIENCY; USAGE → Used through ÆHub | ✓ | F2, ADR-087, ADR-106 |
 | 17 | The subagent tree and the Critic's verdicts | Control Plane → RUNS (tree history; Details → SUBAGENTS and timeline); Nucleo → RUNS | ✓ | F8 |
-| 18 | Forced role (`AEHUB_FORCE_ROLE`) and a command's role | SETTINGS → Default models; Nucleo, the role choice beside the command | ✓ | F4, F8 |
-| 49 | Delegating to a subagent (`delegate_task`) and subagents per run (`AEHUB_RUN_MAX_SUBAGENTS`) | TOOLS (on or off); SETTINGS → Limits; the counter in the run | ✓ | F8 |
+| 18 | Forced role (`AEHUB_FORCE_ROLE`) and a command's role | SETTINGS → Advanced → Models and local server ("Always use one role"); Nucleo, the role choice beside the command | ✓ | F4, F8 |
+| 49 | Delegating to a subagent (`delegate_task`) and subagents per run (`AEHUB_RUN_MAX_SUBAGENTS`) | TOOLS (on or off); SETTINGS → Advanced → Safety limits of a run; the counter in the run | ✓ | F8 |
 
 ## Models, keys and limits
 
 | # | Backend function | In the interface | State | Milestone |
 |---|---|---|---|---|
 | 19 | Models per role with failover (`AEHUB_MODEL_ROLES`), on the OpenAI, OpenRouter and local-server providers and, from P1, Groq, Anthropic and Google Gemini | SETTINGS → Models per role (editor, with each provider's model list; new providers appear when they have a key) | ✓ | F4, P1 |
-| 20 | The Critic's model | SETTINGS → Models per role and Default models | ✓ | M12, F4 |
-| 20b | Model effort (`AEHUB_MODEL_EFFORT`: auto · low · medium · high · xhigh · max) | SETTINGS → Default models | ✓ | ADR-079, ADR-087 |
-| 21 | Model prices: the owner's, else the provider's published price from LiteLLM's table, read once a day (`AEHUB_PRICE_UPDATES`, `GET /api/settings/prices`, `POST /api/settings/prices/refresh`), else "price unknown"; the price in use and its source per model | SETTINGS → Prices (the In use column, Update now), also from OpenRouter's price list | ✓ | M12, F4, ADR-107 |
+| 20 | The Critic's model | SETTINGS → Which model does what, and Advanced → Models and local server | ✓ | M12, F4 |
+| 20b | Model effort (`AEHUB_MODEL_EFFORT`: auto · low · medium · high · xhigh · max) | SETTINGS → How Aurora answers ("How much the models think") | ✓ | ADR-079, ADR-087 |
+| 21 | Model prices: the owner's, else the provider's published price from LiteLLM's table, read once a day (`AEHUB_PRICE_UPDATES`, `GET /api/settings/prices`, `POST /api/settings/prices/refresh`), else "price unknown"; the price in use and its source per model | SETTINGS → Model prices (the In use column, Update now) | ✓ | M12, F4, ADR-107 |
 | 22 | Monthly budget, warning threshold, limits for runs and message attachments, long-task estimate thresholds | SETTINGS | ✓ | M12, Z4 |
-| 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → Keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
-| 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Default models; Keys | ✓ | F4 |
+| 23 | Provider keys in the system keyring (also Groq, Anthropic and Gemini from P1) | First run and SETTINGS → AI service keys (desktop app); the launcher `scripts/aehub.py` | ✓ | M14, F4, P1 |
+| 24 | OpenAI-compatible local server (`AEHUB_LOCAL_BASE_URL`, key) | SETTINGS → Advanced → Models and local server; AI service keys | ✓ | F4 |
 | 70 | The owner's ChatGPT plan as a provider (`chatgpt`), instead of a key: Continue with ChatGPT, the account, plan use, the last limit the plan reported and the usage windows when OpenAI sends them, Manage usage, Disconnect (`GET`, `DELETE /api/models/chatgpt`, `POST /api/models/chatgpt/connect`, `GET /auth/callback`); the plan's models in the role editor | SETTINGS → ChatGPT plan; Models per role | ✓ | ADR-092 |
 | 70a | The owner's Claude plan through Claude Code (`claude_code`), instead of a key: whether Claude Code is installed and signed in with a Claude plan, Sign in (a terminal with `claude auth login`, or the command to type), Check again, the plan's windows as Claude Code reported them, the last limit, Manage usage (`GET /api/models/claude-code`, `POST /api/models/claude-code/login`); its models (`haiku`, `sonnet`, `opus`) in the role editor. Mistral (`mistral`) with its key | SETTINGS → Claude plan; Keys; Models per role | ✓ | ADR-100 |
 | 70c | The owner's Mistral plan through Vibe (`vibe`), instead of a key: whether Vibe is installed and has a key to answer with, Sign in (a terminal with `vibe --setup`, or the command to type), Check again, Manage usage; the plans in one section, "AI subscriptions" (`GET /api/models/vibe`, `POST /api/models/vibe/login`); `vibe:default` in the role editor | SETTINGS → AI subscriptions; Models per role | ✓ | ADR-101 |
 | 70d | The owner's Gemini plan through the Antigravity CLI (`gemini_plan`), instead of a key: whether `agy` is installed and has a sign-in cached, Sign in (a terminal with an interactive `agy` session, or the command to type), Check again, the plan's quota windows when the program reports them, Manage usage (`GET /api/models/gemini-plan`, `POST /api/models/gemini-plan/login`); `gemini_plan:default` (or a named model) in the role editor | SETTINGS → AI subscriptions; Models per role | ✓ | ADR-102 |
 | 70b | What is left of each provider in use: the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's windows when Claude Code reports them, OpenRouter's key credit (`GET /api/v1/key`), Anthropic's rate limits from the official SDK's answers, "not available" where a provider has no official endpoint (`GET /api/settings/provider-limits`) | USAGE → Limits per provider (moved from SETTINGS, ADR-106); the Nucleo's limits chip opens USAGE | ✓ | ADR-099, ADR-106 |
-| 25 | The providers' circuit breaker | SETTINGS → Engine | ✓ | F4 |
-| 26 | How long approvals last | SETTINGS → Budget and limits | ✓ | F4 |
-| 27 | Context budget and snapshots; conversation compaction at the model window's threshold, prompt cache, short writing, context windows (ADR-087) | SETTINGS → Engine | ✓ | F4, ADR-087 |
+| 25 | The providers' circuit breaker | SETTINGS → Advanced → Models that fail | ✓ | F4 |
+| 26 | How long approvals last | SETTINGS → Advanced → Safety limits of a run | ✓ | F4 |
+| 27 | Context budget and snapshots; conversation compaction at the model window's threshold, prompt cache, short writing, context windows (ADR-087) | SETTINGS → How Aurora answers (prompt cache, short answers) and Advanced → The model's working memory | ✓ | F4, ADR-087 |
 
 ## Tools, skills and security
 
@@ -93,7 +93,7 @@ pie title Rows by area
 | 53 | MCP tools' risk: high (approval at every call) until lowered, tool by tool (`AEHUB_MCP_TOOL_RISK`) | TOOLS → the catalogue's MCP servers card, a menu per tool | ✓ | ADR-033 |
 | 54 | Interface language: English (default) or Italian (`AEHUB_UI_LANGUAGE`, `GET /api/interface`); Aurora changes it too | SETTINGS → Language; every page changes at once | ✓ | ADR-034 |
 | 55 | A notice when the chosen voice speaks another language than the interface, with "don't show again" (`AEHUB_VOICE_LANGUAGE_WARNING`); SETTINGS or Aurora turn it back on | A notice on every page; SETTINGS → Language | ✓ | ADR-034 |
-| 56 | Instant commands: simple commands (open an app or a folder, a light, lock) start without the model (`AEHUB_INSTANT_COMMANDS`) | Nucleo, the answer marked "instant · N ms"; SETTINGS → Engine | ✓ | V1, ADR-035 |
+| 56 | Instant commands: simple commands (open an app or a folder, a light, lock) start without the model (`AEHUB_INSTANT_COMMANDS`) | Nucleo, the answer marked "instant · N ms"; SETTINGS → How Aurora answers | ✓ | V1, ADR-035 |
 | 56b | Slash commands: "/timer 10", "/apri Spotify", "/volume su" and the rest run with no model (even with none connected), in Italian or English; what cannot run (an unknown command or app, wrong words, a computer control in a container) is answered at once; "/cerca" and "/riassumi" ask the model; "/nuova" and "/voce" are done by the app itself (`GET /api/instant/commands`) | Nucleo, a "/" in the command field opens the menu: ↑ ↓ Enter Tab Esc, "uses the model" and "only on your PC" tags, why the model may not answer | ✓ | ADR-113 |
 | 57 | Apps ÆHub can open (`AEHUB_APPS`, `apps` skill: `open_app`, `open_folder`) | SETTINGS → Apps, one row per app (name, program, arguments) | ✓ | V1, ADR-035 |
 | 71 | The apps installed on this computer (Start menu on Windows, the apps menu on Linux, ADR-093): the owner's own "apri <app>" opens any of them, the agent only the listed ones; Find my apps adds one to the list (`GET /api/tools/installed-apps`) | Nucleo, the command or the voice; SETTINGS → Apps → Find my apps, search, Add | ✓ | ADR-093 |
@@ -428,7 +428,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_LOCAL_API_KEY` | The local server's key, in the keyring | 24 |
 | `AEHUB_SANDBOX_URL` | The sandbox service's address, set by Compose (ADR-062); without it the sandbox calls Docker directly (desktop app). In TOOLS → Docker sandbox, the state is "available (sandbox service)" with the service; without it, available, installed but not running, or not installed, with what to do (ADR-094) | 33 |
 | `AEHUB_SANDBOX_TOKEN` | The token between the backend and the sandbox service, made by the launcher in `.env` (ADR-062) | 33 |
-| `AEHUB_PRICE_CATALOG_URL` | Another address for LiteLLM's price table (a mirror); empty reads it from LiteLLM's repository (ADR-107). SETTINGS → Prices shows where the prices come from | 21 |
+| `AEHUB_PRICE_CATALOG_URL` | Another address for LiteLLM's price table (a mirror); empty reads it from LiteLLM's repository (ADR-107). SETTINGS → Model prices shows where the prices come from | 21 |
 | `AEHUB_PYTHON_WASI` | `0` turns Python without Docker off (ADR-095): without Docker, `execute_python_code` runs in WebAssembly when wasmtime is installed (the desktop app). In TOOLS → Docker sandbox, the line "Python without Docker" says on, on (downloaded at first use) or off, and the note says what it cannot do | 33 |
 | `AEHUB_CRITIC_SIMPLE` | `check` makes the Critic check simple requests with no writing tools too (by default `skip`: skipped; `checker.skipped` in the timeline) | 20 |
 | `AEHUB_CONFIRM_DELETIONS` | `off` removes the "yes, delete" by voice or in writing to delete and overwrite (on by default) | 62 |

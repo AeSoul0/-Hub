@@ -3,7 +3,7 @@
  * @description The model for the next messages of the conversation
  * (roadmap point 6): automatic (each role's chain, as configured) or one of
  * the models of the chains, which then answers first. The list is the
- * implementers' chains of SETTINGS → Models by role; without them only
+ * implementers' chains of SETTINGS → Which model does what; without them only
  * automatic is offered.
  */
 "use client";

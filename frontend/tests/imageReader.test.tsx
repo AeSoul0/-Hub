@@ -14,7 +14,7 @@ import { chooseLanguage } from "@/lib/i18n";
 import { stubFetch } from "./helpers";
 
 const IMAGE_WARNING_IT =
-    "Questo messaggio va a vibe:default, che non legge le immagini: ne riceve solo il nome. In Impostazioni → Modelli per ruolo puoi dare a questo ruolo un modello che le legge.";
+    "Questo messaggio va a vibe:default, che non legge le immagini: ne riceve solo il nome. In Impostazioni → Quale modello fa cosa puoi dare a questo ruolo un modello che le legge.";
 
 function dock() {
     render(
@@ -143,7 +143,7 @@ describe("the warning for an image the model cannot read", () => {
         await settle();
         expect(
             await screen.findByText(
-                "This message goes to vibe:default, which cannot read images: it gets only their names. Settings → Models by role can give this role a model that reads them."
+                "This message goes to vibe:default, which cannot read images: it gets only their names. Settings → Which model does what can give this role a model that reads them."
             )
         ).toBeInTheDocument();
     });
