@@ -5,7 +5,7 @@
 
 ## Context
 - Until now a model that "made a file" used `write_file`, which writes into the working folder at once. `app_access` already keeps `write_file` and `make_folder` out of a run unless the command clearly asks to create a file, but when it does the file lands on the computer before the owner has seen it.
-- The sandboxed Python (WASI, ADR-094) runs in a scratch folder that is deleted after the run: whatever it produced was lost.
+- The sandboxed Python (WASI, ADR-095) runs in a scratch folder that is deleted after the run: whatever it produced was lost.
 - The Nucleo had no place to show the files of a chat.
 
 ## Decision
@@ -23,6 +23,12 @@
 
 ### The sandbox
 - The WASI Python gets `/tmp/out`; after the run, the regular files in it (at most 20, sub-folders flattened with `_`) become drafts of the chat, and the tool's output says which. Docker and the remote sandbox service are **not** collected: a host bind mount has no disk cap, so a run could fill the disk before the size checks.
+
+### Why no OS sandbox (AppContainer, bubblewrap) per system
+The roadmap left open whether the desktop app without Docker needs an OS isolation mechanism for each system. It does not, for what makes drafts:
+- `create_draft` runs no code: the engine writes the text the model gave into the chat's folder, under a name that cannot leave it.
+- The only code that makes files is the sandboxed Python, and the WASI runtime is already an isolation of its own on every system (ADR-095): the standard library only, no network, no host file but its scratch folder, the same output cap and timeout as Docker. Its `/tmp/out` is read by the engine afterwards, as regular files only.
+- So the drafts folder is a store, not an execution sandbox, and the same code serves Windows, macOS and Linux. A per-OS mechanism is needed only if a future tool runs native programs, which this ADR does not add.
 
 ### The API (`app/api/drafts.py`)
 - `GET /api/conversations/{id}/drafts`: the drafts, the Downloads folder and the allowed folders.
