@@ -346,7 +346,7 @@ def check_configuration() -> List[ConfigIssue]:
     Everything that would stop or surprise a run, with how to fix it.
     """
     from app.core.guardrails import allowed_directories
-    from app.llm_config.pricing import FALLBACK_PRICE, configured_price_models, published_price
+    from app.llm_config.pricing import FALLBACK_PRICE, price_for
     from app.llm_config.routing import (
         RoutingConfig,
         RoutingConfigError,
@@ -377,9 +377,8 @@ def check_configuration() -> List[ConfigIssue]:
                 roles_by_provider.setdefault(target.provider, [])
                 if role.value not in roles_by_provider[target.provider]:
                     roles_by_provider[target.provider].append(role.value)
-                # The ChatGPT and Claude plans have no price per token (ADR-092, ADR-100).
-                # A model with LiteLLM's published price (point 8) is priced too.
-                if target.provider not in PLAN_PROVIDERS and published_price(target.model, target.provider) is None:
+                # Plans cost no tokens (ADR-092, ADR-100); a price of the owner's or LiteLLM's is not estimated.
+                if target.provider not in PLAN_PROVIDERS and price_for(target.model, target.provider)[2]:
                     models.add(target.model)
 
         for provider, roles in sorted(roles_by_provider.items()):
@@ -449,7 +448,7 @@ def check_configuration() -> List[ConfigIssue]:
                 )
             )
 
-        unpriced = sorted(models - configured_price_models())
+        unpriced = sorted(models)
 
         if unpriced:
             fallback_price = config_value("AEHUB_DEFAULT_MODEL_PRICE") or "%g,%g" % FALLBACK_PRICE
@@ -624,7 +623,8 @@ def routed_models() -> List[Dict[str, object]]:
     Every model the current routing can call, with its roles and whether it
     has a configured price. Empty when the routing is invalid.
     """
-    from app.llm_config.pricing import configured_price_models, price_in_use
+    from app.llm_config.price_catalog import price_of
+    from app.llm_config.pricing import price_for, price_in_use
     from app.llm_config.routing import RoutingConfig, RoutingConfigError
 
     try:
@@ -632,7 +632,6 @@ def routed_models() -> List[Dict[str, object]]:
     except RoutingConfigError:
         return []
 
-    priced = configured_price_models()
     models: Dict[str, Dict[str, object]] = {}
     providers: Dict[str, List[str]] = {}
     roles: Dict[str, List[str]] = {}
@@ -646,15 +645,21 @@ def routed_models() -> List[Dict[str, object]]:
                     "model": target.model,
                     "providers": providers[target.model],
                     "roles": roles[target.model],
-                    "priced": target.model in priced or target.provider in PLAN_PROVIDERS,
+                    "priced": True,
                 }
                 # The price in use and where it comes from (point 8).
                 models[target.model]["price"] = price_in_use(target.model, target.provider)
+            if target.provider not in PLAN_PROVIDERS and price_for(target.model, target.provider)[2]:
+                models[target.model]["priced"] = False
             if target.provider not in providers[target.model]:
                 providers[target.model].append(target.provider)
             if role.value not in roles[target.model]:
                 roles[target.model].append(role.value)
 
+    for model, entry in models.items():
+        rates = {price_of(provider, model) for provider in providers[model] if provider not in PLAN_PROVIDERS}
+        rate = next(iter(rates)) if len(rates) == 1 else None
+        entry["catalog_price"] = {"input": rate[0], "output": rate[1]} if rate is not None else None
     return sorted(models.values(), key=lambda entry: str(entry["model"]))
 
 

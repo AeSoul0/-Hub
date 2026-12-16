@@ -101,6 +101,7 @@ class RoutedModel(Shape):
     roles: List[str]
     # A price of the owner's (or a plan): AEHUB_MODEL_PRICES has it.
     priced: bool
+    catalog_price: Optional[Dict[str, float]] = None
     price: Optional[PriceInUse] = None
 
 
@@ -180,6 +181,8 @@ class ProviderModel(Shape):
     context: Optional[int]
     # When the provider publishes it (OpenRouter).
     price: Optional[ModelPrice]
+    # Whether it reads images, where the provider says so (roadmap point 4b).
+    images: Optional[bool] = None
 
 
 class ProviderModels(Shape):
@@ -189,6 +192,7 @@ class ProviderModels(Shape):
 
 class LimitWindow(Shape):
     name: str
+    model: Optional[str] = None
     used_percent: Optional[float]
     limit: Optional[float]
     remaining: Optional[float]
@@ -311,6 +315,7 @@ INTERFACE_SETTINGS = {
     "AEHUB_WAKE_WORD",
     "AEHUB_WAKE_SENSITIVITY",
     "AEHUB_BARGE_IN",
+    "AEHUB_BUSY_MESSAGES",
 }
 
 

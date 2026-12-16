@@ -3,7 +3,8 @@
 @description The spend dashboard of a workspace (GET /api/runs/stats,
 roadmap M4): its runs over a period, the tool calls that failed, how
 efficient the runs were, what the prompt cache saved and how full the
-context windows got (ADR-087).
+context windows got (ADR-087); and what ÆHub used of each provider and
+model (roadmap point 7, the USAGE page).
 """
 
 from __future__ import annotations
@@ -150,6 +151,62 @@ def efficiency_of(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
+def _providers_by_model() -> Dict[str, str]:
+    """The provider the routing gives each model, read once."""
+    from app.llm_config.routing import RoutingConfig, RoutingConfigError
+
+    try:
+        config = RoutingConfig.from_env()
+    except RoutingConfigError:
+        return {}
+    return {target.model: target.provider for chain in config.chains.values() for target in chain}
+
+
+def usage_by_model(runs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    What ÆHub asked of each model over the runs (roadmap point 7): calls,
+    tokens and cost, as the providers' answers reported them. Only what was
+    measured: a model without a configured price has `priced` false, and its
+    cost is the fallback estimate the budget used, never shown as a price.
+    A plan's model (`chatgpt:`, `claude_code:`, `vibe:`, `gemini_plan:`)
+    costs the plan, not tokens. Most expensive first.
+    """
+    from app.llm_config.pricing import PLAN_PREFIXES, price_for
+
+    providers = _providers_by_model()
+    rows: Dict[str, Dict[str, Any]] = {}
+    for run in runs:
+        for call in run["usage"].get("calls") or []:
+            name = str(call.get("model") or "unknown")
+            row = rows.setdefault(
+                name,
+                {"calls": 0, "input_tokens": 0, "total_tokens": 0, "cost": 0.0, "last_at": None},
+            )
+            row["calls"] += 1
+            row["input_tokens"] += int(call.get("input_tokens") or 0)
+            row["total_tokens"] += int(call.get("total_tokens") or 0)
+            row["cost"] += float(call.get("cost") or 0.0)
+            at = call.get("at")
+            if isinstance(at, str) and (row["last_at"] is None or at > row["last_at"]):
+                row["last_at"] = at
+
+    found: List[Dict[str, Any]] = []
+    for name, row in rows.items():
+        plan = name.startswith(PLAN_PREFIXES)
+        provider, _, model = name.partition(":") if plan else (providers.get(name) or None, "", name)
+        found.append(
+            {
+                "provider": provider,
+                "model": model,
+                "plan": plan,
+                **row,
+                "cost": round(row["cost"], 6),
+                "priced": plan or (name != "unknown" and not price_for(name)[2]),
+            }
+        )
+    return sorted(found, key=lambda row: (-row["cost"], -row["calls"], row["model"]))
+
+
 def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
     since = utc_now() - timedelta(days=days)
     runs = _workspace_runs(principal.workspace_id, since)
@@ -216,7 +273,10 @@ def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
             "max_run_cost": limits.max_run_cost,
         },
         "efficiency": efficiency_of(runs),
+        "usage_by_model": usage_by_model(runs),
+        # When ÆHub read its own records (the USAGE page's last reading).
+        "read_at": utc_now().isoformat(),
     }
 
 
-__all__ = ["LONG_RUN_CALLS", "build_stats", "efficiency_of"]
+__all__ = ["LONG_RUN_CALLS", "build_stats", "efficiency_of", "usage_by_model"]

@@ -166,6 +166,10 @@ def price_of(provider: str, model: str) -> Optional[Tuple[float, float]]:
     return _read()[0].get(f"{provider}:{model}")
 
 
+# The name the provider-aware pricing used first (#309): the same lookup.
+catalog_rate = price_of
+
+
 def _write(prices: Dict[str, Tuple[float, float]], updated: float) -> None:
     path = catalog_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -253,6 +257,7 @@ __all__ = [
     "PROVIDERS",
     "SOURCE_URL",
     "catalog_path",
+    "catalog_rate",
     "enabled",
     "forget",
     "price_of",

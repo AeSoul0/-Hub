@@ -99,11 +99,24 @@ class FakeModelServer:
         self.requests: List[Dict[str, Any]] = []
         # Seconds each answer waits: a model that is still thinking.
         self.delay = 0.0
+        # What GET .../models lists, as an OpenAI-compatible or Mistral server does.
+        self.models: List[Dict[str, Any]] = []
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args: Any) -> None:
                 pass
+
+            def do_GET(self) -> None:  # noqa: N802 - http.server API
+                if not self.path.split("?", 1)[0].endswith("/models"):
+                    self.send_error(404)
+                    return
+                listed = json.dumps({"object": "list", "data": owner.models}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(listed)))
+                self.end_headers()
+                self.wfile.write(listed)
 
             def do_POST(self) -> None:  # noqa: N802 - http.server API
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))

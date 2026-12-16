@@ -49,9 +49,17 @@ At the first start the Control Plane takes you to the **First run**: language, t
 
 ÆHub voice works one recording at a time. The wake word is detected in the browser. When the recording ends, the browser uploads the complete clip, faster-whisper transcribes it locally, and Aurora handles the transcript as a text command. The Nucleo receives progress over server-sent events and plays the synthesized reply. GPT Live Voice uses a continuous two-way audio session. In ÆHub, interrupting playback by speaking starts a new recording. Use the run's Stop control to cancel work that is still in progress.
 
-You can send **several commands one after another** without waiting: each has its own "moon" around the sphere, and the answers arrive in the conversation as they come.
+You can write while Aurora is still answering. What happens to that message is set in **Settings → Messages written while Aurora works**:
 
-Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that supports image input. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
+| Choice | What the message does |
+|---|---|
+| **queue** (default) | It waits in the **queue** above the command field and goes when the answer ends, one message after the other. In the queue you can edit a message, move it up or down, remove it, send them all at once as one message, or send one now as a note. Attachments stay with their message. |
+| **steer** | It reaches the answer being written: Aurora reads it at her next step and takes it into account ("Sent to the answer being written"). A message with files, or one that arrives just as the answer ends, waits in the queue instead. |
+| **parallel** | It starts its own answer at once: each command has its own "moon" around the sphere, and the answers arrive as they come. |
+
+**Alt+Enter** sends with the other of queue and steer. The queue **pauses** (nothing goes until you press Resume) when you stop an answer, when one fails, when ÆHub restarts or when the page reloads: what is in it is kept in the browser and never lost.
+
+Attachments support PNG, JPEG, WebP, PDF, Office documents and common text files. The defaults are four files, 5 MB per file and 10 MB per message. Change any of the three in **Settings → Message attachments**, or ask Aurora to change a specific limit and approve the change. Images need a model that reads them. When the model that would answer your message cannot read images, the Nucleo says so above the field before you send, naming the model; the model then gets only the image's name. ÆHub knows this only where the provider says it (OpenRouter, Mistral) or for the plans that cannot pass images on (Vibe, Gemini plan); for other models it says nothing. The models for the run receive the attachment content, and ÆHub keeps it with that run so you can retry it.
 
 ### Voice on or off
 
@@ -134,6 +142,15 @@ A stopped run says so in the conversation ("Command stopped.").
 
 If you go to another page and come back, the conversation is still there, with the answers that arrived meanwhile.
 
+### Changing model in the middle of a conversation
+
+The menu beside **CONVERSATION** and **HISTORY** chooses the model for the next messages of this conversation:
+
+- **Automatic (by role)**, the default: each request goes to its role's chain, as set in SETTINGS → Models per role.
+- **One of the models of those chains**: it answers first; if it fails, the role's chain goes on as usual. The Critic's models are not offered, because the Critic must stay independent of the model that answers.
+
+When you change it, the conversation says so. The new model gets the recent turns and the summary of the older ones, as much as its context window holds: a model that reads less gets a shorter history, never a cut message. Files attached to earlier messages do not go over: attach them again if they are needed. The choice is kept per conversation, also after a reload, and a past conversation shows where the model changed.
+
 ---
 
 ## 6. Folders
@@ -183,7 +200,7 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 
 ## 8. Costs and limits
 
-- At the top of the Nucleo you see what you spent this month, against the budget.
+- At the top of the Nucleo, **Limits** shows what is left with each provider you use; its last line, **All providers and usage**, opens **USAGE**.
 - Every run has limits: cost, time, errors, modified files. The bars of the RUNS pane show what is left.
 - When a limit or the budget runs out, the run stops by itself and tells you.
 - Limits and budget change in SETTINGS.
@@ -195,7 +212,8 @@ TOOLS lists every tool with its risk, and switches any of them off. A tool that 
 - **Mistral.** Put your key from Mistral's AI Studio under Keys (Mistral); then Mistral's chat models that can use tools appear in the role editor. With a Pro plan, the API calls use the plan's API allowance, as Mistral explains in its own docs.
 - **Your Mistral plan (Vibe).** If you use Mistral through the Vibe program (ADR-101), SETTINGS → Mistral plan → **Sign in** connects your plan instead of a key (path setting `AEHUB_VIBE_PATH`, ADR-101). The plan's windows, as Vibe reports them, appear with the other limits.
 - **Your Gemini plan (Antigravity).** If you use Gemini through Google's Antigravity CLI (ADR-102), SETTINGS → Gemini plan → **Sign in** connects it (path setting `AEHUB_GEMINI_PLAN_PATH`): the plan runs the jobs you choose, and the windows Antigravity reports appear with the other limits.
-- **What is left of each provider.** SETTINGS → **Limits per provider** shows, for every provider you use, what it tells apps. That is the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's when Claude Code reports them, the Mistral plan's when Vibe reports them, the Gemini plan's when Antigravity reports them, the credit left on your OpenRouter key, and Anthropic's per-minute limits from its latest answer. OpenAI, Anthropic, Groq, Gemini and Mistral give apps no way to read the credit left, so those lines say "not available": check the provider's own site. **Check again** asks the providers again.
+- **What is left of each provider.** **USAGE** (in the Control Plane, or click the month's spending at the top of the Nucleo) shows in **Limits per provider**, for every provider you use, what it tells apps. That is the ChatGPT plan's five-hour and weekly windows when OpenAI reports them, the Claude plan's when Claude Code reports them, the Mistral plan's when Vibe reports them, the Gemini plan's when Antigravity reports them, the credit left on your OpenRouter key, and Anthropic's per-minute limits from its latest answer. OpenAI, Anthropic, Groq, Gemini and Mistral give apps no way to read the credit left, so those lines say "not available": check the provider's own site. **Check again** asks the providers again.
+- **What ÆHub used.** USAGE → **Used through ÆHub** lists, for the last day, 7, 30 or 90 days, each model ÆHub asked: its provider, the calls, the tokens (input and total) as the providers reported them, the cost at your prices and when it was last used. A model of a plan says "in the plan"; a model without a price in SETTINGS says "price unknown" instead of a guessed cost; a model no role uses any more says its provider is "not available". **Read again** reads it again, and the time of the reading is beside it. The month's spending against the budget is below the table.
 
 ![RUNS: the running runs, the month's budget and the history](../images/runs.jpg)
 

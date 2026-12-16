@@ -39,7 +39,7 @@ export default function StarField() {
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        const ctx = canvas?.getContext("2d");
+        const ctx = canvas?.getContext("2d", { alpha: false });
         if (!canvas || !ctx) {
             return;
         }
@@ -48,6 +48,7 @@ export default function StarField() {
         const css = getComputedStyle(document.documentElement);
         const token = (name: string, fallback: string) =>
             css.getPropertyValue(name).trim() || fallback;
+        const sky = token("--void", "#030714");
 
         let width = 0;
         let height = 0;
@@ -82,6 +83,8 @@ export default function StarField() {
             nebula.height = Math.max(1, Math.round(height / 2));
             const nc = nebula.getContext("2d");
             if (nc) {
+                nc.fillStyle = sky;
+                nc.fillRect(0, 0, nebula.width, nebula.height);
                 const blue = rgb(token("--nebula", "#3b4fd0"));
                 const violet = rgb(token("--violet", "#6a4bc4"));
                 const clouds: [number, number, number, [number, number, number], number][] = [
@@ -124,9 +127,11 @@ export default function StarField() {
             last = now;
             t += dt;
 
-            ctx.clearRect(0, 0, width, height);
             if (nebula) {
+                // Replace the previous frame rather than blending it with a stale surface.
+                ctx.globalCompositeOperation = "copy";
                 ctx.drawImage(nebula, 0, 0, width, height);
+                ctx.globalCompositeOperation = "source-over";
             }
 
             const drift = reduce ? 0 : t;

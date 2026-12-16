@@ -224,8 +224,10 @@ def test_openrouter_catalog_keeps_tool_models_with_prices(monkeypatch):
             "name": "Claude Sonnet 5.5",
             "context": 200000,
             "price": {"input": 3.0, "output": 15.0},
+            # The fixture's list says nothing of images: unknown (point 4b).
+            "images": None,
         },
-        {"id": "meta/free", "name": "meta/free", "context": None, "price": None},
+        {"id": "meta/free", "name": "meta/free", "context": None, "price": None, "images": None},
     ]
     assert calls[0]["url"] == "https://openrouter.ai/api/v1/models"
     assert calls[0]["headers"] == {}

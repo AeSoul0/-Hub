@@ -202,6 +202,7 @@ class AgentRuntime(
         )
 
         result: Any = None
+        failed = False
 
         try:
             result = await self._execute_task(
@@ -225,6 +226,9 @@ class AgentRuntime(
                 parent_run_id=parent_run_id,
             )
             return result
+        except Exception:
+            failed = True
+            raise
         finally:
             run_registry.unregister(run_id)
             _ACTIVE_SEGMENTS.pop(run_id, None)
@@ -238,7 +242,7 @@ class AgentRuntime(
             await self._emit_state(
                 session_id,
                 run_id,
-                "awaiting_approval" if waiting else "done",
+                "failed" if failed else "awaiting_approval" if waiting else "done",
                 workspace_id=workspace_id,
             )
 
