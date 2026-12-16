@@ -63,7 +63,7 @@ flowchart TD
 |---|---|
 | What it returns | The skill's `SKILL.md` text |
 | Trust | The output is marked *untrusted*. After reading it the run is marked, and every high-risk action asks for approval even if the tool does not ask on its own. Every action still goes through the Tool Gateway. A skill adds no tool, runs no file and grants no permission |
-| What the model sees | Only the names of the skills that are on, in the tool's schema. The descriptions feed only the skill index, so a task that resembles a skill gets the tool picked |
+| What the model sees | Only the names of the skills that are on, in the tool's schema. The descriptions feed only the skill index, so a task that resembles a skill gets the tool picked. Since ADR-109: one index entry per skill, and `find_skill` searches the skills by what they do, as untrusted output |
 | When it exists | Only while at least one skill is on. The skill registry now knows which skill declares each tool and reloads a skill's tools when they change (`refresh_skill`). A tool runs only from the implementation of the skill that declared it |
 
 ### 5. New APIs

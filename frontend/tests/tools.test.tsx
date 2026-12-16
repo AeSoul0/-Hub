@@ -33,6 +33,7 @@ const EMPTY_HUB = {
 };
 
 import { chooseLanguage } from "@/lib/i18n";
+import buttons from "@/components/ui/button.module.css";
 
 // These tests read the Italian interface; interface.test.tsx covers the English default.
 beforeEach(() => chooseLanguage("it"));
@@ -525,6 +526,8 @@ describe("Strumenti, server MCP", () => {
 
         const status = await screen.findByRole("list", { name: "Stato dei server MCP" });
         expect(within(status).getByText("chiede l'accesso")).toBeInTheDocument();
+        // Sign in is a plain button: amber is for saving (ADR-108).
+        expect(within(status).getByRole("button", { name: "Accedi" })).not.toHaveClass(buttons.go);
         fireEvent.click(within(status).getByRole("button", { name: "Accedi" }));
         await waitFor(() =>
             expect(assign).toHaveBeenCalledWith("http://localhost:9000/authorize?state=s1")

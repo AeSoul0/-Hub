@@ -20,6 +20,7 @@ from app.agents.command.channels import (
     OUTPUTS,
     _command,
     _live,
+    _model,
     command_id_of,
 )
 from app.agents.command.live import (
@@ -319,6 +320,8 @@ async def _execute_intent(
         "system_prompt": system_prompt,
         "input_channel": input_channel,
         "role": role,
+        # The model chosen in the Nucleo (roadmap point 6), if any.
+        "model": _model.get() or None,
     }
     if retry_of is not None:
         initial_state.update(run_id=str(uuid4()), retry_of=retry_of)
@@ -336,19 +339,28 @@ async def _execute_intent(
         else None
     )
 
+    from app.agent_engine.reply.steering import steering
+
     try:
         app_instance = await get_aurora_app()
 
-        with streaming_answer(draft), collecting_spoken() as slot:
-            final_state = await app_instance.ainvoke(
-                initial_state,
-                config={
-                    "configurable": {
-                        "thread_id": session_id,
+        # A live command takes the messages written while it runs (roadmap point 5).
+        async with steering(
+            getattr(principal, "id", "") if draft is not None else "",
+            draft.command_id if draft is not None else "",
+            session_id,
+            getattr(principal, "workspace_id", "") or "",
+        ):
+            with streaming_answer(draft), collecting_spoken() as slot:
+                final_state = await app_instance.ainvoke(
+                    initial_state,
+                    config={
+                        "configurable": {
+                            "thread_id": session_id,
+                        },
+                        "recursion_limit": 15,
                     },
-                    "recursion_limit": 15,
-                },
-            )
+                )
 
         messages = final_state.get(
             "messages",

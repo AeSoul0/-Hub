@@ -36,6 +36,7 @@ from app.agent_engine.checker import AgentChecker
 from app.agent_engine.routing import (
     ModelRouter,
     Role,
+    command_model,
     command_role,
     ensure_distinct_models,
     triage_role,
@@ -247,19 +248,27 @@ class AgentEngine:
         self,
         task: str,
         role: Optional[str] = None,
+        model: Optional[str] = None,
     ) -> NativeAgentWorker:
         """
         Return the worker for a task: the fixed one in single-model mode,
         otherwise the failover chain of the role chosen for the command, or
-        else of the role triage picks.
+        else of the role triage picks; a model chosen for the command
+        (roadmap point 6) answers first.
         """
         if self.worker is not None:
             return self.worker
         if self.router is None:
             raise RuntimeError("No worker and no model router: the engine was built without models.")
 
+        chosen_role = triage_role(task, role)
+        first = command_model(model)
         return NativeAgentWorker(
-            model_provider=self.router.provider_for(triage_role(task, role)),
+            model_provider=(
+                self.router.provider_for(chosen_role, first)
+                if first is not None
+                else self.router.provider_for(chosen_role)
+            ),
             system_prompt=self.worker_system_prompt,
         )
 
@@ -373,6 +382,10 @@ class AgentEngine:
 
         if chosen is not None:
             task["role"] = chosen.value
+        # A model chosen for the command (roadmap point 6), kept with the
+        # task like the role, so a resumed run goes back to it.
+        if model := command_model(input_state.get("model")):
+            task["model"] = model.label
         if retry_of := input_state.get("retry_of"):
             task["retry_of"] = str(retry_of)
             if recovery := input_state.get("recovery"):
@@ -386,6 +399,7 @@ class AgentEngine:
             worker=self.worker_for(
                 str(intent),
                 chosen.value if chosen is not None else None,
+                task.get("model"),
             ),
             checker=self.checker,
             run_id=(
@@ -654,6 +668,10 @@ class AgentEngine:
                 else str(persisted_task),
                 # The role chosen for the command, kept with the task (F8).
                 persisted_task.get("role")
+                if isinstance(persisted_task, dict)
+                else None,
+                # And the model chosen for it (roadmap point 6).
+                persisted_task.get("model")
                 if isinstance(persisted_task, dict)
                 else None,
             ),

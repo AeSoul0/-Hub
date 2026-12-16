@@ -16,7 +16,7 @@ signed in is run as published, and ÆHub never touches the sign-in.
   JSON (adapters/gemini_plan.py). Headless answers with the credentials
   cached on this computer; a tool that would need an approval is soft-denied
   by the program itself, so a run asks no question and touches nothing.
-- **The quota**: `agy usage --output-format json` reports what is left of
+- **The quota**: `agy usage --json` reports what is left of
   the plan without starting a conversation - the check runs it, so both
   SETTINGS and the limits chip see the windows (ADR-099).
 - **No price**: the turns cost the plan, not tokens (`gemini_plan:` models,
@@ -27,18 +27,20 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 import shutil
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 PROVIDER = "gemini_plan"
 PATH_SETTING = "AEHUB_GEMINI_PLAN_PATH"
 PROGRAM = "agy"
 INSTALL_PAGE = "https://antigravity.google/docs/cli"
-USAGE_PAGE = "https://antigravity.google/docs/cli"
+USAGE_PAGE = "https://antigravity.google/docs/cli/commands/usage/"
 # No sign-in command: the owner signs in inside the interactive `agy` session.
 LOGIN_COMMAND = ""
 STATUS_SECONDS = 15.0
@@ -99,12 +101,46 @@ def environment() -> Dict[str, str]:
 
 def windows_of(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
-    The plan's quota windows the usage JSON names, as far as can be read
-    without assuming one shape: a list of models or windows under `models`,
-    `windows` or `quotas`, each with a name and a used percentage. What the
-    program does not say, this does not invent.
+    Read quota groups and their windows from the command envelope. Also
+    accept the older flat usage reports.
     """
     windows: List[Dict[str, Any]] = []
+    command = payload.get("command")
+    if isinstance(command, dict):
+        data = command.get("data")
+        if payload.get("status") != "SUCCESS" or command.get("name") != "usage" or not isinstance(data, dict):
+            return []
+        groups = data.get("groups")
+        for group in groups if isinstance(groups, list) else ():
+            if not isinstance(group, dict) or not isinstance(group.get("buckets"), list):
+                continue
+            for bucket in group["buckets"]:
+                if not isinstance(bucket, dict):
+                    continue
+                fraction = bucket.get("remaining_fraction")
+                if isinstance(fraction, bool) or not isinstance(fraction, (int, float)) or not math.isfinite(fraction):
+                    continue
+                reset = bucket.get("reset_time")
+                remaining = None
+                if isinstance(reset, str):
+                    try:
+                        timestamp = datetime.fromisoformat(reset.replace("Z", "+00:00")).timestamp()
+                        if timestamp > 0:
+                            remaining = max(0.0, timestamp - time.time())
+                    except (ValueError, OverflowError, OSError):
+                        pass
+                label = bucket.get("name") or bucket.get("window") or bucket.get("id")
+                bucket_name = " · ".join(part for part in (group.get("name"), label) if isinstance(part, str))
+                if bucket_name:
+                    windows.append({
+                        "name": bucket_name[:80],
+                        "used_percent": round(100 * (1 - min(1.0, max(0.0, fraction))), 1),
+                        "window_minutes": {"5h": 300, "weekly": 10_080}.get(str(bucket.get("window"))),
+                        "resets_in_seconds": remaining,
+                    })
+                if len(windows) == MAX_WINDOWS:
+                    return windows
+        return windows
     # One list only: the program's shape may change, but it says it once.
     for key in ("models", "windows", "quotas"):
         items = payload.get(key)
@@ -138,6 +174,7 @@ def windows_of(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
 @dataclass
 class _State:
     checked: float = 0.0
+    usage_at: float | None = None
     status: Optional[Dict[str, Any]] = None
     usage: Dict[str, Any] = field(default_factory=dict)
     limit: Optional[Dict[str, Any]] = None
@@ -200,13 +237,13 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
             status["installed"] = code == 0
             status["version"] = version.strip().split(" ")[0][:40] or None
             if status["installed"]:
-                code, said, err = await _run(path, "usage", "--output-format", "json")
+                code, said, err = await _run(path, "usage", "--json")
                 if code == 0:
                     try:
                         payload = json.loads(said)
                     except ValueError:
                         payload = None
-                    if isinstance(payload, dict):
+                    if isinstance(payload, dict) and payload.get("status", "SUCCESS") == "SUCCESS":
                         usage = payload
                         status["signed_in"] = True
                     else:
@@ -223,8 +260,11 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
                     status["error"] = f"usage_failed_{code}"
         except (OSError, ValueError, asyncio.TimeoutError) as exc:
             status["error"] = type(exc).__name__
+            if status["installed"]:
+                status["signed_in"] = None
     with _lock:
         _state.status, _state.checked, _state.usage = status, time.monotonic(), usage
+        _state.usage_at = time.time() if usage else None
     return dict(status)
 
 
@@ -288,11 +328,12 @@ def status() -> Dict[str, Any]:
     with _lock:
         checked = dict(_state.status) if _state.status is not None else None
         windows = windows_of(_state.usage) if checked and checked.get("signed_in") else []
+        usage_at = _state.usage_at if windows else None
         limit = dict(_state.limit) if _state.limit else None
     return {
         "check": checked,
         "windows": windows,
-        "windows_at": time.time() if windows else None,
+        "windows_at": usage_at,
         "limit": limit,
         "usage_page": USAGE_PAGE,
         "install_page": INSTALL_PAGE,

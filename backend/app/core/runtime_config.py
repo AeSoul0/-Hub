@@ -142,6 +142,15 @@ SPECS: Tuple[SettingSpec, ...] = (
         help="input,output in USD per 1M tokens. Deliberately high, so a missing price overstates spend.",
     ),
     SettingSpec(
+        name="AEHUB_PRICE_UPDATES",
+        group="prices",
+        label="Prices from LiteLLM",
+        kind="choice",
+        default="on",
+        help="on: once a day ÆHub reads the providers' published prices from LiteLLM's public table and uses them for models without a price of yours. off: no download.",
+        options=("on", "off"),
+    ),
+    SettingSpec(
         name="AEHUB_RUN_MAX_COST",
         group="limits",
         label="Maximum cost of one run (USD)",
@@ -606,6 +615,20 @@ SPECS: Tuple[SettingSpec, ...] = (
         help="on: a notice says when the chosen voice speaks another language than the interface.",
         options=("on", "off"),
     ),
+    # A message written while Aurora works (roadmap point 5).
+    SettingSpec(
+        name="AEHUB_BUSY_MESSAGES",
+        group="interface",
+        label="Messages written while Aurora works",
+        kind="choice",
+        default="queue",
+        help=(
+            "queue: they wait in a queue you can edit, reorder or send all at once, and go one after the "
+            "other. steer: they reach the answer being written, which takes them into account. parallel: "
+            "each starts its own answer at once."
+        ),
+        options=("queue", "steer", "parallel"),
+    ),
     # Voice on or off, and when its models leave memory (F9, ADR-030).
     SettingSpec(
         name="AEHUB_VOICE",
@@ -739,11 +762,7 @@ def replace_stored(values: Mapping[str, str]) -> None:
     Install a new version of the database values (unknown names are ignored).
     """
     global _stored
-    _stored = {
-        name: str(value)
-        for name, value in values.items()
-        if name in SPEC_BY_NAME
-    }
+    _stored = {name: str(value) for name, value in values.items() if name in SPEC_BY_NAME}
 
 
 @contextmanager
@@ -769,14 +788,6 @@ def candidate_values(values: Mapping[str, Optional[str]]) -> Iterator[None]:
 
 
 __all__ = [
-    "SPECS",
-    "SPEC_BY_NAME",
-    "SettingGroup",
-    "SettingKind",
-    "SettingSpec",
-    "candidate_values",
-    "config_value",
-    "replace_stored",
-    "source_of",
-    "stored_values",
+    "SPECS", "SPEC_BY_NAME", "SettingGroup", "SettingKind", "SettingSpec", "candidate_values",
+    "config_value", "replace_stored", "source_of", "stored_values",
 ]

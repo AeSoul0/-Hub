@@ -276,6 +276,14 @@
     font-size: 12px;
 }
 
+/* an image for a model that cannot read it (roadmap point 4b) */
+.warning {
+    width: min(560px, 100%);
+    margin: 0;
+    color: var(--amber);
+    font-size: 12px;
+}
+
 /* a drag over the dock */
 .dropping {
     outline: 1px dashed var(--ice);

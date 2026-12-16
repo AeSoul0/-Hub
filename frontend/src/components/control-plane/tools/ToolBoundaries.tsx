@@ -164,7 +164,6 @@ export default function ToolBoundaries(props: Props) {
                                         )}
                                         {server.state === "login" && !server.token && (
                                             <Button
-                                                variant="go"
                                                 disabled={busy}
                                                 onClick={() => props.onSignIn(server.url)}
                                             >

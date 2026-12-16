@@ -17,11 +17,11 @@ The routes need the session cookie that `POST /api/auth/login` sets; `GET /healt
 - [interface](#interface) (1)
 - [memory](#memory) (6)
 - [notifications](#notifications) (2)
-- [orchestrator](#orchestrator) (2)
+- [orchestrator](#orchestrator) (4)
 - [other](#other) (1)
 - [realtime](#realtime) (1)
 - [runs](#runs) (8)
-- [settings](#settings) (14)
+- [settings](#settings) (16)
 - [skills](#skills) (11)
 - [system](#system) (12)
 - [tools](#tools) (16)
@@ -407,8 +407,9 @@ Authenticate the request and execute a text command with uploaded or indexed att
 
 The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
-pick. `output` "text" answers in writing only (the Nucleo's voice is
-off, ADR-087).
+pick. `model` ("provider:model", roadmap point 6) answers first, the
+role's chain after it; empty leaves the chain as it is. `output` "text"
+answers in writing only (the Nucleo's voice is off, ADR-087).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -425,6 +426,7 @@ Aurora with the transcript as a voice instruction.
 
 The client-provided X-Session-ID header is intentionally ignored.
 Session identity is derived from the authenticated Principal.
+`model` is the model chosen in the Nucleo, as for /ask (point 6).
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -433,6 +435,25 @@ Session identity is derived from the authenticated Principal.
 **Takes** (multipart/form-data): [Body_process_orchestration_voice_api_orchestrator_listen_post](#body_process_orchestration_voice_api_orchestrator_listen_post)
 
 **Answers** 200: [CommandReply](#commandreply)
+
+### `POST /api/orchestrator/route`
+
+Command Route
+
+**Takes** (application/json): [RouteRequest](#routerequest)
+
+**Answers** 200: [CommandRoute](#commandroute)
+
+### `POST /api/orchestrator/steer`
+
+A message for a live command of this principal that is running (roadmap
+point 5): its run reads it at the start of its next turn. not_running
+when the command ended (or ÆHub restarted): the Nucleo queues the
+message and sends it as the next command.
+
+**Takes** (application/json): [SteerRequest](#steerrequest)
+
+**Answers** 200: [SteerReply](#steerreply)
 
 ## other
 
@@ -625,6 +646,18 @@ Update Settings
 Finish Onboarding
 
 **Answers** 200: [SettingsView](#settingsview)
+
+### `GET /api/settings/prices`
+
+Get Price Catalog
+
+**Answers** 200: [PriceCatalog](#pricecatalog)
+
+### `POST /api/settings/prices/refresh`
+
+Download LiteLLM's prices now; the copy on disk changes only if the new one is right.
+
+**Answers** 200: [PriceCatalog](#pricecatalog)
 
 ### `GET /api/settings/provider-limits`
 
@@ -1173,6 +1206,7 @@ Logged in or out; the session itself is only in the cookie.
 | `document_paths` | list of `string` or `null` | no |
 | `file_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
+| `model` | `string` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |
 | `text` | `string` | yes |
@@ -1186,6 +1220,7 @@ Logged in or out; the session itself is only in the cookie.
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
 | `file` | `string` | yes |
+| `model` | `string` | no |
 | `ui_context` | `string` | no |
 
 ### Body_restore_api_system_backup_restore_post
@@ -1434,6 +1469,14 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `working` | `boolean` or `null` | no |
 | `written` | `boolean` or `null` | no |
 
+### CommandRoute
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `images` | `boolean` or `null` | yes |
+| `model` | `string` | yes |
+| `role` | `string` | yes |
+
 ### ConfigIssue
 
 | Field | Type | Required |
@@ -1484,6 +1527,7 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 | `channel` | `voice` | `text` | yes |
 | `created_at` | `string` or `null` | yes |
 | `full_in_run` | `boolean` | yes |
+| `model` | `string` or `null` | no |
 | `run_id` | `string` | yes |
 | `status` | `string` | yes |
 | `task` | `string` | yes |
@@ -2032,6 +2076,7 @@ The command ran at once, without the engine (ADR-035).
 | Field | Type | Required |
 | --- | --- | --- |
 | `attachments` | [InterfaceAttachments](#interfaceattachments) or `null` | no |
+| `busy_messages` | `queue` | `steer` | `parallel` or `null` | no |
 | `language` | `en` | `it` | yes |
 | `languages` | list of `en` | `it` | yes |
 | `voice` | [InterfaceVoice](#interfacevoice) | yes |
@@ -2076,6 +2121,7 @@ What ÆHub does not install: only the SKILL.md text is imported.
 | Field | Type | Required |
 | --- | --- | --- |
 | `limit` | `number` or `null` | yes |
+| `model` | `string` or `null` | no |
 | `name` | `string` | yes |
 | `remaining` | `number` or `null` | yes |
 | `resets_at` | `string` or `null` | yes |
@@ -2371,6 +2417,22 @@ One memory as the MEMORIA page shows it (MemoryHit.to_dict).
 | `input` | `number` | yes |
 | `output` | `number` | yes |
 
+### ModelUsage
+
+What ÆHub asked of one model over the period (roadmap point 7).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `calls` | `integer` | yes |
+| `cost` | `number` | yes |
+| `input_tokens` | `integer` | yes |
+| `last_at` | `string` or `null` | yes |
+| `model` | `string` | yes |
+| `plan` | `boolean` | yes |
+| `priced` | `boolean` | yes |
+| `provider` | `string` or `null` | yes |
+| `total_tokens` | `integer` | yes |
+
 ### Notice
 
 | Field | Type | Required |
@@ -2473,6 +2535,28 @@ One step of a run's plan (N7).
 | `status` | `pending` | `doing` | `done` | `failed` | `skipped` | yes |
 | `text` | `string` | yes |
 
+### PriceCatalog
+
+The providers' prices from LiteLLM (roadmap point 8, ADR-107).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `enabled` | `boolean` | yes |
+| `models` | `integer` | yes |
+| `source_url` | `string` | yes |
+| `state` | `string` | yes |
+| `updated_at` | `number` or `null` | yes |
+
+### PriceInUse
+
+The price a model is charged at now, USD per 1M tokens (point 8).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `input` | `number` or `null` | yes |
+| `output` | `number` or `null` | yes |
+| `source` | `string` or `null` | yes |
+
 ### ProcessMemory
 
 | Field | Type | Required |
@@ -2521,6 +2605,7 @@ One model a provider offers, for the role editor (F4).
 | --- | --- | --- |
 | `context` | `integer` or `null` | yes |
 | `id` | `string` | yes |
+| `images` | `boolean` or `null` | no |
 | `name` | `string` | yes |
 | `price` | [ModelPrice](#modelprice) or `null` | yes |
 
@@ -2625,11 +2710,20 @@ The new key, in this answer only.
 | `key` | `string` | yes |
 | `sessions_closed` | `integer` | yes |
 
+### RouteRequest
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `role` | `string` | no |
+| `text` | `string` | no |
+
 ### RoutedModel
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `catalog_price` | map of `number` or `null` | no |
 | `model` | `string` | yes |
+| `price` | [PriceInUse](#priceinuse) or `null` | no |
 | `priced` | `boolean` | yes |
 | `providers` | list of `string` | yes |
 | `roles` | list of `string` | yes |
@@ -2706,7 +2800,9 @@ The per-run limits; 0 turns one off.
 | `efficiency` | [Efficiency](#efficiency) | yes |
 | `failed_tool_calls` | [FailedToolCalls](#failedtoolcalls) | yes |
 | `inferences_per_day` | map of map of `integer` | yes |
+| `read_at` | `string` | yes |
 | `runs` | list of [StatsRun](#statsrun) | yes |
+| `usage_by_model` | list of [ModelUsage](#modelusage) | yes |
 
 ### RunTimeline
 
@@ -2890,6 +2986,22 @@ What the settings pages read: never a secret's value.
 | `status` | `string` | yes |
 | `tool_calls` | `integer` | yes |
 | `total_tokens` | `integer` | yes |
+
+### SteerReply
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `status` | `accepted` | `not_running` | `full` | yes |
+
+### SteerRequest
+
+A message for a command that is running (roadmap point 5).
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `command_id` | `string` | yes |
+| `note_id` | `string` | yes |
+| `text` | `string` | yes |
 
 ### StoppedAll
 

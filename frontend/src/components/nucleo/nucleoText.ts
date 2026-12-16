@@ -47,14 +47,11 @@ export interface Announced {
     since: number;
 }
 
-/** The month's spend the Nucleo shows, from GET /api/runs/stats. */
-export type Budget = Pick<Schemas["Budget"], "month_spent" | "monthly_budget">;
-
 export const TEXT = catalog("nucleoText.TEXT", {
     en: {
         denied: "denied · the call does not start",
         allowed: "allowed",
-        commandFailed: "The command did not start:",
+        commandFailed: "Command failed:",
         stillWorking:
             "The connection was cut, but ÆHub is still working: the answer will appear here.",
         longTask: "This takes longer: ÆHub goes on working and the answer will appear here.",
@@ -92,7 +89,6 @@ export const TEXT = catalog("nucleoText.TEXT", {
         haltedButton: "ENGINE STOPPED · RESUME",
         confirmStop: "SURE? STOP EVERYTHING",
         stopAll: "STOP EVERYTHING",
-        month: "month",
         conversationTitle: "Conversation",
         conversationView: "Conversation view",
         chatTab: "CONVERSATION",
@@ -143,7 +139,7 @@ export const TEXT = catalog("nucleoText.TEXT", {
     it: {
         denied: "negata · la chiamata non parte",
         allowed: "consentita",
-        commandFailed: "Il comando non è partito:",
+        commandFailed: "Comando fallito:",
         stillWorking:
             "La connessione si è interrotta, ma ÆHub sta ancora lavorando: la risposta arriverà qui.",
         longTask: "Ci vuole più tempo: ÆHub continua a lavorare e la risposta arriverà qui.",
@@ -180,7 +176,6 @@ export const TEXT = catalog("nucleoText.TEXT", {
         haltedButton: "MOTORE FERMO · RIPRENDI",
         confirmStop: "CONFERMI? FERMA TUTTO",
         stopAll: "FERMA TUTTO",
-        month: "mese",
         conversationTitle: "Conversazione",
         conversationView: "Vista della conversazione",
         chatTab: "CONVERSAZIONE",

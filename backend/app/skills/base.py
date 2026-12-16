@@ -82,6 +82,14 @@ class ToolMetadata(BaseModel):
         default_factory=list,
     )
 
+    # Separate entries of the skill index for a tool that stands for many
+    # things (use_skill: one entry per imported skill, ADR-109). Each entry
+    # is found on its own, instead of one long text that ranks low and that
+    # the embedder cuts. Only the skill index reads them.
+    index_entries: List[str] = Field(
+        default_factory=list,
+    )
+
 
 class SkillMetadata(BaseModel):
     """

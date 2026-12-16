@@ -3,7 +3,7 @@
 @description The owner's Gemini plan through the Antigravity CLI (ADR-102).
 
 `agy` is replaced by a fake program that speaks its headless JSON envelope
-and its `usage --output-format json` (a `.cmd` on Windows, as Google's
+and its `usage --json` (a `.cmd` on Windows, as Google's
 installer puts it). The turns run for real through Pydantic AI's
 FunctionModel, the program's process, the envelope parser, the sign-in seen
 only as "the quota answers", and its refusals.
@@ -51,10 +51,13 @@ if args[:1] == ["--version"]:
     print("1.6.2 (Antigravity CLI)")
     sys.exit(0)
 if args[:1] == ["usage"]:
-    print(json.dumps({"models": [
-        {"name": "gemini-4-neon-xhigh", "used_percent": 12.5, "window_minutes": 1440, "resets_in_seconds": 3600},
-        {"name": "gemini-3.8-flash-medium", "used_percent": 3.0, "window_minutes": 60, "resets_in_seconds": 900},
-    ]}))
+    assert args == ["usage", "--json"]
+    print(json.dumps({"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
+        {"name": "Gemini Models", "buckets": [
+            {"name": "Pro", "remaining_fraction": 0.875, "window": "5h", "reset_time": "2070-01-01T10:00:00Z"},
+            {"name": "Flash", "remaining_fraction": 0.97, "window": "weekly"},
+        ]},
+    ]}}}))
     sys.exit(0)
 
 prompt = sys.stdin.read()
@@ -163,10 +166,13 @@ async def test_the_check_sees_the_quota_without_starting_a_conversation(fake):
     assert plan.config_issue(["architect"]) is None
     # The quota the usage named: the windows of the plan (ADR-099).
     windows = plan.cached_windows()
-    assert [window["name"] for window in windows] == ["gemini-4-neon-xhigh", "gemini-3.8-flash-medium"]
+    assert [window["name"] for window in windows] == ["Gemini Models · Pro", "Gemini Models · Flash"]
     assert windows[0]["used_percent"] == 12.5
+    assert windows[0]["window_minutes"] == 300
+    assert windows[0]["resets_in_seconds"] > 0
+    assert windows[1]["window_minutes"] == 10_080
     shown = plan.status()
-    assert [window["name"] for window in shown["windows"]] == ["gemini-4-neon-xhigh", "gemini-3.8-flash-medium"]
+    assert [window["name"] for window in shown["windows"]] == [window["name"] for window in windows]
     assert shown["windows_at"] is not None
 
 

@@ -96,7 +96,7 @@ ITALIAN: Dict[str, str] = {
     "OPENAI_API_KEY is not set.": "OPENAI_API_KEY non è impostata.",
     "{variable} is not set.": "{variable} non è impostata.",
     "Unknown provider '{provider}'.": "Fornitore sconosciuto: '{provider}'.",
-    "Prices cannot be negative.": "I prezzi non possono essere negativi.",
+    "Prices must be finite and non-negative.": "I prezzi devono essere numeri finiti e non negativi.",
     'Prices must be a JSON object: model -> {"input": USD, "output": USD}.': (
         'I prezzi devono essere un oggetto JSON: modello -> {"input": USD, "output": USD}.'
     ),
@@ -210,6 +210,11 @@ ITALIAN: Dict[str, str] = {
     "Confirm the restore: every table is replaced and every session closed.": (
         "Conferma il ripristino: tutti i dati vengono sostituiti e tutte le sessioni chiuse."
     ),
+    "Unknown command or message id.": "Comando o messaggio sconosciuto.",
+    "The message is empty.": "Il messaggio è vuoto.",
+    "A message for a running command takes up to {MAX_NOTE_CHARS} characters.": (
+        "Un messaggio per un comando in corso può avere al massimo {MAX_NOTE_CHARS} caratteri."
+    ),
     "The passphrase must be at least {count} characters.": "La passphrase deve avere almeno {count} caratteri.",
     "This is not an ÆHub backup.": "Questo non è un backup di ÆHub.",
     "This backup was made by another version of ÆHub.": "Questo backup è stato fatto da un'altra versione di ÆHub.",
@@ -313,8 +318,8 @@ ITALIAN: Dict[str, str] = {
         "La ricerca non può essere vuota: di' cosa cercare nei documenti."
     ),
     "Search query cannot be empty: say what to search for.": "La ricerca non può essere vuota: di' cosa cercare.",
-    "No enabled imported skill is called '{name}': check the name, or turn the skill on in SKILLS.": (
-        "Nessuna skill importata attiva si chiama '{name}': controlla il nome, o attiva la skill in SKILL."
+    "No enabled imported skill is called '{name}': check the name (find_skill searches them), or turn the skill on in SKILLS.": (
+        "Nessuna skill importata attiva si chiama '{name}': controlla il nome (find_skill le cerca), o attiva la skill in SKILL."
     ),
     "The interface is available in: {languages}.": "L'interfaccia è disponibile in: {languages}.",
     "{label} memory content cannot be empty: say what to remember.": (

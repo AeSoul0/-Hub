@@ -718,6 +718,11 @@
             ],
             "title": "Image"
           },
+          "model": {
+            "default": "",
+            "title": "Model",
+            "type": "string"
+          },
           "output": {
             "default": "voice",
             "title": "Output",
@@ -764,6 +769,11 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "title": "File",
+            "type": "string"
+          },
+          "model": {
+            "default": "",
+            "title": "Model",
             "type": "string"
           },
           "ui_context": {
@@ -1855,6 +1865,37 @@
         "title": "CommandReply",
         "type": "object"
       },
+      "CommandRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "model",
+          "images"
+        ],
+        "title": "CommandRoute",
+        "type": "object"
+      },
       "ConfigIssue": {
         "additionalProperties": false,
         "properties": {
@@ -2053,6 +2094,17 @@
           "full_in_run": {
             "title": "Full In Run",
             "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           },
           "run_id": {
             "title": "Run Id",
@@ -4444,6 +4496,22 @@
               }
             ]
           },
+          "busy_messages": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queue",
+                  "steer",
+                  "parallel"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busy Messages"
+          },
           "language": {
             "enum": [
               "en",
@@ -4647,6 +4715,17 @@
               }
             ],
             "title": "Limit"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           },
           "name": {
             "title": "Name",
@@ -5840,6 +5919,75 @@
         "title": "ModelPrice",
         "type": "object"
       },
+      "ModelUsage": {
+        "additionalProperties": false,
+        "description": "What ÆHub asked of one model over the period (roadmap point 7).",
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "boolean"
+          },
+          "priced": {
+            "title": "Priced",
+            "type": "boolean"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "plan",
+          "calls",
+          "input_tokens",
+          "total_tokens",
+          "cost",
+          "priced",
+          "last_at"
+        ],
+        "title": "ModelUsage",
+        "type": "object"
+      },
       "Notice": {
         "additionalProperties": false,
         "properties": {
@@ -6276,6 +6424,94 @@
         "title": "PlanStep",
         "type": "object"
       },
+      "PriceCatalog": {
+        "additionalProperties": false,
+        "description": "The providers' prices from LiteLLM (roadmap point 8, ADR-107).",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "models": {
+            "title": "Models",
+            "type": "integer"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "updated_at",
+          "models",
+          "source_url"
+        ],
+        "title": "PriceCatalog",
+        "type": "object"
+      },
+      "PriceInUse": {
+        "additionalProperties": false,
+        "description": "The price a model is charged at now, USD per 1M tokens (point 8).",
+        "properties": {
+          "input": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "input",
+          "output",
+          "source"
+        ],
+        "title": "PriceInUse",
+        "type": "object"
+      },
       "ProcessMemory": {
         "additionalProperties": false,
         "properties": {
@@ -6453,6 +6689,17 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "images": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
           },
           "name": {
             "title": "Name",
@@ -6764,12 +7011,53 @@
         "title": "RotatedKey",
         "type": "object"
       },
+      "RouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "default": "",
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "RouteRequest",
+        "type": "object"
+      },
       "RoutedModel": {
         "additionalProperties": false,
         "properties": {
+          "catalog_price": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Price"
+          },
           "model": {
             "title": "Model",
             "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceInUse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "priced": {
             "title": "Priced",
@@ -7160,11 +7448,22 @@
             "title": "Inferences Per Day",
             "type": "object"
           },
+          "read_at": {
+            "title": "Read At",
+            "type": "string"
+          },
           "runs": {
             "items": {
               "$ref": "#/components/schemas/StatsRun"
             },
             "title": "Runs",
+            "type": "array"
+          },
+          "usage_by_model": {
+            "items": {
+              "$ref": "#/components/schemas/ModelUsage"
+            },
+            "title": "Usage By Model",
             "type": "array"
           }
         },
@@ -7178,7 +7477,9 @@
           "failed_tool_calls",
           "cost_estimated",
           "budget",
-          "efficiency"
+          "efficiency",
+          "usage_by_model",
+          "read_at"
         ],
         "title": "RunStats",
         "type": "object"
@@ -7901,6 +8202,50 @@
           "cost"
         ],
         "title": "StatsRun",
+        "type": "object"
+      },
+      "SteerReply": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "not_running",
+              "full"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SteerReply",
+        "type": "object"
+      },
+      "SteerRequest": {
+        "additionalProperties": false,
+        "description": "A message for a command that is running (roadmap point 5).",
+        "properties": {
+          "command_id": {
+            "title": "Command Id",
+            "type": "string"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command_id",
+          "note_id",
+          "text"
+        ],
+        "title": "SteerRequest",
         "type": "object"
       },
       "StoppedAll": {
@@ -10768,7 +11113,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `output` \"text\" answers in writing only (the Nucleo's voice is\noff, ADR-087).",
+        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `model` (\"provider:model\", roadmap point 6) answers first, the\nrole's chain after it; empty leaves the chain as it is. `output` \"text\"\nanswers in writing only (the Nucleo's voice is off, ADR-087).",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {
@@ -10822,7 +11167,7 @@
     },
     "/api/orchestrator/listen": {
       "post": {
-        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.",
+        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.\n`model` is the model chosen in the Nucleo, as for /ask (point 6).",
         "operationId": "process_orchestration_voice_api_orchestrator_listen_post",
         "parameters": [
           {
@@ -10869,6 +11214,89 @@
           }
         },
         "summary": "Process Orchestration Voice",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/route": {
+      "post": {
+        "operationId": "command_route_api_orchestrator_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRoute"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Command Route",
+        "tags": [
+          "orchestrator"
+        ]
+      }
+    },
+    "/api/orchestrator/steer": {
+      "post": {
+        "description": "A message for a live command of this principal that is running (roadmap\npoint 5): its run reads it at the start of its next turn. not_running\nwhen the command ended (or ÆHub restarted): the Nucleo queues the\nmessage and sends it as the next command.",
+        "operationId": "steer_command_api_orchestrator_steer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SteerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteerReply"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Steer Command",
         "tags": [
           "orchestrator"
         ]
@@ -11297,6 +11725,49 @@
           }
         },
         "summary": "Finish Onboarding",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/prices": {
+      "get": {
+        "operationId": "get_price_catalog_api_settings_prices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Price Catalog",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/prices/refresh": {
+      "post": {
+        "description": "Download LiteLLM's prices now; the copy on disk changes only if the new one is right.",
+        "operationId": "refresh_price_catalog_api_settings_prices_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refresh Price Catalog",
         "tags": [
           "settings"
         ]
