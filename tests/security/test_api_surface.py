@@ -151,6 +151,12 @@ MANAGEMENT = {
     # ADR-034: the interface language, the voice language and the notice.
     ("GET", "/api/instant/commands"),
     ("GET", "/api/interface"),
+    # ADR-115: the documentation of docs/, read only, only to this computer
+    # (loopback); a picture only png/jpg/gif/webp, never svg.
+    ("GET", "/api/manual"),
+    ("GET", "/api/manual/page"),
+    ("GET", "/api/manual/search"),
+    ("GET", "/api/manual/image"),
     # ADR-033: connect again to the allowed MCP servers (owner only).
     ("POST", "/api/tools/mcp/refresh"),
     # N5: ÆHub's trash (owner only for every change).

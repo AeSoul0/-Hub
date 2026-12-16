@@ -562,6 +562,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manual Index
+         * @description Every page with its headings down to level 3, for the table of contents.
+         */
+        get: operations["manual_index_api_manual_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manual Image */
+        get: operations["manual_image_api_manual_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manual Page */
+        get: operations["manual_page_api_manual_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manual Search */
+        get: operations["manual_search_api_manual_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/memory": {
         parameters: {
             query?: never;
@@ -3490,6 +3561,70 @@ export interface components {
             /** Total Bytes */
             total_bytes: number;
         };
+        /** ManualHeading */
+        ManualHeading: {
+            /** Level */
+            level: number;
+            /** Slug */
+            slug: string;
+            /** Text */
+            text: string;
+        };
+        /** ManualHit */
+        ManualHit: {
+            /** Anchor */
+            anchor: string;
+            /** Group */
+            group: string;
+            /** Heading */
+            heading: string;
+            /** Path */
+            path: string;
+            /** Snippet */
+            snippet: string;
+            /** Title */
+            title: string;
+        };
+        /** ManualIndex */
+        ManualIndex: {
+            /** Available */
+            available: boolean;
+            /** Groups */
+            groups: string[];
+            /** Pages */
+            pages: components["schemas"]["ManualPageEntry"][];
+        };
+        /** ManualPage */
+        ManualPage: {
+            /** Group */
+            group: string;
+            /** Headings */
+            headings: components["schemas"]["ManualHeading"][];
+            /** Path */
+            path: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** ManualPageEntry */
+        ManualPageEntry: {
+            /** Group */
+            group: string;
+            /** Headings */
+            headings: components["schemas"]["ManualHeading"][];
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+        };
+        /** ManualSearch */
+        ManualSearch: {
+            /** Hits */
+            hits: components["schemas"]["ManualHit"][];
+            /** Query */
+            query: string;
+        };
         /** McpCancelled */
         McpCancelled: {
             /** Cancelled */
@@ -6085,6 +6220,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterfaceState"];
+                };
+            };
+        };
+    };
+    manual_index_api_manual_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualIndex"];
+                };
+            };
+        };
+    };
+    manual_image_api_manual_image_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manual_page_api_manual_page_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manual_search_api_manual_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualSearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

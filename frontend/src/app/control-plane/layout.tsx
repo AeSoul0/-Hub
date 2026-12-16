@@ -31,7 +31,7 @@ const GROUPS = [
     },
     {
         key: "system" as const,
-        paths: ["settings", "usage", "voice", "security", "system"] as const,
+        paths: ["settings", "usage", "voice", "security", "system", "guide"] as const,
     },
 ];
 
@@ -52,6 +52,7 @@ const TEXT = catalog("layout.TEXT", {
             settings: "SETTINGS",
             usage: "USAGE",
             system: "SYSTEM",
+            guide: "GUIDE",
         } as Record<Section, string>,
         nav: "Sections",
         groups: {
@@ -78,6 +79,7 @@ const TEXT = catalog("layout.TEXT", {
             settings: "IMPOSTAZIONI",
             usage: "UTILIZZO",
             system: "SISTEMA",
+            guide: "GUIDA",
         } as Record<Section, string>,
         nav: "Sezioni",
         groups: {

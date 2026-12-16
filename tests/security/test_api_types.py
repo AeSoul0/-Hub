@@ -38,6 +38,7 @@ NOT_JSON = {
     "GET /api/conversations/{conversation_id}/drafts/{name}": (
         "a draft file, for the preview or a download (ADR-112)"
     ),
+    "GET /api/manual/image": "a picture of the documentation, png, jpg, gif or webp (ADR-115)",
 }
 
 

@@ -1,0 +1,146 @@
+/*
+ * @file frontend/src/components/control-plane/guide/guide.module.css
+ * @description The GUIDE page (ADR-115): the pages and the search on the
+ * left, the page in the middle, its contents on the right; one column on
+ * a phone. The Control Plane's colours and lines, nothing new.
+ */
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr) minmax(0, 200px);
+    gap: 22px;
+    align-items: start;
+}
+@media (max-width: 1080px) {
+    .layout {
+        grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+    }
+    .contents {
+        display: none;
+    }
+}
+@media (max-width: 760px) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.side,
+.contents {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    position: sticky;
+    top: calc(var(--control-header-height, 0px) + 16px);
+    max-height: calc(100vh - var(--control-header-height, 0px) - 32px);
+    overflow-y: auto;
+}
+@media (max-width: 760px) {
+    .side {
+        position: static;
+        max-height: none;
+    }
+}
+.list {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+.group summary {
+    cursor: pointer;
+    font-family: var(--font-code);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    padding: 4px 0;
+}
+.group summary span {
+    color: var(--hint);
+}
+.pageLink,
+.hit {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.pageLink:hover,
+.hit:hover {
+    background: rgba(143, 184, 255, 0.08);
+}
+.pageLink:focus-visible,
+.hit:focus-visible,
+.contents a:focus-visible {
+    outline: 2px solid var(--ice);
+}
+.pageLink[aria-current="page"] {
+    color: var(--ice);
+    background: rgba(143, 184, 255, 0.12);
+}
+.hit b {
+    font-weight: 500;
+    display: block;
+}
+.snippet {
+    display: block;
+    margin-top: 3px;
+    color: var(--dim);
+    font-size: 12px;
+}
+.main {
+    min-width: 0;
+    display: grid;
+    gap: 12px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(7, 16, 42, 0.45);
+}
+.page h1 {
+    font-size: 18px;
+}
+.page h2 {
+    font-size: 16px;
+    margin-top: 18px;
+}
+.page [id] {
+    scroll-margin-top: calc(var(--control-header-height, 0px) + 16px);
+}
+.contents ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+}
+.contents a {
+    color: var(--dim);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.contents a:hover {
+    color: var(--ink);
+}
+.contents li[data-level="3"] {
+    padding-left: 12px;
+}
+.picture {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+}
+.missing,
+.offGuide {
+    color: var(--dim);
+}
+.offGuide {
+    border-bottom: 1px dotted var(--faint);
+}

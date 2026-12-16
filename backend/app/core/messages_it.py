@@ -547,6 +547,17 @@ ITALIAN: Dict[str, str] = {
     "This plugin brings no skill ÆHub can install.": "Questo plugin non porta skill che ÆHub possa installare.",
     "{failed} of {total} skills could not be read.": "{failed} skill su {total} non si possono leggere.",
     "Another install is running: wait for it or cancel it.": "C'è già un'installazione in corso: aspetta che finisca o annullala.",
+    # --- Documentation in the app (ADR-115) -------------------------------
+    "The documentation opens only on the computer ÆHub runs on (127.0.0.1).": (
+        "La documentazione si apre solo sul computer dove gira ÆHub (127.0.0.1)."
+    ),
+    "The documentation is not available in this installation.": (
+        "La documentazione non è disponibile in questa installazione."
+    ),
+    "No such page in the documentation.": "Questa pagina non c'è nella documentazione.",
+    "No such picture in the documentation.": "Questa immagine non c'è nella documentazione.",
+    "The picture is too large.": "L'immagine è troppo grande.",
+    "No heading '{wanted}' on {path}.": "Nessun titolo '{wanted}' in {path}.",
 }
 
 # Parts of messages, never a message on their own: the values of a template.

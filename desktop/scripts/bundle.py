@@ -12,6 +12,8 @@ Output, in desktop/src-tauri/resources/ (gitignored):
                 editors' agent, ADR-098) with the app's version.json, and the
                 keyring code of scripts/aehub.py (as aehub_launcher.py)
     frontend/   the static export (frontend/out, AEHUB_STATIC_EXPORT=1)
+    docs/       the .md pages of docs/ and the pictures they show, read by
+                the in-app documentation and the model's docs tools (ADR-115)
     postgres/   bin/, lib/, share/ of the PostgreSQL install, which must
                 already hold pgvector (vector.control)
 
@@ -104,6 +106,22 @@ def bundle_backend(out: Path) -> Path:
     return target
 
 
+# What the in-app documentation reads (app/manual/library.py); nothing else of docs/.
+DOC_SUFFIXES = {".md", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
+
+
+def bundle_docs(out: Path) -> Path:
+    """docs/ beside backend/: library.root() finds it at resources/docs."""
+    source = ROOT / "docs"
+    target = out / "docs"
+    for path in sorted(source.rglob("*")):
+        if path.is_file() and not path.is_symlink() and path.suffix.lower() in DOC_SUFFIXES:
+            destination = target / path.relative_to(source)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, destination)
+    return target
+
+
 def bundle_frontend(out: Path) -> Path:
     source = ROOT / "frontend" / "out"
 
@@ -144,6 +162,7 @@ def main() -> int:
     bundled = {
         "frontend": bundle_frontend(out),
         "backend": bundle_backend(out),
+        "docs": bundle_docs(out),
         "python": bundle_python(out),
     }
     if args.pg_root:

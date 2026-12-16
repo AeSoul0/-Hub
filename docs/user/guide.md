@@ -306,3 +306,5 @@ To disconnect the editors, revoke **Editor (ACP)** in SYSTEM, or run `acp.py --l
 | You do not know what it is doing | RUNS pane → Timeline, or "Details →" for the whole run |
 
 The SYSTEM page shows the services' state, the logs and the updates. The desktop app checks for a new version at start and installs it after your yes.
+
+This guide, and the rest of ÆHub's documentation, is also in the app: Control Plane → **GUIDE**, with a search and the contents of each page. It opens only on the computer ÆHub runs on (127.0.0.1). Aurora can read it too: ask "which endpoint lists the runs?" and it searches the API reference (`search_docs`, `read_docs`).
