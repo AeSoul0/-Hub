@@ -80,7 +80,7 @@ describe("a restart of ÆHub", () => {
         // Not «Failed to fetch»: the command waits for ÆHub to come back.
         expect(await shown(/La connessione con ÆHub si è interrotta/)).toBeVisible();
         expect(screen.queryAllByText(/Failed to fetch/)).toHaveLength(0);
-        expect(screen.queryAllByText(/Il comando non è partito/)).toHaveLength(0);
+        expect(screen.queryAllByText(/Comando fallito/)).toHaveLength(0);
 
         expect(liveCommands.size).toBe(1);
 
@@ -156,6 +156,6 @@ describe("a restart of ÆHub", () => {
         act(() => FakeEventSource.instances[0].open());
 
         await sendCommand("accendi la luce");
-        expect(await shown(/Il comando non è partito: Le run sono ferme/)).toBeVisible();
+        expect(await shown(/Comando fallito: Le run sono ferme/)).toBeVisible();
     });
 });

@@ -116,12 +116,53 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
+class _Recorder:
+    """
+    ASGI around the server: the paths asked (to see the discovery), and with
+    `wrong_issuer` an authorization server whose metadata names another
+    issuer than the one it was fetched from (RFC 8414 section 3.3).
+    """
+
+    METADATA = "/.well-known/oauth-authorization-server"
+
+    def __init__(self, app: Any, wrong_issuer: bool) -> None:
+        self.app = app
+        self.wrong_issuer = wrong_issuer
+        self.paths: List[str] = []
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope.get("type") == "http":
+            self.paths.append(scope["path"])
+        if not (self.wrong_issuer and scope.get("type") == "http" and scope["path"].startswith(self.METADATA)):
+            await self.app(scope, receive, send)
+            return
+        start: Dict[str, Any] = {}
+        body: List[bytes] = []
+
+        async def keep(message: Any) -> None:
+            if message["type"] == "http.response.start":
+                start.update(message)
+                return
+            body.append(message.get("body", b""))
+            if message.get("more_body"):
+                return
+            data = json.loads(b"".join(body))
+            data["issuer"] = "https://another-issuer.example/"
+            raw = json.dumps(data).encode()
+            headers = [(k, v) for k, v in start.get("headers", []) if k.lower() != b"content-length"]
+            await send({**start, "headers": [*headers, (b"content-length", str(len(raw)).encode())]})
+            await send({"type": "http.response.body", "body": raw})
+
+        await self.app(scope, receive, keep)
+
+
 @contextmanager
-def mcp_server(pre_registered_redirect: Optional[str] = None) -> Iterator[SimpleNamespace]:
+def mcp_server(pre_registered_redirect: Optional[str] = None, wrong_issuer: bool = False) -> Iterator[SimpleNamespace]:
     """
     The server, until the block ends. With `pre_registered_redirect` the
     authorization server registers no client: one is registered beforehand,
-    with a secret, for that return address.
+    with a secret, for that return address. With `wrong_issuer` its
+    metadata names another issuer. `paths` are the addresses it was asked.
     """
     from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
     from mcp.server.mcpserver import MCPServer
@@ -155,7 +196,8 @@ def mcp_server(pre_registered_redirect: Optional[str] = None) -> Iterator[Simple
         """The pages of the workspace."""
         return "signed in"
 
-    runner = uvicorn.Server(uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning"))
+    recorder = _Recorder(server.streamable_http_app(), wrong_issuer)
+    runner = uvicorn.Server(uvicorn.Config(recorder, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=runner.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 15
@@ -165,7 +207,7 @@ def mcp_server(pre_registered_redirect: Optional[str] = None) -> Iterator[Simple
         time.sleep(0.05)
 
     try:
-        yield SimpleNamespace(url=f"{base}/mcp", port=port, provider=provider)
+        yield SimpleNamespace(url=f"{base}/mcp", port=port, provider=provider, paths=recorder.paths, recorder=recorder)
     finally:
         runner.should_exit = True
         thread.join(timeout=10)

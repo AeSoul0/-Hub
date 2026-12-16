@@ -322,14 +322,28 @@ jobs:
           pytest ../tests/desktop/test_desktop_agents_request.py -v -rs --import-mode=importlib
           # The "+" menu and attachments (roadmap point 4), the real engine included.
           pytest ../tests/desktop/test_desktop_attachments.py -v -rs --import-mode=importlib
+          # An image for a model that cannot read it: the warning, and the name sent instead (point 4b).
+          pytest ../tests/desktop/test_desktop_image_reader.py -v -rs --import-mode=importlib
           # The Nucleo's header and hint (roadmap point 3).
           pytest ../tests/desktop/test_desktop_engine_header.py -v -rs --import-mode=importlib
+          # USAGE: the limits each provider reports and what ÆHub used (roadmap point 7).
+          pytest ../tests/desktop/test_desktop_usage.py -v -rs --import-mode=importlib
+          # Prices from LiteLLM, served by the test (roadmap point 8).
+          pytest ../tests/desktop/test_desktop_prices.py -v -rs --import-mode=importlib
           # The Control Plane opened while Aurora is thinking (roadmap point 1).
           pytest ../tests/desktop/test_desktop_session_during_run.py -v -rs --import-mode=importlib
+          # Messages written while Aurora works: queue, pause, steer (roadmap point 5).
+          pytest ../tests/desktop/test_desktop_message_queue.py -v -rs --import-mode=importlib
+          # Changing model in the middle of a conversation (roadmap point 6).
+          pytest ../tests/desktop/test_desktop_model_switch.py -v -rs --import-mode=importlib
           # No grey pop-up of the browser: the app's own dialogs (roadmap point 2).
           pytest ../tests/desktop/test_desktop_native_popups.py -v -rs --import-mode=importlib
           # The Claude plan through Claude Code, and Mistral, as model providers (ADR-100).
           pytest ../tests/desktop/test_desktop_claude_code.py -v -rs --import-mode=importlib
+          # The Connections card: plain Connect buttons, https only (roadmap point 9).
+          pytest ../tests/desktop/test_desktop_mcp_page.py -v -rs --import-mode=importlib
+          # Browse, install and uninstall skills and plugins (roadmap point 10).
+          pytest ../tests/desktop/test_desktop_skill_hub.py -v -rs --import-mode=importlib
           # The Piper voice browser: checked downloads, cancel, delete (roadmap point 11).
           pytest ../tests/desktop/test_desktop_piper_voices.py -v -rs --import-mode=importlib
           # The desktop experience in a real Chromium: every page's time.

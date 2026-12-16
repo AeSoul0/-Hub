@@ -50,6 +50,7 @@ from app.api import (
 from app.api import backup as backup_api
 from app.api import chatgpt_plan as chatgpt_plan_api
 from app.api import claude_code as claude_code_api
+from app.api import command_route as command_route_api
 from app.api import gemini_plan as gemini_plan_api
 from app.api import google as google_api
 from app.api import home as home_api
@@ -57,6 +58,7 @@ from app.api import interface as interface_api
 from app.api import mcp_connect as mcp_connect_api
 from app.api import mcp_oauth as mcp_oauth_api
 from app.api import settings as settings_api
+from app.api import skill_hub as skill_hub_api
 from app.api import skills as skills_api
 from app.api import system as system_api
 from app.api import tools as tools_api
@@ -242,6 +244,20 @@ async def lifespan(
 
     vectors = asyncio.create_task(catch_up_vectors())
 
+    # The providers' published prices from LiteLLM (roadmap point 8): a look
+    # every hour, a download when the copy is a day old.
+    async def keep_prices() -> None:
+        from app.llm_config import price_catalog
+
+        while True:
+            try:
+                await asyncio.to_thread(price_catalog.refresh_if_stale)
+            except Exception as exc:  # noqa: BLE001 - a failed look must not stop the next one
+                logger.warning("Price update failed: %s", type(exc).__name__)
+            await asyncio.sleep(price_catalog.CHECK_EVERY_SECONDS)
+
+    prices = asyncio.create_task(keep_prices())
+
     from app.instant.reminders import run_scheduler
 
     scheduler = asyncio.create_task(run_scheduler())
@@ -254,6 +270,7 @@ async def lifespan(
         await asyncio.gather(scheduler, return_exceptions=True)
         voice_sweeper.cancel()
         vectors.cancel()
+        prices.cancel()
         if mcp_refresh is not None:
             mcp_refresh.cancel()
         shutdown_telemetry()
@@ -582,6 +599,8 @@ app.include_router(
 app.include_router(chatgpt_plan_api.router)
 app.include_router(chatgpt_plan_api.callback_router)
 app.include_router(claude_code_api.router)
+# Which model would answer a command, and whether it reads images (point 4b).
+app.include_router(command_route_api.router)
 app.include_router(vibe_api.router)
 app.include_router(gemini_plan_api.router)
 
@@ -611,6 +630,10 @@ app.include_router(
 
 app.include_router(
     skills_api.router
+)
+
+app.include_router(
+    skill_hub_api.router
 )
 
 app.include_router(

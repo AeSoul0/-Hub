@@ -97,7 +97,7 @@ def observation_to_input(observation: Any) -> List[Dict[str, Any]]:
 def build_input(context: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
     The whole input sequence of one turn, in order: task, Critic feedback,
-    context blocks, observations.
+    context blocks, observations, and the user's messages written meanwhile.
     """
     task = context.get("task", {})
 
@@ -149,6 +149,14 @@ def build_input(context: Dict[str, Any]) -> List[Dict[str, Any]]:
 
     for observation in context.get("observations", []):
         messages.extend(observation_to_input(observation))
+
+    # What the user wrote while the run worked (roadmap point 5): last, so
+    # the latest instruction is what the model reads before it answers.
+    steer_notes = context.get("steer_notes") or []
+    if steer_notes:
+        from app.agent_engine.reply.steering import render_steer_notes
+
+        messages.append({"role": "user", "content": render_steer_notes([str(note) for note in steer_notes])})
 
     return messages
 

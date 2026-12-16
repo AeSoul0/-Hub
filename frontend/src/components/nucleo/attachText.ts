@@ -33,6 +33,8 @@ export const ATTACH_TEXT = catalog("nucleo.ATTACH_TEXT", {
         },
         pasted: (name: string) => `The long text you pasted is attached as «${name}».`,
         uploading: (percent: number) => `Uploading the attachments: ${percent}%`,
+        imagesUnread: (model: string) =>
+            `This message goes to ${model}, which cannot read images: it gets only their names. Settings → Models by role can give this role a model that reads them.`,
     },
     it: {
         menu: "Aggiungi al comando",
@@ -61,5 +63,7 @@ export const ATTACH_TEXT = catalog("nucleo.ATTACH_TEXT", {
         },
         pasted: (name: string) => `Il testo lungo che hai incollato è allegato come «${name}».`,
         uploading: (percent: number) => `Invio degli allegati: ${percent}%`,
+        imagesUnread: (model: string) =>
+            `Questo messaggio va a ${model}, che non legge le immagini: ne riceve solo il nome. In Impostazioni → Modelli per ruolo puoi dare a questo ruolo un modello che le legge.`,
     },
 });

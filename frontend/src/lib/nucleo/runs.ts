@@ -192,10 +192,15 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
                     if (action.state === "awaiting_approval") {
                         return { ...run, status: "waiting" };
                     }
-                    if (action.state === "done") {
+                    if (action.state === "done" || action.state === "failed") {
                         return {
                             ...run,
-                            status: run.status === "cancelling" ? "cancelled" : "finished",
+                            status:
+                                run.status === "cancelling"
+                                    ? "cancelled"
+                                    : action.state === "failed"
+                                      ? "failed"
+                                      : "finished",
                             endedAt: now,
                         };
                     }
@@ -212,6 +217,7 @@ export function runsReducer(state: RunsState, action: RunsAction): RunsState {
             let runs = state.runs.map((run) => {
                 const seen = live.get(run.id);
                 if (seen) {
+                    if (isEnded(run) && run.status !== "finished") return run;
                     return {
                         ...run,
                         parentId: seen.parent_run_id ?? run.parentId,

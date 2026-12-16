@@ -699,8 +699,9 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     `role` picks the worker role for this command (F8); empty lets triage
-         *     pick. `output` "text" answers in writing only (the Nucleo's voice is
-         *     off, ADR-087).
+         *     pick. `model` ("provider:model", roadmap point 6) answers first, the
+         *     role's chain after it; empty leaves the chain as it is. `output` "text"
+         *     answers in writing only (the Nucleo's voice is off, ADR-087).
          */
         post: operations["process_orchestration_text_api_orchestrator_ask_post"];
         delete?: never;
@@ -725,8 +726,49 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     Session identity is derived from the authenticated Principal.
+         *     `model` is the model chosen in the Nucleo, as for /ask (point 6).
          */
         post: operations["process_orchestration_voice_api_orchestrator_listen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orchestrator/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Command Route */
+        post: operations["command_route_api_orchestrator_route_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orchestrator/steer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Steer Command
+         * @description A message for a live command of this principal that is running (roadmap
+         *     point 5): its run reads it at the start of its next turn. not_running
+         *     when the command ended (or ÆHub restarted): the Nucleo queues the
+         *     message and sends it as the next command.
+         */
+        post: operations["steer_command_api_orchestrator_steer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -909,6 +951,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Price Catalog */
+        get: operations["get_price_catalog_api_settings_prices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/prices/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Price Catalog
+         * @description Download LiteLLM's prices now; the copy on disk changes only if the new one is right.
+         */
+        post: operations["refresh_price_catalog_api_settings_prices_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/provider-limits": {
         parameters: {
             query?: never;
@@ -938,6 +1017,60 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse */
+        get: operations["browse_api_skill_hub_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-hub/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Install State */
+        get: operations["install_state_api_skill_hub_install_get"];
+        put?: never;
+        /** Install */
+        post: operations["install_api_skill_hub_install_post"];
+        /** Cancel Install */
+        delete: operations["cancel_install_api_skill_hub_install_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill-hub/plugin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plugin */
+        get: operations["plugin_api_skill_hub_plugin_get"];
+        put?: never;
+        post?: never;
+        /** Uninstall */
+        delete: operations["uninstall_api_skill_hub_plugin_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1892,6 +2025,11 @@ export interface components {
             /** Image */
             image?: string | null;
             /**
+             * Model
+             * @default
+             */
+            model: string;
+            /**
              * Output
              * @default voice
              */
@@ -1928,6 +2066,11 @@ export interface components {
             delivery: string;
             /** File */
             file: string;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
             /**
              * Ui Context
              * @default
@@ -2246,6 +2389,15 @@ export interface components {
             /** Written */
             written?: boolean | null;
         };
+        /** CommandRoute */
+        CommandRoute: {
+            /** Images */
+            images: boolean | null;
+            /** Model */
+            model: string;
+            /** Role */
+            role: string;
+        };
         /** ConfigIssue */
         ConfigIssue: {
             /** Code */
@@ -2316,6 +2468,8 @@ export interface components {
             created_at: string | null;
             /** Full In Run */
             full_in_run: boolean;
+            /** Model */
+            model?: string | null;
             /** Run Id */
             run_id: string;
             /** Status */
@@ -2807,6 +2961,86 @@ export interface components {
                 [key: string]: components["schemas"]["HomeToolStatus"];
             };
         };
+        /** HubFailedFile */
+        HubFailedFile: {
+            /** Path */
+            path: string;
+            /** Reason */
+            reason: string;
+        };
+        /** HubPlugin */
+        HubPlugin: {
+            /** Available */
+            available: boolean;
+            /** Category */
+            category: string | null;
+            /** Description */
+            description: string;
+            /** Installed */
+            installed: number;
+            /** Listed Skills */
+            listed_skills: number | null;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string | null;
+        };
+        /** HubPluginDetail */
+        HubPluginDetail: {
+            /** Available */
+            available: boolean;
+            /** Category */
+            category: string | null;
+            /** Description */
+            description: string;
+            /** Installed */
+            installed: number;
+            left_out: components["schemas"]["LeftOut"];
+            /** Listed Skills */
+            listed_skills: number | null;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string | null;
+            /** Skills */
+            skills: components["schemas"]["HubSkill"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** HubSkill */
+        HubSkill: {
+            /** Chars */
+            chars: number | null;
+            /** Description */
+            description: string | null;
+            /** Error */
+            error: string | null;
+            /** Folder */
+            folder: string;
+            /** Installed */
+            installed: boolean;
+            /** Name */
+            name: string | null;
+            /** Path */
+            path: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** HubSource */
+        HubSource: {
+            /** Description */
+            description: string | null;
+            /** Marketplace */
+            marketplace: boolean;
+            /** Plugins */
+            plugins: components["schemas"]["HubPlugin"][];
+            /** Repo */
+            repo: string;
+            /** Sources */
+            sources: string[];
+            /** Title */
+            title: string;
+        };
         /**
          * ImportedSkill
          * @description An imported SKILL.md skill, without its text.
@@ -2903,6 +3137,65 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** InstallJob */
+        InstallJob: {
+            /**
+             * Bytes
+             * @default 0
+             */
+            bytes: number;
+            /** Current */
+            current?: string | null;
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /** Error */
+            error?: string | null;
+            /**
+             * Failed
+             * @default []
+             */
+            failed: components["schemas"]["HubFailedFile"][];
+            /** Finished At */
+            finished_at?: number | null;
+            /** Id */
+            id?: string | null;
+            /**
+             * Imported
+             * @default []
+             */
+            imported: string[];
+            /** Plugin */
+            plugin?: string | null;
+            /** Repo */
+            repo?: string | null;
+            /** Started At */
+            started_at?: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idle" | "running" | "done" | "partial" | "failed" | "cancelled";
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Unchanged
+             * @default []
+             */
+            unchanged: string[];
+        };
+        /** InstallRequest */
+        InstallRequest: {
+            /** Plugin */
+            plugin: string;
+            /** Repo */
+            repo: string;
+        };
         /** InstalledAppView */
         InstalledAppView: {
             /** Name */
@@ -2941,6 +3234,8 @@ export interface components {
         /** InterfaceState */
         InterfaceState: {
             attachments?: components["schemas"]["InterfaceAttachments"] | null;
+            /** Busy Messages */
+            busy_messages?: ("queue" | "steer" | "parallel") | null;
             /**
              * Language
              * @enum {string}
@@ -2969,6 +3264,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * LeftOut
+         * @description What ÆHub does not install: only the SKILL.md text is imported.
+         */
+        LeftOut: {
+            /** Agents */
+            agents: number;
+            /** Bundled Files */
+            bundled_files: number;
+            /** Commands */
+            commands: number;
+            /** Hooks */
+            hooks: boolean;
+            /** Mcp Servers */
+            mcp_servers: boolean;
+        };
         /** LimitBalance */
         LimitBalance: {
             /** Currency */
@@ -2988,6 +3299,8 @@ export interface components {
         LimitWindow: {
             /** Limit */
             limit: number | null;
+            /** Model */
+            model?: string | null;
             /** Name */
             name: string;
             /** Remaining */
@@ -3374,6 +3687,30 @@ export interface components {
             /** Output */
             output: number;
         };
+        /**
+         * ModelUsage
+         * @description What ÆHub asked of one model over the period (roadmap point 7).
+         */
+        ModelUsage: {
+            /** Calls */
+            calls: number;
+            /** Cost */
+            cost: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Last At */
+            last_at: string | null;
+            /** Model */
+            model: string;
+            /** Plan */
+            plan: boolean;
+            /** Priced */
+            priced: boolean;
+            /** Provider */
+            provider: string | null;
+            /** Total Tokens */
+            total_tokens: number;
+        };
         /** Notice */
         Notice: {
             /** Approval Id */
@@ -3607,6 +3944,34 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * PriceCatalog
+         * @description The providers' prices from LiteLLM (roadmap point 8, ADR-107).
+         */
+        PriceCatalog: {
+            /** Enabled */
+            enabled: boolean;
+            /** Models */
+            models: number;
+            /** Source Url */
+            source_url: string;
+            /** State */
+            state: string;
+            /** Updated At */
+            updated_at: number | null;
+        };
+        /**
+         * PriceInUse
+         * @description The price a model is charged at now, USD per 1M tokens (point 8).
+         */
+        PriceInUse: {
+            /** Input */
+            input: number | null;
+            /** Output */
+            output: number | null;
+            /** Source */
+            source: string | null;
+        };
         /** ProcessMemory */
         ProcessMemory: {
             groups: components["schemas"]["MemoryGroups"];
@@ -3663,6 +4028,8 @@ export interface components {
             context: number | null;
             /** Id */
             id: string;
+            /** Images */
+            images?: boolean | null;
             /** Name */
             name: string;
             price: components["schemas"]["ModelPrice"] | null;
@@ -3778,10 +4145,28 @@ export interface components {
             /** Sessions Closed */
             sessions_closed: number;
         };
+        /** RouteRequest */
+        RouteRequest: {
+            /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** RoutedModel */
         RoutedModel: {
+            /** Catalog Price */
+            catalog_price?: {
+                [key: string]: number;
+            } | null;
             /** Model */
             model: string;
+            price?: components["schemas"]["PriceInUse"] | null;
             /** Priced */
             priced: boolean;
             /** Providers */
@@ -3908,8 +4293,12 @@ export interface components {
                     [key: string]: number;
                 };
             };
+            /** Read At */
+            read_at: string;
             /** Runs */
             runs: components["schemas"]["StatsRun"][];
+            /** Usage By Model */
+            usage_by_model: components["schemas"]["ModelUsage"][];
         };
         /** RunTimeline */
         RunTimeline: {
@@ -4197,6 +4586,26 @@ export interface components {
             /** Total Tokens */
             total_tokens: number;
         };
+        /** SteerReply */
+        SteerReply: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "not_running" | "full";
+        };
+        /**
+         * SteerRequest
+         * @description A message for a command that is running (roadmap point 5).
+         */
+        SteerRequest: {
+            /** Command Id */
+            command_id: string;
+            /** Note Id */
+            note_id: string;
+            /** Text */
+            text: string;
+        };
         /** StoppedAll */
         StoppedAll: {
             /** Cancelled Runs */
@@ -4438,6 +4847,11 @@ export interface components {
         TrashRemoved: {
             /** Removed */
             removed: string;
+        };
+        /** Uninstalled */
+        Uninstalled: {
+            /** Removed */
+            removed: string[];
         };
         /** UpdateCheck */
         UpdateCheck: {
@@ -5865,6 +6279,72 @@ export interface operations {
             };
         };
     };
+    command_route_api_orchestrator_route_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRoute"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    steer_command_api_orchestrator_steer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SteerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteerReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_runs_api_runs_get: {
         parameters: {
             query?: {
@@ -6158,6 +6638,46 @@ export interface operations {
             };
         };
     };
+    get_price_catalog_api_settings_prices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceCatalog"];
+                };
+            };
+        };
+    };
+    refresh_price_catalog_api_settings_prices_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceCatalog"];
+                };
+            };
+        };
+    };
     list_provider_limits_api_settings_provider_limits_get: {
         parameters: {
             query?: {
@@ -6218,6 +6738,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderModels"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse_api_skill_hub_get: {
+        parameters: {
+            query?: {
+                repo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubSource"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    install_state_api_skill_hub_install_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallJob"];
+                };
+            };
+        };
+    };
+    install_api_skill_hub_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_install_api_skill_hub_install_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallJob"];
+                };
+            };
+        };
+    };
+    plugin_api_skill_hub_plugin_get: {
+        parameters: {
+            query: {
+                repo: string;
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubPluginDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uninstall_api_skill_hub_plugin_delete: {
+        parameters: {
+            query: {
+                repo: string;
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Uninstalled"];
                 };
             };
             /** @description Validation Error */
