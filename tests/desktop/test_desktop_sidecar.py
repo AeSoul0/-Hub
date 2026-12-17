@@ -32,6 +32,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     CRITIC,
@@ -149,6 +150,7 @@ def test_browser_smoke(tmp_path):
     with running_sidecar(tmp_path, EXPORT) as app, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         context = browser.new_context()
+        context.add_init_script(AGENT_ON)
         page = context.new_page()
         console_errors: List[str] = []
         page.on("console", lambda message: message.type == "error" and console_errors.append(message.text))
@@ -251,6 +253,7 @@ def test_browser_smoke_every_page_fits(tmp_path):
     with running_sidecar(tmp_path, EXPORT) as app, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         context = browser.new_context()
+        context.add_init_script(AGENT_ON)
         page = context.new_page()
 
         try:
@@ -282,6 +285,7 @@ def test_browser_smoke_every_page_fits(tmp_path):
 
                 for path in PAGES:
                     path = path or f"/control-plane/runs/view/?id={run_id}"
+                    sized.add_init_script(AGENT_ON)
                     view = sized.new_page()
                     seen: List[str] = []
                     view.on("pageerror", lambda error, seen=seen: seen.append(f"script error: {error}"))
@@ -334,6 +338,7 @@ def test_browser_tools_page_fits_a_phone_in_every_docker_state(tmp_path):
     with running_sidecar(tmp_path, EXPORT) as app, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         context = browser.new_context()
+        context.add_init_script(AGENT_ON)
         page = context.new_page()
 
         try:
@@ -369,6 +374,8 @@ def test_browser_tools_page_fits_a_phone_in_every_docker_state(tmp_path):
                     # Playwright passes (route, request): the defaults bind this pass.
                     sized.route(lambda url: urlparse(url).path == "/api/tools", tools)
                     sized.route(lambda url: urlparse(url).path == "/api/interface", interface)
+
+                    sized.add_init_script(AGENT_ON)
 
                     view = sized.new_page()
                     view.goto(f"{app.origin}/control-plane/tools/")
@@ -409,6 +416,7 @@ def test_browser_smoke_daily_use(tmp_path):
     with running_sidecar(tmp_path, EXPORT) as app, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         context = browser.new_context(viewport={"width": 1280, "height": 900})
+        context.add_init_script(AGENT_ON)
         page = context.new_page()
         script_errors: List[str] = []
         page.on("pageerror", lambda error: script_errors.append(str(error)))
