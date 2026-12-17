@@ -10,6 +10,7 @@ The pages hear an `interface.changed` event and switch at once.
 
 Low risk: nothing leaves the computer and the change is undone the same way.
 """
+
 from __future__ import annotations
 
 import re
@@ -31,9 +32,19 @@ from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 SKILL_NAME = "interface"
 PIPER_VOICE = "AEHUB_TTS_VOICE"
 _APP_SETTINGS = (
-    LANGUAGE_SETTING, WARNING_SETTING, "AEHUB_VOICE", "AEHUB_TTS_ENGINE", PIPER_VOICE,
-    "AEHUB_STT_LANGUAGE", "AEHUB_STT_MODEL", "AEHUB_BARGE_IN", "AEHUB_VOICE_IDLE_MINUTES",
-    "AEHUB_MODEL_EFFORT", "AEHUB_TERSE_STYLE", "AEHUB_PROMPT_CACHE", *ATTACHMENT_SETTINGS,
+    LANGUAGE_SETTING,
+    WARNING_SETTING,
+    "AEHUB_VOICE",
+    "AEHUB_TTS_ENGINE",
+    PIPER_VOICE,
+    "AEHUB_STT_LANGUAGE",
+    "AEHUB_STT_MODEL",
+    "AEHUB_BARGE_IN",
+    "AEHUB_VOICE_IDLE_MINUTES",
+    "AEHUB_MODEL_EFFORT",
+    "AEHUB_TERSE_STYLE",
+    "AEHUB_PROMPT_CACHE",
+    *ATTACHMENT_SETTINGS,
 )
 
 
@@ -44,7 +55,8 @@ def get_voice_settings() -> Dict[str, Any]:
     tts = engines.tts_config()
     pattern = SPEC_BY_NAME[PIPER_VOICE].pattern
     downloaded = [
-        name for model in engines.downloaded_models()["piper"]
+        name
+        for model in engines.downloaded_models()["piper"]
         if isinstance(name := model["name"], str) and re.fullmatch(pattern, name)
     ]
     return {
@@ -68,9 +80,7 @@ def get_app_state() -> Dict[str, Any]:
     return {
         "settings": {name: config_value(name, SPEC_BY_NAME[name].default) for name in _APP_SETTINGS},
         "engine_stopped": run_registry.halted,
-        "active_runs": sum(
-            run.principal_id == scope.principal_id for run in run_registry.active(scope.workspace_id)
-        ),
+        "active_runs": sum(run.principal_id == scope.principal_id for run in run_registry.active(scope.workspace_id)),
     }
 
 
@@ -83,12 +93,7 @@ def _save(changes: Dict[str, str]) -> None:
     scope = current_memory_scope()
 
     with SessionLocal() as db:
-        save_settings(
-            db,
-            changes,
-            principal_id=scope.principal_id or "agent",
-            workspace_id=scope.workspace_id,
-        )
+        save_settings(db, changes, principal_id=scope.principal_id or "agent", workspace_id=scope.workspace_id)
 
 
 async def _announce() -> None:
@@ -97,12 +102,7 @@ async def _announce() -> None:
     from .memory_skill import current_memory_scope
 
     scope = current_memory_scope()
-    await event_bus.publish(
-        scope.session_id,
-        "interface.changed",
-        interface_state(),
-        workspace_id=scope.workspace_id,
-    )
+    await event_bus.publish(scope.session_id, "interface.changed", interface_state(), workspace_id=scope.workspace_id)
 
 
 async def set_interface_language(language: str) -> str:
@@ -162,8 +162,12 @@ class InterfaceSkill(BaseSkill):
     @property
     def tools(self) -> List[Callable[..., Any]]:
         return [
-            set_interface_language, set_voice_language_warning, get_voice_settings, set_piper_voice,
-            get_app_state, set_app_setting,
+            set_interface_language,
+            set_voice_language_warning,
+            get_voice_settings,
+            set_piper_voice,
+            get_app_state,
+            set_app_setting,
         ]
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
@@ -189,7 +193,11 @@ class InterfaceSkill(BaseSkill):
                     "required": ["name", "value"],
                     "additionalProperties": False,
                 },
-                examples=["change ÆHub app settings", "disable the microphone in app settings", "cambia le impostazioni"],
+                examples=[
+                    "change ÆHub app settings",
+                    "disable the microphone in app settings",
+                    "cambia le impostazioni",
+                ],
             ),
             "get_voice_settings": ToolMetadata(
                 name="get_voice_settings",
@@ -210,7 +218,9 @@ class InterfaceSkill(BaseSkill):
                 requires_approval=True,
                 input_schema={
                     "type": "object",
-                    "properties": {"voice": {"type": "string", "description": "Piper voice ID, e.g. en_US-lessac-medium."}},
+                    "properties": {
+                        "voice": {"type": "string", "description": "Piper voice ID, e.g. en_US-lessac-medium."}
+                    },
                     "required": ["voice"],
                     "additionalProperties": False,
                 },
@@ -230,7 +240,7 @@ class InterfaceSkill(BaseSkill):
                             "type": "string",
                             "enum": list(LANGUAGES),
                             "description": "en: English, it: Italian.",
-                        },
+                        }
                     },
                     "required": ["language"],
                     "additionalProperties": False,
@@ -244,15 +254,12 @@ class InterfaceSkill(BaseSkill):
             "set_voice_language_warning": ToolMetadata(
                 name="set_voice_language_warning",
                 description=(
-                    "Turn on or off the notice shown when the chosen voice and the interface speak "
-                    "different languages."
+                    "Turn on or off the notice shown when the chosen voice and the interface speak different languages."
                 ),
                 risk_level=RiskLevel.LOW,
                 input_schema={
                     "type": "object",
-                    "properties": {
-                        "enabled": {"type": "boolean", "description": "true shows the notice again."},
-                    },
+                    "properties": {"enabled": {"type": "boolean", "description": "true shows the notice again."}},
                     "required": ["enabled"],
                     "additionalProperties": False,
                 },
@@ -272,6 +279,11 @@ def get_skill() -> InterfaceSkill:
 
 
 __all__ = [
-    "InterfaceSkill", "SKILL_NAME", "get_skill", "get_voice_settings", "set_interface_language",
-    "set_piper_voice", "set_voice_language_warning",
+    "InterfaceSkill",
+    "SKILL_NAME",
+    "get_skill",
+    "get_voice_settings",
+    "set_interface_language",
+    "set_piper_voice",
+    "set_voice_language_warning",
 ]

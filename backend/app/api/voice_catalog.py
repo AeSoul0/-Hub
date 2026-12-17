@@ -119,8 +119,7 @@ def _languages(voices: List[catalog.Voice]) -> List[Dict[str, Any]]:
 
 @router.get("/voices", response_model=PiperCatalog)
 async def list_voices(
-    refresh: bool = Query(False),
-    principal: Principal = Depends(resolve_principal),
+    refresh: bool = Query(False), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     _admin(principal)
     try:
@@ -157,8 +156,7 @@ async def list_voices(
 
 @router.delete("/voices/{name}", response_model=RemovedVoice)
 async def remove_voice(
-    name: str = Path(max_length=80),
-    principal: Principal = Depends(resolve_principal),
+    name: str = Path(max_length=80), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, str]:
     _admin(principal)
     try:

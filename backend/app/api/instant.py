@@ -23,10 +23,7 @@ from fastapi import APIRouter, Depends
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 
-router = APIRouter(
-    prefix="/api/instant",
-    tags=["instant"],
-)
+router = APIRouter(prefix="/api/instant", tags=["instant"])
 
 
 class SlashCommand(Shape):

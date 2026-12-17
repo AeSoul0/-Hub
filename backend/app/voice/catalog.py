@@ -210,7 +210,9 @@ def parse(document: Any) -> List[Voice]:
                 speakers=max(1, int(entry.get("num_speakers") or 1)),
                 model=model,
                 config=config,
-                aliases=tuple(alias for alias in aliases if isinstance(alias, str)) if isinstance(aliases, list) else (),
+                aliases=tuple(alias for alias in aliases if isinstance(alias, str))
+                if isinstance(aliases, list)
+                else (),
             )
         )
     voices.sort(key=lambda voice: (voice.language, voice.name, QUALITIES.index(voice.quality)))
@@ -252,7 +254,9 @@ def catalog(refresh: bool = False) -> Dict[str, Any]:
             _write_atomic(copy, body)
             result: Dict[str, Any] = {"voices": voices, "fetched_at": now, "offline": False, "error": None}
         except (httpx.HTTPError, VoiceDownloadError, ValueError) as exc:
-            reason = str(exc if isinstance(exc, VoiceDownloadError) else VoiceDownloadError("Hugging Face cannot be reached."))
+            reason = str(
+                exc if isinstance(exc, VoiceDownloadError) else VoiceDownloadError("Hugging Face cannot be reached.")
+            )
             logger.info("Piper catalogue not read: %s", exc)
             if cached:
                 result = {**cached, "offline": True, "error": reason}

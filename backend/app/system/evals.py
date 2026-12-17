@@ -38,8 +38,7 @@ OUTPUT_CHARS = 4000
 
 # Run in the child: the same entry as evals/run_evals.py.
 _CHILD = (
-    "import sys; sys.path.insert(0, sys.argv[1]); "
-    "from app.evaluation.engine import run; sys.exit(run(sys.argv[2:]))"
+    "import sys; sys.path.insert(0, sys.argv[1]); from app.evaluation.engine import run; sys.exit(run(sys.argv[2:]))"
 )
 
 # Never passed to the child: keys, tokens, passwords and URLs that hold them.
@@ -187,10 +186,7 @@ async def start(principal_id: str) -> Dict[str, Any]:
             raise RuntimeError("An evaluation is already running.")
 
         _state = EvalRun(
-            status="running",
-            started_at=utc_now().isoformat(),
-            started_by=principal_id,
-            gate=BASELINE_PATH.is_file(),
+            status="running", started_at=utc_now().isoformat(), started_by=principal_id, gate=BASELINE_PATH.is_file()
         )
         started = _state
 

@@ -18,14 +18,7 @@ from app.core import db as database
 from app.core import login_guard
 from app.core.clock import utc_now
 from app.domain.models.audit import ApprovalRecord, AuditChainLink, AuditLog
-from app.domain.models.identity import (
-    Base,
-    DeviceCredential,
-    Session,
-    User,
-    Workspace,
-    WorkspaceMembership,
-)
+from app.domain.models.identity import Base, DeviceCredential, Session, User, Workspace, WorkspaceMembership
 from app.domain.models.notification import Notification, NotificationReceipt
 from app.instant import reminders
 from app.runtime.audit_chain import verify_audit_chain

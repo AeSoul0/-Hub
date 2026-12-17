@@ -157,9 +157,7 @@ class ImportedSkillsSkill(BaseSkill):
                 },
                 # One entry of the skill index per skill (ADR-109): the
                 # descriptions pick the tool, they never reach the model here.
-                index_entries=[
-                    f"{name.replace('-', ' ')} {self._enabled[name][0]}" for name in names
-                ],
+                index_entries=[f"{name.replace('-', ' ')} {self._enabled[name][0]}" for name in names],
             ),
             FIND_TOOL_NAME: ToolMetadata(
                 name=FIND_TOOL_NAME,
@@ -177,7 +175,7 @@ class ImportedSkillsSkill(BaseSkill):
                             "type": "string",
                             "maxLength": 200,
                             "description": "What the skill should help with, in a few words.",
-                        },
+                        }
                     },
                     "required": ["query"],
                     "additionalProperties": False,
@@ -289,11 +287,7 @@ def _audit(db: Any, action: str, principal_id: str, workspace_id: str, details: 
 
 
 def import_skill(
-    db: Any,
-    parsed: ParsedSkill,
-    source: str,
-    principal_id: str,
-    workspace_id: str,
+    db: Any, parsed: ParsedSkill, source: str, principal_id: str, workspace_id: str
 ) -> Tuple[Any, bool, bool]:
     """
     Store a parsed skill, disabled. A skill with the same name is replaced;
@@ -349,13 +343,7 @@ def import_skill(
     return row, replaced, changed
 
 
-def set_skill_enabled(
-    db: Any,
-    skill_id: str,
-    enabled: bool,
-    principal_id: str,
-    workspace_id: str,
-) -> Optional[Any]:
+def set_skill_enabled(db: Any, skill_id: str, enabled: bool, principal_id: str, workspace_id: str) -> Optional[Any]:
     from app.domain.models.skills import ImportedSkill
 
     row = db.get(ImportedSkill, skill_id)
@@ -363,13 +351,7 @@ def set_skill_enabled(
     if row is None:
         return None
 
-    _audit(
-        db,
-        "enable" if enabled else "disable",
-        principal_id,
-        workspace_id,
-        {"name": row.name, "sha256": row.sha256},
-    )
+    _audit(db, "enable" if enabled else "disable", principal_id, workspace_id, {"name": row.name, "sha256": row.sha256})
 
     row.enabled = enabled
     db.commit()
@@ -379,12 +361,7 @@ def set_skill_enabled(
     return row
 
 
-def delete_skill(
-    db: Any,
-    skill_id: str,
-    principal_id: str,
-    workspace_id: str,
-) -> bool:
+def delete_skill(db: Any, skill_id: str, principal_id: str, workspace_id: str) -> bool:
     from app.domain.models.skills import ImportedSkill
 
     row = db.get(ImportedSkill, skill_id)

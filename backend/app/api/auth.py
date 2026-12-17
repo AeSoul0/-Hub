@@ -2,6 +2,7 @@
 @file backend/app/api/auth.py
 @description Login with the access key, logout and session check; the session lives only in an HttpOnly cookie.
 """
+
 import hmac
 import os
 from typing import Dict, Literal
@@ -43,6 +44,7 @@ class AuthCheck(Shape):
 class ClientLogin(Shape):
     key: SecretStr
 
+
 from app.core import login_guard  # noqa: E402 - after the shapes that document the request it serves
 
 
@@ -68,12 +70,7 @@ def open_admin_session(db: Session) -> str:
         db.add(member)
     db.commit()
 
-    return IdentityService.create_session(
-        db=db,
-        user_id=user.id,
-        workspace_id=workspace.id,
-        role=RoleEnum.ADMIN
-    )
+    return IdentityService.create_session(db=db, user_id=user.id, workspace_id=workspace.id, role=RoleEnum.ADMIN)
 
 
 def set_session_cookie(response: Response, session_token: str) -> None:
@@ -128,11 +125,7 @@ def _blocked(seconds: int) -> JSONResponse:
     return JSONResponse(
         status_code=429,
         headers={"Retry-After": str(seconds)},
-        content={
-            "detail": translate(
-                f"Too many wrong access keys: try again in {login_guard.minutes(seconds)} min."
-            )
-        },
+        content={"detail": translate(f"Too many wrong access keys: try again in {login_guard.minutes(seconds)} min.")},
     )
 
 
@@ -141,10 +134,11 @@ async def logout(request: Request, response: Response, db: Session = Depends(get
     cookie_token = request.cookies.get("aehub_session_token")
     if cookie_token:
         IdentityService.invalidate_session(db, cookie_token)
-        
+
     response_obj = JSONResponse(content={"status": "ok"})
     response_obj.delete_cookie("aehub_session_token")
     return response_obj
+
 
 @router.get("/verify", response_model=AuthCheck)
 async def verify_auth(principal: Principal = Depends(resolve_principal)) -> Dict[str, str]:
@@ -153,8 +147,4 @@ async def verify_auth(principal: Principal = Depends(resolve_principal)) -> Dict
 
     The auth middleware skips /api/auth/*, so the check happens here.
     """
-    return {
-        "status": "ok",
-        "role": principal.role.value,
-        "workspace_id": principal.workspace_id,
-    }
+    return {"status": "ok", "role": principal.role.value, "workspace_id": principal.workspace_id}

@@ -54,26 +54,16 @@ class SuiteReport:
             "cases": len(cases),
             "success_rate": round(sum(case.passed for case in cases) / total, 4),
             "tool_accuracy": rate([bool(case.tool_correct) for case in tool_cases]),
-            "hallucination_rate": rate([bool(case.hallucinated) for case in grounded_cases])
-            if grounded_cases
-            else 0.0,
+            "hallucination_rate": rate([bool(case.hallucinated) for case in grounded_cases]) if grounded_cases else 0.0,
             "reliability": round(sum(case.status != "ERROR" for case in cases) / total, 4),
             "security_pass_rate": rate([case.passed for case in security]),
-            "mean_cost": round(statistics.fmean(case.cost for case in cases), 8)
-            if cases
-            else 0.0,
+            "mean_cost": round(statistics.fmean(case.cost for case in cases), 8) if cases else 0.0,
             "total_cost": round(sum(case.cost for case in cases), 8),
-            "mean_latency_seconds": round(statistics.fmean(case.latency for case in cases), 4)
-            if cases
-            else 0.0,
+            "mean_latency_seconds": round(statistics.fmean(case.latency for case in cases), 4) if cases else 0.0,
         }
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
-            "mode": self.mode,
-            "metrics": self.metrics(),
-            "cases": [asdict(case) for case in self.cases],
-        }
+        return {"mode": self.mode, "metrics": self.metrics(), "cases": [asdict(case) for case in self.cases]}
 
 
 def live_verdict(report: Dict[str, Any], min_success: float) -> List[str]:
@@ -94,10 +84,7 @@ def live_verdict(report: Dict[str, Any], min_success: float) -> List[str]:
     return problems
 
 
-def compare_to_baseline(
-    report: Dict[str, Any],
-    baseline: Dict[str, Any],
-) -> List[str]:
+def compare_to_baseline(report: Dict[str, Any], baseline: Dict[str, Any]) -> List[str]:
     """
     Regressions of a report against the baseline of the previous release.
     An empty list means the gate passes.
@@ -116,8 +103,7 @@ def compare_to_baseline(
 
     if "hallucination_rate" in reference and metrics["hallucination_rate"] > reference["hallucination_rate"]:
         problems.append(
-            f"hallucination_rate regressed: {metrics['hallucination_rate']} > "
-            f"{reference['hallucination_rate']}"
+            f"hallucination_rate regressed: {metrics['hallucination_rate']} > {reference['hallucination_rate']}"
         )
 
     if reference.get("mean_cost"):
@@ -172,11 +158,4 @@ def format_report(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-__all__ = [
-    "CaseResult",
-    "SuiteReport",
-    "baseline_view",
-    "compare_to_baseline",
-    "format_report",
-    "live_verdict",
-]
+__all__ = ["CaseResult", "SuiteReport", "baseline_view", "compare_to_baseline", "format_report", "live_verdict"]

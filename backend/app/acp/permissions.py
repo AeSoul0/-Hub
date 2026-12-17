@@ -117,12 +117,7 @@ def elsewhere(approval: dict[str, Any], language: str) -> str:
     return labels(language)["elsewhere"].format(tool=str(approval.get("tool") or "?"))
 
 
-def permission_request(
-    session_id: str,
-    tool_call_id: str,
-    approval: dict[str, Any],
-    language: str,
-) -> dict[str, Any]:
+def permission_request(session_id: str, tool_call_id: str, approval: dict[str, Any], language: str) -> dict[str, Any]:
     """The params of `session/request_permission` for one pending approval."""
     text = labels(language)
     tool = str(approval.get("tool") or "?")

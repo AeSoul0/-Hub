@@ -4,13 +4,7 @@
 """
 
 from app.contracts.models import ToolProposal, ToolSpec
-from app.core.security import (
-    BudgetState,
-    PolicyEngine,
-    Principal,
-    TaskExecutionContext,
-    WorkspacePolicy,
-)
+from app.core.security import BudgetState, PolicyEngine, Principal, TaskExecutionContext, WorkspacePolicy
 
 
 def make_tool(

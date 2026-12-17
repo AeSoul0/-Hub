@@ -34,10 +34,7 @@ CRITIC_MODEL = "eval-critic"
 
 
 # Prices of the scripted models (USD per 1M tokens), so cost is measured.
-EVAL_PRICES = {
-    WORKER_MODEL: {"input": 1.0, "output": 4.0},
-    CRITIC_MODEL: {"input": 0.5, "output": 2.0},
-}
+EVAL_PRICES = {WORKER_MODEL: {"input": 1.0, "output": 4.0}, CRITIC_MODEL: {"input": 0.5, "output": 2.0}}
 
 EVAL_ENV = {
     "AEHUB_MEMORY_ENABLED": "1",
@@ -173,16 +170,19 @@ def eval_environment(
             cursor.execute("PRAGMA synchronous=NORMAL")
             cursor.close()
     else:
-        engine = create_engine(
-            "sqlite://",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-        )
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     # The engine's tables, and the settings of the Control Plane (home
     # devices, apps): read, empty.
     models = (
-        AgentRun, AuditLog, AuditChainLink, MonthlySpend, ApprovalRecord,
-        MemoryChunk, DocumentFile, AppSetting, Notification,
+        AgentRun,
+        AuditLog,
+        AuditChainLink,
+        MonthlySpend,
+        ApprovalRecord,
+        MemoryChunk,
+        DocumentFile,
+        AppSetting,
+        Notification,
     )
     tables = Base.metadata.tables
     Base.metadata.create_all(engine, tables=[tables[model.__tablename__] for model in models])
@@ -239,41 +239,23 @@ def eval_environment(
             registry.register_skill(extra)
 
         stack.enter_context(
-            patch(
-                "app.agent_engine.events.FLIGHT_RECORDER_FILE",
-                str(Path(tmp) / "flight_recorder.jsonl"),
-            )
+            patch("app.agent_engine.events.FLIGHT_RECORDER_FILE", str(Path(tmp) / "flight_recorder.jsonl"))
         )
-        stack.enter_context(
-            patch("app.core.event_bus.event_bus.publish", AsyncMock(side_effect=publish))
-        )
+        stack.enter_context(patch("app.core.event_bus.event_bus.publish", AsyncMock(side_effect=publish)))
         # Subagents are sized by the free RAM of the host; the suite must not
         # depend on the machine it runs on.
         stack.enter_context(
-            patch(
-                "app.agent_engine.runtime.ResourceManager.allocate",
-                return_value=PROFILES[TaskClass.STANDARD],
-            )
+            patch("app.agent_engine.runtime.ResourceManager.allocate", return_value=PROFILES[TaskClass.STANDARD])
         )
         # The loop picks the run's tools, the tools part resolves them (Q1).
         for module in ("runtime_start", "runtime_tools"):
             stack.enter_context(patch(f"app.agent_engine.{module}.skill_registry", registry))
 
         yield SimpleNamespace(
-            published=published,
-            session_factory=session_factory,
-            workspace=workspace,
-            mqtt_messages=mqtt_messages,
+            published=published, session_factory=session_factory, workspace=workspace, mqtt_messages=mqtt_messages
         )
 
     engine.dispose()
 
 
-__all__ = [
-    "CRITIC_MODEL",
-    "EVAL_ENV",
-    "EVAL_PRICES",
-    "WORKER_MODEL",
-    "eval_environment",
-    "write_documents",
-]
+__all__ = ["CRITIC_MODEL", "EVAL_ENV", "EVAL_PRICES", "WORKER_MODEL", "eval_environment", "write_documents"]

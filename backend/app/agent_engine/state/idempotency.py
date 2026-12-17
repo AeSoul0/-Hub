@@ -47,12 +47,7 @@ class IdempotencyManager:
     """
 
     @classmethod
-    def save_result(
-        cls,
-        idem_key: str,
-        result: Any,
-        ttl: timedelta = DEFAULT_TTL,
-    ) -> None:
+    def save_result(cls, idem_key: str, result: Any, ttl: timedelta = DEFAULT_TTL) -> None:
         """
         Persist an execution result for a non-empty idempotency key.
         """
@@ -61,27 +56,15 @@ class IdempotencyManager:
         if ttl.total_seconds() <= 0:
             raise ValueError("ttl must be greater than zero")
 
-        serialized = json.dumps(
-            result,
-            ensure_ascii=False,
-            default=str,
-        )
+        serialized = json.dumps(result, ensure_ascii=False, default=str)
 
         expires_at = utc_now() + ttl
 
         with SessionLocal() as db:
-            record = (
-                db.query(IdempotencyKey)
-                .filter(IdempotencyKey.key == idem_key)
-                .first()
-            )
+            record = db.query(IdempotencyKey).filter(IdempotencyKey.key == idem_key).first()
 
             if record is None:
-                record = IdempotencyKey(
-                    key=idem_key,
-                    result=serialized,
-                    expires_at=expires_at,
-                )
+                record = IdempotencyKey(key=idem_key, result=serialized, expires_at=expires_at)
                 db.add(record)
             else:
                 record.result = serialized
@@ -139,21 +122,14 @@ class IdempotencyManager:
             db.commit()
 
     @classmethod
-    def get_result(
-        cls,
-        idem_key: str,
-    ) -> Optional[Any]:
+    def get_result(cls, idem_key: str) -> Optional[Any]:
         """
         Return a cached result or None when the key is absent or expired.
         """
         cls._validate_key(idem_key)
 
         with SessionLocal() as db:
-            record = (
-                db.query(IdempotencyKey)
-                .filter(IdempotencyKey.key == idem_key)
-                .first()
-            )
+            record = db.query(IdempotencyKey).filter(IdempotencyKey.key == idem_key).first()
 
             if record is None:
                 return None
@@ -183,11 +159,7 @@ class IdempotencyManager:
         cls._validate_key(idem_key)
 
         with SessionLocal() as db:
-            (
-                db.query(IdempotencyKey)
-                .filter(IdempotencyKey.key == idem_key)
-                .delete(synchronize_session=False)
-            )
+            (db.query(IdempotencyKey).filter(IdempotencyKey.key == idem_key).delete(synchronize_session=False))
             db.commit()
 
     @staticmethod
@@ -199,12 +171,4 @@ class IdempotencyManager:
             raise ValueError("idem_key is required")
 
 
-__all__ = [
-    "BUSY",
-    "CLAIMED",
-    "CLAIM_LEASE",
-    "DEFAULT_TTL",
-    "DONE",
-    "IdempotencyManager",
-    "PENDING",
-]
+__all__ = ["BUSY", "CLAIMED", "CLAIM_LEASE", "DEFAULT_TTL", "DONE", "IdempotencyManager", "PENDING"]

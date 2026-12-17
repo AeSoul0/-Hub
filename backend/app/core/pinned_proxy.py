@@ -11,6 +11,7 @@ that is used. HTTPS goes through CONNECT, so TLS stays end to end with the
 site's own name (SNI and certificate unchanged); plain HTTP is forwarded to
 the same pinned address with the Host header untouched.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -131,8 +132,14 @@ class PinnedProxy:
                 client_writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
             else:
                 # One request per connection: the browser cannot reuse it for another host.
-                headers = [line for line in rest.split(b"\r\n") if line and line.split(b":", 1)[0].strip().lower() not in HOP_HEADERS]
-                upstream.write(b"\r\n".join([b" ".join([method, path, version]), *headers, b"Connection: close", b"", b""]))
+                headers = [
+                    line
+                    for line in rest.split(b"\r\n")
+                    if line and line.split(b":", 1)[0].strip().lower() not in HOP_HEADERS
+                ]
+                upstream.write(
+                    b"\r\n".join([b" ".join([method, path, version]), *headers, b"Connection: close", b"", b""])
+                )
             await client_writer.drain()
             await asyncio.gather(_pipe(client_reader, upstream), _pipe(upstream_reader, client_writer))
         except (OSError, asyncio.TimeoutError) as exc:

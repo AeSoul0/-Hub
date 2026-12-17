@@ -62,9 +62,7 @@ class HashingEmbedder:
     def embed(self, text: str) -> List[float]:
         vector = [0.0] * EMBEDDING_DIMENSION
         tokens = tokenize(text)
-        features = tokens + [
-            f"{left} {right}" for left, right in zip(tokens, tokens[1:], strict=False)
-        ]
+        features = tokens + [f"{left} {right}" for left, right in zip(tokens, tokens[1:], strict=False)]
 
         for feature in features:
             digest = hashlib.blake2b(feature.encode("utf-8"), digest_size=8).digest()
@@ -283,10 +281,7 @@ def get_embedder() -> Embedder:
             elif kind == "sentence-transformers":
                 _embedder = SentenceTransformerEmbedder(model_name)
             else:
-                raise ValueError(
-                    f"Unknown AEHUB_EMBEDDER '{kind}': use "
-                    "'sentence-transformers' or 'hash'."
-                )
+                raise ValueError(f"Unknown AEHUB_EMBEDDER '{kind}': use 'sentence-transformers' or 'hash'.")
             _embedder_key = key
 
         return _embedder

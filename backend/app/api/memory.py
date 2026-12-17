@@ -34,18 +34,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.api.shapes import Shape
-from app.core.guardrails import (
-    GuardrailException,
-    InputGuardrail,
-    contains_secret,
-)
+from app.core.guardrails import GuardrailException, InputGuardrail, contains_secret
 from app.core.security import Principal, resolve_principal
 from app.memory.store import CHUNK_MAX_CHARS, MemoryKind, MemoryStore
 
-router = APIRouter(
-    prefix="/api/memory",
-    tags=["memory"],
-)
+router = APIRouter(prefix="/api/memory", tags=["memory"])
 
 # Kinds the user writes; episodes come from runs.
 UserKind = Literal["fact", "preference", "rule"]
@@ -116,10 +109,7 @@ class Reembedded(Shape):
 
 
 def _store(principal: Principal) -> MemoryStore:
-    return MemoryStore(
-        workspace_id=principal.workspace_id,
-        principal_id=principal.id,
-    )
+    return MemoryStore(workspace_id=principal.workspace_id, principal_id=principal.id)
 
 
 def _check_user_text(content: str) -> None:
@@ -130,10 +120,7 @@ def _check_user_text(content: str) -> None:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     if contains_secret(content):
-        raise HTTPException(
-            status_code=400,
-            detail="Memories must not contain credentials or secrets.",
-        )
+        raise HTTPException(status_code=400, detail="Memories must not contain credentials or secrets.")
 
 
 def _status(store: MemoryStore) -> Dict[str, Any]:
@@ -164,50 +151,31 @@ async def list_memories(
         if kind:
             hits = [hit for hit in hits if hit.kind == kind.value]
     else:
-        hits = await asyncio.to_thread(
-            store.list,
-            [kind.value] if kind else None,
-            False,
-            limit,
-        )
+        hits = await asyncio.to_thread(store.list, [kind.value] if kind else None, False, limit)
 
     if trust != "all":
         hits = [hit for hit in hits if hit.trusted == (trust == "trusted")]
 
-    return {
-        "memories": [hit.to_dict() for hit in hits],
-        "status": await asyncio.to_thread(_status, store),
-    }
+    return {"memories": [hit.to_dict() for hit in hits], "status": await asyncio.to_thread(_status, store)}
 
 
 async def _add(principal: Principal, content: str, kind: MemoryKind) -> Dict[str, Any]:
     content = content.strip()
     _check_user_text(content)
 
-    stored = await asyncio.to_thread(
-        _store(principal).add,
-        content,
-        kind,
-        True,
-        "user",
-    )
+    stored = await asyncio.to_thread(_store(principal).add, content, kind, True, "user")
 
     return {"stored": stored, "content": content, "kind": kind.value}
 
 
 @router.post("", status_code=201, response_model=MemoryStored)
-async def add_memory(
-    body: MemoryIn,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def add_memory(body: MemoryIn, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     return await _add(principal, body.content, MemoryKind(body.kind))
 
 
 @router.put("/{memory_id}", response_model=Memory)
 async def update_memory(
-    memory_id: str,
-    body: MemoryUpdate,
-    principal: Principal = Depends(resolve_principal),
+    memory_id: str, body: MemoryUpdate, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     store = _store(principal)
     current = await asyncio.to_thread(store.get, memory_id)
@@ -239,8 +207,7 @@ async def update_memory(
                     decision="ALLOW",
                     success=True,
                     execution_result=json.dumps(
-                        {"id": memory_id, "kind": (body.kind or MemoryKind(current.kind)).value},
-                        sort_keys=True,
+                        {"id": memory_id, "kind": (body.kind or MemoryKind(current.kind)).value}, sort_keys=True
                     ),
                 )
 
@@ -248,13 +215,7 @@ async def update_memory(
         await asyncio.to_thread(audit_trust)
 
     try:
-        updated = await asyncio.to_thread(
-            store.update,
-            memory_id,
-            body.content,
-            body.kind,
-            body.trusted,
-        )
+        updated = await asyncio.to_thread(store.update, memory_id, body.content, body.kind, body.trusted)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -266,8 +227,7 @@ async def update_memory(
 
 @router.delete("", response_model=MemoriesForgotten)
 async def forget_untrusted(
-    scope: Literal["untrusted"] = Query(...),
-    principal: Principal = Depends(resolve_principal),
+    scope: Literal["untrusted"] = Query(...), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     del scope
     deleted = await asyncio.to_thread(_store(principal).delete_untrusted)
@@ -276,25 +236,17 @@ async def forget_untrusted(
 
 
 @router.delete("/{memory_id}", response_model=MemoryForgotten)
-async def delete_memory(
-    memory_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def delete_memory(memory_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     deleted = await asyncio.to_thread(_store(principal).delete, memory_id)
 
     if not deleted:
-        raise HTTPException(
-            status_code=404,
-            detail="No memory with this id in your scope.",
-        )
+        raise HTTPException(status_code=404, detail="No memory with this id in your scope.")
 
     return {"deleted": memory_id}
 
 
 @router.post("/reembed", response_model=Reembedded)
-async def reembed(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def reembed(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.documents.index import DocumentIndex
 
     try:

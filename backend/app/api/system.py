@@ -41,10 +41,7 @@ from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.system import access_key, evals, recorder, status
 
-router = APIRouter(
-    prefix="/api/system",
-    tags=["system"],
-)
+router = APIRouter(prefix="/api/system", tags=["system"])
 
 SESSION_COOKIE = "aehub_session_token"
 
@@ -123,12 +120,7 @@ def _query(
     until: Optional[str],
 ) -> recorder.RecorderQuery:
     return recorder.query_from(
-        principal.workspace_id,
-        text=q,
-        event_type=event_type,
-        run_id=run_id,
-        since=since,
-        until=until,
+        principal.workspace_id, text=q, event_type=event_type, run_id=run_id, since=since, until=until
     )
 
 
@@ -191,9 +183,7 @@ class RotateRequest(BaseModel):
 
 @router.post("/access-key/rotate", response_model=RotatedKey)
 async def rotate_access_key(
-    payload: RotateRequest,
-    request: Request,
-    principal: Principal = Depends(resolve_principal),
+    payload: RotateRequest, request: Request, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     """
     The new key is in this answer only: it is not stored anywhere the API

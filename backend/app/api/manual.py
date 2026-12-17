@@ -60,8 +60,7 @@ def from_this_computer(request: Request) -> bool:
 def only_this_computer(request: Request) -> None:
     if not from_this_computer(request):
         raise HTTPException(
-            status_code=403,
-            detail=translate("The documentation opens only on the computer ÆHub runs on (127.0.0.1)."),
+            status_code=403, detail=translate("The documentation opens only on the computer ÆHub runs on (127.0.0.1).")
         )
 
 
@@ -134,8 +133,7 @@ def manual_index(_principal: Principal = Depends(resolve_principal)) -> ManualIn
 
 @router.get("/page", response_model=ManualPage, dependencies=[Depends(only_this_computer)])
 def manual_page(
-    path: str = Query(min_length=1, max_length=300),
-    _principal: Principal = Depends(resolve_principal),
+    path: str = Query(min_length=1, max_length=300), _principal: Principal = Depends(resolve_principal)
 ) -> ManualPage:
     try:
         item = library.page(path)
@@ -157,7 +155,12 @@ def manual_search(
         query=q,
         hits=[
             ManualHit(
-                path=hit.path, title=hit.title, group=hit.group, heading=hit.heading, anchor=hit.anchor, snippet=hit.snippet
+                path=hit.path,
+                title=hit.title,
+                group=hit.group,
+                heading=hit.heading,
+                anchor=hit.anchor,
+                snippet=hit.snippet,
             )
             for hit in hits
         ],
@@ -166,8 +169,7 @@ def manual_search(
 
 @router.get("/image", dependencies=[Depends(only_this_computer)])
 def manual_image(
-    path: str = Query(min_length=1, max_length=300),
-    _principal: Principal = Depends(resolve_principal),
+    path: str = Query(min_length=1, max_length=300), _principal: Principal = Depends(resolve_principal)
 ) -> Response:
     try:
         data, kind = library.image(path)

@@ -24,18 +24,9 @@ from openai import AsyncOpenAI as RealAsyncOpenAI
 from app.agent_engine.application import get_agent_engine, reset_agent_engine
 from app.agent_engine.control import RunLimits
 from app.api import settings as settings_api
-from app.core.runtime_config import (
-    candidate_values,
-    config_value,
-    replace_stored,
-    source_of,
-)
+from app.core.runtime_config import candidate_values, config_value, replace_stored, source_of
 from app.core.security import Principal, resolve_principal
-from app.core.settings_service import (
-    SettingsValidationError,
-    check_configuration,
-    validate_changes,
-)
+from app.core.settings_service import SettingsValidationError, check_configuration, validate_changes
 from app.domain.models.audit import AuditLog
 from app.domain.models.identity import RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun

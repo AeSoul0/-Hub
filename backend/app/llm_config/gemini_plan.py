@@ -132,12 +132,14 @@ def windows_of(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
                 label = bucket.get("name") or bucket.get("window") or bucket.get("id")
                 bucket_name = " · ".join(part for part in (group.get("name"), label) if isinstance(part, str))
                 if bucket_name:
-                    windows.append({
-                        "name": bucket_name[:80],
-                        "used_percent": round(100 * (1 - min(1.0, max(0.0, fraction))), 1),
-                        "window_minutes": {"5h": 300, "weekly": 10_080}.get(str(bucket.get("window"))),
-                        "resets_in_seconds": remaining,
-                    })
+                    windows.append(
+                        {
+                            "name": bucket_name[:80],
+                            "used_percent": round(100 * (1 - min(1.0, max(0.0, fraction))), 1),
+                            "window_minutes": {"5h": 300, "weekly": 10_080}.get(str(bucket.get("window"))),
+                            "resets_in_seconds": remaining,
+                        }
+                    )
                 if len(windows) == MAX_WINDOWS:
                     return windows
         return windows
@@ -224,12 +226,7 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
             return dict(_state.status)
 
     path = cli_path()
-    status: Dict[str, Any] = {
-        "installed": False,
-        "version": None,
-        "signed_in": False,
-        "error": None,
-    }
+    status: Dict[str, Any] = {"installed": False, "version": None, "signed_in": False, "error": None}
     usage: Dict[str, Any] = {}
     if path is not None:
         try:

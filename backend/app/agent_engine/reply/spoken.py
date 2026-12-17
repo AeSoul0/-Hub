@@ -43,15 +43,11 @@ _OPEN = "<spoken>"
 SPEAKABLE_CHARS = 400
 # An answer with these is not read aloud whole: code, formulas, tables, lists.
 _NOT_SPEAKABLE = re.compile(
-    r"```|`[^`]+`|\$[^$]+\$|\\\(|\\\[|^\s*\|.*\|\s*$|^\s*(?:[-*•]|\d+[.)])\s+\S|[=^√∑∫]\s*\S",
-    re.MULTILINE,
+    r"```|`[^`]+`|\$[^$]+\$|\\\(|\\\[|^\s*\|.*\|\s*$|^\s*(?:[-*•]|\d+[.)])\s+\S|[=^√∑∫]\s*\S", re.MULTILINE
 )
 _SENTENCE = re.compile(r"(.+?[.!?…])(?:\s|$)", re.DOTALL)
 
-REST_IN_HISTORY = {
-    "it": "Il resto è nello storico della run.",
-    "en": "The rest is in the run's history.",
-}
+REST_IN_HISTORY = {"it": "Il resto è nello storico della run.", "en": "The rest is in the run's history."}
 
 
 def split_spoken(text: str) -> Tuple[str, Optional[str]]:
@@ -62,7 +58,7 @@ def split_spoken(text: str) -> Tuple[str, Optional[str]]:
     match = _BLOCK.search(text or "")
     if match is None:
         return (text or "").strip(), None
-    full = (text[: match.start()] + text[match.end():]).strip()
+    full = (text[: match.start()] + text[match.end() :]).strip()
     spoken = " ".join(match.group(1).split())
     return full, spoken or None
 

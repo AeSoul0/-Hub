@@ -44,19 +44,9 @@ from app.home.devices import (
     parse_state,
     state_request,
 )
-from app.home.store import (
-    activity,
-    load_devices,
-    record_command,
-    record_reading,
-    save_devices,
-    stored_devices,
-)
+from app.home.store import activity, load_devices, record_command, record_reading, save_devices, stored_devices
 
-router = APIRouter(
-    prefix="/api/home",
-    tags=["home"],
-)
+router = APIRouter(prefix="/api/home", tags=["home"])
 
 HOME_TOOLS = ("home_list_devices", "home_set_light", "home_lock", "home_unlock")
 SESSION_ID = "control-plane"
@@ -226,10 +216,7 @@ def _view() -> Dict[str, Any]:
             "error": broker_error,
         },
         "tools": {
-            name: {
-                "registered": skill_registry.get_tool_metadata(name) is not None,
-                "disabled": name in off,
-            }
+            name: {"registered": skill_registry.get_tool_metadata(name) is not None, "disabled": name in off}
             for name in HOME_TOOLS
         },
         "desktop": desktop_mode(),
@@ -238,18 +225,13 @@ def _view() -> Dict[str, Any]:
 
 
 @router.get("", response_model=HomeView)
-async def home_status(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def home_status(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     del principal
     return _view()
 
 
 @router.put("/devices", response_model=HomeView)
-async def update_devices(
-    body: DevicesIn,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def update_devices(body: DevicesIn, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
 
     _require_admin(principal)
@@ -266,11 +248,7 @@ async def update_devices(
 
 
 @router.post("/devices/{device_id}/command", response_model=DeviceCommanded)
-async def command(
-    device_id: str,
-    body: Command,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def command(device_id: str, body: Command, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.agent_engine.approval.manager import ApprovalManager
     from app.contracts.errors import ApprovalRequiredError
     from app.runtime.direct_tool import needs_approval, run_tool, tool_spec
@@ -301,12 +279,7 @@ async def command(
 
     async def execute() -> Any:
         return await run_tool(
-            principal,
-            tool_name,
-            arguments,
-            session_id=SESSION_ID,
-            run_id=run_id,
-            call_id=f"call-{body.action}",
+            principal, tool_name, arguments, session_id=SESSION_ID, run_id=run_id, call_id=f"call-{body.action}"
         )
 
     try:
@@ -319,10 +292,7 @@ async def command(
         # no confirmation the request is closed at once, never left pending.
         decision = "ALLOW" if body.confirm else "DENY"
         await ApprovalManager.grant_approval(
-            req_id=exc.approval_id,
-            decision=decision,
-            decided_by=principal.id,
-            workspace_id=principal.workspace_id,
+            req_id=exc.approval_id, decision=decision, decided_by=principal.id, workspace_id=principal.workspace_id
         )
 
         if decision == "DENY":
@@ -339,18 +309,11 @@ async def command(
     state = {"on": "on", "off": "off", "lock": "locked", "unlock": "unlocked"}[body.action]
     record_command(device.id, state, arguments.get("brightness"), by="control-plane")
 
-    return {
-        "device": {**device.to_dict(), **activity(device.id)},
-        "output": result.output,
-        "audit_id": result.audit_id,
-    }
+    return {"device": {**device.to_dict(), **activity(device.id)}, "output": result.output, "audit_id": result.audit_id}
 
 
 @router.post("/devices/{device_id}/state", response_model=DeviceRead)
-async def read_state(
-    device_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def read_state(device_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)
 
     device = _device(device_id)
@@ -358,8 +321,7 @@ async def read_state(
 
     if request is None:
         raise HTTPException(
-            status_code=422,
-            detail="This device's topic has no known shape: its state cannot be asked.",
+            status_code=422, detail="This device's topic has no known shape: its state cannot be asked."
         )
 
     try:
@@ -379,9 +341,7 @@ async def read_state(
 
 
 @router.post("/broker/check", response_model=BrokerCheck)
-async def check_broker(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def check_broker(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)
 
     try:

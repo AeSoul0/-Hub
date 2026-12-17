@@ -22,7 +22,6 @@ This module holds MemoryStore and its queries; the parts with no database
 re-exported here.
 """
 
-
 from __future__ import annotations
 
 import logging
@@ -124,8 +123,7 @@ class MemoryStore:
 
     def _scope(self, query: Any) -> Any:
         return query.filter(
-            MemoryChunk.workspace_id == self.workspace_id,
-            MemoryChunk.principal_id == self.principal_id,
+            MemoryChunk.workspace_id == self.workspace_id, MemoryChunk.principal_id == self.principal_id
         )
 
     @staticmethod
@@ -168,11 +166,7 @@ class MemoryStore:
             for chunk in chunks:
                 digest = content_hash(kind_value, chunk)
 
-                exists = (
-                    self._scope(db.query(MemoryChunk.id))
-                    .filter(MemoryChunk.content_hash == digest)
-                    .first()
-                )
+                exists = self._scope(db.query(MemoryChunk.id)).filter(MemoryChunk.content_hash == digest).first()
 
                 if exists is not None:
                     continue
@@ -203,11 +197,7 @@ class MemoryStore:
 
     def delete(self, memory_id: str) -> bool:
         with self._session() as db:
-            row = (
-                self._scope(db.query(MemoryChunk))
-                .filter(MemoryChunk.id == memory_id)
-                .first()
-            )
+            row = self._scope(db.query(MemoryChunk)).filter(MemoryChunk.id == memory_id).first()
 
             if row is None:
                 return False
@@ -245,11 +235,7 @@ class MemoryStore:
         or the same as another memory of the same kind.
         """
         with self._session() as db:
-            row = (
-                self._scope(db.query(MemoryChunk))
-                .filter(MemoryChunk.id == memory_id)
-                .first()
-            )
+            row = self._scope(db.query(MemoryChunk)).filter(MemoryChunk.id == memory_id).first()
 
             if row is None:
                 return None
@@ -295,11 +281,7 @@ class MemoryStore:
 
     def get(self, memory_id: str) -> Optional[MemoryHit]:
         with self._session() as db:
-            row = (
-                self._scope(db.query(MemoryChunk))
-                .filter(MemoryChunk.id == memory_id)
-                .first()
-            )
+            row = self._scope(db.query(MemoryChunk)).filter(MemoryChunk.id == memory_id).first()
 
             return self._hit(row) if row is not None else None
 
@@ -329,16 +311,13 @@ class MemoryStore:
                 .all()
             }
             untrusted = base.filter(MemoryChunk.trusted.is_(False)).count()
-            stale = self._scope(db.query(MemoryChunk)).filter(
-                (MemoryChunk.embedder.is_(None)) | (MemoryChunk.embedder != (current or ""))
-            ).count()
+            stale = (
+                self._scope(db.query(MemoryChunk))
+                .filter((MemoryChunk.embedder.is_(None)) | (MemoryChunk.embedder != (current or "")))
+                .count()
+            )
 
-        return {
-            "total": sum(by_kind.values()),
-            "by_kind": by_kind,
-            "untrusted": untrusted,
-            "stale_vectors": stale,
-        }
+        return {"total": sum(by_kind.values()), "by_kind": by_kind, "untrusted": untrusted, "stale_vectors": stale}
 
     def reembed(self, limit: int = 2000) -> int:
         """
@@ -367,10 +346,7 @@ class MemoryStore:
     # ------------------------------------------------------------------ read
 
     def list(
-        self,
-        kinds: Optional[Sequence[str]] = None,
-        trusted_only: bool = False,
-        limit: int = 100,
+        self, kinds: Optional[Sequence[str]] = None, trusted_only: bool = False, limit: int = 100
     ) -> List[MemoryHit]:
         """
         Most recent memories of the scope, optionally filtered by kind.
@@ -506,11 +482,7 @@ class MemoryStore:
         return [hit for _, hit in scored[:limit]]
 
     def search(
-        self,
-        query: str,
-        limit: int = 8,
-        candidates: int = DEFAULT_CANDIDATES,
-        exclude_kinds: Sequence[str] = (),
+        self, query: str, limit: int = 8, candidates: int = DEFAULT_CANDIDATES, exclude_kinds: Sequence[str] = ()
     ) -> List[MemoryHit]:
         """
         Hybrid retrieval: lexical and vector rankings fused with RRF.
@@ -528,13 +500,9 @@ class MemoryStore:
                 base = base.filter(MemoryChunk.kind.notin_(list(exclude_kinds)))
 
             if db.get_bind().dialect.name == "postgresql":
-                lexical, semantic = self._rank_postgres(
-                    base, terms, vector, embedder_name, candidates
-                )
+                lexical, semantic = self._rank_postgres(base, terms, vector, embedder_name, candidates)
             else:
-                lexical, semantic = self._rank_python(
-                    base, terms, vector, embedder_name, candidates
-                )
+                lexical, semantic = self._rank_python(base, terms, vector, embedder_name, candidates)
 
             fused = rrf_fuse([lexical, semantic])[:limit]
 
@@ -543,42 +511,26 @@ class MemoryStore:
 
             rows = {
                 row.id: row
-                for row in db.query(MemoryChunk)
-                .filter(MemoryChunk.id.in_([doc_id for doc_id, _ in fused]))
-                .all()
+                for row in db.query(MemoryChunk).filter(MemoryChunk.id.in_([doc_id for doc_id, _ in fused])).all()
             }
 
-            return [
-                self._hit(rows[doc_id], score)
-                for doc_id, score in fused
-                if doc_id in rows
-            ]
+            return [self._hit(rows[doc_id], score) for doc_id, score in fused if doc_id in rows]
 
     @staticmethod
     def _rank_postgres(
-        base: Any,
-        terms: List[str],
-        vector: Optional[List[float]],
-        embedder_name: Optional[str],
-        candidates: int,
+        base: Any, terms: List[str], vector: Optional[List[float]], embedder_name: Optional[str], candidates: int
     ) -> Tuple[List[str], List[str]]:
         lexical: List[str] = []
         semantic: List[str] = []
 
         if terms:
             document = memory_tsvector(MemoryChunk.content)
-            ts_query = func.to_tsquery(
-                literal_column("'simple'::regconfig"),
-                ts_query_text(terms),
-            )
+            ts_query = func.to_tsquery(literal_column("'simple'::regconfig"), ts_query_text(terms))
             lexical = [
                 row.id
                 for row in base.with_entities(MemoryChunk.id)
                 .filter(document.op("@@")(ts_query))
-                .order_by(
-                    func.ts_rank_cd(document, ts_query).desc(),
-                    MemoryChunk.created_at.desc(),
-                )
+                .order_by(func.ts_rank_cd(document, ts_query).desc(), MemoryChunk.created_at.desc())
                 .limit(candidates)
                 .all()
             ]
@@ -602,17 +554,9 @@ class MemoryStore:
 
     @staticmethod
     def _rank_python(
-        base: Any,
-        terms: List[str],
-        vector: Optional[List[float]],
-        embedder_name: Optional[str],
-        candidates: int,
+        base: Any, terms: List[str], vector: Optional[List[float]], embedder_name: Optional[str], candidates: int
     ) -> Tuple[List[str], List[str]]:
-        rows = (
-            base.order_by(MemoryChunk.created_at.desc())
-            .limit(FALLBACK_SCAN_LIMIT)
-            .all()
-        )
+        rows = base.order_by(MemoryChunk.created_at.desc()).limit(FALLBACK_SCAN_LIMIT).all()
 
         lexical_scores = bm25_scores(
             stemmed_terms(terms),
@@ -630,10 +574,7 @@ class MemoryStore:
                 if row.embedder != embedder_name or row.embedding is None:
                     continue
 
-                similarity = cosine_similarity(
-                    vector,
-                    [float(component) for component in row.embedding],
-                )
+                similarity = cosine_similarity(vector, [float(component) for component in row.embedding])
 
                 if similarity >= minimum:
                     similarities[row.id] = similarity

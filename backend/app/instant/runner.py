@@ -109,10 +109,31 @@ _CLARIFICATIONS: Dict[Tuple[str, str], Tuple[float, List[str], str]] = {}
 _CLARIFICATIONS_LOCK = Lock()
 
 _ORDINALS: Dict[str, int] = {
-    "1": 0, "uno": 0, "una": 0, "primo": 0, "prima": 0, "one": 0, "first": 0,
-    "2": 1, "due": 1, "secondo": 1, "seconda": 1, "two": 1, "second": 1,
-    "3": 2, "tre": 2, "terzo": 2, "terza": 2, "three": 2, "third": 2,
-    "4": 3, "quattro": 3, "quarto": 3, "quarta": 3, "four": 3, "fourth": 3,
+    "1": 0,
+    "uno": 0,
+    "una": 0,
+    "primo": 0,
+    "prima": 0,
+    "one": 0,
+    "first": 0,
+    "2": 1,
+    "due": 1,
+    "secondo": 1,
+    "seconda": 1,
+    "two": 1,
+    "second": 1,
+    "3": 2,
+    "tre": 2,
+    "terzo": 2,
+    "terza": 2,
+    "three": 2,
+    "third": 2,
+    "4": 3,
+    "quattro": 3,
+    "quarto": 3,
+    "quarta": 3,
+    "four": 3,
+    "fourth": 3,
 }
 _CONFIRM_WORDS = frozenset({"si", "yes", "ok", "okay", "esatto", "confermo", "apri", "open", "certo", "sure"})
 
@@ -162,7 +183,8 @@ def _resolve_clarification(text: str, choices: Sequence[str], language: str) -> 
     if len(exact) == 1:
         return InstantCommand("open_installed_app", {"app": exact[0]}, "open_app", exact[0], language)
     partial = [
-        choice for choice in choices
+        choice
+        for choice in choices
         if said in installed_apps.spoken(choice) or installed_apps.spoken(choice).startswith(said)
     ]
     if len(partial) == 1:
@@ -242,11 +264,7 @@ async def _open_installed(app: str) -> str:
 
 
 async def try_instant(
-    text: str,
-    principal: Any,
-    session_id: str,
-    input_channel: str = "text",
-    explicit: bool = False,
+    text: str, principal: Any, session_id: str, input_channel: str = "text", explicit: bool = False
 ) -> Optional[Dict[str, Any]]:
     """
     Run the text as an instant command. Returns the reply and what was done,
@@ -309,7 +327,9 @@ async def try_instant(
     if result.success:
         text_out = replies[command.reply].format(name=command.name)
     else:
-        error = (result.error or "").strip() or ("errore sconosciuto." if command.language == "it" else "unknown error.")
+        error = (result.error or "").strip() or (
+            "errore sconosciuto." if command.language == "it" else "unknown error."
+        )
         text_out = replies["failed"].format(error=error)
         logger.info("Instant command %s failed: %s", command.tool, error)
 

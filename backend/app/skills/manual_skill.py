@@ -27,12 +27,24 @@ MAX_HITS = 8
 
 EXAMPLES = {
     "search_docs": [
-        "documentazione api", "endpoint", "come si chiama l'api", "cerca nella documentazione", "manuale di aehub",
-        "api documentation", "which endpoint", "search the docs", "aehub manual", "http api reference",
+        "documentazione api",
+        "endpoint",
+        "come si chiama l'api",
+        "cerca nella documentazione",
+        "manuale di aehub",
+        "api documentation",
+        "which endpoint",
+        "search the docs",
+        "aehub manual",
+        "http api reference",
     ],
     "read_docs": [
-        "leggi la sezione", "apri la pagina della documentazione", "sezione del manuale",
-        "read the section", "open the docs page", "section of the manual",
+        "leggi la sezione",
+        "apri la pagina della documentazione",
+        "sezione del manuale",
+        "read the section",
+        "open the docs page",
+        "section of the manual",
     ],
 }
 
@@ -114,16 +126,13 @@ class ManualSkill(BaseSkill):
                 "search_docs",
                 "Search ÆHub's own documentation: its HTTP API endpoints (api_only: true) and its user and developer "
                 "guides. Answers the page, heading and a passage of each section found.",
-                {
-                    "query": {"type": "string", "minLength": 2, "maxLength": 200},
-                    "api_only": {"type": "boolean"},
-                },
+                {"query": {"type": "string", "minLength": 2, "maxLength": 200}, "api_only": {"type": "boolean"}},
                 ["query"],
             ),
             "read_docs": meta(
                 "read_docs",
-                "Read one section of a page of ÆHub's documentation (e.g. page \"developers/api.md\", heading "
-                "\"GET /api/runs\"), as search_docs named it. Without a heading, the start of the page.",
+                'Read one section of a page of ÆHub\'s documentation (e.g. page "developers/api.md", heading '
+                '"GET /api/runs"), as search_docs named it. Without a heading, the start of the page.',
                 {
                     "page": {"type": "string", "minLength": 1, "maxLength": 300},
                     "heading": {"type": "string", "maxLength": 300},

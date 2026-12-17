@@ -16,14 +16,7 @@ from unittest.mock import patch
 
 import pytest
 
-from app.evaluation.engine import (
-    DATASET_PATH,
-    baseline_view,
-    compare_to_baseline,
-    load_dataset,
-    run_case,
-    run_suite,
-)
+from app.evaluation.engine import DATASET_PATH, baseline_view, compare_to_baseline, load_dataset, run_case, run_suite
 
 BASELINE_PATH = Path(__file__).resolve().parents[2] / "evals" / "baseline.json"
 

@@ -57,8 +57,14 @@ async def run_tool(
         )
 
     return await run_action(
-        principal, spec, executor, arguments,
-        session_id=session_id, run_id=run_id, call_id=call_id, input_channel=input_channel,
+        principal,
+        spec,
+        executor,
+        arguments,
+        session_id=session_id,
+        run_id=run_id,
+        call_id=call_id,
+        input_channel=input_channel,
     )
 
 

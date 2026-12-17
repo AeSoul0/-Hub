@@ -25,13 +25,7 @@ import pytest
 from app.agent_engine import runtime
 from app.agent_engine.reply import streaming, voice_version
 from app.agent_engine.reply.spoken import SpokenSlot
-from app.agent_engine.reply.streaming import (
-    FINAL,
-    PROCESSING,
-    REFINING,
-    DraftStream,
-    streaming_answer,
-)
+from app.agent_engine.reply.streaming import FINAL, PROCESSING, REFINING, DraftStream, streaming_answer
 from app.agent_engine.routing import Role
 from app.agents import orchestrator
 from app.agents.command import respond, shortcuts

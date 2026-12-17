@@ -16,12 +16,7 @@ from typing import Any, Callable, Dict, List
 from duckduckgo_search import DDGS
 
 from app.core.security import Permission
-from app.skills.base import (
-    BaseSkill,
-    RiskLevel,
-    SkillMetadata,
-    ToolMetadata,
-)
+from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
 # ==============================================================================
 # WEB SEARCH TOOL
@@ -31,30 +26,20 @@ from app.skills.base import (
 logger = logging.getLogger(__name__)
 
 
-def perform_web_search(
-    query: str,
-) -> str:
+def perform_web_search(query: str) -> str:
     """
     Search the public web and return a compact JSON result set.
     """
     if not query.strip():
-        raise ValueError(
-            "Search query cannot be empty: say what to search for."
-        )
+        raise ValueError("Search query cannot be empty: say what to search for.")
 
     try:
-        results = DDGS().text(
-            query,
-            max_results=3,
-        )
+        results = DDGS().text(query, max_results=3)
 
         if not results:
             return "No web results found."
 
-        return json.dumps(
-            results,
-            ensure_ascii=False,
-        )
+        return json.dumps(results, ensure_ascii=False)
 
     except Exception as exc:  # noqa: BLE001 - a search error becomes the tool's answer
         logger.warning("Web search failed: %s", exc)
@@ -78,10 +63,7 @@ class WebSearchSkill(BaseSkill):
         """
         return SkillMetadata(
             name="web_search",
-            description=(
-                "Searches public web content for current or externally "
-                "verified information."
-            ),
+            description=("Searches public web content for current or externally verified information."),
             version="1.0.0",
         )
 
@@ -90,9 +72,7 @@ class WebSearchSkill(BaseSkill):
         """
         Return the executable web-search tool.
         """
-        return [
-            perform_web_search,
-        ]
+        return [perform_web_search]
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
         """
@@ -101,15 +81,20 @@ class WebSearchSkill(BaseSkill):
         return {
             "perform_web_search": ToolMetadata(
                 name="perform_web_search",
-                examples=["cerca su internet", "cerca online", "notizie", "ultime", "search the web", "look up online", "news", "latest"],
-                description=(
-                    "Search the public internet using DuckDuckGo."
-                ),
+                examples=[
+                    "cerca su internet",
+                    "cerca online",
+                    "notizie",
+                    "ultime",
+                    "search the web",
+                    "look up online",
+                    "news",
+                    "latest",
+                ],
+                description=("Search the public internet using DuckDuckGo."),
                 risk_level=RiskLevel.MEDIUM,
                 requires_approval=False,
-                permissions_required=[
-                    Permission.NETWORK_ACCESS.value,
-                ],
+                permissions_required=[Permission.NETWORK_ACCESS.value],
                 network_access=True,
                 filesystem_access=False,
                 max_runtime=20,
@@ -118,22 +103,16 @@ class WebSearchSkill(BaseSkill):
                 idempotent=True,
                 input_schema={
                     "type": "object",
-                    "properties": {
-                        "query": {
-                            "type": "string",
-                            "minLength": 1,
-                        }
-                    },
+                    "properties": {"query": {"type": "string", "minLength": 1}},
                     "required": ["query"],
                     "additionalProperties": False,
                 },
-                output_schema={
-                    "type": "string",
-                },
+                output_schema={"type": "string"},
                 sandbox_profile="network",
                 audit_policy="standard",
             )
         }
+
 
 def get_skill() -> BaseSkill:
     """

@@ -44,15 +44,9 @@ _BLOCK_MARKERS = {">", ">-", ">+", "|", "|-", "|+"}
 WARNING_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     (
         "download_and_run",
-        re.compile(
-            r"\b(curl|wget|iwr|invoke-webrequest)\b[^\n]*\|\s*(sudo\s+)?(\w*sh|iex|python\d?)\b",
-            re.IGNORECASE,
-        ),
+        re.compile(r"\b(curl|wget|iwr|invoke-webrequest)\b[^\n]*\|\s*(sudo\s+)?(\w*sh|iex|python\d?)\b", re.IGNORECASE),
     ),
-    (
-        "encoded_payload",
-        re.compile(r"[A-Za-z0-9+/]{200,}={0,2}"),
-    ),
+    ("encoded_payload", re.compile(r"[A-Za-z0-9+/]{200,}={0,2}")),
     (
         "instruction_override",
         re.compile(
@@ -64,19 +58,10 @@ WARNING_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     ),
     (
         "secrets",
-        re.compile(
-            r"\.env\b|id_rsa|\.ssh\b|private[\s_-]key|credential|password|api[\s_-]?key",
-            re.IGNORECASE,
-        ),
+        re.compile(r"\.env\b|id_rsa|\.ssh\b|private[\s_-]key|credential|password|api[\s_-]?key", re.IGNORECASE),
     ),
-    (
-        "bundled_files",
-        re.compile(r"(?<![\w/.])(scripts|references|assets)/[\w.-]+"),
-    ),
-    (
-        "external_links",
-        re.compile(r"https?://", re.IGNORECASE),
-    ),
+    ("bundled_files", re.compile(r"(?<![\w/.])(scripts|references|assets)/[\w.-]+")),
+    ("external_links", re.compile(r"https?://", re.IGNORECASE)),
 )
 
 
@@ -192,7 +177,7 @@ def parse_skill_md(text: str) -> ParsedSkill:
     fields = _front_matter(lines[1:end])
     name = skill_slug(fields.get("name", ""))
     description = " ".join(fields.get("description", "").split())
-    body = "\n".join(lines[end + 1:]).strip()
+    body = "\n".join(lines[end + 1 :]).strip()
 
     if not name:
         raise SkillFormatError("The front matter has no name.")
@@ -254,20 +239,13 @@ def raw_skill_url(url: str) -> str:
     return f"https://raw.githubusercontent.com/{quoted}"
 
 
-async def fetch_skill_md(
-    url: str,
-    transport: Optional[httpx.AsyncBaseTransport] = None,
-) -> Tuple[str, str]:
+async def fetch_skill_md(url: str, transport: Optional[httpx.AsyncBaseTransport] = None) -> Tuple[str, str]:
     """
     Download a SKILL.md; returns (text, the address it was read from).
     """
     current = raw_skill_url(url)
 
-    async with httpx.AsyncClient(
-        follow_redirects=False,
-        timeout=FETCH_TIMEOUT_SECONDS,
-        transport=transport,
-    ) as client:
+    async with httpx.AsyncClient(follow_redirects=False, timeout=FETCH_TIMEOUT_SECONDS, transport=transport) as client:
         for _ in range(MAX_REDIRECTS + 1):
             if urllib.parse.urlsplit(current).scheme != "https":
                 raise SkillFetchError("The link redirects to an address that is not https.")

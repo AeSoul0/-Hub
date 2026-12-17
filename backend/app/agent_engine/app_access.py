@@ -30,10 +30,16 @@ _CHANGE = re.compile(
     r"\b(?:set|select|use|enable|disable|turn|change|switch|configure|install|update|lower|raise|"
     r"metti|imposta|usa|seleziona|attiva|disattiva|cambia|configura|installa|riduci|aumenta|abbassa|porta)\b"
 )
-APP_ACCESS_TOOLS = frozenset({
-    "get_app_state", "get_voice_settings", "set_app_setting", "set_interface_language",
-    "set_voice_language_warning", "set_piper_voice",
-})
+APP_ACCESS_TOOLS = frozenset(
+    {
+        "get_app_state",
+        "get_voice_settings",
+        "set_app_setting",
+        "set_interface_language",
+        "set_voice_language_warning",
+        "set_piper_voice",
+    }
+)
 # save_draft copies a draft onto the computer: only on a clear request too (ADR-112).
 _FILE_CREATE_TOOLS = frozenset({"write_file", "make_folder", "save_draft"})
 _FILE_EDIT_TOOLS = frozenset({"replace_file"})
@@ -44,7 +50,9 @@ _FILE_TARGET = re.compile(
 )
 _FILE_PATH = re.compile(r"[\w./\\-]+\.[a-z0-9]{1,8}\b")
 _FILE_CREATE = r"(?:create|make|write|save|export|generate|copy|add|crea|scrivi|salva|esporta|genera|copia|aggiungi)"
-_FILE_EDIT = r"(?:edit|modify|update|append|overwrite|replace|write|add|modifica|aggiorna|sovrascrivi|sostituisci|aggiungi)"
+_FILE_EDIT = (
+    r"(?:edit|modify|update|append|overwrite|replace|write|add|modifica|aggiorna|sovrascrivi|sostituisci|aggiungi)"
+)
 _INSTRUCTIONS_ONLY = re.compile(
     r"^(?:(?:tell me |explain )?how (?:to|do i|can i)|what happens|come (?:si|posso|faccio)|spiegami come)\b"
 )
@@ -63,7 +71,7 @@ def _asks_for(text: str, verbs: str) -> bool:
 
 
 def scope_app_tools(
-    text: str, selected: list[str] | None, registered: Iterable[str], *, subagent: bool, file_writes: bool = False,
+    text: str, selected: list[str] | None, registered: Iterable[str], *, subagent: bool, file_writes: bool = False
 ) -> list[str] | None:
     """Apply the request grant to both model exposure and Gateway authorization."""
     available = list(registered)

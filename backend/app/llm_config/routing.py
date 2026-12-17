@@ -29,13 +29,7 @@ class Role(str, Enum):
     TRIAGE = "triage"
 
 
-IMPLEMENTER_ROLES = (
-    Role.ARCHITECT,
-    Role.RESEARCH,
-    Role.FAST_WORKER,
-    Role.TRIAGE,
-)
-
+IMPLEMENTER_ROLES = (Role.ARCHITECT, Role.RESEARCH, Role.FAST_WORKER, Role.TRIAGE)
 
 
 class RoutingConfigError(ValueError):
@@ -72,8 +66,7 @@ class ModelTarget:
 
         if not separator or not model or provider not in PROVIDERS:
             raise RoutingConfigError(
-                f"Invalid model target '{raw}': expected 'provider:model' "
-                f"with provider in {', '.join(PROVIDERS)}."
+                f"Invalid model target '{raw}': expected 'provider:model' with provider in {', '.join(PROVIDERS)}."
             )
 
         return cls(provider=provider, model=model)
@@ -108,9 +101,7 @@ class RoutingConfig:
 
             unknown = set(configured) - {role.value for role in Role}
             if unknown:
-                raise RoutingConfigError(
-                    f"Unknown roles in AEHUB_MODEL_ROLES: {', '.join(sorted(unknown))}."
-                )
+                raise RoutingConfigError(f"Unknown roles in AEHUB_MODEL_ROLES: {', '.join(sorted(unknown))}.")
 
         chains: Dict[Role, Tuple[ModelTarget, ...]] = {}
 
@@ -125,9 +116,7 @@ class RoutingConfig:
                 entries = [entries]
 
             if not isinstance(entries, list) or not entries:
-                raise RoutingConfigError(
-                    f"Role '{role.value}' needs a non-empty list of 'provider:model'."
-                )
+                raise RoutingConfigError(f"Role '{role.value}' needs a non-empty list of 'provider:model'.")
 
             chains[role] = tuple(ModelTarget.parse(entry) for entry in entries)
 
@@ -164,9 +153,7 @@ def ensure_distinct_models(implementer: Any, critic: Any) -> None:
     shared = (implementer_models & critic_models) - {None}
 
     if shared:
-        raise RoutingConfigError(
-            f"Implementer and Critic use the same model ({', '.join(sorted(shared))})."
-        )
+        raise RoutingConfigError(f"Implementer and Critic use the same model ({', '.join(sorted(shared))}).")
 
 
 __all__ = [

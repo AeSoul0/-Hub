@@ -13,32 +13,15 @@ import asyncio
 import logging
 from typing import Any, Dict, List, Optional
 
-from app.agent_engine.control import (
-    RunLimits,
-    run_interruptible,
-)
+from app.agent_engine.control import RunLimits, run_interruptible
 from app.agent_engine.reply.steering import has_unread, read_steers
 from app.agent_engine.reply.streaming import current_draft
 from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.runtime_limits import _active_seconds
-from app.agent_engine.runtime_loop import (
-    PLAN_TOOLS,
-    _draft_state,
-    _Ended,
-    _mark_draft,
-    _RunLoop,
-    _turn_limit,
-)
-from app.contracts.errors import (
-    RunCancelledError,
-    RunInterrupted,
-    TaskTimeoutError,
-)
+from app.agent_engine.runtime_loop import PLAN_TOOLS, _draft_state, _Ended, _mark_draft, _RunLoop, _turn_limit
+from app.contracts.errors import RunCancelledError, RunInterrupted, TaskTimeoutError
 from app.contracts.models import AgentRunStatus
-from app.core.security import (
-    Principal,
-    SubagentCapabilitySet,
-)
+from app.core.security import Principal, SubagentCapabilitySet
 
 logger = logging.getLogger(__name__)
 
@@ -71,25 +54,17 @@ class TurnsMixin(RuntimeHost):
         ends the attempt.
         Returns _Ended when the run ends here.
         """
-        if (
-            cancellation_token is not None
-            and getattr(
-                cancellation_token,
-                "is_cancelled",
-                False,
+        if cancellation_token is not None and getattr(cancellation_token, "is_cancelled", False):
+            return _Ended(
+                self._stop_run(
+                    loop.agent_run,
+                    RunCancelledError(getattr(cancellation_token, "reason", None) or "Run cancelled."),
+                    loop.current_attempt,
+                    loop.turn,
+                    loop.worker_context,
+                    loop.last_feedback,
+                )
             )
-        ):
-            return _Ended(self._stop_run(
-                loop.agent_run,
-                RunCancelledError(
-                    getattr(cancellation_token, "reason", None)
-                    or "Run cancelled."
-                ),
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            ))
 
         if timeout is not None:
             elapsed = _active_seconds(loop.agent_run)
@@ -97,17 +72,9 @@ class TurnsMixin(RuntimeHost):
             if elapsed >= timeout:
                 loop.agent_run.status = AgentRunStatus.FAILED
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
-                raise TaskTimeoutError(
-                    "Task execution exceeded configured timeout."
-                )
+                raise TaskTimeoutError("Task execution exceeded configured timeout.")
 
         loop.worker_completed = False
         loop.worker_result = None
@@ -129,28 +96,21 @@ class TurnsMixin(RuntimeHost):
             # Messages the user wrote meanwhile (roadmap point 5).
             await read_steers(run_id, loop.worker_context)
 
-            spend_stop = self._check_spend(
-                loop.agent_run,
-                principal.id,
-                limits,
-            )
+            spend_stop = self._check_spend(loop.agent_run, principal.id, limits)
 
             if spend_stop is not None:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    spend_stop,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run,
+                        spend_stop,
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.worker_context,
+                        loop.last_feedback,
+                    )
+                )
 
-            await self._emit_state(
-                session_id,
-                run_id,
-                "planning",
-                workspace_id=workspace_id,
-            )
+            await self._emit_state(session_id, run_id, "planning", workspace_id=workspace_id)
 
             model_context, context_report = self.context_manager.build(
                 loop.worker_context,
@@ -162,8 +122,7 @@ class TurnsMixin(RuntimeHost):
             )
 
             loop.agent_run.usage["context_peak_tokens"] = max(
-                int(loop.agent_run.usage.get("context_peak_tokens", 0)),
-                context_report.total_tokens,
+                int(loop.agent_run.usage.get("context_peak_tokens", 0)), context_report.total_tokens
             )
 
             await _mark_draft(_draft_state(worker, loop.worker_context))
@@ -177,86 +136,43 @@ class TurnsMixin(RuntimeHost):
                     if elapsed >= timeout:
                         raise asyncio.TimeoutError()
 
-                    remaining = max(
-                        0.1,
-                        timeout - elapsed,
-                    )
+                    remaining = max(0.1, timeout - elapsed)
 
                     step_result = await asyncio.wait_for(
-                        run_interruptible(
-                            worker.generate(
-                                model_context
-                            ),
-                            cancellation_token,
-                        ),
-                        timeout=remaining,
+                        run_interruptible(worker.generate(model_context), cancellation_token), timeout=remaining
                     )
                 else:
-                    step_result = await run_interruptible(
-                        worker.generate(
-                            model_context
-                        ),
-                        cancellation_token,
-                    )
+                    step_result = await run_interruptible(worker.generate(model_context), cancellation_token)
 
             except RunInterrupted as exc:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    exc,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run, exc, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback
+                    )
+                )
 
             except asyncio.TimeoutError as exc:
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "TaskTimeoutError"
-                )
+                loop.agent_run.errors.append("TaskTimeoutError")
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
-                raise TaskTimeoutError(
-                    "Worker execution exceeded configured timeout."
-                ) from exc
+                raise TaskTimeoutError("Worker execution exceeded configured timeout.") from exc
 
             except Exception as exc:  # noqa: BLE001 - the run fails with the worker's error recorded
                 logger.warning("Worker failed in run %s: %s", run_id, exc)
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    f"Worker failed: {exc}"
-                )
+                loop.agent_run.errors.append(f"Worker failed: {exc}")
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
                 break
 
             if not isinstance(step_result, dict):
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Worker returned an invalid execution payload."
-                )
+                loop.agent_run.errors.append("Worker returned an invalid execution payload.")
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
                 break
 
@@ -278,25 +194,20 @@ class TurnsMixin(RuntimeHost):
             )
 
             if usage_stop is not None:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    usage_stop,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run,
+                        usage_stop,
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.worker_context,
+                        loop.last_feedback,
+                    )
+                )
 
-            proposals = step_result.get(
-                "tool_proposals",
-                [],
-            )
+            proposals = step_result.get("tool_proposals", [])
 
-            if (
-                not proposals
-                and has_unread(run_id)
-                and loop.turn < _turn_limit(loop.worker_context, max_turns)
-            ):
+            if not proposals and has_unread(run_id) and loop.turn < _turn_limit(loop.worker_context, max_turns):
                 # A message came while the answer was written: the answer
                 # is written again with it.
                 draft = current_draft()
@@ -305,18 +216,10 @@ class TurnsMixin(RuntimeHost):
                 continue
 
             if not proposals:
-                loop.worker_result = step_result.get(
-                    "output"
-                )
+                loop.worker_result = step_result.get("output")
                 loop.worker_completed = True
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
                 break
 
@@ -325,46 +228,23 @@ class TurnsMixin(RuntimeHost):
 
             if len(work) > max_tool_calls:
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Exceeded max tool calls per worker turn."
-                )
+                loop.agent_run.errors.append("Exceeded max tool calls per worker turn.")
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
                 break
 
-            tool_calls_used = int(
-                loop.agent_run.usage.get(
-                    "tool_calls",
-                    0,
-                )
-            )
+            tool_calls_used = int(loop.agent_run.usage.get("tool_calls", 0))
 
             if tool_calls_used + len(work) > max_total_tool_calls:
                 loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(
-                    "Exceeded max tool calls per run."
-                )
+                loop.agent_run.errors.append("Exceeded max tool calls per run.")
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
                 break
 
-            loop.agent_run.usage["tool_calls"] = (
-                tool_calls_used + len(work)
-            )
+            loop.agent_run.usage["tool_calls"] = tool_calls_used + len(work)
 
             ended: Optional[_Ended] = await self._run_proposals(
                 loop,

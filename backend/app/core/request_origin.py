@@ -17,21 +17,9 @@ def allowed_origins() -> List[str]:
     Browser origins allowed to call the API and open the WebSocket:
     FRONTEND_URL plus the comma-separated AEHUB_ALLOWED_ORIGINS.
     """
-    origins = [
-        os.getenv(
-            "FRONTEND_URL",
-            "http://localhost:3000",
-        )
-    ]
+    origins = [os.getenv("FRONTEND_URL", "http://localhost:3000")]
 
-    origins += [
-        origin.strip()
-        for origin in os.getenv(
-            "AEHUB_ALLOWED_ORIGINS",
-            "",
-        ).split(",")
-        if origin.strip()
-    ]
+    origins += [origin.strip() for origin in os.getenv("AEHUB_ALLOWED_ORIGINS", "").split(",") if origin.strip()]
 
     return [origin.rstrip("/") for origin in origins]
 
@@ -61,11 +49,7 @@ def allowed_hosts() -> List[str]:
     AEHUB_ALLOWED_HOSTS. Any other Host header is a DNS-rebinding attempt
     or a deployment that has to be declared.
     """
-    extra = [
-        host.strip().lower()
-        for host in os.getenv("AEHUB_ALLOWED_HOSTS", "").split(",")
-        if host.strip()
-    ]
+    extra = [host.strip().lower() for host in os.getenv("AEHUB_ALLOWED_HOSTS", "").split(",") if host.strip()]
 
     return list(LOOPBACK_HOSTS) + extra
 

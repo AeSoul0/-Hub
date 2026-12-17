@@ -62,13 +62,7 @@ VOICE_TARGET = 2.0
 
 # The events that show the user something is happening.
 VISIBLE_EVENTS = frozenset(
-    {
-        "tool.proposed",
-        "tool.approval_required",
-        "approval.requested",
-        "plan.updated",
-        "subagent.spawned",
-    }
+    {"tool.proposed", "tool.approval_required", "approval.requested", "plan.updated", "subagent.spawned"}
 )
 PLAN_TOOLS = frozenset({"plan_steps", "plan_step"})
 
@@ -87,9 +81,7 @@ FIRST_VISIBLE_SECONDS = Histogram(
     buckets=_BUCKETS,
 )
 VOICE_SECONDS = Histogram(
-    "aehub_voice_first_word_seconds",
-    "From the end of a spoken command to the first word read back.",
-    buckets=_BUCKETS,
+    "aehub_voice_first_word_seconds", "From the end of a spoken command to the first word read back.", buckets=_BUCKETS
 )
 PHASE_SECONDS = Histogram(
     "aehub_command_phase_seconds", "Time of a command in each phase.", ["phase"], buckets=_BUCKETS

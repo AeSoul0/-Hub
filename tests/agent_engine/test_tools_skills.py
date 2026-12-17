@@ -52,13 +52,7 @@ from app.skills import imported_skills, skill_md
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from app.skills.mcp_bridge import is_mcp_server_allowed
 from app.skills.registry import SkillRegistry
-from app.skills.skill_md import (
-    SkillFetchError,
-    SkillFormatError,
-    fetch_skill_md,
-    parse_skill_md,
-    raw_skill_url,
-)
+from app.skills.skill_md import SkillFetchError, SkillFormatError, fetch_skill_md, parse_skill_md, raw_skill_url
 
 ADMIN = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="w")
 MEMBER = Principal(id="member", role=RoleEnum.MEMBER, workspace_id="w")

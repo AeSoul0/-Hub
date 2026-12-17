@@ -16,16 +16,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.agent_engine.runtime import AgentRuntime
-from app.contracts.errors import (
-    MaxTurnsReachedError,
-    TaskTimeoutError,
-)
-from app.contracts.models import (
-    CheckerDecision,
-    CheckerDecisionEnum,
-    ToolProposal,
-    ToolSpec,
-)
+from app.contracts.errors import MaxTurnsReachedError, TaskTimeoutError
+from app.contracts.models import CheckerDecision, CheckerDecisionEnum, ToolProposal, ToolSpec
 from app.core.security import Principal, RoleEnum
 from app.runtime.tool_gateway import ToolResult
 

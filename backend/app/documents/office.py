@@ -106,9 +106,7 @@ def docx_lines(data: bytes) -> List[str]:
 def pptx_slides(data: bytes) -> List[str]:
     """The text of each slide, in slide order."""
     package = _Package(data)
-    numbered = sorted(
-        (int(match.group(1)), name) for name in package.names if (match := _SLIDE.match(name))
-    )
+    numbered = sorted((int(match.group(1)), name) for name in package.names if (match := _SLIDE.match(name)))
     slides: List[str] = []
     for _, name in numbered:
         paragraphs = [

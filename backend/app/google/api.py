@@ -96,7 +96,9 @@ async def list_events(days: float = 7, query: str = "", now: Optional[datetime] 
     ]
 
 
-def event_body(title: str, start: str, end: str = "", all_day: bool = False, location: str = "", description: str = "") -> Dict[str, Any]:
+def event_body(
+    title: str, start: str, end: str = "", all_day: bool = False, location: str = "", description: str = ""
+) -> Dict[str, Any]:
     """The event Google receives: a whole day, or a start and an end (an hour by default)."""
     if not title.strip():
         raise ValueError("An event needs a title.")
@@ -170,13 +172,20 @@ def _text_of(payload: Dict[str, Any]) -> str:
 
 
 async def search_mail(query: str, limit: int = MAX_MESSAGES) -> List[Dict[str, str]]:
-    listed = await _call("GET", f"{GMAIL}/messages", params={"q": query, "maxResults": str(max(1, min(limit, MAX_MESSAGES)))})
+    listed = await _call(
+        "GET", f"{GMAIL}/messages", params={"q": query, "maxResults": str(max(1, min(limit, MAX_MESSAGES)))}
+    )
     found: List[Dict[str, str]] = []
     for item in listed.get("messages") or []:
         message = await _call(
             "GET",
             f"{GMAIL}/messages/{item['id']}",
-            params=[("format", "metadata"), ("metadataHeaders", "From"), ("metadataHeaders", "Subject"), ("metadataHeaders", "Date")],
+            params=[
+                ("format", "metadata"),
+                ("metadataHeaders", "From"),
+                ("metadataHeaders", "Subject"),
+                ("metadataHeaders", "Date"),
+            ],
         )
         headers = _headers(message.get("payload") or {})
         found.append(
@@ -254,4 +263,3 @@ __all__ = [
     "search_mail",
     "send_mail",
 ]
-

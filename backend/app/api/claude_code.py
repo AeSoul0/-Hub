@@ -96,8 +96,13 @@ def terminal_command(arguments: List[str]) -> Optional[List[str]]:
     """
     if sys.platform == "darwin":
         line = " ".join(f"'{argument}'" for argument in arguments)
-        return ["osascript", "-e", f'tell application "Terminal" to do script "{line}"', "-e",
-                'tell application "Terminal" to activate']
+        return [
+            "osascript",
+            "-e",
+            f'tell application "Terminal" to do script "{line}"',
+            "-e",
+            'tell application "Terminal" to activate',
+        ]
     if os.name == "nt":
         return ["cmd.exe", "/c", "start", "Claude Code", "cmd.exe", "/k", *arguments]
     for name, flag in LINUX_TERMINALS:

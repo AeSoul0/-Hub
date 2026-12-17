@@ -18,11 +18,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import (
-    Float,
-    String,
-    Text,
-)
+from sqlalchemy import Float, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.clock import UTCDateTime, utc_now
@@ -42,65 +38,25 @@ class AgentRun(Base):
 
     __tablename__ = "agent_runs"
 
-    id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-        default=lambda: str(
-            uuid.uuid4()
-        ),
-    )
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
 
-    session_id: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-        index=True,
-    )
+    session_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
 
-    principal_id: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-    )
+    principal_id: Mapped[str] = mapped_column(String, nullable=False)
 
-    role: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-        default="agent",
-    )
+    role: Mapped[str] = mapped_column(String, nullable=False, default="agent")
 
-    input_data: Mapped[str] = mapped_column(
-        Text,
-        nullable=False,
-    )
+    input_data: Mapped[str] = mapped_column(Text, nullable=False)
 
-    status: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-        default="queued",
-        index=True,
-    )
+    status: Mapped[str] = mapped_column(String, nullable=False, default="queued", index=True)
 
-    result: Mapped[Optional[str]] = mapped_column(
-        Text,
-        nullable=True,
-    )
+    result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    error: Mapped[Optional[str]] = mapped_column(
-        Text,
-        nullable=True,
-    )
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        default=utc_now,
-        nullable=False,
-    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
 
-    updated_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        default=utc_now,
-        onupdate=utc_now,
-        nullable=False,
-    )
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
 # ==============================================================================
@@ -117,21 +73,11 @@ class IdempotencyKey(Base):
 
     __tablename__ = "idempotency_keys"
 
-    key: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-    )
+    key: Mapped[str] = mapped_column(String, primary_key=True)
 
-    result: Mapped[str] = mapped_column(
-        Text,
-        nullable=False,
-    )
+    result: Mapped[str] = mapped_column(Text, nullable=False)
 
-    expires_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        nullable=False,
-        index=True,
-    )
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
 
 
 # ==============================================================================
@@ -149,27 +95,13 @@ class Budget(Base):
 
     __tablename__ = "budgets"
 
-    principal_id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-    )
+    principal_id: Mapped[str] = mapped_column(String, primary_key=True)
 
-    max_budget: Mapped[float] = mapped_column(
-        Float,
-        nullable=False,
-    )
+    max_budget: Mapped[float] = mapped_column(Float, nullable=False)
 
-    consumed_budget: Mapped[float] = mapped_column(
-        Float,
-        nullable=False,
-        default=0.0,
-    )
+    consumed_budget: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
 
-    currency: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-        default="USD",
-    )
+    currency: Mapped[str] = mapped_column(String, nullable=False, default="USD")
 
 
 # ==============================================================================
@@ -186,33 +118,13 @@ class MonthlySpend(Base):
 
     __tablename__ = "monthly_spend"
 
-    principal_id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-    )
+    principal_id: Mapped[str] = mapped_column(String, primary_key=True)
 
-    period: Mapped[str] = mapped_column(
-        String(7),
-        primary_key=True,
-    )
+    period: Mapped[str] = mapped_column(String(7), primary_key=True)
 
-    spent: Mapped[float] = mapped_column(
-        Float,
-        nullable=False,
-        default=0.0,
-    )
+    spent: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
 
-    updated_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        default=utc_now,
-        onupdate=utc_now,
-        nullable=False,
-    )
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
-__all__ = [
-    "AgentRun",
-    "IdempotencyKey",
-    "Budget",
-    "MonthlySpend",
-]
+__all__ = ["AgentRun", "IdempotencyKey", "Budget", "MonthlySpend"]

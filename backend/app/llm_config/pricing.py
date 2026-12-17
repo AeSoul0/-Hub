@@ -83,14 +83,9 @@ def parse_prices(raw: str) -> Dict[str, Tuple[float, float]]:
 
     try:
         table = json.loads(raw)
-        prices = {
-            str(model): (float(price["input"]), float(price["output"]))
-            for model, price in table.items()
-        }
+        prices = {str(model): (float(price["input"]), float(price["output"])) for model, price in table.items()}
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
-        raise ValueError(
-            'Prices must be a JSON object: model -> {"input": USD, "output": USD}.'
-        ) from exc
+        raise ValueError('Prices must be a JSON object: model -> {"input": USD, "output": USD}.') from exc
 
     if any(not math.isfinite(value) or value < 0 for pair in prices.values() for value in pair):
         raise ValueError("Prices must be finite and non-negative.")
@@ -244,11 +239,7 @@ def compute_cost(
 
 def _read(source: Any, *names: str) -> Optional[int]:
     for name in names:
-        value = (
-            source.get(name)
-            if isinstance(source, dict)
-            else getattr(source, name, None)
-        )
+        value = source.get(name) if isinstance(source, dict) else getattr(source, name, None)
 
         if isinstance(value, (int, float)):
             return int(value)
@@ -268,9 +259,7 @@ def usage_from_response(model: str, raw_usage: Any, *, provider: str = "") -> Mo
     output_tokens = _read(raw_usage, "output_tokens", "completion_tokens") or 0
     cache_read = _read(raw_usage, "cache_read_tokens") or 0
     cache_write = _read(raw_usage, "cache_write_tokens") or 0
-    cost, estimated = compute_cost(
-        model, input_tokens, output_tokens, cache_read, cache_write, provider=provider
-    )
+    cost, estimated = compute_cost(model, input_tokens, output_tokens, cache_read, cache_write, provider=provider)
 
     return ModelUsage(
         model=model,

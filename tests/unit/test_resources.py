@@ -8,12 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.agent_engine.resources import (
-    PROFILES,
-    InsufficientResources,
-    ResourceManager,
-    TaskClass,
-)
+from app.agent_engine.resources import PROFILES, InsufficientResources, ResourceManager, TaskClass
 
 
 @pytest.mark.parametrize(

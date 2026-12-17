@@ -10,34 +10,14 @@ import inspect
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.agent_engine.control import (
-    RunLimits,
-)
-from app.agent_engine.delegation import (
-    DELEGATE_TOOL,
-    DelegationScope,
-    clear_delegation_scope,
-    set_delegation_scope,
-)
+from app.agent_engine.control import RunLimits
+from app.agent_engine.delegation import DELEGATE_TOOL, DelegationScope, clear_delegation_scope, set_delegation_scope
 from app.agent_engine.events import EventDispatcher
-from app.agent_engine.planning.plan_estimate import (
-    PLAN_TOOL,
-    estimate_plan,
-    not_confirmed,
-    over_limit,
-)
+from app.agent_engine.planning.plan_estimate import PLAN_TOOL, estimate_plan, not_confirmed, over_limit
 from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.runtime_limits import live_active_seconds
-from app.contracts.errors import (
-    ApprovalRequiredError,
-    RunInterrupted,
-)
-from app.contracts.models import (
-    AgentRun,
-    Observation,
-    ToolProposal,
-    ToolSpec,
-)
+from app.contracts.errors import ApprovalRequiredError, RunInterrupted
+from app.contracts.models import AgentRun, Observation, ToolProposal, ToolSpec
 from app.core.security import (
     BudgetState,
     PolicyEngine,
@@ -49,10 +29,7 @@ from app.core.security import (
 from app.core.stopping import run_stoppable
 from app.files import drafts
 from app.runtime.tool_gateway import ToolInvocation
-from app.skills.memory_skill import (
-    clear_memory_context,
-    set_memory_context,
-)
+from app.skills.memory_skill import clear_memory_context, set_memory_context
 from app.skills.registry import skill_registry
 
 logger = logging.getLogger(__name__)
@@ -84,144 +61,50 @@ class ToolsMixin(RuntimeHost):
             tool = skill_registry.get_tool(tool_name)
             metadata = skill_registry.get_tool_metadata(tool_name)
         except Exception as exc:
-            raise ValueError(
-                f"Tool '{tool_name}' is not registered in SkillRegistry."
-            ) from exc
+            raise ValueError(f"Tool '{tool_name}' is not registered in SkillRegistry.") from exc
 
         if tool is None:
-            raise ValueError(
-                f"Tool '{tool_name}' has no executable implementation."
-            )
+            raise ValueError(f"Tool '{tool_name}' has no executable implementation.")
 
         if metadata is None:
-            raise ValueError(
-                f"Tool '{tool_name}' has no security metadata."
-            )
+            raise ValueError(f"Tool '{tool_name}' has no security metadata.")
 
         return tool, metadata
 
     @classmethod
-    def _build_tool_spec(
-        cls,
-        tool_name: str,
-    ) -> ToolSpec:
+    def _build_tool_spec(cls, tool_name: str) -> ToolSpec:
         """
         Convert SkillRegistry metadata into the canonical ToolSpec contract.
         """
         _, metadata = cls._resolve_tool(tool_name)
 
-        risk_level = getattr(
-            metadata.risk_level,
-            "value",
-            metadata.risk_level,
-        )
+        risk_level = getattr(metadata.risk_level, "value", metadata.risk_level)
 
-        input_schema = getattr(
-            metadata,
-            "input_schema",
-            {},
-        ) or {}
+        input_schema = getattr(metadata, "input_schema", {}) or {}
 
-        output_schema = getattr(
-            metadata,
-            "output_schema",
-            {},
-        ) or {}
+        output_schema = getattr(metadata, "output_schema", {}) or {}
 
-        permissions = list(
-            getattr(
-                metadata,
-                "permissions_required",
-                [],
-            )
-            or []
-        )
+        permissions = list(getattr(metadata, "permissions_required", []) or [])
 
         return ToolSpec(
             name=metadata.name,
-            version=str(
-                getattr(
-                    metadata,
-                    "version",
-                    "1.0.0",
-                )
-            ),
+            version=str(getattr(metadata, "version", "1.0.0")),
             description=metadata.description,
             input_schema=input_schema,
             output_schema=output_schema,
             risk_level=str(risk_level).upper(),
             permissions=permissions,
-            network_access=bool(
-                getattr(
-                    metadata,
-                    "network_access",
-                    False,
-                )
-            ),
-            filesystem_access=bool(
-                getattr(
-                    metadata,
-                    "filesystem_access",
-                    False,
-                )
-            ),
-            max_runtime=int(
-                getattr(
-                    metadata,
-                    "max_runtime",
-                    DEFAULT_TOOL_RUNTIME,
-                )
-            ),
-            max_output=int(
-                getattr(
-                    metadata,
-                    "max_output",
-                    DEFAULT_MAX_OUTPUT,
-                )
-            ),
-            max_cost=float(
-                getattr(
-                    metadata,
-                    "max_cost",
-                    DEFAULT_TOOL_COST,
-                )
-            ),
-            idempotent=bool(
-                getattr(
-                    metadata,
-                    "idempotent",
-                    False,
-                )
-            ),
-            requires_approval=bool(
-                getattr(
-                    metadata,
-                    "requires_approval",
-                    False,
-                )
-            ),
-            sandbox_profile=str(
-                getattr(
-                    metadata,
-                    "sandbox_profile",
-                    "default",
-                )
-            ),
-            audit_policy=str(
-                getattr(
-                    metadata,
-                    "audit_policy",
-                    "standard",
-                )
-            ),
+            network_access=bool(getattr(metadata, "network_access", False)),
+            filesystem_access=bool(getattr(metadata, "filesystem_access", False)),
+            max_runtime=int(getattr(metadata, "max_runtime", DEFAULT_TOOL_RUNTIME)),
+            max_output=int(getattr(metadata, "max_output", DEFAULT_MAX_OUTPUT)),
+            max_cost=float(getattr(metadata, "max_cost", DEFAULT_TOOL_COST)),
+            idempotent=bool(getattr(metadata, "idempotent", False)),
+            requires_approval=bool(getattr(metadata, "requires_approval", False)),
+            sandbox_profile=str(getattr(metadata, "sandbox_profile", "default")),
+            audit_policy=str(getattr(metadata, "audit_policy", "standard")),
             untrusted_output=cls._is_untrusted_output(metadata),
-            modifies_files=bool(
-                getattr(
-                    metadata,
-                    "modifies_files",
-                    False,
-                )
-            ),
+            modifies_files=bool(getattr(metadata, "modifies_files", False)),
         )
 
     @staticmethod
@@ -235,10 +118,7 @@ class ToolsMixin(RuntimeHost):
         if declared is not None:
             return bool(declared)
 
-        return bool(
-            getattr(metadata, "network_access", False)
-            or getattr(metadata, "filesystem_access", False)
-        )
+        return bool(getattr(metadata, "network_access", False) or getattr(metadata, "filesystem_access", False))
 
     @classmethod
     def _build_model_tools(
@@ -276,16 +156,12 @@ class ToolsMixin(RuntimeHost):
                 principal=principal,
                 tool_spec=spec,
                 tool_proposal=ToolProposal(
-                    tool_call_id="exposure-check",
-                    tool_name=tool_name,
-                    arguments={},
-                    run_id="exposure-check",
+                    tool_call_id="exposure-check", tool_name=tool_name, arguments={}, run_id="exposure-check"
                 ),
                 workspace_policy=workspace_policy(),
                 budget_state=BudgetState(),
                 task_context=TaskExecutionContext(
-                    is_subagent=capabilities is not None,
-                    subagent_capabilities=capabilities,
+                    is_subagent=capabilities is not None, subagent_capabilities=capabilities
                 ),
             )
 
@@ -297,8 +173,7 @@ class ToolsMixin(RuntimeHost):
                     "type": "function",
                     "name": spec.name,
                     "description": spec.description,
-                    "parameters": spec.input_schema
-                    or {"type": "object", "properties": {}},
+                    "parameters": spec.input_schema or {"type": "object", "properties": {}},
                 }
             )
 
@@ -321,12 +196,7 @@ class ToolsMixin(RuntimeHost):
         run context holds untrusted content, so memories written from then on
         are stored as untrusted.
         """
-        set_memory_context(
-            session_id=session_id,
-            workspace_id=workspace_id,
-            principal_id=principal_id,
-            trusted=trusted,
-        )
+        set_memory_context(session_id=session_id, workspace_id=workspace_id, principal_id=principal_id, trusted=trusted)
         # The files a tool makes are drafts of this conversation (ADR-112).
         draft_scope = drafts.set_session(session_id)
 
@@ -339,10 +209,7 @@ class ToolsMixin(RuntimeHost):
 
             # A tool in a thread checks the stop signal between units of
             # work, so a stopped run does not leave it going (Z4).
-            return await run_stoppable(
-                tool,
-                **arguments,
-            )
+            return await run_stoppable(tool, **arguments)
         finally:
             drafts.reset_session(draft_scope)
             clear_memory_context()
@@ -381,13 +248,9 @@ class ToolsMixin(RuntimeHost):
         modified_file: Optional[str] = None
 
         try:
-            tool, _ = self._resolve_tool(
-                proposal.tool_name
-            )
+            tool, _ = self._resolve_tool(proposal.tool_name)
 
-            spec = self._build_tool_spec(
-                proposal.tool_name
-            )
+            spec = self._build_tool_spec(proposal.tool_name)
 
             trusted = not spec.untrusted_output
 
@@ -400,9 +263,7 @@ class ToolsMixin(RuntimeHost):
 
             invocation = ToolInvocation(
                 tool_name=proposal.tool_name,
-                arguments=dict(
-                    proposal.arguments
-                ),
+                arguments=dict(proposal.arguments),
                 principal=principal,
                 session_id=session_id,
                 spec=spec,
@@ -418,9 +279,7 @@ class ToolsMixin(RuntimeHost):
                 tool=proposal.tool_name,
             )
 
-            async def executor(
-                **arguments: Any,
-            ) -> Any:
+            async def executor(**arguments: Any) -> Any:
                 set_delegation_scope(delegation)
 
                 try:
@@ -448,11 +307,7 @@ class ToolsMixin(RuntimeHost):
                 ),
             )
 
-            content = (
-                tool_result.output
-                if tool_result.success
-                else tool_result.error
-            )
+            content = tool_result.output if tool_result.success else tool_result.error
 
             succeeded = bool(tool_result.success)
 
@@ -481,11 +336,7 @@ class ToolsMixin(RuntimeHost):
         )
 
     @staticmethod
-    def _plan_needs_confirmation(
-        proposal: ToolProposal,
-        delegation: Optional[DelegationScope],
-        run_id: str,
-    ) -> bool:
+    def _plan_needs_confirmation(proposal: ToolProposal, delegation: Optional[DelegationScope], run_id: str) -> bool:
         """
         For the first plan of a top-level run: write its estimate in the plan
         (shown with it, ADR-054) and say whether it goes over the limits.
@@ -531,17 +382,12 @@ class ToolsMixin(RuntimeHost):
         )
 
     @staticmethod
-    def _record_observation(
-        worker_context: Dict[str, Any],
-        observation: Observation,
-    ) -> None:
+    def _record_observation(worker_context: Dict[str, Any], observation: Observation) -> None:
         """
         Append an observation and taint the run once untrusted content
         has entered the model context.
         """
-        worker_context["observations"].append(
-            observation
-        )
+        worker_context["observations"].append(observation)
 
         if not observation.trusted:
             worker_context["untrusted_context"] = True

@@ -2,17 +2,25 @@
 @file backend/app/contracts/errors.py
 @description The engine's exceptions: tool failures, policy violations, limits, approvals and state recovery.
 """
+
+
 class AgentEngineError(Exception):
     """Base exception for all Agent Engine errors."""
+
     pass
+
 
 class MaxTurnsReachedError(AgentEngineError):
     """Raised when the maximum number of turns is reached in an orchestration loop."""
+
     pass
+
 
 class TaskTimeoutError(AgentEngineError):
     """Raised when a task exceeds its execution deadline."""
+
     pass
+
 
 class ApprovalRequiredError(AgentEngineError):
     """Raised when an execution requires approval but hasn't received it."""
@@ -20,6 +28,7 @@ class ApprovalRequiredError(AgentEngineError):
     def __init__(self, message: str = "", approval_id: str | None = None) -> None:
         super().__init__(message)
         self.approval_id = approval_id
+
 
 class RunInterrupted(AgentEngineError):
     """

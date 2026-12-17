@@ -43,9 +43,7 @@ class ToolMetadata(BaseModel):
     risk_level: RiskLevel = RiskLevel.LOW
     requires_approval: bool = False
 
-    permissions_required: List[str] = Field(
-        default_factory=list,
-    )
+    permissions_required: List[str] = Field(default_factory=list)
 
     network_access: bool = False
     filesystem_access: bool = False
@@ -65,12 +63,8 @@ class ToolMetadata(BaseModel):
     # counted against AEHUB_RUN_MAX_FILES_MODIFIED.
     modifies_files: bool = False
 
-    input_schema: Dict[str, Any] = Field(
-        default_factory=dict,
-    )
-    output_schema: Dict[str, Any] = Field(
-        default_factory=dict,
-    )
+    input_schema: Dict[str, Any] = Field(default_factory=dict)
+    output_schema: Dict[str, Any] = Field(default_factory=dict)
 
     sandbox_profile: str = "default"
     audit_policy: str = "standard"
@@ -78,17 +72,13 @@ class ToolMetadata(BaseModel):
     # Words a user may use to ask for this tool, in Italian and English. Only
     # the skill index reads them (M15): they pick the tools a run is shown,
     # they never reach the model.
-    examples: List[str] = Field(
-        default_factory=list,
-    )
+    examples: List[str] = Field(default_factory=list)
 
     # Separate entries of the skill index for a tool that stands for many
     # things (use_skill: one entry per imported skill, ADR-109). Each entry
     # is found on its own, instead of one long text that ranks low and that
     # the embedder cuts. Only the skill index reads them.
-    index_entries: List[str] = Field(
-        default_factory=list,
-    )
+    index_entries: List[str] = Field(default_factory=list)
 
 
 class SkillMetadata(BaseModel):
@@ -96,15 +86,9 @@ class SkillMetadata(BaseModel):
     Describes an installed A.U.R.O.R.A. skill.
     """
 
-    name: str = Field(
-        ...,
-        description="Unique identifier for the skill.",
-    )
+    name: str = Field(..., description="Unique identifier for the skill.")
 
-    description: str = Field(
-        ...,
-        description="Human-readable description of the skill.",
-    )
+    description: str = Field(..., description="Human-readable description of the skill.")
 
     version: str = "1.0.0"
     author: str = "AeSoul"
@@ -134,9 +118,7 @@ class BaseSkill:
         """
         Return the metadata describing this skill.
         """
-        raise NotImplementedError(
-            "BaseSkill subclasses must implement the metadata property."
-        )
+        raise NotImplementedError("BaseSkill subclasses must implement the metadata property.")
 
     @property
     def tools(self) -> List[Callable[..., Any]]:
@@ -153,4 +135,3 @@ class BaseSkill:
         SkillRegistry and AgentRuntime.
         """
         return {}
-

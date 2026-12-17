@@ -49,7 +49,9 @@ MAX_AMBIGUOUS_CANDIDATES = 4
 MAX_HYBRID_WORDS = 4
 
 # Categories that describe toolkit/packaging rather than what the app does.
-_IGNORED_CATEGORIES = frozenset({"application", "gtk", "qt", "gnome", "kde", "xfce", "utility", "x-gnome-networksettings"})
+_IGNORED_CATEGORIES = frozenset(
+    {"application", "gtk", "qt", "gnome", "kde", "xfce", "utility", "x-gnome-networksettings"}
+)
 _IGNORED_ID_PARTS = frozenset({"app", "com", "desktop", "github", "io", "net", "org"})
 _VECTOR_CACHE = VectorCache()
 
@@ -101,7 +103,9 @@ def _windows_menus() -> List[Path]:
 def _linux_menus() -> List[Path]:
     home = Path.home()
     data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
-    data_dirs = [Path(part) for part in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if part]
+    data_dirs = [
+        Path(part) for part in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if part
+    ]
     folders = [data_home / "applications"] + [folder / "applications" for folder in data_dirs]
     folders += [
         data_home / "flatpak" / "exports" / "share" / "applications",
@@ -246,11 +250,7 @@ def _read(path: Path) -> Optional[List[InstalledApp]]:
         if data.get("version") != INDEX_VERSION:
             return None
         return [
-            InstalledApp(
-                name=str(item["name"]),
-                target=str(item["target"]),
-                details=str(item.get("details", "")),
-            )
+            InstalledApp(name=str(item["name"]), target=str(item["target"]), details=str(item.get("details", "")))
             for item in data["apps"]
         ]
     except (OSError, ValueError, KeyError, TypeError):
@@ -304,10 +304,7 @@ def _best(apps: List[InstalledApp], words: str) -> Optional[InstalledApp]:
     exact = [app for app in apps if spoken(app.name) == words]
     if exact:
         return exact[0]
-    for test in (
-        lambda name: name.startswith(words + " "),
-        lambda name: f" {words} " in f" {name} ",
-    ):
+    for test in (lambda name: name.startswith(words + " "), lambda name: f" {words} " in f" {name} "):
         candidates = [app for app in apps if test(spoken(app.name))]
         if len(candidates) == 1:
             return candidates[0]
@@ -320,10 +317,7 @@ def _direct_candidates(apps: List[InstalledApp], words: str) -> List[InstalledAp
     """Candidates when multiple app names share the spoken words as prefix or whole words."""
     if not words:
         return []
-    for test in (
-        lambda name: name.startswith(words + " "),
-        lambda name: f" {words} " in f" {name} ",
-    ):
+    for test in (lambda name: name.startswith(words + " "), lambda name: f" {words} " in f" {name} "):
         candidates = [app for app in apps if test(spoken(app.name))]
         if len(candidates) > 1:
             return candidates
@@ -360,25 +354,17 @@ def _hybrid_resolve(apps: List[InstalledApp], words: str) -> AppMatch:
     runner_up = hits[1] if len(hits) > 1 else None
 
     if top.lexical_score > 0:
-        if (
-            runner_up is None
-            or runner_up.lexical_score == 0.0
-            or top.lexical_score >= runner_up.lexical_score * 1.4
-        ):
+        if runner_up is None or runner_up.lexical_score == 0.0 or top.lexical_score >= runner_up.lexical_score * 1.4:
             return AppMatch(app=apps[int(top.id)])
         close = [
-            apps[int(hit.id)]
-            for hit in hits[:MAX_AMBIGUOUS_CANDIDATES]
-            if hit.lexical_score >= top.lexical_score * 0.7
+            apps[int(hit.id)] for hit in hits[:MAX_AMBIGUOUS_CANDIDATES] if hit.lexical_score >= top.lexical_score * 0.7
         ]
         if len(close) > 1:
             return AppMatch(candidates=tuple(close), ambiguous=True)
         return AppMatch(app=apps[int(top.id)])
 
     # Semantic-only match (no exact keyword/comment overlap).
-    if top.semantic_score >= 0.50 and (
-        runner_up is None or top.semantic_score - runner_up.semantic_score >= 0.08
-    ):
+    if top.semantic_score >= 0.50 and (runner_up is None or top.semantic_score - runner_up.semantic_score >= 0.08):
         return AppMatch(app=apps[int(top.id)])
     if top.semantic_score >= 0.38:
         close = [

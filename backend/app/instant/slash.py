@@ -66,12 +66,46 @@ COMMANDS: Tuple[Slash, ...] = (
     Slash("volume", "volume", "volume", "instant", "required", "computer"),
     Slash("pause", "pausa", "pause", "instant", "none", "computer", {"it": "pausa", "en": "pause"}),
     Slash("next", "avanti", "next", "instant", "none", "computer", {"it": "canzone successiva", "en": "next song"}),
-    Slash("previous", "indietro", "previous", "instant", "none", "computer", {"it": "canzone precedente", "en": "previous song"}),
-    Slash("lock", "blocca", "lock", "instant", "none", "computer", {"it": "blocca lo schermo", "en": "lock the screen"}),
-    Slash("screenshot", "screenshot", "screenshot", "instant", "none", "computer", {"it": "fai uno screenshot", "en": "take a screenshot"}),
+    Slash(
+        "previous",
+        "indietro",
+        "previous",
+        "instant",
+        "none",
+        "computer",
+        {"it": "canzone precedente", "en": "previous song"},
+    ),
+    Slash(
+        "lock", "blocca", "lock", "instant", "none", "computer", {"it": "blocca lo schermo", "en": "lock the screen"}
+    ),
+    Slash(
+        "screenshot",
+        "screenshot",
+        "screenshot",
+        "instant",
+        "none",
+        "computer",
+        {"it": "fai uno screenshot", "en": "take a screenshot"},
+    ),
     Slash("timer", "timer", "timer", "instant", "required"),
-    Slash("remind", "ricordami", "remind", "instant", "required", "anywhere", {"it": "ricordami {args}", "en": "remind me {args}"}),
-    Slash("pomodoro", "pomodoro", "pomodoro", "instant", "none", "anywhere", {"it": "avvia un pomodoro", "en": "start a pomodoro"}),
+    Slash(
+        "remind",
+        "ricordami",
+        "remind",
+        "instant",
+        "required",
+        "anywhere",
+        {"it": "ricordami {args}", "en": "remind me {args}"},
+    ),
+    Slash(
+        "pomodoro",
+        "pomodoro",
+        "pomodoro",
+        "instant",
+        "none",
+        "anywhere",
+        {"it": "avvia un pomodoro", "en": "start a pomodoro"},
+    ),
     Slash("search", "cerca", "search", "model", "required"),
     Slash("summarize", "riassumi", "summarize", "model"),
 )
@@ -253,9 +287,7 @@ def _stop(principal: Any, session_id: str, language: str, started: float) -> Dic
     workspace = getattr(principal, "workspace_id", "") or ""
     owner = str(getattr(principal, "id", "") or "")
     runs = [
-        live
-        for live in run_registry.active(workspace)
-        if live.session_id == session_id and live.principal_id == owner
+        live for live in run_registry.active(workspace) if live.session_id == session_id and live.principal_id == owner
     ]
     for live in runs:
         run_registry.cancel(live.run_id, reason=f"Stopped with /stop by {owner}.")
@@ -271,10 +303,7 @@ def _help(language: str) -> str:
 
 
 async def run(
-    parsed: Parsed,
-    principal: Any,
-    session_id: str,
-    input_channel: str = "text",
+    parsed: Parsed, principal: Any, session_id: str, input_channel: str = "text"
 ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
     (answer, None) when the command is done or refused here, with no model;
@@ -323,15 +352,4 @@ async def run(
     return _answer(replies["not_instant"].format(name=parsed.name), "slash_not_instant", started), None
 
 
-__all__ = [
-    "COMMANDS",
-    "REPLIES",
-    "USAGE",
-    "Parsed",
-    "Slash",
-    "model_prompt",
-    "name_in",
-    "parse",
-    "run",
-    "sentence",
-]
+__all__ = ["COMMANDS", "REPLIES", "USAGE", "Parsed", "Slash", "model_prompt", "name_in", "parse", "run", "sentence"]

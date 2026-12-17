@@ -16,11 +16,7 @@ import enum
 import secrets
 from datetime import datetime, timedelta
 
-from sqlalchemy import (
-    Boolean,
-    ForeignKey,
-    String,
-)
+from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -53,20 +49,9 @@ class Workspace(Base):
 
     __tablename__ = "workspaces"
 
-    id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-        default=lambda: secrets.token_urlsafe(16),
-    )
-    name: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        default=utc_now,
-        nullable=False,
-    )
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: secrets.token_urlsafe(16))
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
 
 
 class User(Base):
@@ -76,30 +61,11 @@ class User(Base):
 
     __tablename__ = "users"
 
-    id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-        default=lambda: secrets.token_urlsafe(16),
-    )
-    username: Mapped[str] = mapped_column(
-        String,
-        unique=True,
-        nullable=False,
-    )
-    hashed_password: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-    )
-    is_active: Mapped[bool] = mapped_column(
-        Boolean,
-        default=True,
-        nullable=False,
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        default=utc_now,
-        nullable=False,
-    )
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: secrets.token_urlsafe(16))
+    username: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
 
 
 class WorkspaceMembership(Base):
@@ -109,26 +75,10 @@ class WorkspaceMembership(Base):
 
     __tablename__ = "workspace_memberships"
 
-    id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-        default=lambda: secrets.token_urlsafe(16),
-    )
-    user_id: Mapped[str] = mapped_column(
-        String,
-        ForeignKey("users.id"),
-        nullable=False,
-    )
-    workspace_id: Mapped[str] = mapped_column(
-        String,
-        ForeignKey("workspaces.id"),
-        nullable=False,
-    )
-    role: Mapped[RoleEnum] = mapped_column(
-        SQLEnum(RoleEnum),
-        default=RoleEnum.USER,
-        nullable=False,
-    )
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: secrets.token_urlsafe(16))
+    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), nullable=False)
+    workspace_id: Mapped[str] = mapped_column(String, ForeignKey("workspaces.id"), nullable=False)
+    role: Mapped[RoleEnum] = mapped_column(SQLEnum(RoleEnum), default=RoleEnum.USER, nullable=False)
 
     user = relationship("User")
     workspace = relationship("Workspace")
@@ -141,39 +91,15 @@ class Session(Base):
 
     __tablename__ = "sessions"
 
-    id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-        default=lambda: secrets.token_urlsafe(32),
-    )
-    user_id: Mapped[str] = mapped_column(
-        String,
-        ForeignKey("users.id"),
-        nullable=False,
-    )
-    workspace_id: Mapped[str] = mapped_column(
-        String,
-        ForeignKey("workspaces.id"),
-        nullable=False,
-    )
-    role: Mapped[RoleEnum] = mapped_column(
-        SQLEnum(RoleEnum),
-        default=RoleEnum.USER,
-        nullable=False,
-    )
-    device_id: Mapped[str | None] = mapped_column(
-        ForeignKey("device_credentials.id"), nullable=True, index=True
-    )
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: secrets.token_urlsafe(32))
+    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), nullable=False)
+    workspace_id: Mapped[str] = mapped_column(String, ForeignKey("workspaces.id"), nullable=False)
+    role: Mapped[RoleEnum] = mapped_column(SQLEnum(RoleEnum), default=RoleEnum.USER, nullable=False)
+    device_id: Mapped[str | None] = mapped_column(ForeignKey("device_credentials.id"), nullable=True, index=True)
     expires_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        nullable=False,
-        default=lambda: utc_now() + timedelta(days=7),
+        UTCDateTime, nullable=False, default=lambda: utc_now() + timedelta(days=7)
     )
-    created_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        default=utc_now,
-        nullable=False,
-    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
 
 
 class DeviceCredential(Base):
@@ -200,36 +126,14 @@ class RefreshToken(Base):
 
     __tablename__ = "refresh_tokens"
 
-    id: Mapped[str] = mapped_column(
-        String,
-        primary_key=True,
-        default=lambda: secrets.token_urlsafe(32),
-    )
-    user_id: Mapped[str] = mapped_column(
-        String,
-        ForeignKey("users.id"),
-        nullable=False,
-    )
-    hashed_token: Mapped[str] = mapped_column(
-        String,
-        unique=True,
-        nullable=False,
-    )
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: secrets.token_urlsafe(32))
+    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), nullable=False)
+    hashed_token: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        nullable=False,
-        default=lambda: utc_now() + timedelta(days=30),
+        UTCDateTime, nullable=False, default=lambda: utc_now() + timedelta(days=30)
     )
-    revoked: Mapped[bool] = mapped_column(
-        Boolean,
-        default=False,
-        nullable=False,
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        UTCDateTime,
-        default=utc_now,
-        nullable=False,
-    )
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
 
 
 __all__ = [

@@ -79,21 +79,14 @@ def _audit(db: DBSession, facts: dict[str, str], action: str, risk: str, **detai
 
 
 def _view(device: DeviceCredential) -> AccessDevice:
-    return AccessDevice(
-        id=device.id, name=device.name, created_at=device.created_at, last_used_at=device.last_used_at
-    )
+    return AccessDevice(id=device.id, name=device.name, created_at=device.created_at, last_used_at=device.last_used_at)
 
 
 @router.get("", response_model=list[AccessDevice])
-def list_devices(
-    session: Session = Depends(primary_admin), db: DBSession = Depends(get_db)
-) -> list[AccessDevice]:
+def list_devices(session: Session = Depends(primary_admin), db: DBSession = Depends(get_db)) -> list[AccessDevice]:
     devices = db.scalars(
         select(DeviceCredential)
-        .where(
-            DeviceCredential.workspace_id == session.workspace_id,
-            DeviceCredential.user_id == session.user_id,
-        )
+        .where(DeviceCredential.workspace_id == session.workspace_id, DeviceCredential.user_id == session.user_id)
         .order_by(DeviceCredential.created_at, DeviceCredential.id)
     )
     return [_view(device) for device in devices]
@@ -128,9 +121,7 @@ def enroll_device(
 
 @router.delete("/{device_id}", response_model=DeviceRevocation)
 def revoke_device(
-    device_id: str,
-    session: Session = Depends(primary_admin),
-    db: DBSession = Depends(get_db),
+    device_id: str, session: Session = Depends(primary_admin), db: DBSession = Depends(get_db)
 ) -> DeviceRevocation:
     device = db.scalar(
         select(DeviceCredential)
@@ -162,8 +153,6 @@ def exchange_device_key(db: DBSession, credential: SecretStr) -> str | None:
     if device is None:
         return None
     device.last_used_at = utc_now()
-    token = IdentityService.create_session(
-        db, device.user_id, device.workspace_id, RoleEnum.ADMIN, device_id=device.id
-    )
+    token = IdentityService.create_session(db, device.user_id, device.workspace_id, RoleEnum.ADMIN, device_id=device.id)
     _audit(db, _facts(device), "login", "medium")
     return token

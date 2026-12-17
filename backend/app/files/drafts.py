@@ -50,13 +50,54 @@ MAX_COLLECTED = 20
 
 TEXT_SUFFIXES = frozenset(
     {
-        ".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".log", ".ini", ".cfg", ".toml",
-        ".yaml", ".yml", ".xml", ".html", ".htm", ".css", ".py", ".js", ".ts", ".tsx", ".jsx",
-        ".java", ".c", ".cpp", ".h", ".cs", ".go", ".rs", ".sql", ".sh", ".ps1", ".bat", ".svg",
-        ".tex", ".rst", ".srt", ".vtt", ".ics", ".vcf",
+        ".txt",
+        ".md",
+        ".markdown",
+        ".csv",
+        ".tsv",
+        ".json",
+        ".log",
+        ".ini",
+        ".cfg",
+        ".toml",
+        ".yaml",
+        ".yml",
+        ".xml",
+        ".html",
+        ".htm",
+        ".css",
+        ".py",
+        ".js",
+        ".ts",
+        ".tsx",
+        ".jsx",
+        ".java",
+        ".c",
+        ".cpp",
+        ".h",
+        ".cs",
+        ".go",
+        ".rs",
+        ".sql",
+        ".sh",
+        ".ps1",
+        ".bat",
+        ".svg",
+        ".tex",
+        ".rst",
+        ".srt",
+        ".vtt",
+        ".ics",
+        ".vcf",
     }
 )
-IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+}
 _RESERVED = re.compile(r"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", re.IGNORECASE)
 _REFUSED_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]')
 

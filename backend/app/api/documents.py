@@ -42,10 +42,7 @@ from app.documents.browse import browse
 from app.documents.index import SUPPORTED_SUFFIXES, DocumentIndex, max_file_bytes
 from app.domain.models.identity import RoleEnum
 
-router = APIRouter(
-    prefix="/api/documents",
-    tags=["documents"],
-)
+router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
 class Folder(Shape):
@@ -169,9 +166,7 @@ def _index(principal: Principal) -> DocumentIndex:
 
 
 @router.get("", response_model=DocumentsView)
-async def list_documents(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def list_documents(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     index = _index(principal)
     files = await asyncio.to_thread(index.files)
 
@@ -194,9 +189,7 @@ async def list_documents(
 
 
 @router.post("/sync", response_model=SyncReport)
-async def sync_documents(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def sync_documents(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     report = await asyncio.to_thread(_index(principal).sync, wait=False)
 
     return report.to_dict()
@@ -222,9 +215,7 @@ async def stop_indexing(principal: Principal = Depends(resolve_principal)) -> Di
 
 @router.post("/upload", response_model=Uploaded)
 async def upload_document(
-    file: UploadFile = File(...),
-    replace: bool = Form(default=False),
-    principal: Principal = Depends(resolve_principal),
+    file: UploadFile = File(...), replace: bool = Form(default=False), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     from app.core.db import SessionLocal
     from app.runtime.audit_chain import append_audit_record
@@ -313,8 +304,7 @@ async def citation_passage(
 
 @router.get("/browse", response_model=BrowseView)
 async def browse_folder(
-    path: str = Query(default="", max_length=1024),
-    principal: Principal = Depends(resolve_principal),
+    path: str = Query(default="", max_length=1024), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     """
     A folder for the Nucleo's file picker (the + of the dock): the same

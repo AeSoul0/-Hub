@@ -33,10 +33,7 @@ from app.agents.orchestrator import CONVERSATION_SEPARATOR, command_id_of
 from app.api.shapes import Shape
 from app.core.security import Principal, resolve_principal
 
-router = APIRouter(
-    prefix="/api/conversations",
-    tags=["conversations"],
-)
+router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
 TITLE_CHARS = 120
 ANSWER_CHARS = 4000
@@ -51,7 +48,7 @@ def _conversation_of(session_id: str, principal_id: str) -> Optional[str]:
         return ""
     prefix = principal_id + CONVERSATION_SEPARATOR
     if session_id.startswith(prefix):
-        rest = session_id[len(prefix):]
+        rest = session_id[len(prefix) :]
         return rest if command_id_of(rest) == rest else None
     return None
 
@@ -101,9 +98,7 @@ def _turns(principal: Principal, only: Optional[str] = None) -> Dict[str, List[D
             DbAgentRun.session_id.startswith(principal.id + CONVERSATION_SEPARATOR, autoescape=True),
         )
     else:
-        sessions = DbAgentRun.session_id == (
-            f"{principal.id}{CONVERSATION_SEPARATOR}{only}" if only else principal.id
-        )
+        sessions = DbAgentRun.session_id == (f"{principal.id}{CONVERSATION_SEPARATOR}{only}" if only else principal.id)
 
     grouped: Dict[str, List[Dict[str, Any]]] = {}
     with SessionLocal() as db:
@@ -198,12 +193,7 @@ async def list_conversations(
         match = None
         if needle:
             match = next(
-                (
-                    turn
-                    for turn in turns
-                    if needle in turn["task"].lower() or needle in turn["answer"].lower()
-                ),
-                None,
+                (turn for turn in turns if needle in turn["task"].lower() or needle in turn["answer"].lower()), None
             )
             if match is None:
                 continue
@@ -223,10 +213,7 @@ async def list_conversations(
 
 
 @router.get("/{conversation_id}", response_model=Conversation)
-async def get_conversation(
-    conversation_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def get_conversation(conversation_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     # "_" (never a conversation id) stands for the principal's own session, whose id is "".
     wanted = "" if conversation_id == OWN_SESSION else command_id_of(conversation_id)
     if conversation_id != OWN_SESSION and not wanted:

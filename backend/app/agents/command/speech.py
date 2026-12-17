@@ -19,19 +19,10 @@ _MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\(\s*<?((?:https?|ftp)://[^)\s>]+|mail
 def _clean_words(text: str) -> str:
     """Formatting characters out of plain words (never out of an address)."""
     text = re.sub(r"\\", "", text)
-    return (
-        text.replace("*", "")
-        .replace("#", "")
-        .replace("_", "")
-        .replace("[", "")
-        .replace("]", "")
-        .replace("`", "")
-    )
+    return text.replace("*", "").replace("#", "").replace("_", "").replace("[", "").replace("]", "").replace("`", "")
 
 
-def clean_text_for_speech(
-    text: str,
-) -> str:
+def clean_text_for_speech(text: str) -> str:
     """
     Remove formatting characters and normalize whitespace for TTS output.
 
@@ -62,17 +53,9 @@ def clean_text_for_speech(
 
     # A line break is a pause: a full stop where the line has none, and
     # never two (a paragraph's "Done.\n\nNext" is "Done. Next").
-    text = re.sub(
-        r"([.!?…:;])?[ \t]*\n+\s*",
-        lambda match: (match.group(1) or ".") + " ",
-        text,
-    )
+    text = re.sub(r"([.!?…:;])?[ \t]*\n+\s*", lambda match: (match.group(1) or ".") + " ", text)
 
-    return re.sub(
-        r"\s+",
-        " ",
-        text,
-    ).strip()
+    return re.sub(r"\s+", " ", text).strip()
 
 
 async def _voice(text: str) -> tuple[str, str]:

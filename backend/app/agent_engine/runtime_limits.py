@@ -12,29 +12,13 @@ import logging
 import time
 from typing import Any, Dict, Optional, Tuple
 
-from app.agent_engine.control import (
-    RunLimits,
-    SpendLedger,
-    usage_view,
-)
+from app.agent_engine.control import RunLimits, SpendLedger, usage_view
 from app.agent_engine.events import EventDispatcher
 from app.agent_engine.runtime_host import RuntimeHost
-from app.contracts.errors import (
-    BudgetExceededError,
-    RunCancelledError,
-    RunInterrupted,
-    RunLimitExceededError,
-)
-from app.contracts.models import (
-    AgentRun,
-    AgentRunStatus,
-    Observation,
-    ToolProposal,
-)
+from app.contracts.errors import BudgetExceededError, RunCancelledError, RunInterrupted, RunLimitExceededError
+from app.contracts.models import AgentRun, AgentRunStatus, Observation, ToolProposal
 from app.core.clock import utc_now
-from app.core.security import (
-    SubagentCapabilitySet,
-)
+from app.core.security import SubagentCapabilitySet
 
 logger = logging.getLogger(__name__)
 
@@ -79,17 +63,11 @@ def live_usage(run_id: str, recorded: Dict[str, Any]) -> Dict[str, Any]:
     """
     usage = _LIVE_USAGE.get(run_id, recorded)
 
-    return usage_view(
-        usage,
-        live_active_seconds(run_id, float(usage.get("active_seconds") or 0.0)),
-    )
+    return usage_view(usage, live_active_seconds(run_id, float(usage.get("active_seconds") or 0.0)))
 
 
 def _active_seconds(agent_run: AgentRun) -> float:
-    return live_active_seconds(
-        agent_run.run_id,
-        float(agent_run.usage.get("active_seconds", 0.0)),
-    )
+    return live_active_seconds(agent_run.run_id, float(agent_run.usage.get("active_seconds", 0.0)))
 
 
 def _usage_now(agent_run: AgentRun) -> Dict[str, Any]:
@@ -107,9 +85,7 @@ class LimitsMixin(RuntimeHost):
     """
 
     @staticmethod
-    def _capabilities(
-        worker_context: Dict[str, Any],
-    ) -> Optional[SubagentCapabilitySet]:
+    def _capabilities(worker_context: Dict[str, Any]) -> Optional[SubagentCapabilitySet]:
         """
         The delegated capability set of a subagent run, None for a top-level run.
         """
@@ -118,9 +94,7 @@ class LimitsMixin(RuntimeHost):
         return SubagentCapabilitySet(**data) if data else None
 
     @staticmethod
-    def _run_limits(
-        worker_context: Dict[str, Any],
-    ) -> RunLimits:
+    def _run_limits(worker_context: Dict[str, Any]) -> RunLimits:
         """
         Limits from the environment, with a subagent's run budget capped by
         what its parent had left. With no run cost cap (0) the subagent's
@@ -133,19 +107,14 @@ class LimitsMixin(RuntimeHost):
             limits = dataclasses.replace(
                 limits,
                 max_run_cost=(
-                    min(limits.max_run_cost, float(max_cost))
-                    if limits.max_run_cost > 0
-                    else float(max_cost)
+                    min(limits.max_run_cost, float(max_cost)) if limits.max_run_cost > 0 else float(max_cost)
                 ),
             )
 
         return limits
 
     @classmethod
-    def _file_target(
-        cls,
-        proposal: ToolProposal,
-    ) -> Optional[str]:
+    def _file_target(cls, proposal: ToolProposal) -> Optional[str]:
         """
         The file a call would change, for tools that modify files.
         """
@@ -160,17 +129,12 @@ class LimitsMixin(RuntimeHost):
         arguments = proposal.arguments or {}
 
         return str(
-            arguments.get("path")
-            or arguments.get("file_path")
-            or f"{proposal.tool_name}:{proposal.tool_call_id}"
+            arguments.get("path") or arguments.get("file_path") or f"{proposal.tool_name}:{proposal.tool_call_id}"
         )
 
     @classmethod
     def _check_before_tool(
-        cls,
-        agent_run: AgentRun,
-        proposal: ToolProposal,
-        limits: RunLimits,
+        cls, agent_run: AgentRun, proposal: ToolProposal, limits: RunLimits
     ) -> Optional[RunLimitExceededError]:
         """
         Refuse a call that would change one file more than the run allows.
@@ -193,9 +157,7 @@ class LimitsMixin(RuntimeHost):
 
     @staticmethod
     def _record_effects(
-        agent_run: AgentRun,
-        observation: Observation,
-        limits: RunLimits,
+        agent_run: AgentRun, observation: Observation, limits: RunLimits
     ) -> Optional[RunLimitExceededError]:
         """
         Count failed calls and modified files; stop the run once failures
@@ -217,8 +179,7 @@ class LimitsMixin(RuntimeHost):
 
             if 0 < limits.max_failed_tool_calls <= failed:
                 stop = RunLimitExceededError(
-                    f"Failed tool calls limit reached: {failed} of "
-                    f"{limits.max_failed_tool_calls}."
+                    f"Failed tool calls limit reached: {failed} of {limits.max_failed_tool_calls}."
                 )
 
         EventDispatcher().dispatch(
@@ -227,20 +188,13 @@ class LimitsMixin(RuntimeHost):
             session_id=agent_run.session_id,
             workspace_id=agent_run.workspace_id,
             tool=observation.tool_name,
-            details={
-                "succeeded": bool(observation.succeeded),
-                "usage": _usage_now(agent_run),
-            },
+            details={"succeeded": bool(observation.succeeded), "usage": _usage_now(agent_run)},
         )
 
         return stop
 
     @staticmethod
-    def _check_spend(
-        agent_run: AgentRun,
-        principal_id: str,
-        limits: RunLimits,
-    ) -> Optional[BudgetExceededError]:
+    def _check_spend(agent_run: AgentRun, principal_id: str, limits: RunLimits) -> Optional[BudgetExceededError]:
         """
         Refuse the next model call once the run or the month is out of budget.
 
@@ -250,34 +204,23 @@ class LimitsMixin(RuntimeHost):
         run_cost = float(agent_run.usage.get("cost", 0.0))
 
         if limits.max_run_cost > 0 and run_cost >= limits.max_run_cost:
-            return BudgetExceededError(
-                f"Run budget exhausted: {run_cost:.4f} USD of "
-                f"{_usd(limits.max_run_cost)} USD."
-            )
+            return BudgetExceededError(f"Run budget exhausted: {run_cost:.4f} USD of {_usd(limits.max_run_cost)} USD.")
 
         try:
             month_spent = SpendLedger.spent(principal_id)
         except Exception as exc:  # noqa: BLE001 - fail closed: without the ledger no model call runs
             logger.error("Spend ledger unavailable, model calls blocked: %s", exc)
-            return BudgetExceededError(
-                "Spend ledger unavailable: model calls are blocked."
-            )
+            return BudgetExceededError("Spend ledger unavailable: model calls are blocked.")
 
         if month_spent >= limits.monthly_budget:
             return BudgetExceededError(
-                f"Monthly budget exhausted: {month_spent:.4f} USD of "
-                f"{_usd(limits.monthly_budget)} USD."
+                f"Monthly budget exhausted: {month_spent:.4f} USD of {_usd(limits.monthly_budget)} USD."
             )
 
         return None
 
     def _record_usage(
-        self,
-        agent_run: AgentRun,
-        usage: Any,
-        role: str,
-        principal_id: str,
-        limits: RunLimits,
+        self, agent_run: AgentRun, usage: Any, role: str, principal_id: str, limits: RunLimits
     ) -> Optional[BudgetExceededError]:
         """
         Add one model call to the run totals and the monthly ledger, and
@@ -309,18 +252,12 @@ class LimitsMixin(RuntimeHost):
         if usage.get("estimated"):
             totals["cost_estimated"] = True
 
-        per_model = totals.setdefault("by_model", {}).setdefault(
-            model,
-            {"calls": 0, "total_tokens": 0, "cost": 0.0},
-        )
+        per_model = totals.setdefault("by_model", {}).setdefault(model, {"calls": 0, "total_tokens": 0, "cost": 0.0})
         per_model["calls"] += 1
         per_model["total_tokens"] += tokens
         per_model["cost"] = round(per_model["cost"] + cost, 8)
 
-        per_role = totals.setdefault("by_role", {}).setdefault(
-            role,
-            {"calls": 0, "total_tokens": 0, "cost": 0.0},
-        )
+        per_role = totals.setdefault("by_role", {}).setdefault(role, {"calls": 0, "total_tokens": 0, "cost": 0.0})
         per_role["calls"] += 1
         per_role["total_tokens"] += tokens
         per_role["cost"] = round(per_role["cost"] + cost, 8)
@@ -355,14 +292,9 @@ class LimitsMixin(RuntimeHost):
             month_spent = SpendLedger.add(principal_id, cost)
         except Exception as exc:  # noqa: BLE001 - fail closed: without the ledger no model call runs
             logger.error("Spend ledger unavailable, model calls blocked: %s", exc)
-            return BudgetExceededError(
-                "Spend ledger unavailable: model calls are blocked."
-            )
+            return BudgetExceededError("Spend ledger unavailable: model calls are blocked.")
 
-        if (
-            month_spent >= limits.monthly_budget * limits.warning_ratio
-            and not totals.get("budget_warning")
-        ):
+        if month_spent >= limits.monthly_budget * limits.warning_ratio and not totals.get("budget_warning"):
             totals["budget_warning"] = True
 
             EventDispatcher().dispatch(
@@ -376,14 +308,12 @@ class LimitsMixin(RuntimeHost):
 
         if limits.max_run_cost > 0 and totals["cost"] >= limits.max_run_cost:
             return BudgetExceededError(
-                f"Run budget exhausted: {totals['cost']:.4f} USD of "
-                f"{_usd(limits.max_run_cost)} USD."
+                f"Run budget exhausted: {totals['cost']:.4f} USD of {_usd(limits.max_run_cost)} USD."
             )
 
         if month_spent >= limits.monthly_budget:
             return BudgetExceededError(
-                f"Monthly budget exhausted: {month_spent:.4f} USD of "
-                f"{_usd(limits.monthly_budget)} USD."
+                f"Monthly budget exhausted: {month_spent:.4f} USD of {_usd(limits.monthly_budget)} USD."
             )
 
         return None
@@ -403,20 +333,12 @@ class LimitsMixin(RuntimeHost):
         cancelled = isinstance(reason, RunCancelledError)
         limited = isinstance(reason, RunLimitExceededError)
 
-        agent_run.status = (
-            AgentRunStatus.CANCELLED
-            if cancelled
-            else AgentRunStatus.FAILED
-        )
+        agent_run.status = AgentRunStatus.CANCELLED if cancelled else AgentRunStatus.FAILED
         agent_run.error = str(reason)
         agent_run.errors.append(agent_run.error)
 
         EventDispatcher().dispatch(
-            "run.cancelled"
-            if cancelled
-            else "run.limit_exceeded"
-            if limited
-            else "budget.exceeded",
+            "run.cancelled" if cancelled else "run.limit_exceeded" if limited else "budget.exceeded",
             run_id=agent_run.run_id,
             session_id=agent_run.session_id,
             workspace_id=agent_run.workspace_id,
@@ -424,26 +346,11 @@ class LimitsMixin(RuntimeHost):
             details={"reason": agent_run.error},
         )
 
-        self._save(
-            agent_run,
-            current_attempt,
-            turn,
-            worker_context,
-            last_feedback,
-        )
+        self._save(agent_run, current_attempt, turn, worker_context, last_feedback)
 
         return {
-            "status": (
-                "CANCELLED"
-                if cancelled
-                else "LIMIT_EXCEEDED"
-                if limited
-                else "BUDGET_EXCEEDED"
-            ),
+            "status": ("CANCELLED" if cancelled else "LIMIT_EXCEEDED" if limited else "BUDGET_EXCEEDED"),
             "run_id": agent_run.run_id,
             "reason": agent_run.error,
-            "usage": {
-                key: agent_run.usage.get(key)
-                for key in ("model_calls", "total_tokens", "cost")
-            },
+            "usage": {key: agent_run.usage.get(key) for key in ("model_calls", "total_tokens", "cost")},
         }

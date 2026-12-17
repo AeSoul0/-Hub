@@ -25,16 +25,7 @@ from time import perf_counter
 from typing import Annotated, Any, Optional
 
 from dotenv import load_dotenv
-from fastapi import (
-    APIRouter,
-    File,
-    Form,
-    Header,
-    HTTPException,
-    Request,
-    Response,
-    UploadFile,
-)
+from fastapi import APIRouter, File, Form, Header, HTTPException, Request, Response, UploadFile
 
 from app.agents.command.attachments import read_attachments
 from app.agents.command.channels import (
@@ -63,10 +54,7 @@ from app.voice.pipeline import MAX_AUDIO_BYTES, AudioTooLarge, transcribe_audio
 
 load_dotenv()
 
-router = APIRouter(
-    prefix="/api/orchestrator",
-    tags=["orchestrator"],
-)
+router = APIRouter(prefix="/api/orchestrator", tags=["orchestrator"])
 
 
 # ==============================================================================
@@ -84,9 +72,7 @@ async def process_orchestration_voice(
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
     model: str = Form(default=""),
-    x_session_id: str = Header(
-        default="default-session"
-    ),
+    x_session_id: str = Header(default="default-session"),
 ) -> dict[str, Any]:
     """
     Authenticate the request, transcribe the audio locally and execute
@@ -111,45 +97,24 @@ async def process_orchestration_voice(
     from app.core.security import resolve_principal
 
     with SessionLocal() as db:
-        principal = resolve_principal(
-            request,
-            db,
-        )
+        principal = resolve_principal(request, db)
 
-    audio_bytes = await file.read(
-        MAX_AUDIO_BYTES + 1
-    )
+    audio_bytes = await file.read(MAX_AUDIO_BYTES + 1)
 
     transcribe_started = perf_counter()
     try:
-        transcript = await transcribe_audio(
-            audio_bytes
-        )
+        transcript = await transcribe_audio(audio_bytes)
     except AudioTooLarge as exc:
-        raise HTTPException(
-            status_code=413,
-            detail=str(exc),
-        ) from exc
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
     except VoiceUnavailable as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=str(exc),
-        ) from exc
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=failure_detail("Transcription failed", exc),
-        ) from exc
+        raise HTTPException(status_code=500, detail=failure_detail("Transcription failed", exc)) from exc
 
     transcribe_ms = (perf_counter() - transcribe_started) * 1000
     response.headers["Server-Timing"] = f"transcription;dur={transcribe_ms:.2f}"
     if not transcript:
-        return {
-            "heard": "",
-            "transcription": "",
-            "audio_base64": "",
-            "audio_mime": "",
-        }
+        return {"heard": "", "transcription": "", "audio_base64": "", "audio_mime": ""}
 
     agent_started = perf_counter()
     chosen = _model.set(model.strip())
@@ -165,18 +130,12 @@ async def process_orchestration_voice(
             command_id=command_id,
         )
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=failure_detail("Voice node failure", exc),
-        ) from exc
+        raise HTTPException(status_code=500, detail=failure_detail("Voice node failure", exc)) from exc
     finally:
         _model.reset(chosen)
 
     response.headers["Server-Timing"] += f", agent;dur={(perf_counter() - agent_started) * 1000:.2f}"
-    return {
-        "heard": transcript,
-        **reply,
-    }
+    return {"heard": transcript, **reply}
 
 
 # ==============================================================================
@@ -199,9 +158,7 @@ async def process_orchestration_text(
     attachments: Annotated[list[UploadFile] | None, File()] = None,
     document_paths: Annotated[list[str] | None, Form()] = None,
     file_paths: Annotated[list[str] | None, Form()] = None,
-    x_session_id: str = Header(
-        default="default-session"
-    ),
+    x_session_id: str = Header(default="default-session"),
 ) -> dict[str, Any]:
     """
     Authenticate the request and execute a text command with uploaded or indexed attachments.
@@ -229,10 +186,7 @@ async def process_orchestration_text(
         from app.core.security import resolve_principal
 
         with SessionLocal() as db:
-            principal = resolve_principal(
-                request,
-                db,
-            )
+            principal = resolve_principal(request, db)
 
         uploads = [*(attachments or []), *([image] if image is not None else [])]
         sources = (
@@ -260,10 +214,7 @@ async def process_orchestration_text(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=failure_detail("Text node failure", exc),
-        ) from exc
+        raise HTTPException(status_code=500, detail=failure_detail("Text node failure", exc)) from exc
 
 
 # ==============================================================================
@@ -295,7 +246,9 @@ async def steer_command(request: Request, body: SteerRequest) -> dict[str, Any]:
     if not text:
         raise HTTPException(status_code=422, detail="The message is empty.")
     if len(text) > MAX_NOTE_CHARS:
-        raise HTTPException(status_code=413, detail=f"A message for a running command takes up to {MAX_NOTE_CHARS} characters.")
+        raise HTTPException(
+            status_code=413, detail=f"A message for a running command takes up to {MAX_NOTE_CHARS} characters."
+        )
     try:
         InputGuardrail.validate(text)
     except GuardrailException as exc:

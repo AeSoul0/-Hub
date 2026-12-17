@@ -21,11 +21,7 @@ import json
 import math
 from typing import Any, Callable, Dict, List, Optional
 
-from app.agent_engine.delegation import (
-    DELEGATE_TOOL,
-    UNCAPPED_SUBAGENT_BUDGET,
-    current_delegation_scope,
-)
+from app.agent_engine.delegation import DELEGATE_TOOL, UNCAPPED_SUBAGENT_BUDGET, current_delegation_scope
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
@@ -34,12 +30,7 @@ SUBAGENT_ROLES = ("architect", "research", "fast_worker", "triage")
 ANSWER_CHARS = 3000
 
 
-async def delegate_task(
-    task: str,
-    role: str = "",
-    budget_usd: float = 0.0,
-    tools: Optional[List[str]] = None,
-) -> str:
+async def delegate_task(task: str, role: str = "", budget_usd: float = 0.0, tools: Optional[List[str]] = None) -> str:
     """
     Run a subagent on `task` and return its outcome as JSON.
 
@@ -51,28 +42,23 @@ async def delegate_task(
     scope = current_delegation_scope()
 
     if scope.is_subagent:
-        raise PermissionError(
-            "A subagent cannot delegate: delegation is one level deep."
-        )
+        raise PermissionError("A subagent cannot delegate: delegation is one level deep.")
 
     if scope.delegate is None:
         raise RuntimeError("Delegation is not available here: do this part of the task in the run itself.")
 
     if scope.max_subagents <= 0:
-        raise PermissionError(
-            "Delegation is turned off (AEHUB_RUN_MAX_SUBAGENTS is 0)."
-        )
+        raise PermissionError("Delegation is turned off (AEHUB_RUN_MAX_SUBAGENTS is 0).")
 
     if scope.started() >= scope.max_subagents:
-        raise PermissionError(
-            f"This run already started {scope.started()} subagents, "
-            "the most it may start."
-        )
+        raise PermissionError(f"This run already started {scope.started()} subagents, the most it may start.")
 
     remaining = scope.remaining()
 
     if remaining <= 0:
-        raise RuntimeError("The run has no budget left for a subagent: do the rest in the run itself, or raise the run budget in SETTINGS.")
+        raise RuntimeError(
+            "The run has no budget left for a subagent: do the rest in the run itself, or raise the run budget in SETTINGS."
+        )
 
     if budget_usd and budget_usd > 0:
         budget = min(float(budget_usd), remaining)
@@ -137,17 +123,23 @@ class OrchestrationSkill(BaseSkill):
             DELEGATE_TOOL: ToolMetadata(
                 name=DELEGATE_TOOL,
                 examples=[
-                    "delega", "sub-agente", "subagente", "affida", "in parallelo",
-                    "dividi il lavoro", "delegate", "subagent", "hand off", "split the work",
+                    "delega",
+                    "sub-agente",
+                    "subagente",
+                    "affida",
+                    "in parallelo",
+                    "dividi il lavoro",
+                    "delegate",
+                    "subagent",
+                    "hand off",
+                    "split the work",
                 ],
                 description=(
                     "Hands one self-contained part of the task to a subagent and "
                     "returns its checked answer. The subagent cannot delegate again."
                 ),
                 risk_level=RiskLevel.MEDIUM,
-                permissions_required=[
-                    "agent:invoke",
-                ],
+                permissions_required=["agent:invoke"],
                 # The answer is model text written after whatever the
                 # subagent read, so the parent treats it as untrusted.
                 untrusted_output=True,
@@ -157,45 +149,23 @@ class OrchestrationSkill(BaseSkill):
                 input_schema={
                     "type": "object",
                     "properties": {
-                        "task": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 4000,
-                        },
-                        "role": {
-                            "type": "string",
-                            "enum": list(SUBAGENT_ROLES),
-                        },
-                        "budget_usd": {
-                            "type": "number",
-                            "exclusiveMinimum": 0,
-                        },
-                        "tools": {
-                            "type": "array",
-                            "items": {"type": "string", "minLength": 1},
-                            "maxItems": 20,
-                        },
+                        "task": {"type": "string", "minLength": 1, "maxLength": 4000},
+                        "role": {"type": "string", "enum": list(SUBAGENT_ROLES)},
+                        "budget_usd": {"type": "number", "exclusiveMinimum": 0},
+                        "tools": {"type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 20},
                     },
-                    "required": [
-                        "task",
-                    ],
+                    "required": ["task"],
                     "additionalProperties": False,
                 },
-                output_schema={
-                    "type": "string",
-                },
+                output_schema={"type": "string"},
                 idempotent=False,
                 audit_policy="standard",
-            ),
+            )
         }
+
 
 def get_skill() -> BaseSkill:
     return OrchestrationSkill()
 
 
-__all__ = [
-    "OrchestrationSkill",
-    "SUBAGENT_ROLES",
-    "delegate_task",
-    "get_skill",
-]
+__all__ = ["OrchestrationSkill", "SUBAGENT_ROLES", "delegate_task", "get_skill"]

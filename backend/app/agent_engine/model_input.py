@@ -49,12 +49,7 @@ def observation_to_input(observation: Any) -> List[Dict[str, Any]]:
     content = getattr(observation, "content", observation)
 
     if not tool_call_id:
-        return [
-            {
-                "role": "user",
-                "content": f"Tool observation:\n{content}",
-            }
-        ]
+        return [{"role": "user", "content": f"Tool observation:\n{content}"}]
 
     items: List[Dict[str, Any]] = []
     tool_name = getattr(observation, "tool_name", None)
@@ -65,31 +60,16 @@ def observation_to_input(observation: Any) -> List[Dict[str, Any]]:
                 "type": "function_call",
                 "call_id": tool_call_id,
                 "name": tool_name,
-                "arguments": json.dumps(
-                    getattr(observation, "arguments", None) or {},
-                    ensure_ascii=False,
-                    default=str,
-                ),
+                "arguments": json.dumps(getattr(observation, "arguments", None) or {}, ensure_ascii=False, default=str),
             }
         )
 
     output = str(content)
 
     if getattr(observation, "trusted", True) is False:
-        output = (
-            UNTRUSTED_OUTPUT_NOTICE
-            + "\n<untrusted_tool_output>\n"
-            + output
-            + "\n</untrusted_tool_output>"
-        )
+        output = UNTRUSTED_OUTPUT_NOTICE + "\n<untrusted_tool_output>\n" + output + "\n</untrusted_tool_output>"
 
-    items.append(
-        {
-            "type": "function_call_output",
-            "call_id": tool_call_id,
-            "output": output,
-        }
-    )
+    items.append({"type": "function_call_output", "call_id": tool_call_id, "output": output})
 
     return items
 
@@ -111,12 +91,7 @@ def build_input(context: Dict[str, Any]) -> List[Dict[str, Any]]:
     if explicit_prompt:
         task_text = str(explicit_prompt)
 
-    messages: List[Dict[str, Any]] = [
-        {
-            "role": "user",
-            "content": task_text,
-        }
-    ]
+    messages: List[Dict[str, Any]] = [{"role": "user", "content": task_text}]
 
     attachments = context.get("attachments") or (task.get("attachments") if isinstance(task, dict) else None) or []
     for attachment in attachments:
@@ -130,22 +105,12 @@ def build_input(context: Dict[str, Any]) -> List[Dict[str, Any]]:
     feedback = context.get("feedback")
 
     if feedback:
-        messages.append(
-            {
-                "role": "user",
-                "content": f"Checker feedback:\n{feedback}",
-            }
-        )
+        messages.append({"role": "user", "content": f"Checker feedback:\n{feedback}"})
 
     # Context Manager levels L2 (preferences), L5 (recalled memories)
     # and L3 (State Snapshot), already ordered and bounded.
     for block in context.get("context_blocks", []):
-        messages.append(
-            {
-                "role": "user",
-                "content": render_block(block),
-            }
-        )
+        messages.append({"role": "user", "content": render_block(block)})
 
     for observation in context.get("observations", []):
         messages.extend(observation_to_input(observation))
@@ -189,22 +154,9 @@ def tool_proposals(calls: Iterable[Tuple[Any, Any, Any]], run_id: str) -> List[T
         if not isinstance(arguments, dict):
             raise ValueError(f"Tool '{tool_name}' arguments must be a JSON object.")
 
-        proposals.append(
-            ToolProposal(
-                tool_call_id=call_id,
-                tool_name=tool_name,
-                arguments=arguments,
-                run_id=run_id,
-            )
-        )
+        proposals.append(ToolProposal(tool_call_id=call_id, tool_name=tool_name, arguments=arguments, run_id=run_id))
 
     return proposals
 
 
-__all__ = [
-    "DEFAULT_SYSTEM_PROMPT",
-    "UNTRUSTED_OUTPUT_NOTICE",
-    "build_input",
-    "observation_to_input",
-    "tool_proposals",
-]
+__all__ = ["DEFAULT_SYSTEM_PROMPT", "UNTRUSTED_OUTPUT_NOTICE", "build_input", "observation_to_input", "tool_proposals"]

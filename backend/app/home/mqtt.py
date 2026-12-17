@@ -183,12 +183,4 @@ def request_state(watch: str, ask: str, payload: str, timeout: float = STATE_TIM
     return messages[0] if messages else None
 
 
-__all__ = [
-    "MqttError",
-    "MqttNotConfigured",
-    "broker",
-    "check_broker",
-    "publish",
-    "request_state",
-    "set_publisher",
-]
+__all__ = ["MqttError", "MqttNotConfigured", "broker", "check_broker", "publish", "request_state", "set_publisher"]

@@ -31,6 +31,7 @@ Z5 (ADR-061), after the external audit:
   network, no host file, the same output cap and timeout. Shell commands stay
   Docker-only. Still never on the host's own interpreter.
 """
+
 import asyncio
 import logging
 import os
@@ -107,7 +108,10 @@ def _probe_daemon() -> bool:
     try:
         answer = subprocess.run(  # nosec B603 - the docker found on the PATH, fixed arguments, no shell
             [program, "version", "--format", "{{.Server.Version}}"],
-            capture_output=True, text=True, timeout=DOCKER_PROBE_TIMEOUT_SECONDS, check=False,
+            capture_output=True,
+            text=True,
+            timeout=DOCKER_PROBE_TIMEOUT_SECONDS,
+            check=False,
         )
     except Exception as exc:  # noqa: BLE001 - no answer is "not running"
         logger.debug("Docker did not answer: %s", type(exc).__name__)
@@ -289,7 +293,10 @@ class EphemeralSandboxManager:
         try:
             listed = subprocess.run(  # nosec B603 B607 - fixed command, no shell
                 ["docker", "ps", "-aq", "--filter", f"label={SANDBOX_LABEL}"],
-                capture_output=True, text=True, timeout=REMOVE_TIMEOUT_SECONDS, check=False,
+                capture_output=True,
+                text=True,
+                timeout=REMOVE_TIMEOUT_SECONDS,
+                check=False,
             )
         except Exception as exc:  # noqa: BLE001 - best effort: no docker
             logger.debug("Sandbox leftovers not listed: %s", exc)
@@ -314,12 +321,7 @@ class EphemeralSandboxManager:
             return
         try:
             process = await asyncio.create_subprocess_exec(
-                "docker",
-                "rm",
-                "-f",
-                name,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
+                "docker", "rm", "-f", name, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL
             )
         except Exception as exc:  # noqa: BLE001 - best effort: no docker
             logger.debug("Sandbox container %s not removed: %s", name, exc)
@@ -333,11 +335,7 @@ class EphemeralSandboxManager:
             await _reap(process)
 
     async def _run_process(
-        self,
-        command: Sequence[str],
-        timeout: float,
-        container: Optional[str] = None,
-        stdin: Optional[bytes] = None,
+        self, command: Sequence[str], timeout: float, container: Optional[str] = None, stdin: Optional[bytes] = None
     ) -> _Outcome:
         """
         Run a command with its output capped while it runs, and clean up its
@@ -437,11 +435,19 @@ class EphemeralSandboxManager:
                 )
             if answer.status_code != 200:
                 detail = answer.json().get("detail", answer.text[:200]) if answer.content else answer.reason_phrase
-                return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service answered {answer.status_code}: {detail}", exit_code=1)
+                return SandboxResult(
+                    stdout="",
+                    stderr=f"Sandbox Error: the sandbox service answered {answer.status_code}: {detail}",
+                    exit_code=1,
+                )
             return SandboxResult.model_validate(answer.json())
         except Exception as exc:  # noqa: BLE001 - a sandbox error becomes the command's result
             logger.warning("Sandbox service failed: %s", exc)
-            return SandboxResult(stdout="", stderr=f"Sandbox Error: the sandbox service did not answer ({type(exc).__name__}).", exit_code=1)
+            return SandboxResult(
+                stdout="",
+                stderr=f"Sandbox Error: the sandbox service did not answer ({type(exc).__name__}).",
+                exit_code=1,
+            )
 
     async def _execute(self, entry: List[str], timeout: int, env: Sequence[str] = ()) -> SandboxResult:
         # Without Docker nothing is started, and nothing runs on the host
@@ -458,11 +464,7 @@ class EphemeralSandboxManager:
             forget_docker_probe()
             return SandboxResult(stdout="", stderr=f"Sandbox Error: {exc}", exit_code=1)
 
-    async def execute_python(
-        self,
-        code: str,
-        timeout: int = 30,
-    ) -> SandboxResult:
+    async def execute_python(self, code: str, timeout: int = 30) -> SandboxResult:
         """
         Execute Python code inside an isolated Docker container.
         """
@@ -506,11 +508,7 @@ class EphemeralSandboxManager:
             result.stderr += wasi_python.NO_PACKAGES
         return result
 
-    async def execute_shell(
-        self,
-        command: str,
-        timeout: int = 30,
-    ) -> SandboxResult:
+    async def execute_shell(self, command: str, timeout: int = 30) -> SandboxResult:
         """
         Execute a shell command inside an isolated Docker container.
         """

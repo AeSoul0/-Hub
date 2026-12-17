@@ -82,19 +82,11 @@ def _canonical(record: AuditLog) -> str:
             value = as_utc(value).replace(tzinfo=None).isoformat()
         payload[field] = value
 
-    return json.dumps(
-        payload,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        default=str,
-    )
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
 
 
 def compute_record_hash(prev_hash: str, record: AuditLog) -> str:
-    return hashlib.sha256(
-        (prev_hash + _canonical(record)).encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256((prev_hash + _canonical(record)).encode("utf-8")).hexdigest()
 
 
 def _derive(material: bytes) -> bytes:
@@ -140,17 +132,9 @@ def append_audit_record(db: DBSession, **fields: Any) -> str:
     """
     with _CHAIN_LOCK:
         for attempt in range(_MAX_APPEND_ATTEMPTS):
-            record = AuditLog(
-                id=str(uuid.uuid4()),
-                timestamp=utc_now(),
-                **fields,
-            )
+            record = AuditLog(id=str(uuid.uuid4()), timestamp=utc_now(), **fields)
 
-            last = (
-                db.query(AuditChainLink)
-                .order_by(AuditChainLink.seq.desc())
-                .first()
-            )
+            last = db.query(AuditChainLink).order_by(AuditChainLink.seq.desc()).first()
 
             prev_hash = last.record_hash if last else GENESIS_HASH
             seq = (last.seq + 1) if last else 1

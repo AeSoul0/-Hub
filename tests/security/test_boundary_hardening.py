@@ -35,13 +35,7 @@ from app.core.security import (
     is_origin_allowed,
     resolve_principal,
 )
-from app.domain.models.identity import (
-    Base,
-    RoleEnum,
-    User,
-    Workspace,
-    WorkspaceMembership,
-)
+from app.domain.models.identity import Base, RoleEnum, User, Workspace, WorkspaceMembership
 from app.domain.models.identity import Session as SessionModel
 from app.skills.base import ToolMetadata
 from app.skills.mcp_bridge import MCPSkillWrapper

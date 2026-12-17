@@ -118,12 +118,7 @@ def memory_enabled() -> bool:
     Long-term memory (indexing and recall) is on unless AEHUB_MEMORY_ENABLED
     is 0/false/off (Control Plane, then environment).
     """
-    return (config_value("AEHUB_MEMORY_ENABLED", "1") or "1").strip().lower() not in {
-        "0",
-        "false",
-        "off",
-        "no",
-    }
+    return (config_value("AEHUB_MEMORY_ENABLED", "1") or "1").strip().lower() not in {"0", "false", "off", "no"}
 
 
 def min_similarity() -> float:
@@ -142,11 +137,7 @@ def _min_similarity() -> float:
 # ==============================================================================
 
 
-def chunk_text(
-    text: str,
-    max_chars: int = CHUNK_MAX_CHARS,
-    overlap: int = CHUNK_OVERLAP,
-) -> List[str]:
+def chunk_text(text: str, max_chars: int = CHUNK_MAX_CHARS, overlap: int = CHUNK_OVERLAP) -> List[str]:
     """
     Split text into retrievable units of at most max_chars, preferring
     paragraph, then sentence, then word boundaries, with a small overlap so a
@@ -168,11 +159,7 @@ def chunk_text(
 
         if end < len(text):
             window = text[start:end]
-            cut = max(
-                window.rfind("\n\n"),
-                window.rfind(". "),
-                window.rfind("\n"),
-            )
+            cut = max(window.rfind("\n\n"), window.rfind(". "), window.rfind("\n"))
 
             if cut < max_chars // 2:
                 cut = window.rfind(" ")
@@ -238,16 +225,11 @@ def ts_query_text(terms: Sequence[str]) -> str:
     The to_tsquery expression of query terms, matching as stem() does: a
     stem of STEM_LENGTH letters matches every word that starts with it.
     """
-    return " | ".join(
-        f"{term}:*" if len(term) == STEM_LENGTH else term for term in stemmed_terms(terms)
-    )
+    return " | ".join(f"{term}:*" if len(term) == STEM_LENGTH else term for term in stemmed_terms(terms))
 
 
 def bm25_scores(
-    terms: Sequence[str],
-    documents: Dict[str, List[str]],
-    k1: float = 1.2,
-    b: float = 0.75,
+    terms: Sequence[str], documents: Dict[str, List[str]], k1: float = 1.2, b: float = 0.75
 ) -> Dict[str, float]:
     """
     Okapi BM25 of each tokenized document for the query terms. Documents
@@ -259,10 +241,7 @@ def bm25_scores(
     count = len(documents)
     average_length = sum(len(tokens) for tokens in documents.values()) / count or 1.0
     frequencies = {doc_id: Counter(tokens) for doc_id, tokens in documents.items()}
-    document_frequency = {
-        term: sum(1 for counts in frequencies.values() if term in counts)
-        for term in terms
-    }
+    document_frequency = {term: sum(1 for counts in frequencies.values() if term in counts) for term in terms}
 
     scores: Dict[str, float] = {}
 
@@ -286,10 +265,7 @@ def bm25_scores(
     return scores
 
 
-def rrf_fuse(
-    rankings: Iterable[Sequence[str]],
-    k: int = RRF_K,
-) -> List[Tuple[str, float]]:
+def rrf_fuse(rankings: Iterable[Sequence[str]], k: int = RRF_K) -> List[Tuple[str, float]]:
     """
     Reciprocal Rank Fusion: score(d) = sum over rankings of 1 / (k + rank).
     Ties keep the order of first appearance.
@@ -318,11 +294,7 @@ class HybridHit:
 
 
 def search_terms(
-    text: str,
-    *,
-    min_length: int = 3,
-    stopwords: frozenset[str] = STOPWORDS,
-    deduplicate: bool = True,
+    text: str, *, min_length: int = 3, stopwords: frozenset[str] = STOPWORDS, deduplicate: bool = True
 ) -> List[str]:
     """
     Stemmed lexical tokens for short queries and small catalogs, keeping
@@ -354,12 +326,7 @@ class VectorCache:
         self._key: Optional[Tuple[str, str]] = None
         self._vectors: Dict[str, List[float]] = {}
 
-    def vectors(
-        self,
-        documents: Mapping[str, str],
-        signature: str,
-        embedder: Any,
-    ) -> Dict[str, List[float]]:
+    def vectors(self, documents: Mapping[str, str], signature: str, embedder: Any) -> Dict[str, List[float]]:
         name = str(getattr(embedder, "name", "unknown"))
         cache_key = (name, signature)
         with self._lock:
@@ -394,19 +361,9 @@ def hybrid_rank(
     if not query or not query.strip() or not documents:
         return []
 
-    q_terms = search_terms(
-        query,
-        min_length=min_term_length,
-        stopwords=stopwords,
-        deduplicate=True,
-    )
+    q_terms = search_terms(query, min_length=min_term_length, stopwords=stopwords, deduplicate=True)
     doc_tokens = {
-        doc_id: search_terms(
-            body,
-            min_length=min_term_length,
-            stopwords=stopwords,
-            deduplicate=False,
-        )
+        doc_id: search_terms(body, min_length=min_term_length, stopwords=stopwords, deduplicate=False)
         for doc_id, body in documents.items()
     }
     lex_scores = bm25_scores(q_terms, doc_tokens)
@@ -426,9 +383,12 @@ def hybrid_rank(
             )
             doc_vectors: Optional[Mapping[str, Sequence[float]]] = vectors
             if doc_vectors is None and cache is not None:
-                sig = cache_signature or hashlib.sha256(
-                    "|".join(f"{k}={v}" for k, v in sorted(documents.items())).encode("utf-8")
-                ).hexdigest()
+                sig = (
+                    cache_signature
+                    or hashlib.sha256(
+                        "|".join(f"{k}={v}" for k, v in sorted(documents.items())).encode("utf-8")
+                    ).hexdigest()
+                )
                 doc_vectors = cache.vectors(documents, sig, active_embedder)
             query_vector = active_embedder.embed(query)
             for doc_id, body in documents.items():

@@ -47,11 +47,11 @@ def format_results(hits: List[DocumentHit], report: SyncReport) -> str:
         lines.append("No document in the working folder matches the query.")
 
     if report.busy:
-        lines.append("\nNote: the documents are being indexed in the background; files not indexed yet were not searched.")
-    elif report.pending:
         lines.append(
-            f"\nNote: {report.pending} changed files are still being indexed and were not searched."
+            "\nNote: the documents are being indexed in the background; files not indexed yet were not searched."
         )
+    elif report.pending:
+        lines.append(f"\nNote: {report.pending} changed files are still being indexed and were not searched.")
 
     return "\n".join(lines)
 
@@ -96,7 +96,18 @@ class DocumentsSkill(BaseSkill):
         return {
             "search_documents": ToolMetadata(
                 name="search_documents",
-                examples=["documenti", "appunti", "note", "file", "pdf", "cartella di lavoro", "documents", "notes", "my files", "working folder"],
+                examples=[
+                    "documenti",
+                    "appunti",
+                    "note",
+                    "file",
+                    "pdf",
+                    "cartella di lavoro",
+                    "documents",
+                    "notes",
+                    "my files",
+                    "working folder",
+                ],
                 description="Search the user's documents (text, Markdown, PDF, Word, Excel, PowerPoint) in the working folder.",
                 risk_level=RiskLevel.LOW,
                 permissions_required=["fs:access"],
@@ -109,18 +120,14 @@ class DocumentsSkill(BaseSkill):
                 idempotent=False,
                 input_schema={
                     "type": "object",
-                    "properties": {
-                        "query": {
-                            "type": "string",
-                            "minLength": 1,
-                        }
-                    },
+                    "properties": {"query": {"type": "string", "minLength": 1}},
                     "required": ["query"],
                     "additionalProperties": False,
                 },
                 output_schema={"type": "string"},
-            ),
+            )
         }
+
 
 def get_skill() -> BaseSkill:
     return DocumentsSkill()

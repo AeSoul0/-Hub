@@ -13,12 +13,7 @@ from __future__ import annotations
 import pytest
 
 from app.memory.store import MemoryKind, MemoryStore
-from app.skills.memory_skill import (
-    clear_memory_context,
-    save_semantic_memory,
-    save_user_preference,
-    set_memory_context,
-)
+from app.skills.memory_skill import clear_memory_context, save_semantic_memory, save_user_preference, set_memory_context
 
 WORKSPACE = "workspace-conflicts"
 OWNER = "owner"

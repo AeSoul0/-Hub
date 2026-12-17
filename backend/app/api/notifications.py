@@ -76,8 +76,11 @@ def inbox(
         )
         notices.extend(
             Notice(
-                id="reminder:" + row.id, kind="reminder", text=str(row.payload["text"]),
-                due_at=row.due_at, expires_at=row.expires_at,
+                id="reminder:" + row.id,
+                kind="reminder",
+                text=str(row.payload["text"]),
+                due_at=row.due_at,
+                expires_at=row.expires_at,
             )
             for row in reminders
         )
@@ -95,8 +98,12 @@ def inbox(
         )
         notices.extend(
             Notice(
-                id="approval:" + row.id, kind="approval", text=row.tool,
-                due_at=row.requested_at, expires_at=row.expires_at, approval_id=row.id,
+                id="approval:" + row.id,
+                kind="approval",
+                text=row.tool,
+                due_at=row.requested_at,
+                expires_at=row.expires_at,
+                approval_id=row.id,
             )
             for row in approvals
         )
@@ -109,15 +116,20 @@ def _unexpired(db: DBSession, workspace_id: str, notice_id: str) -> datetime | N
     if kind == "reminder":
         return db.scalar(
             select(Notification.expires_at).where(
-                Notification.id == key, Notification.workspace_id == workspace_id, Notification.kind == kind,
-                Notification.due_at <= now, Notification.expires_at > now,
+                Notification.id == key,
+                Notification.workspace_id == workspace_id,
+                Notification.kind == kind,
+                Notification.due_at <= now,
+                Notification.expires_at > now,
             )
         )
     if kind == "approval":
         return db.scalar(
             select(ApprovalRecord.expires_at).where(
-                ApprovalRecord.id == key, ApprovalRecord.workspace_id == workspace_id,
-                ApprovalRecord.decision.is_(None), ApprovalRecord.expires_at > now,
+                ApprovalRecord.id == key,
+                ApprovalRecord.workspace_id == workspace_id,
+                ApprovalRecord.decision.is_(None),
+                ApprovalRecord.expires_at > now,
             )
         )
     return None
@@ -125,9 +137,7 @@ def _unexpired(db: DBSession, workspace_id: str, notice_id: str) -> datetime | N
 
 @router.put("/{notice_id}/receipt", response_model=NoticeReceipt)
 def acknowledge(
-    notice_id: str,
-    session: Session = Depends(resolve_session),
-    db: DBSession = Depends(get_db),
+    notice_id: str, session: Session = Depends(resolve_session), db: DBSession = Depends(get_db)
 ) -> NoticeReceipt:
     _require_owner(session)
     recipient = _recipient(session)

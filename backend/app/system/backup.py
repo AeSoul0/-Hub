@@ -106,8 +106,7 @@ def create_backup(connection: Connection, passphrase: str, revision: str, n: int
     rows: Dict[str, List[Dict[str, Any]]] = {}
     for table in _tables():
         rows[table.name] = [
-            {key: _plain(value) for key, value in row._mapping.items()}
-            for row in connection.execute(table.select())
+            {key: _plain(value) for key, value in row._mapping.items()} for row in connection.execute(table.select())
         ]
     payload = gzip.compress(json.dumps({"tables": rows}, ensure_ascii=False).encode("utf-8"))
 
@@ -119,7 +118,13 @@ def create_backup(connection: Connection, passphrase: str, revision: str, n: int
             "created_at": utc_now().isoformat(),
             "revision": revision,
             "tables": {name: len(table_rows) for name, table_rows in rows.items()},
-            "kdf": {"name": "scrypt", "n": n, "r": SCRYPT_R, "p": SCRYPT_P, "salt": base64.b64encode(salt).decode("ascii")},
+            "kdf": {
+                "name": "scrypt",
+                "n": n,
+                "r": SCRYPT_R,
+                "p": SCRYPT_P,
+                "salt": base64.b64encode(salt).decode("ascii"),
+            },
             "nonce": base64.b64encode(nonce).decode("ascii"),
         },
         sort_keys=True,
@@ -196,8 +201,7 @@ def restore_backup(connection: Connection, data: bytes, passphrase: str, revisio
             continue
         columns = {column.name: column for column in table.columns}
         values = [
-            {name: _typed(columns[name], value) for name, value in row.items() if name in columns}
-            for row in rows
+            {name: _typed(columns[name], value) for name, value in row.items() if name in columns} for row in rows
         ]
         connection.execute(table.insert(), values)
         restored[table.name] = len(values)

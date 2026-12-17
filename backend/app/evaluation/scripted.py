@@ -37,10 +37,7 @@ class ScriptedModel(ModelProvider):
     """
 
     def __init__(
-        self,
-        model_name: str,
-        steps: List[Dict[str, Any]],
-        substitutions: Dict[str, str] | None = None,
+        self, model_name: str, steps: List[Dict[str, Any]], substitutions: Dict[str, str] | None = None
     ) -> None:
         super().__init__(model_name=model_name)
         self.steps = list(steps)
@@ -81,9 +78,7 @@ class ScriptedModel(ModelProvider):
         self.requests.append(request)
 
         if not self.steps:
-            raise ScriptExhaustedError(
-                f"{self.model_name}: the script has no step left."
-            )
+            raise ScriptExhaustedError(f"{self.model_name}: the script has no step left.")
 
         step = self._expand(self.steps.pop(0))
 
@@ -116,17 +111,10 @@ class ScriptedModel(ModelProvider):
 
         usage = usage_from_response(
             self.model_name,
-            SimpleNamespace(
-                input_tokens=estimate_tokens(request),
-                output_tokens=estimate_tokens(output),
-            ),
+            SimpleNamespace(input_tokens=estimate_tokens(request), output_tokens=estimate_tokens(output)),
         )
 
-        return {
-            "output": "" if proposals else output,
-            "tool_proposals": proposals,
-            "usage": usage.to_dict(),
-        }
+        return {"output": "" if proposals else output, "tool_proposals": proposals, "usage": usage.to_dict()}
 
 
 __all__ = ["ScriptExhaustedError", "ScriptedModel"]

@@ -212,7 +212,9 @@ async def finish(state: str, code: str) -> tuple[str, _Flow]:
     )
     refresh = body.get("refresh_token")
     if not refresh:
-        raise GoogleError("Google sent no refresh token: remove ÆHub from your Google account's apps and connect again.")
+        raise GoogleError(
+            "Google sent no refresh token: remove ÆHub from your Google account's apps and connect again."
+        )
     granted = set(str(body.get("scope") or "").split())
     missing = [scope.rsplit("/", 1)[-1] for scope in SCOPES if granted and scope not in granted]
     _keep(str(refresh))

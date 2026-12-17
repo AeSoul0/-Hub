@@ -11,12 +11,19 @@ from typing import Any, Dict, Optional
 
 # ElevenLabs labels name a language in several ways ("it", "italian", ...).
 _LABEL_CODES = {
-    "en": "en", "english": "en",
-    "it": "it", "italian": "it", "italiano": "it",
-    "es": "es", "spanish": "es",
-    "fr": "fr", "french": "fr",
-    "de": "de", "german": "de",
-    "pt": "pt", "portuguese": "pt",
+    "en": "en",
+    "english": "en",
+    "it": "it",
+    "italian": "it",
+    "italiano": "it",
+    "es": "es",
+    "spanish": "es",
+    "fr": "fr",
+    "french": "fr",
+    "de": "de",
+    "german": "de",
+    "pt": "pt",
+    "portuguese": "pt",
 }
 
 # voice_id -> language code, from the last ElevenLabs voice list.

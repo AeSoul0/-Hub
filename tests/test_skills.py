@@ -12,11 +12,7 @@ from typing import Callable, Dict, List
 
 import pytest
 
-from app.skills.base import (
-    BaseSkill,
-    SkillMetadata,
-    ToolMetadata,
-)
+from app.skills.base import BaseSkill, SkillMetadata, ToolMetadata
 from app.skills.registry import SkillRegistry
 
 # ==============================================================================

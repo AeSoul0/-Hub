@@ -164,8 +164,7 @@ def import_all(principal: Principal) -> Callable[[List[Tuple[Any, str]]], List[T
 
 @router.get("", response_model=HubSource)
 async def browse(
-    repo: str = Query(default="", max_length=150),
-    principal: Principal = Depends(resolve_principal),
+    repo: str = Query(default="", max_length=150), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     _admin(principal)
     offered = skill_hub.sources()

@@ -42,8 +42,7 @@ _USE = (
 )
 _ASKS = re.compile(rf"\b{_USE}\b(?:\W+\w+){{0,3}}?\W+{_AGENTS}", re.IGNORECASE)
 _NEGATED = re.compile(
-    rf"\b(?:non|senza|niente|nessun[oa]?|don['’]t|do not|without|no)\b(?:\W+\w+){{0,3}}?\W+{_AGENTS}",
-    re.IGNORECASE,
+    rf"\b(?:non|senza|niente|nessun[oa]?|don['’]t|do not|without|no)\b(?:\W+\w+){{0,3}}?\W+{_AGENTS}", re.IGNORECASE
 )
 
 WORKER_INSTRUCTION = (
@@ -60,9 +59,7 @@ def asks_for_subagents(text: str) -> bool:
     return bool(_ASKS.search(text)) and not _NEGATED.search(text)
 
 
-def with_delegation(
-    exposed: list[str] | None, registered: Iterable[str], *, requested: bool
-) -> list[str] | None:
+def with_delegation(exposed: list[str] | None, registered: Iterable[str], *, requested: bool) -> list[str] | None:
     """The tools of the run, with delegate_task when the owner asked for it."""
     if not requested or exposed is None:
         return exposed
@@ -92,16 +89,14 @@ def missing_delegation_reason(
 
 _NOTICE = {
     "it": {
-        "off": "Non ho usato sotto-agenti: la delega è spenta nelle impostazioni "
-        "(«Subagents per run» è 0).",
+        "off": "Non ho usato sotto-agenti: la delega è spenta nelle impostazioni («Subagents per run» è 0).",
         "refused": "Non ho potuto usare sotto-agenti: la richiesta è stata rifiutata "
         "(limite di sotto-agenti o budget della run esauriti), quindi ho fatto tutto io.",
         "not_used": "Non ho usato sotto-agenti, anche se li avevi chiesti: ho svolto il "
         "lavoro da sola. Riprova chiedendo di dividere il compito in parti.",
     },
     "en": {
-        "off": "I did not use subagents: delegation is turned off in the settings "
-        "(«Subagents per run» is 0).",
+        "off": "I did not use subagents: delegation is turned off in the settings («Subagents per run» is 0).",
         "refused": "I could not use subagents: the request was refused (the run's subagent "
         "limit or budget was used up), so I did all the work myself.",
         "not_used": "I did not use subagents, although you asked for them: I did the work "

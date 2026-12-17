@@ -120,7 +120,7 @@ def reduce(table: Any) -> Dict[str, Tuple[float, float]]:
         provider, prefix = owner
         if prefix and not key.startswith(prefix):
             continue
-        model = key[len(prefix):]
+        model = key[len(prefix) :]
         input_price = _per_million(entry.get("input_cost_per_token"))
         output_price = _per_million(entry.get("output_cost_per_token"))
         if model and input_price is not None and output_price is not None:

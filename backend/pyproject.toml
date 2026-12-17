@@ -8,7 +8,7 @@
 target-version = "py312"
 
 # Enforce a generous but strict line length for readability
-line-length = 100
+line-length = 120
 
 [tool.ruff.lint]
 # Select rule sets: 
@@ -27,11 +27,18 @@ ignore = [
     "B008", # Do not perform function calls in argument defaults (needed for FastAPI Depends/Form)
 ]
 
+[tool.ruff.lint.isort]
+# Matches skip-magic-trailing-comma below: imports that fit stay on one line.
+split-on-trailing-comma = false
+
 [tool.ruff.format]
 # Utilize double quotes consistently across the codebase
 quote-style = "double"
 # Indent with spaces for absolute cross-editor consistency
 indent-style = "space"
+# Short calls on one line (PR 1 of the architecture plan): a trailing comma
+# does not keep a call exploded one argument per line.
+skip-magic-trailing-comma = true
 
 
 # ==============================================================================

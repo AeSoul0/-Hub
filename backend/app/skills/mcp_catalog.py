@@ -24,6 +24,7 @@ serves every Google service. It is kept in the keyring or the vault
 (`AEHUB_MCP_GOOGLE_CLIENT`), else the GOOGLE_CLIENT_ID and
 GOOGLE_CLIENT_SECRET keys of ADR-046 are used.
 """
+
 from __future__ import annotations
 
 import json
@@ -45,7 +46,9 @@ GOOGLE_AUTHORIZE_PARAMS = {"access_type": "offline", "prompt": "consent"}
 # and MCP services and creates the client. The desktop app's address changes
 # port at every start, which only a "Desktop app" client accepts (any
 # loopback port); elsewhere the address is fixed and a web client is used.
-GOOGLE_SETUP = "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType={kind}&isAgent=true"
+GOOGLE_SETUP = (
+    "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType={kind}&isAgent=true"
+)
 
 
 @dataclass(frozen=True)
@@ -74,7 +77,9 @@ CATALOG: Tuple[Service, ...] = (
     Service("huggingface", "Hugging Face", "https://huggingface.co/mcp"),
     Service("gmail", "Gmail", "https://gmailmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
     Service("google-drive", "Google Drive", "https://drivemcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
-    Service("google-calendar", "Google Calendar", "https://calendarmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
+    Service(
+        "google-calendar", "Google Calendar", "https://calendarmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER
+    ),
     Service("google-docs", "Google Docs", "https://docsmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
     Service("google-sheets", "Google Sheets", "https://sheetsmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),
     Service("google-tasks", "Google Tasks", "https://tasksmcp.googleapis.com/mcp/v1self", GOOGLE, GOOGLE_ISSUER),

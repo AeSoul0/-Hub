@@ -35,18 +35,7 @@ import threading
 import time
 import wave
 from pathlib import Path
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    Dict,
-    List,
-    Literal,
-    Optional,
-    Protocol,
-    Tuple,
-    Union,
-    overload,
-)
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Protocol, Tuple, Union, overload
 
 from app.core.runtime_config import config_value
 from app.voice.paths import models_dir
@@ -173,21 +162,14 @@ class WhisperSTT:
                 from faster_whisper import WhisperModel
 
                 self._model = WhisperModel(
-                    self.model_name,
-                    device="cpu",
-                    compute_type="int8",
-                    download_root=str(models_dir() / "whisper"),
+                    self.model_name, device="cpu", compute_type="int8", download_root=str(models_dir() / "whisper")
                 )
         return self._model
 
     def transcribe(self, audio: bytes) -> str:
         # Any container the browser records (webm/opus, ogg, wav): faster-whisper
         # decodes it with PyAV, no system ffmpeg needed.
-        segments, _info = self._load().transcribe(
-            io.BytesIO(audio),
-            language=self.language,
-            vad_filter=True,
-        )
+        segments, _info = self._load().transcribe(io.BytesIO(audio), language=self.language, vad_filter=True)
         return " ".join(segment.text.strip() for segment in segments).strip()
 
 
@@ -243,10 +225,7 @@ class PiperTTS:
                         raise VoiceUnavailable(f"The Piper voice {name} could not be downloaded: {exc}") from exc
                 model = folder / f"{name}.onnx"
 
-                self._voice = PiperVoice.load(
-                    model,
-                    espeak_data_dir=_ascii_path(Path(ESPEAK_DATA_DIR)),
-                )
+                self._voice = PiperVoice.load(model, espeak_data_dir=_ascii_path(Path(ESPEAK_DATA_DIR)))
             voice = self._voice
         return voice
 
@@ -451,9 +430,7 @@ def elevenlabs_voices() -> List[Dict[str, str]]:
                 "id": voice_id,
                 "name": str(voice.get("name") or voice_id)[:80],
                 "labels": ", ".join(
-                    str(labels[key])[:30]
-                    for key in ("gender", "accent", "language", "use_case")
-                    if labels.get(key)
+                    str(labels[key])[:30] for key in ("gender", "accent", "language", "use_case") if labels.get(key)
                 ),
             }
         )
@@ -478,9 +455,7 @@ def downloaded_models() -> Dict[str, List[Dict[str, object]]]:
     if whisper_dir.is_dir():
         for folder in sorted(whisper_dir.glob("models--*--faster-whisper-*")):
             if folder.is_dir():
-                whisper.append(
-                    {"name": folder.name.split("faster-whisper-", 1)[1], "bytes": _folder_bytes(folder)}
-                )
+                whisper.append({"name": folder.name.split("faster-whisper-", 1)[1], "bytes": _folder_bytes(folder)})
 
     piper_dir = root / "piper"
     if piper_dir.is_dir():
@@ -577,11 +552,7 @@ def loaded_engines(now: Optional[float] = None) -> List[Dict[str, object]]:
 
     with _engines_lock:
         return [
-            {
-                "kind": kind,
-                "config": list(engine.config),
-                "idle_seconds": round(now - _last_used.get(kind, now), 1),
-            }
+            {"kind": kind, "config": list(engine.config), "idle_seconds": round(now - _last_used.get(kind, now), 1)}
             for kind, engine in sorted(_engines.items())
             if _model_loaded(engine)
         ]

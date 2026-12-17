@@ -23,10 +23,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 from uuid import uuid4
 
-from app.agent_engine.application import (
-    AgentEngine,
-    NativeAgentWorker,
-)
+from app.agent_engine.application import AgentEngine, NativeAgentWorker
 from app.core.security import Principal
 from app.core.settings_service import on_engine_rebuild
 
@@ -67,9 +64,7 @@ class NativeAuroraApplication(AgentEngine):
 # ==============================================================================
 
 
-_aurora_app: Optional[
-    NativeAuroraApplication
-] = None
+_aurora_app: Optional[NativeAuroraApplication] = None
 
 
 async def get_aurora_app() -> NativeAuroraApplication:
@@ -102,11 +97,7 @@ def reset_aurora_app() -> None:
 # ==============================================================================
 
 
-async def run_aurora_agent(
-    session_id: str,
-    transcript: str,
-    principal: Principal,
-) -> Dict[str, Any]:
+async def run_aurora_agent(session_id: str, transcript: str, principal: Principal) -> Dict[str, Any]:
     """
     Execute one authenticated agent interaction through the canonical engine.
 
@@ -114,56 +105,28 @@ async def run_aurora_agent(
     actual execution to NativeAuroraApplication -> AgentRuntime.
     """
     if not session_id:
-        raise ValueError(
-            "session_id is required."
-        )
+        raise ValueError("session_id is required.")
 
-    if (
-        not transcript
-        or not transcript.strip()
-    ):
-        raise ValueError(
-            "transcript is required."
-        )
+    if not transcript or not transcript.strip():
+        raise ValueError("transcript is required.")
 
-    if not isinstance(
-        principal,
-        Principal,
-    ):
-        raise ValueError(
-            "principal is required."
-        )
+    if not isinstance(principal, Principal):
+        raise ValueError("principal is required.")
 
     app = await get_aurora_app()
 
-    run_id = (
-        f"run_{uuid4().hex}"
-    )
+    run_id = f"run_{uuid4().hex}"
 
     return await app.ainvoke(
         {
-            "messages": [
-                {
-                    "content": transcript,
-                }
-            ],
+            "messages": [{"content": transcript}],
             "session_id": session_id,
             "current_intent": transcript,
             "principal": principal,
             "run_id": run_id,
         },
-        config={
-            "configurable": {
-                "run_id": run_id,
-            }
-        },
+        config={"configurable": {"run_id": run_id}},
     )
 
 
-__all__ = [
-    "NativeAuroraApplication",
-    "NativeAuroraWorker",
-    "get_aurora_app",
-    "reset_aurora_app",
-    "run_aurora_agent",
-]
+__all__ = ["NativeAuroraApplication", "NativeAuroraWorker", "get_aurora_app", "reset_aurora_app", "run_aurora_agent"]
