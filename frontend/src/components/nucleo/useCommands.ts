@@ -51,12 +51,15 @@ import {
     type Reply,
     type Say,
 } from "./nucleoText";
+import type { AgentSwitch } from "./AgentSwitch";
 
 interface Options {
     say: Say;
     /** The conversation the command goes on in (N6), and the model chosen for it (point 6). */
     conversation: string;
     model?: string;
+    /** Chat or the agents (ADR-117); a Chat reply may propose the agents. */
+    agent?: Pick<AgentSwitch, "on" | "setProposal">;
     /** The answers are also spoken; false: written only (ADR-087). */
     voiceOn: boolean;
     playAudio: (audioBase64: string) => Promise<void>;
@@ -66,7 +69,9 @@ interface Options {
 const without = <T>(current: Record<string, T>, id: string) =>
     Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
 
-export function useCommands({ say, conversation, model, voiceOn, playAudio, speakText }: Options) {
+export function useCommands(options: Options) {
+    const { say, conversation, model, agent, voiceOn, playAudio, speakText } = options;
+    const setProposal = agent?.setProposal;
     const t = useText(TEXT);
     // Commands sent and not answered yet: more can be sent meanwhile.
     const [inFlight, setInFlight] = useState(() => liveCommands.size);
@@ -122,6 +127,7 @@ export function useCommands({ say, conversation, model, voiceOn, playAudio, spea
                 commandInterrupted();
                 return;
             }
+            setProposal?.(reply.agent_proposal ?? null);
             if (reply.transcription) {
                 const note = reply.instant ? `${t.instant} · ${reply.instant.ms} ms` : undefined;
                 say(
@@ -143,7 +149,7 @@ export function useCommands({ say, conversation, model, voiceOn, playAudio, spea
                 await playAudio(reply.audio_base64);
             }
         },
-        [say, playAudio, speakText, t.instant]
+        [say, setProposal, playAudio, speakText, t.instant]
     );
 
     /** What a command looks like when it arrives (answer.class). */
@@ -265,6 +271,7 @@ export function useCommands({ say, conversation, model, voiceOn, playAudio, spea
         form.append("command_id", id);
         form.append("conversation", conversation);
         if (model) form.append("model", model);
+        form.append("mode", agent?.on ? "agent" : "chat");
         rememberConversation(conversation);
         return form;
     };

@@ -54,6 +54,7 @@ import ApprovalPrompt from "./ApprovalPrompt";
 import ChatStream from "./ChatStream";
 import DraftsPanel, { useDrafts } from "./DraftsPanel";
 import { DRAFTS_TEXT } from "./draftsText";
+import { useAgentSwitch } from "./AgentSwitch";
 import CommandDock from "./CommandDock";
 import EngineLog from "./EngineLog";
 import { MODEL_TEXT } from "./modelText";
@@ -91,6 +92,7 @@ export default function Nucleo() {
     const [showEvents, setShowEvents] = useState(true);
     // The voice switch (ADR-087), remembered in this browser.
     const [voiceOn, setVoiceOn] = useState(readVoiceOn);
+    const agent = useAgentSwitch();
     const [now, setNow] = useState(() => Date.now());
     const [rightTab, setRightTab] = useState<"events" | "runs">(
         () => recallNucleo()?.tab ?? "events"
@@ -126,7 +128,8 @@ export default function Nucleo() {
                 modelText.switched(model || modelText.automatic, next || modelText.automatic)
             );
     };
-    const commands = useCommands({ say, conversation, model, voiceOn, playAudio, speakText });
+    const voice = { voiceOn, playAudio, speakText };
+    const commands = useCommands({ say, conversation, model, agent, ...voice });
     // The files Aurora made here (ADR-112), read again with each new line.
     const files = useDrafts(conversation, chat.length);
     const { sending, drafts, draftStates, announced } = commands;
@@ -365,6 +368,7 @@ export default function Nucleo() {
                         interrupt();
                     }
                 }}
+                agent={agent}
                 onSend={queue.submit}
                 above={
                     queue.items.length > 0 && (

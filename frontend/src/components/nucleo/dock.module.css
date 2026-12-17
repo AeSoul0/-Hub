@@ -114,6 +114,16 @@
     stroke: currentColor;
     stroke-width: 1.6;
 }
+/* The agent switch (ADR-117): dim in Chat, lit with the agents on. */
+.ask > .agent {
+    color: var(--dim);
+}
+.ask > .agent[aria-pressed="true"] {
+    color: var(--ice);
+}
+.agent svg {
+    fill: none;
+}
 /* Centred under the bar at every width, also when it wraps (roadmap point 3). */
 .hint {
     font-family: var(--font-code);

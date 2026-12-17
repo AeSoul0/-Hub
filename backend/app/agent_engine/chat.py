@@ -105,10 +105,14 @@ def complexity(text: str) -> Optional[str]:
     return None
 
 
+def said(reason: str, language: str) -> str:
+    """A reason in words: one of REASONS by its key, else the model's own words."""
+    return REASONS[language].get(reason, reason.strip().rstrip("."))
+
+
 def question(reason: str, language: str) -> str:
-    """What Aurora asks: a reason of REASONS by its key, else the model's own words."""
-    said = REASONS[language].get(reason, reason.strip().rstrip("."))
-    return QUESTION[language].format(reason=said)
+    """What Aurora asks, with the reason in words."""
+    return QUESTION[language].format(reason=said(reason, language))
 
 
 # ==============================================================================

@@ -112,6 +112,13 @@ export const TEXT = catalog("nucleoText.TEXT", {
         placeholder: "Type a command…",
         send: "SEND",
         attach: "Attach images or files",
+        agentOn:
+            "Agents on: Aurora plans, uses its tools and checks the answer (Ctrl+Shift+A for Chat)",
+        agentOff:
+            "Chat: one quick answer, and Aurora asks before using the agents (Ctrl+Shift+A for the agents)",
+        proposal: "Aurora proposes the agents",
+        useAgents: "Use the agents",
+        justAnswer: "Just answer",
         folderUp: "Up one folder",
         allowedFolders: "Allowed folders",
         loadingFolder: "Opening the folder…",
@@ -199,6 +206,13 @@ export const TEXT = catalog("nucleoText.TEXT", {
         placeholder: "Scrivi un comando…",
         send: "INVIA",
         attach: "Allega immagini o file",
+        agentOn:
+            "Agenti attivi: Aurora pianifica, usa gli strumenti e verifica la risposta (Ctrl+Shift+A per la Chat)",
+        agentOff:
+            "Chat: una risposta veloce, e Aurora chiede prima di usare gli agenti (Ctrl+Shift+A per gli agenti)",
+        proposal: "Aurora propone gli agenti",
+        useAgents: "Usa gli agenti",
+        justAnswer: "Rispondi tu",
         folderUp: "Cartella superiore",
         allowedFolders: "Cartelle consentite",
         loadingFolder: "Apro la cartella…",

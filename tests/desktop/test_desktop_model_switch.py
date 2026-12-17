@@ -34,6 +34,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     CRITIC,
@@ -229,6 +230,7 @@ def test_the_model_is_chosen_in_the_nucleo_and_the_conversation_shows_where_it_c
             context.add_init_script(
                 f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
             )
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             errors: List[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))

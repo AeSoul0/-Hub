@@ -200,7 +200,7 @@ async def test_a_question_is_one_call_and_a_saved_turn(engine):
 async def test_the_rules_ask_before_spending(engine):
     reply = await _ask("manda una mail a Marco con gli orari")
 
-    assert reply["agent_proposal"] == "action"
+    assert reply["agent_proposal"] == "serve fare qualcosa, non solo rispondere"
     assert reply["transcription"].startswith("Per questa richiesta servono gli agenti: serve fare qualcosa")
     assert engine.model.contexts == [] and engine.commands == [] and engine.saved == []
 
@@ -223,7 +223,7 @@ async def test_a_tool_the_model_invents_is_never_run(engine):
 async def test_yes_runs_that_request_with_the_agents(engine):
     attachment = {"name": "preventivo.pdf", "kind": "document", "text": "1.200 €"}
     proposed = await _ask("manda una mail a Marco con il preventivo", attachments=[attachment])
-    assert proposed["agent_proposal"] == "action"
+    assert proposed["agent_proposal"] == "serve fare qualcosa, non solo rispondere"
 
     reply = await _ask("sì")
     assert reply["transcription"] == "Fatto dagli agenti."

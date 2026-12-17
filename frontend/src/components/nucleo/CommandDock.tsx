@@ -7,7 +7,7 @@
  * long pasted text becomes a text file (roadmap point 4): each refused file
  * says why. The attached files show above the field, where the text is typed.
  * A "/" at the start of the field opens the slash commands' menu (roadmap
- * point 13, ADR-113).
+ * point 13, ADR-113). Next to "+", the agent switch (ADR-117).
  */
 "use client";
 
@@ -26,6 +26,7 @@ import type { CommandAttachment } from "@/lib/nucleo/attachments";
 import type { ListenerStatus } from "@/lib/nucleo/wakeListener";
 import { useInterface, useText } from "@/lib/i18n";
 
+import { AgentButton, AgentProposal, type AgentSwitch } from "./AgentSwitch";
 import AttachmentStrip from "./AttachmentStrip";
 import SlashMenu from "./SlashMenu";
 import { ATTACH_TEXT } from "./attachText";
@@ -47,6 +48,8 @@ interface Props {
     /** The answers are also spoken; off: written only (ADR-087). */
     voiceOn: boolean;
     onVoice: (on: boolean) => void;
+    /** Chat or the agents, and Chat's proposal of the agents (ADR-117). */
+    agent?: AgentSwitch;
     /** `alternate`: Alt+Enter, the other of queue and steer (roadmap point 5). */
     onSend: (command: string, attachments: CommandAttachment[], alternate: boolean) => void;
     /** Shown above everything else: the queue of messages (roadmap point 5). */
@@ -157,6 +160,7 @@ export default function CommandDock(props: Props) {
     }, [busy]);
 
     const send = (command: string) => {
+        props.agent?.setProposal(null);
         props.onSend(command, attachments, alternate.current);
         alternate.current = false;
         setText("");
@@ -195,6 +199,7 @@ export default function CommandDock(props: Props) {
             className={`${styles.dock} ${dragging ? attach.dropping : ""}`}
             data-dragging={dragging || undefined}
         >
+            {props.agent && <AgentProposal agent={props.agent} onSend={props.onSend} />}
             {props.above}
             {dragging && (
                 <p className={attach.dropHint} role="status">
@@ -320,6 +325,7 @@ export default function CommandDock(props: Props) {
                             </Suspense>
                         )}
                     </div>
+                    {props.agent && <AgentButton agent={props.agent} />}
                     {slash.open && (
                         <SlashMenu
                             id={slashId}

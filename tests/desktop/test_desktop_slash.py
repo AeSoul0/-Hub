@@ -29,6 +29,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     EXPORT,
@@ -113,6 +114,7 @@ def test_slash_commands_run_with_no_model(tmp_path, language, size):
                 locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
             )
             context.add_init_script(f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}")
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             errors: List[str] = []
             dialogs: List[str] = []

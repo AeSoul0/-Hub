@@ -44,6 +44,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     CRITIC,
@@ -169,6 +170,7 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
             context = browser.new_context(viewport={"width": 1280, "height": 860})
             if order == "reply first":
                 context.add_init_script(REPLY_FIRST)
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             errors: List[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -277,6 +279,7 @@ class BusyEngine:
             f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
         )
         self.context.route(f"{ORIGIN}/**", self._serve)
+        self.context.add_init_script(AGENT_ON)
         self.page = self.context.new_page()
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
 
