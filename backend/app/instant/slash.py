@@ -49,6 +49,7 @@ REPLIES: Dict[str, Dict[str, str]] = {
         "more_apps": " e altre {count}",
         "no_apps": "Nessuna app contiene «{args}».",
         "no_apps_at_all": "Non trovo app da aprire su questo computer.",
+        "not_open": "Non vedo «{args}» aperta.",
     },
     "en": {
         "unknown": "I don't know the command /{name}. Type /help to see the ones there are.",
@@ -65,6 +66,7 @@ REPLIES: Dict[str, Dict[str, str]] = {
         "more_apps": " and {count} more",
         "no_apps": "No app contains “{args}”.",
         "no_apps_at_all": "I can't find apps to open on this computer.",
+        "not_open": "I don't see “{args}” open.",
     },
 }
 
@@ -111,6 +113,10 @@ def _stop(principal: Any, session_id: str, language: str, started: float) -> Dic
     return _answer(REPLIES[language]["stopped"].format(count=len(runs)), "slash_stop", started, success=True)
 
 
+_FORCE_CLOSE = {
+    "it": "Chiudi forzatamente l'app {app} con force_close_app: non risponde.",
+    "en": "Force-close the app {app} with force_close_app: it does not answer.",
+}
 MAX_LISTED_APPS = 30
 
 
@@ -173,6 +179,15 @@ async def run(
             return _answer(_wrong_words(parsed, command, language), "slash_usage", started), None
         return _stop(principal, session_id, language, started), None
 
+    if command.id == "close" and command.where == "computer" and in_container():
+        return _answer(replies["computer"].format(name=parsed.name), "slash_computer", started), None
+    words = parsed.args.split()
+    if command.id == "close" and words[:1] == ["-f"]:
+        # Killing loses unsaved work: HIGH risk, so the engine's run asks with the approval card.
+        if not words[1:]:
+            return _answer(_wrong_words(parsed, command, language), "slash_usage", started), None
+        return None, _FORCE_CLOSE[language].format(app=" ".join(words[1:]))
+
     if command.id == "apps":
         if in_container():
             return _answer(replies["computer"].format(name=parsed.name), "slash_computer", started), None
@@ -189,6 +204,8 @@ async def run(
         return done, None
     if command.id == "open":
         return _answer(replies["not_found"].format(args=parsed.args), "slash_not_found", started), None
+    if command.id == "close":
+        return _answer(replies["not_open"].format(args=parsed.args), "slash_not_open", started), None
     if command.id in ("timer", "remind"):
         return _answer(_wrong_words(parsed, command, language), "slash_usage", started), None
     return _answer(replies["not_instant"].format(name=parsed.name), "slash_not_instant", started), None

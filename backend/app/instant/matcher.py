@@ -8,6 +8,7 @@ and its object is something the user declared:
     apri / avvia / lancia / open / launch / start  <app from AEHUB_APPS>
     apri / avvia / ... <an app installed on this computer> (ADR-093)
     apri la cartella <folder> / open the <folder> folder
+    chiudi / esci da / close / quit <app>   (asks "sì" first: ADR-116)
     accendi / spegni la luce <light> / turn on / off the <light>
     chiudi a chiave <door> / lock the <door>
     alza / abbassa il volume, muto, pausa, canzone successiva... (N4)
@@ -83,6 +84,8 @@ _VERBS: List[Tuple[str, str, str, Optional[bool]]] = [
     ("it", "accendi", "light", True),
     ("it", "spegni", "light", False),
     ("it", "blocca", "lock", None),
+    ("it", "chiudi", "close", None),
+    ("it", "esci da", "close", None),
     ("en", "turn on", "light", True),
     ("en", "switch on", "light", True),
     ("en", "turn off", "light", False),
@@ -92,6 +95,8 @@ _VERBS: List[Tuple[str, str, str, Optional[bool]]] = [
     ("en", "start", "app", None),
     ("en", "run", "app", None),
     ("en", "lock", "lock", None),
+    ("en", "close", "close", None),
+    ("en", "quit", "close", None),
 ]
 
 # Filler that may stand before or after the object, by kind.
@@ -383,6 +388,13 @@ def match(
             continue
         verb_matched = True
 
+        if kind == "close":
+            # "chiudi Spotify": asked to confirm first (runner); "close -f" is the engine's, with its approval.
+            phrase = _trim(rest, "app")
+            if not phrase or phrase.startswith("-"):
+                return None
+            shown = _reminder_text(text, phrase)  # the owner's own spelling, "Spotify", when it can be found
+            return InstantCommand("confirm_close_app", {"app": shown}, "confirm_close", shown, language)
         if kind in ("app", "app_or_folder"):
             app = _find(rest, "app", names["app"])
             if app:

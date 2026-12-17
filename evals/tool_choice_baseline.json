@@ -1,7 +1,7 @@
 {
   "metrics": {
-    "requests": 148,
-    "tools": 37,
+    "requests": 192,
+    "tools": 48,
     "accuracy": 1.0,
     "fallback_rate": 0.0
   },
@@ -53,6 +53,38 @@
     {
       "tool": "calendar_list_events",
       "request": "Do I have any appointments tomorrow?"
+    },
+    {
+      "tool": "close_app",
+      "request": "Chiudi Spotify"
+    },
+    {
+      "tool": "close_app",
+      "request": "Esci da Telegram"
+    },
+    {
+      "tool": "close_app",
+      "request": "Close Spotify"
+    },
+    {
+      "tool": "close_app",
+      "request": "Quit the calculator app"
+    },
+    {
+      "tool": "create_draft",
+      "request": "Preparami una bozza di relazione da rivedere"
+    },
+    {
+      "tool": "create_draft",
+      "request": "Fammi una bozza del file del menu, poi decido se salvarla"
+    },
+    {
+      "tool": "create_draft",
+      "request": "Draft a report I can look at before saving it"
+    },
+    {
+      "tool": "create_draft",
+      "request": "Prepare a draft of the invitation file for me to review"
     },
     {
       "tool": "delegate_task",
@@ -133,6 +165,54 @@
     {
       "tool": "find_files",
       "request": "Where is my resume file?"
+    },
+    {
+      "tool": "force_close_app",
+      "request": "Chiudi forzatamente Chrome, non risponde"
+    },
+    {
+      "tool": "force_close_app",
+      "request": "Termina Spotify che è bloccato"
+    },
+    {
+      "tool": "force_close_app",
+      "request": "Force close Chrome, it is not responding"
+    },
+    {
+      "tool": "force_close_app",
+      "request": "Kill the frozen Spotify app"
+    },
+    {
+      "tool": "get_app_state",
+      "request": "Che impostazioni ha l'app adesso?"
+    },
+    {
+      "tool": "get_app_state",
+      "request": "Ci sono run in corso?"
+    },
+    {
+      "tool": "get_app_state",
+      "request": "What are ÆHub's current settings?"
+    },
+    {
+      "tool": "get_app_state",
+      "request": "Is any run active right now?"
+    },
+    {
+      "tool": "get_voice_settings",
+      "request": "Che voce stai usando?"
+    },
+    {
+      "tool": "get_voice_settings",
+      "request": "Quali voci Piper ho scaricato?"
+    },
+    {
+      "tool": "get_voice_settings",
+      "request": "Which voice are you using?"
+    },
+    {
+      "tool": "get_voice_settings",
+      "request": "Which Piper voices are downloaded?"
     },
     {
       "tool": "gmail_read",
@@ -391,6 +471,22 @@
       "request": "Look up online the price of a train ticket"
     },
     {
+      "tool": "read_docs",
+      "request": "Leggi la sezione del manuale sul backup"
+    },
+    {
+      "tool": "read_docs",
+      "request": "Apri la pagina della documentazione sulla voce"
+    },
+    {
+      "tool": "read_docs",
+      "request": "Read the section of the manual about backups"
+    },
+    {
+      "tool": "read_docs",
+      "request": "Open the docs page about the voice"
+    },
+    {
       "tool": "read_file",
       "request": "Leggi il file note.txt"
     },
@@ -421,6 +517,22 @@
     {
       "tool": "replace_file",
       "request": "Replace the file with the new list"
+    },
+    {
+      "tool": "save_draft",
+      "request": "Salva la bozza sul computer"
+    },
+    {
+      "tool": "save_draft",
+      "request": "Metti la bozza della relazione nei Download"
+    },
+    {
+      "tool": "save_draft",
+      "request": "Save the draft to my computer"
+    },
+    {
+      "tool": "save_draft",
+      "request": "Keep that draft file in my Downloads"
     },
     {
       "tool": "save_procedural_memory",
@@ -471,6 +583,22 @@
       "request": "I prefer short answers"
     },
     {
+      "tool": "search_docs",
+      "request": "Cerca nella documentazione delle API l'endpoint delle run"
+    },
+    {
+      "tool": "search_docs",
+      "request": "Come si chiama l'endpoint per le approvazioni? Guarda la documentazione"
+    },
+    {
+      "tool": "search_docs",
+      "request": "Search the API documentation for the runs endpoint"
+    },
+    {
+      "tool": "search_docs",
+      "request": "Which endpoint lists the approvals? Check the docs"
+    },
+    {
       "tool": "search_documents",
       "request": "Cerca nei miei documenti il contratto d'affitto"
     },
@@ -503,6 +631,22 @@
       "request": "Which file contains the word warranty?"
     },
     {
+      "tool": "set_app_setting",
+      "request": "Cambia la lingua dell'interfaccia in inglese"
+    },
+    {
+      "tool": "set_app_setting",
+      "request": "Imposta l'impostazione dell'app sul tema scuro"
+    },
+    {
+      "tool": "set_app_setting",
+      "request": "Change the interface language setting to Italian"
+    },
+    {
+      "tool": "set_app_setting",
+      "request": "Set the app setting for the critic to check simple requests"
+    },
+    {
       "tool": "set_interface_language",
       "request": "Cambia la lingua dell'app in inglese"
     },
@@ -517,6 +661,22 @@
     {
       "tool": "set_interface_language",
       "request": "Switch the app to Italian"
+    },
+    {
+      "tool": "set_piper_voice",
+      "request": "Usa la voce Piper it_IT-paola-medium"
+    },
+    {
+      "tool": "set_piper_voice",
+      "request": "Cambia la voce in Piper riccardo"
+    },
+    {
+      "tool": "set_piper_voice",
+      "request": "Switch to the Piper voice en_US-amy-medium"
+    },
+    {
+      "tool": "set_piper_voice",
+      "request": "Use the local Piper voice lessac"
     },
     {
       "tool": "set_reminder",
@@ -565,6 +725,22 @@
     {
       "tool": "set_voice_language_warning",
       "request": "Stop showing the voice language notice"
+    },
+    {
+      "tool": "start_pomodoro",
+      "request": "Avvia un pomodoro di 25 minuti"
+    },
+    {
+      "tool": "start_pomodoro",
+      "request": "Fammi un timer pomodoro con 5 minuti di pausa"
+    },
+    {
+      "tool": "start_pomodoro",
+      "request": "Start a pomodoro"
+    },
+    {
+      "tool": "start_pomodoro",
+      "request": "Start a 50 minute focus session with a 10 minute break"
     },
     {
       "tool": "take_screenshot",

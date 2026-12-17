@@ -66,6 +66,13 @@ COMMANDS: Tuple[Slash, ...] = (
         _both("/apri Spotify, oppure /apri Download", "/open Spotify, or /open Downloads"),
     ),
     Slash(
+        "close", "chiudi", "close", "instant", "required", "computer", _both("chiudi {args}", "close {args}"),
+        _both(
+            "/chiudi Spotify, oppure /chiudi -f Spotify se non risponde",
+            "/close Spotify, or /close -f Spotify when it does not answer",
+        ),
+    ),
+    Slash(
         "apps", "app", "apps", "instant", "optional", "computer", None,
         _both("/app, oppure /app foto", "/apps, or /apps photo"),
     ),

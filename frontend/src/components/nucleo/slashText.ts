@@ -22,6 +22,7 @@ export const SLASH_TEXT = catalog("nucleo.SLASH_TEXT", {
             stop: "Stop the work running in this conversation",
             open: "Open an app or a folder",
             apps: "The apps you can open",
+            close: "Close an app, after you confirm",
             volume: "Volume up, down, mute or a level",
             pause: "Play or pause the music",
             next: "Next song",
@@ -37,6 +38,7 @@ export const SLASH_TEXT = catalog("nucleo.SLASH_TEXT", {
         usage: {
             open: "Spotify",
             apps: "(part of the name)",
+            close: "Spotify | -f Spotify",
             volume: "up | down | mute | 40",
             timer: "10 | 1h30m",
             remind: "in 10 minutes to call Marco",
@@ -59,6 +61,7 @@ export const SLASH_TEXT = catalog("nucleo.SLASH_TEXT", {
             stop: "Ferma il lavoro in corso in questa conversazione",
             open: "Apri un'app o una cartella",
             apps: "Le app che puoi aprire",
+            close: "Chiudi un'app, dopo la tua conferma",
             volume: "Volume su, giù, muto o a un livello",
             pause: "Fai partire o metti in pausa la musica",
             next: "Canzone successiva",
@@ -74,6 +77,7 @@ export const SLASH_TEXT = catalog("nucleo.SLASH_TEXT", {
         usage: {
             open: "Spotify",
             apps: "(parte del nome)",
+            close: "Spotify | -f Spotify",
             volume: "su | giù | muto | 40",
             timer: "10 | 1h30m",
             remind: "tra 10 minuti di chiamare Marco",

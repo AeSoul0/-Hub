@@ -4,6 +4,8 @@
 
     open_app      MEDIUM   start an app from the owner's list (AEHUB_APPS)
     open_folder   LOW      open Downloads, Documents, Desktop... in the file manager
+    close_app     MEDIUM   close a running app like its window's X (approval card)
+    force_close_app HIGH   kill a running app that does not answer (approval card)
 
 The model names an app from the list, never a program or a command line, so
 it can start nothing the owner did not choose. The same tools serve the
@@ -25,6 +27,8 @@ from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 # Words that pick these tools in the skill index, Italian and English.
 EXAMPLES = {
     "open_app": ["apri", "avvia", "lancia", "app", "programma", "open", "launch", "start", "app", "program"],
+    "close_app": ["chiudi", "esci da", "close", "quit", "app", "programma"],
+    "force_close_app": ["chiudi forzatamente", "termina", "uccidi", "force close", "kill", "not responding"],
     "open_folder": [
         "apri la cartella",
         "cartella",
@@ -59,6 +63,31 @@ async def open_folder(folder: str) -> str:
     return f"Opened the folder {path}."
 
 
+def _close(app: str, force: bool) -> str:
+    from app.instant import processes
+
+    shown, names = processes.names_for(app)
+    running = processes.find(names)
+    if not running:
+        return f"{shown} is not open."
+    count = processes.close(running, force=force)
+    return f"Force-closed {shown} ({count} processes)." if force else f"Asked {shown} to close."
+
+
+async def close_app(app: str) -> str:
+    """
+    Close a running app of the user the way its window's X would: it may ask to save.
+    """
+    return await asyncio.to_thread(_close, app, False)
+
+
+async def force_close_app(app: str) -> str:
+    """
+    Kill a running app of the user that does not answer: unsaved work is lost.
+    """
+    return await asyncio.to_thread(_close, app, True)
+
+
 class AppsSkill(BaseSkill):
     @property
     def metadata(self) -> SkillMetadata:
@@ -74,13 +103,16 @@ class AppsSkill(BaseSkill):
     def tools(self) -> List[Callable[..., Any]]:
         if not self.available():
             return []
-        return [open_app, open_folder] if configured_apps() else [open_folder]
+        opening = [open_app, open_folder] if configured_apps() else [open_folder]
+        return opening + [close_app, force_close_app]
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
         if not self.available():
             return {}
 
-        def meta(name: str, description: str, risk: RiskLevel, properties: Dict[str, Any]) -> ToolMetadata:
+        def meta(
+            name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], **extra: Any
+        ) -> ToolMetadata:
             return ToolMetadata(
                 name=name,
                 examples=EXAMPLES[name],
@@ -97,6 +129,7 @@ class AppsSkill(BaseSkill):
                     "additionalProperties": False,
                 },
                 output_schema={"type": "string"},
+                **extra,
             )
 
         tools = {
@@ -105,7 +138,20 @@ class AppsSkill(BaseSkill):
                 "Open a folder of the user (Downloads, Documents, Desktop, Pictures, Music, Videos) in the file manager.",
                 RiskLevel.LOW,
                 {"folder": {"type": "string", "enum": sorted(FOLDERS)}},
-            )
+            ),
+            "close_app": meta(
+                "close_app",
+                "Close a running app of the user like its window's X (it may ask to save). Asks the user first.",
+                RiskLevel.MEDIUM,
+                {"app": {"type": "string", "minLength": 1, "maxLength": 60}},
+                requires_approval=True,
+            ),
+            "force_close_app": meta(
+                "force_close_app",
+                "Kill a running app of the user that does not answer; unsaved work is lost. Asks the user first.",
+                RiskLevel.HIGH,
+                {"app": {"type": "string", "minLength": 1, "maxLength": 60}},
+            ),
         }
         apps = configured_apps()
         if apps:
@@ -122,4 +168,4 @@ def get_skill() -> BaseSkill:
     return AppsSkill()
 
 
-__all__ = ["AppsSkill", "get_skill", "open_app", "open_folder"]
+__all__ = ["AppsSkill", "close_app", "force_close_app", "get_skill", "open_app", "open_folder"]

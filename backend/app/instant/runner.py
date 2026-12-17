@@ -61,6 +61,9 @@ REPLIES: Dict[str, Dict[str, str]] = {
         "pomodoro": "Pomodoro avviato. 25 minuti di lavoro e 5 minuti di pausa.",
         "reminder_in": "Te lo ricordo tra {name}.",
         "reminder_at": "Te lo ricordo alle {name}.",
+        "confirm_close": "Chiudo {name}? Rispondi sì per confermare: se c'è qualcosa da salvare, te lo chiede.",
+        "closed_app": "Chiudo {name}.",
+        "close_cancelled": "Va bene, non chiudo {name}.",
         "failed": "Non ci sono riuscita: {error}",
     },
     "en": {
@@ -84,6 +87,9 @@ REPLIES: Dict[str, Dict[str, str]] = {
         "pomodoro": "Pomodoro started. 25 minutes of focus and a 5-minute break.",
         "reminder_in": "I'll remind you in {name}.",
         "reminder_at": "I'll remind you at {name}.",
+        "confirm_close": "Close {name}? Answer yes to confirm: if there is something to save, it will ask.",
+        "closed_app": "Closing {name}.",
+        "close_cancelled": "All right, I won't close {name}.",
         "failed": "I couldn't do it: {error}",
     },
 }
@@ -109,7 +115,8 @@ def _home_devices() -> Tuple[List[Tuple[str, str]], List[Tuple[str, str]]]:
 
 _CLARIFICATION_TTL_SECONDS = 120.0
 _MAX_CLARIFICATIONS = 64
-_CLARIFICATIONS: Dict[Tuple[str, str], Tuple[float, List[str], str]] = {}
+# (when, kind, choices, language): kind "app" asks which app to open, "close" asks to confirm a close.
+_CLARIFICATIONS: Dict[Tuple[str, str], Tuple[float, str, List[str], str]] = {}
 _CLARIFICATIONS_LOCK = Lock()
 
 _ORDINALS: Dict[str, int] = {
@@ -140,6 +147,8 @@ _ORDINALS: Dict[str, int] = {
     "fourth": 3,
 }
 _CONFIRM_WORDS = frozenset({"si", "yes", "ok", "okay", "esatto", "confermo", "apri", "open", "certo", "sure"})
+_YES = frozenset({"si", "yes", "ok", "okay", "esatto", "confermo", "certo", "sure", "chiudi", "close", "vai", "go"})
+_NO = frozenset({"no", "annulla", "lascia", "lascia stare", "cancel", "stop", "nope", "non chiudere", "don't"})
 
 
 def _clarification_key(principal: Any, session_id: str) -> Tuple[str, str]:
@@ -147,27 +156,29 @@ def _clarification_key(principal: Any, session_id: str) -> Tuple[str, str]:
     return (principal_id, session_id)
 
 
-def _save_clarification(principal: Any, session_id: str, choices: Sequence[str], language: str) -> None:
+def _save_clarification(
+    principal: Any, session_id: str, choices: Sequence[str], language: str, kind: str = "app"
+) -> None:
     key = _clarification_key(principal, session_id)
     now = time.monotonic()
     with _CLARIFICATIONS_LOCK:
-        expired = [k for k, (ts, _, _) in _CLARIFICATIONS.items() if now - ts > _CLARIFICATION_TTL_SECONDS]
+        expired = [k for k, entry in _CLARIFICATIONS.items() if now - entry[0] > _CLARIFICATION_TTL_SECONDS]
         for k in expired:
             del _CLARIFICATIONS[k]
         if len(_CLARIFICATIONS) >= _MAX_CLARIFICATIONS:
             oldest = min(_CLARIFICATIONS, key=lambda k: _CLARIFICATIONS[k][0])
             del _CLARIFICATIONS[oldest]
-        _CLARIFICATIONS[key] = (now, list(choices), language)
+        _CLARIFICATIONS[key] = (now, kind, list(choices), language)
 
 
-def _pop_clarification(principal: Any, session_id: str) -> Optional[Tuple[List[str], str]]:
+def _pop_clarification(principal: Any, session_id: str) -> Optional[Tuple[str, List[str], str]]:
     key = _clarification_key(principal, session_id)
     now = time.monotonic()
     with _CLARIFICATIONS_LOCK:
         entry = _CLARIFICATIONS.pop(key, None)
     if entry is None or now - entry[0] > _CLARIFICATION_TTL_SECONDS:
         return None
-    return entry[1], entry[2]
+    return entry[1], entry[2], entry[3]
 
 
 def _resolve_clarification(text: str, choices: Sequence[str], language: str) -> Optional[InstantCommand]:
@@ -274,6 +285,61 @@ async def _open_installed(app: str) -> str:
     return f"Opened {found.name}."
 
 
+def confirmed_close_spec() -> Any:
+    """
+    The Gateway's view of a close the owner confirmed with a "sì": close_app's
+    contract (MEDIUM risk) without its approval card, which the "sì" replaced,
+    under its own name in the audit.
+    """
+    from app.runtime.direct_tool import tool_spec
+
+    return tool_spec("close_app").model_copy(
+        update={
+            "name": "close_app_confirmed",
+            "description": "Close a running app the owner named and confirmed (instant command).",
+            "requires_approval": False,
+        }
+    )
+
+
+async def _close_confirmed(app: str) -> str:
+    import asyncio
+
+    from app.skills.apps_skill import _close
+
+    return await asyncio.to_thread(_close, app, False)
+
+
+def _reply(text: str, tool: str, arguments: Dict[str, Any], started: float, success: bool = True) -> Dict[str, Any]:
+    return {
+        "text": text,
+        "tool": tool,
+        "arguments": arguments,
+        "success": success,
+        "audit_id": None,
+        "ms": round((time.perf_counter() - started) * 1000),
+    }
+
+
+async def _ask_to_close(
+    command: InstantCommand, principal: Any, session_id: str, started: float
+) -> Optional[Dict[str, Any]]:
+    """ "chiudi Spotify": when Spotify runs, ask to confirm and wait for the "sì"; else the engine answers."""
+    import asyncio
+
+    from app.instant import processes
+
+    if in_container():
+        return None
+    shown, names = await asyncio.to_thread(processes.names_for, str(command.arguments.get("app", "")))
+    running = await asyncio.to_thread(processes.find, names)
+    if not running:
+        return None
+    _save_clarification(principal, session_id, [shown], command.language, kind="close")
+    text = REPLIES[command.language]["confirm_close"].format(name=shown)
+    return _reply(text, command.tool, {"app": shown}, started)
+
+
 async def try_instant(
     text: str, principal: Any, session_id: str, input_channel: str = "text", explicit: bool = False
 ) -> Optional[Dict[str, Any]]:
@@ -288,12 +354,22 @@ async def try_instant(
     started = time.perf_counter()
     command: Optional[InstantCommand] = None
     pending = None if explicit else _pop_clarification(principal, session_id)
-    if pending is not None and enabled():
-        command = _resolve_clarification(text, pending[0], pending[1])
+    if pending is not None and pending[0] == "close":
+        said = normalize(text).replace("' ", "'")
+        app, language = pending[1][0], pending[2]
+        if said in _NO:
+            return _reply(REPLIES[language]["close_cancelled"].format(name=app), "close_cancelled", {}, started)
+        if said in _YES:
+            command = InstantCommand("close_app_confirmed", {"app": app}, "closed_app", app, language)
+    elif pending is not None and enabled():
+        command = _resolve_clarification(text, pending[1], pending[2])
     if command is None:
         command = recognize(text, explicit=explicit)
     if command is None:
         return None
+
+    if command.tool == "confirm_close_app":
+        return await _ask_to_close(command, principal, session_id, started)
 
     if command.tool == "clarify_installed_app":
         raw_apps = command.arguments.get("apps")
@@ -312,8 +388,9 @@ async def try_instant(
         }
 
     installed = command.tool == "open_installed_app"
+    confirmed = command.tool == "close_app_confirmed"
     try:
-        spec = installed_app_spec() if installed else tool_spec(command.tool)
+        spec = installed_app_spec() if installed else confirmed_close_spec() if confirmed else tool_spec(command.tool)
     except ValueError:
         return None  # the tool is not offered here: the engine explains
     if needs_approval(spec):
@@ -328,6 +405,8 @@ async def try_instant(
         }
         if installed:
             result = await run_action(principal, spec, _open_installed, command.arguments, **ids)
+        elif confirmed:
+            result = await run_action(principal, spec, _close_confirmed, command.arguments, **ids)
         else:
             result = await run_tool(principal, command.tool, command.arguments, **ids)
     except ApprovalRequiredError:
