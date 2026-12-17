@@ -21,199 +21,17 @@ Three kinds:
 
 Each command has an Italian and an English name; both work in either
 language, and the answer follows the name used (the interface's language
-when the two are the same word, like "/timer").
-
-Something that only looks like a command is not one: "/home/marco/note.txt"
-(a path, a second "/") goes to the engine as before.
+when the two are the same word, like "/timer"). The commands themselves are
+listed in app.commands.registry, read by app.commands.parser.
 """
 
 from __future__ import annotations
 
-import re
 import time
-from dataclasses import dataclass
-from typing import Any, Dict, Literal, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
-Kind = Literal["instant", "model", "interface"]
-Where = Literal["anywhere", "computer"]
-
-# "/word" or "/word rest", the word in letters only: a path is not a command.
-_COMMAND = re.compile(r"^/([^\W\d_]+)(?:\s+(.*))?$", re.DOTALL)
-
-
-@dataclass(frozen=True)
-class Slash:
-    """One command: its id, its names, how it runs and what it needs."""
-
-    id: str
-    it: str
-    en: str
-    kind: Kind
-    # Whether it takes words after the name, and if it must.
-    args: Literal["none", "optional", "required"] = "none"
-    where: Where = "anywhere"
-    # instant: the sentence the instant commands' matcher recognizes,
-    # per language, with {args} for the words after the name.
-    sentence: Optional[Dict[str, str]] = None
-
-
-COMMANDS: Tuple[Slash, ...] = (
-    Slash("help", "aiuto", "help", "interface"),
-    Slash("new", "nuova", "new", "interface"),
-    Slash("voice", "voce", "voice", "interface"),
-    Slash("stop", "ferma", "stop", "instant"),
-    Slash("open", "apri", "open", "instant", "required", "computer", {"it": "apri {args}", "en": "open {args}"}),
-    Slash("volume", "volume", "volume", "instant", "required", "computer"),
-    Slash("pause", "pausa", "pause", "instant", "none", "computer", {"it": "pausa", "en": "pause"}),
-    Slash("next", "avanti", "next", "instant", "none", "computer", {"it": "canzone successiva", "en": "next song"}),
-    Slash(
-        "previous",
-        "indietro",
-        "previous",
-        "instant",
-        "none",
-        "computer",
-        {"it": "canzone precedente", "en": "previous song"},
-    ),
-    Slash(
-        "lock", "blocca", "lock", "instant", "none", "computer", {"it": "blocca lo schermo", "en": "lock the screen"}
-    ),
-    Slash(
-        "screenshot",
-        "screenshot",
-        "screenshot",
-        "instant",
-        "none",
-        "computer",
-        {"it": "fai uno screenshot", "en": "take a screenshot"},
-    ),
-    Slash("timer", "timer", "timer", "instant", "required"),
-    Slash(
-        "remind",
-        "ricordami",
-        "remind",
-        "instant",
-        "required",
-        "anywhere",
-        {"it": "ricordami {args}", "en": "remind me {args}"},
-    ),
-    Slash(
-        "pomodoro",
-        "pomodoro",
-        "pomodoro",
-        "instant",
-        "none",
-        "anywhere",
-        {"it": "avvia un pomodoro", "en": "start a pomodoro"},
-    ),
-    Slash("search", "cerca", "search", "model", "required"),
-    Slash("summarize", "riassumi", "summarize", "model"),
-)
-
-_BY_NAME: Dict[str, Tuple[Slash, Optional[str]]] = {}
-for _command in COMMANDS:
-    for _language, _name in (("it", _command.it), ("en", _command.en)):
-        # A name that is the same in both languages ("timer") has no language of its own.
-        _BY_NAME[_name] = (_command, None if _command.it == _command.en else _language)
-
-_VOLUME: Dict[str, Tuple[str, str]] = {
-    # word -> (language, the sentence the matcher knows)
-    "su": ("it", "alza il volume"),
-    "giu": ("it", "abbassa il volume"),
-    "giù": ("it", "abbassa il volume"),
-    "muto": ("it", "muto"),
-    "up": ("en", "volume up"),
-    "down": ("en", "volume down"),
-    "mute": ("en", "mute"),
-}
-
-_MODEL_PROMPTS = {
-    "search": {
-        "it": "Cerca sul web e rispondi con le fonti: {args}",
-        "en": "Search the web and answer with the sources: {args}",
-    },
-    "summarize": {
-        "it": "Riassumi questa conversazione in pochi punti.",
-        "en": "Summarize this conversation in a few points.",
-    },
-}
-_MODEL_FOCUS = {
-    "it": "Riassumi questa conversazione in pochi punti, soprattutto: {args}",
-    "en": "Summarize this conversation in a few points, above all: {args}",
-}
-
-
-@dataclass(frozen=True)
-class Parsed:
-    """A typed command: what it is (None: no such command), its words and language."""
-
-    name: str
-    command: Optional[Slash]
-    args: str
-    language: Optional[str]
-
-
-def parse(text: str) -> Optional[Parsed]:
-    """The slash command this text is, or None when it is not one."""
-    found = _COMMAND.match(text.strip())
-    if found is None:
-        return None
-    name = found.group(1).lower()
-    args = (found.group(2) or "").strip()
-    command, language = _BY_NAME.get(name, (None, None))
-    return Parsed(name=name, command=command, args=args, language=language)
-
-
-def _timer_sentence(args: str, language: str) -> Optional[str]:
-    words = args.split()
-    if len(words) == 1 and re.fullmatch(r"\d+(?:[.,]\d+)?", words[0]):
-        # "/timer 10": minutes, like the menu says.
-        one = words[0] == "1"
-        if language == "it":
-            return f"timer di {words[0]} {'minuto' if one else 'minuti'}"
-        return f"timer for {words[0]} {'minute' if one else 'minutes'}"
-    if not words:
-        return None
-    return f"timer di {args}" if language == "it" else f"timer for {args}"
-
-
-def sentence(parsed: Parsed, language: str) -> Optional[str]:
-    """
-    The sentence the instant commands' matcher recognizes for this command,
-    or None when its words do not fit (the answer then says how it is used).
-    """
-    command = parsed.command
-    if command is None or command.kind != "instant":
-        return None
-    if command.args == "required" and not parsed.args:
-        return None
-    if command.args == "none" and parsed.args:
-        return None
-    if command.id == "volume":
-        found = _VOLUME.get(parsed.args.lower())
-        return found[1] if found else None
-    if command.id == "timer":
-        return _timer_sentence(parsed.args, language)
-    if command.sentence is None:
-        return None
-    return command.sentence[language].format(args=parsed.args)
-
-
-def model_prompt(parsed: Parsed, language: str) -> Optional[str]:
-    """What a model command asks the engine, or None when its words are missing."""
-    command = parsed.command
-    if command is None or command.kind != "model":
-        return None
-    if command.args == "required" and not parsed.args:
-        return None
-    if command.id == "summarize" and parsed.args:
-        return _MODEL_FOCUS[language].format(args=parsed.args)
-    return _MODEL_PROMPTS[command.id][language].format(args=parsed.args)
-
-
-def name_in(command: Slash, language: str) -> str:
-    return command.it if language == "it" else command.en
-
+from app.commands.parser import Parsed, model_prompt, parse, sentence
+from app.commands.registry import COMMANDS, Slash
 
 REPLIES: Dict[str, Dict[str, str]] = {
     "it": {
@@ -242,21 +60,10 @@ REPLIES: Dict[str, Dict[str, str]] = {
     },
 }
 
+# The usage line of each command that takes words, per language.
 USAGE: Dict[str, Dict[str, str]] = {
-    "it": {
-        "open": "/apri Spotify, oppure /apri Download",
-        "volume": "/volume su, /volume giù o /volume muto",
-        "timer": "/timer 10 (minuti), oppure /timer 30 secondi",
-        "remind": "/ricordami tra 10 minuti di chiamare Marco, oppure /ricordami alle 18 di uscire",
-        "search": "/cerca il meteo a Lisbona",
-    },
-    "en": {
-        "open": "/open Spotify, or /open Downloads",
-        "volume": "/volume up, /volume down or /volume mute",
-        "timer": "/timer 10 (minutes), or /timer 30 seconds",
-        "remind": "/remind in 10 minutes to call Marco, or /remind at 6 pm to leave",
-        "search": "/search the weather in Lisbon",
-    },
+    language: {command.id: command.usage[language] for command in COMMANDS if command.usage}
+    for language in ("it", "en")
 }
 
 
@@ -274,7 +81,7 @@ def _answer(text: str, tool: str, started: float, success: bool = False) -> Dict
 
 def _wrong_words(parsed: Parsed, command: Slash, language: str) -> str:
     replies = REPLIES[language]
-    name = name_in(command, language)
+    name = command.name(language)
     if command.args == "none":
         return replies["no_words"].format(name=name)
     return replies["usage"].format(usage=USAGE[language].get(command.id, f"/{name}"))
@@ -297,8 +104,8 @@ def _stop(principal: Any, session_id: str, language: str, started: float) -> Dic
 
 
 def _help(language: str) -> str:
-    names = ", ".join(f"/{name_in(command, language)}" for command in COMMANDS)
-    model = ", ".join(f"/{name_in(command, language)}" for command in COMMANDS if command.kind == "model")
+    names = ", ".join(f"/{command.name(language)}" for command in COMMANDS)
+    model = ", ".join(f"/{command.name(language)}" for command in COMMANDS if command.kind == "model")
     return REPLIES[language]["help"].format(names=names, model=model)
 
 
@@ -352,4 +159,4 @@ async def run(
     return _answer(replies["not_instant"].format(name=parsed.name), "slash_not_instant", started), None
 
 
-__all__ = ["COMMANDS", "REPLIES", "USAGE", "Parsed", "Slash", "model_prompt", "name_in", "parse", "run", "sentence"]
+__all__ = ["COMMANDS", "REPLIES", "USAGE", "Parsed", "Slash", "model_prompt", "parse", "run", "sentence"]

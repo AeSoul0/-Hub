@@ -29,15 +29,14 @@ card, which the engine's run provides.
 
 from __future__ import annotations
 
-import hashlib
-import json
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.commands.lexicon import recognize
+from app.commands.registry import ACTIONS
 from app.instant.apps import FOLDERS
-from app.memory.retrieval import VectorCache, hybrid_rank
 
 MAX_WORDS = 12
 
@@ -104,279 +103,21 @@ _FILLER = {
 }
 
 
-# The computer's controls (N4): fixed sentences -> (tool, arguments, reply).
-_SYSTEM: Dict[str, Tuple[str, str, Mapping[str, object], str]] = {}
-for _language, _phrases, _tool, _arguments, _reply in [
-    (
-        "it",
-        ["alza il volume", "alza volume", "volume su", "piu volume", "aumenta il volume"],
-        "media_control",
-        {"action": "volume_up"},
-        "volume_up",
-    ),
-    (
-        "it",
-        ["abbassa il volume", "abbassa volume", "volume giu", "meno volume", "diminuisci il volume"],
-        "media_control",
-        {"action": "volume_down"},
-        "volume_down",
-    ),
-    (
-        "it",
-        ["muto", "silenzia", "togli l' audio", "togli audio", "metti muto", "rimetti l' audio"],
-        "media_control",
-        {"action": "mute"},
-        "mute",
-    ),
-    (
-        "it",
-        ["pausa", "metti in pausa", "metti pausa", "riprendi", "riprendi la musica", "fai ripartire la musica", "play"],
-        "media_control",
-        {"action": "play_pause"},
-        "play_pause",
-    ),
-    (
-        "it",
-        ["canzone successiva", "prossima canzone", "brano successivo", "prossimo brano", "salta canzone", "salta"],
-        "media_control",
-        {"action": "next"},
-        "next",
-    ),
-    (
-        "it",
-        ["canzone precedente", "brano precedente", "torna alla canzone prima"],
-        "media_control",
-        {"action": "previous"},
-        "previous",
-    ),
-    (
-        "it",
-        ["blocca lo schermo", "blocca schermo", "blocca il pc", "blocca il computer"],
-        "lock_screen",
-        {},
-        "screen_locked",
-    ),
-    (
-        "it",
-        ["fai uno screenshot", "screenshot", "cattura lo schermo", "fai una foto dello schermo"],
-        "take_screenshot",
-        {},
-        "screenshot",
-    ),
-    (
-        "en",
-        ["volume up", "turn up the volume", "turn the volume up", "louder"],
-        "media_control",
-        {"action": "volume_up"},
-        "volume_up",
-    ),
-    (
-        "en",
-        ["volume down", "turn down the volume", "turn the volume down", "quieter"],
-        "media_control",
-        {"action": "volume_down"},
-        "volume_down",
-    ),
-    ("en", ["mute", "unmute"], "media_control", {"action": "mute"}, "mute"),
-    (
-        "en",
-        ["pause", "pause the music", "resume", "resume the music"],
-        "media_control",
-        {"action": "play_pause"},
-        "play_pause",
-    ),
-    ("en", ["next song", "next track", "skip song", "skip"], "media_control", {"action": "next"}, "next"),
-    ("en", ["previous song", "previous track"], "media_control", {"action": "previous"}, "previous"),
-    (
-        "en",
-        ["lock the screen", "lock screen", "lock my computer", "lock the computer"],
-        "lock_screen",
-        {},
-        "screen_locked",
-    ),
-    ("en", ["take a screenshot", "screenshot"], "take_screenshot", {}, "screenshot"),
-    (
-        "it",
-        [
-            "avvia un pomodoro",
-            "avvia il pomodoro",
-            "avvia timer pomodoro",
-            "avvia un timer pomodoro",
-            "inizia un pomodoro",
-            "timer pomodoro",
-        ],
-        "start_pomodoro",
-        {"language": "it"},
-        "pomodoro",
-    ),
-    (
-        "en",
-        ["start a pomodoro", "start the pomodoro", "start a pomodoro timer", "set a pomodoro timer", "pomodoro timer"],
-        "start_pomodoro",
-        {"language": "en"},
-        "pomodoro",
-    ),
-]:
-    for _phrase in _phrases:
-        _SYSTEM.setdefault(_phrase, (_tool, _language, _arguments, _reply))
+# The computer's controls (N4): each fixed sentence of the registry -> (action id, language).
+_SYSTEM: Dict[str, Tuple[str, str]] = {}
+for _ident, _action in ACTIONS.items():
+    for _language, _phrases in _action.phrases.items():
+        for _phrase in _phrases:
+            _SYSTEM.setdefault(_phrase, (_ident, _language))
 
-# Hybrid fallback catalog for natural variations ("alza un po' il volume", "togli il suono").
-_SYSTEM_INTENTS: Dict[str, Tuple[str, Mapping[str, object], str, str]] = {
-    "volume_up": (
-        "media_control",
-        {"action": "volume_up"},
-        "volume_up",
-        "volume su alza aumenta alto forte alzare alzo audio suono volume up louder turn up increase sound",
-    ),
-    "volume_down": (
-        "media_control",
-        {"action": "volume_down"},
-        "volume_down",
-        "volume giu abbassa diminuisci basso piano abbassare audio suono volume down quieter lower turn down decrease sound",
-    ),
-    "mute": (
-        "media_control",
-        {"action": "mute"},
-        "mute",
-        "muto silenzia silenzioso togli audio togli suono disattiva audio rimetti audio mute unmute silence quiet",
-    ),
-    "play_pause": (
-        "media_control",
-        {"action": "play_pause"},
-        "play_pause",
-        "play pausa riprendi ferma musica riproduci pause resume music playback",
-    ),
-    "next": (
-        "media_control",
-        {"action": "next"},
-        "next",
-        "canzone successiva prossima traccia salta brano avanti next song track skip forward",
-    ),
-    "previous": (
-        "media_control",
-        {"action": "previous"},
-        "previous",
-        "canzone precedente brano prima traccia indietro previous song track back",
-    ),
-    "lock_screen": (
-        "lock_screen",
-        {},
-        "screen_locked",
-        "blocca schermo pc computer schermata bloccare lock screen computer display",
-    ),
-    "take_screenshot": (
-        "take_screenshot",
-        {},
-        "screenshot",
-        "screenshot cattura schermo foto schermata istantanea capture screen",
-    ),
-    "start_pomodoro": ("start_pomodoro", {}, "pomodoro", "pomodoro tecnica pomodoro sessione lavoro pausa focus break"),
-}
-_SYSTEM_DOCS: Dict[str, str] = {key: value[3] for key, value in _SYSTEM_INTENTS.items()}
-_SYSTEM_SIGNATURE = hashlib.sha256(json.dumps(_SYSTEM_DOCS, sort_keys=True).encode("utf-8")).hexdigest()
-_SYSTEM_VECTORS = VectorCache()
 
-_QUESTION_STARTS = frozenset(
-    {
-        "che",
-        "come",
-        "perche",
-        "cosa",
-        "cos",
-        "quando",
-        "dove",
-        "chi",
-        "qual",
-        "quale",
-        "quali",
-        "quanto",
-        "quanti",
-        "spiegami",
-        "dimmi",
-        "sai",
-        "how",
-        "why",
-        "what",
-        "when",
-        "where",
-        "who",
-        "which",
-        "explain",
-        "tell",
-    }
-)
-_ITALIAN_HINTS = frozenset(
-    {
-        "il",
-        "lo",
-        "la",
-        "i",
-        "gli",
-        "le",
-        "l'",
-        "un",
-        "una",
-        "alza",
-        "abbassa",
-        "aumenta",
-        "diminuisci",
-        "metti",
-        "togli",
-        "fai",
-        "blocca",
-        "schermo",
-        "schermata",
-        "cattura",
-        "canzone",
-        "brano",
-        "muto",
-        "silenzia",
-        "audio",
-        "suono",
-        "musica",
-        "piu",
-        "forte",
-        "piano",
-        "pomodoro",
-        "pausa",
-        "riprendi",
-        "successiva",
-        "prossima",
-        "precedente",
-        "salta",
-    }
-)
-_ENGLISH_HINTS = frozenset(
-    {
-        "the",
-        "turn",
-        "up",
-        "down",
-        "louder",
-        "quieter",
-        "lower",
-        "increase",
-        "decrease",
-        "mute",
-        "unmute",
-        "silence",
-        "pause",
-        "resume",
-        "next",
-        "previous",
-        "track",
-        "song",
-        "skip",
-        "lock",
-        "screen",
-        "screenshot",
-        "capture",
-        "computer",
-        "focus",
-        "music",
-        "sound",
-    }
-)
+def _control(ident: str, language: str) -> InstantCommand:
+    action = ACTIONS[ident]
+    arguments = dict(action.arguments)
+    if action.spoken:
+        arguments["language"] = language
+    return InstantCommand(action.tool, arguments, action.reply, "", language)
+
 
 _NUMBERS = {
     "un": 1,
@@ -468,8 +209,7 @@ def _system_command(sentence: str, original: str) -> Optional[InstantCommand]:
     """The computer's controls, a timer or a reminder (N4), or None."""
     found = _SYSTEM.get(sentence)
     if found:
-        tool, language, arguments, reply = found
-        return InstantCommand(tool, dict(arguments), reply, "", language)
+        return _control(*found)
 
     timer = _TIMER.match(sentence)
     if timer:
@@ -518,53 +258,12 @@ def _reminder_text(original: str, normalized_tail: str) -> str:
     return normalized_tail
 
 
-def _guess_language(words: Sequence[str]) -> str:
-    it_score = sum(1 for word in words if word in _ITALIAN_HINTS)
-    en_score = sum(1 for word in words if word in _ENGLISH_HINTS)
-    return "en" if en_score > it_score else "it"
-
-
-def _hybrid_system_command(sentence: str, original: str, words: Sequence[str]) -> Optional[InstantCommand]:
-    """
-    Hybrid BM25 + semantic fallback for system commands when exact lookup
-    missed. Returns None when the sentence looks like a question or is ambiguous.
-    """
-    if not words or len(words) > MAX_WORDS:
-        return None
+def _natural_control(original: str, words: Sequence[str]) -> Optional[InstantCommand]:
+    """A natural variation of a control ("alza un po' il volume"), never a question."""
     if original.strip().endswith("?") or "%" in original:
         return None
-    if words[0] in _QUESTION_STARTS:
-        return None
-
-    hits = hybrid_rank(
-        sentence,
-        _SYSTEM_DOCS,
-        min_term_length=2,
-        min_similarity=0.36,
-        hash_min_similarity=0.25,
-        cache=_SYSTEM_VECTORS,
-        cache_signature=_SYSTEM_SIGNATURE,
-    )
-    if not hits:
-        return None
-
-    top = hits[0]
-    runner_up = hits[1] if len(hits) > 1 else None
-    lexical_confident = top.lexical_score > 0 and (
-        runner_up is None or runner_up.lexical_score == 0.0 or top.lexical_score >= runner_up.lexical_score * 1.25
-    )
-    semantic_confident = top.semantic_score >= 0.50 and (
-        runner_up is None or top.semantic_score - runner_up.semantic_score >= 0.08
-    )
-    if not (lexical_confident or semantic_confident):
-        return None
-
-    tool, arguments, reply, _ = _SYSTEM_INTENTS[top.id]
-    language = _guess_language(words)
-    args = dict(arguments)
-    if tool == "start_pomodoro":
-        args["language"] = language
-    return InstantCommand(tool, args, reply, "", language)
+    found = recognize(words)
+    return _control(*found) if found else None
 
 
 def _strip(text: str) -> str:
@@ -698,12 +397,12 @@ def match(
 
     if verb_matched:
         # Only fall through to hybrid system commands when a lock verb missed a door ("blocca il mio schermo").
-        candidate = _hybrid_system_command(sentence, text, words)
+        candidate = _natural_control(text, words)
         if candidate is not None and candidate.tool == "lock_screen":
             return candidate
         return None
 
-    return _hybrid_system_command(sentence, text, words)
+    return _natural_control(text, words)
 
 
 __all__ = ["InstantCommand", "match", "normalize"]

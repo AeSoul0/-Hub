@@ -29,6 +29,7 @@ A FastAPI application (Python 3.12). `main.py` mounts the routes, the security m
   - runtime configuration, interface messages (`messages.py`, `messages_it.py`), telemetry.
 - `app/memory/`: long-term memory (`store.py`: `MemoryStore`, pgvector and full-text search; `retrieval.py`: chunking, BM25, Reciprocal Rank Fusion, stemming, re-exported by `store.py`; `embeddings.py`: the pinned embedding model, ADR-042).
 - `app/documents/`: the index of the working folder with citations (`index.py`), background indexing (`background.py`, ADR-069), Word, Excel and PowerPoint (`office.py`, ADR-070), OCR of scanned PDFs (`ocr.py`, ADR-071).
+- `app/commands/`: the base commands like a terminal (ADR-116): the one list of commands and of the computer's controls (`registry.py`), a command line with or without the slash (`parser.py`), natural variations recognized by their words (`lexicon.py`).
 - `app/instant/`: instant commands (ADR-035): recognition without a model (`matcher.py`), the app list (`apps.py`), the apps installed on the computer (`installed_apps.py`, ADR-093), reminders kept in PostgreSQL (`reminders.py`, ADR-089), the run through the Tool Gateway (`runner.py`); `approvals.py`, the short question of a waiting run and the "yes" or "no" that decides it (ADR-037).
 - `app/skills/`: the skills and their tools:
   - web, browser, sandbox, memory, documents and home;
