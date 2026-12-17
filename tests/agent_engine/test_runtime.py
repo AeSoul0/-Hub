@@ -853,7 +853,9 @@ def test_max_attempts(
     runtime_context,
 ):
     """
-    Repeated checker retries must stop at the configured attempt limit.
+    Repeated checker retries must stop at the configured attempt limit, on a
+    run that read untrusted content (an attachment): it is never delivered
+    unverified (ADR-118).
     """
     runtime = AgentRuntime()
 
@@ -901,6 +903,7 @@ def test_max_attempts(
                 runtime.execute_task(
                     task={
                         "description": "test",
+                        "attachments": [{"name": "a.txt", "kind": "document", "text": "x"}],
                     },
                     orchestrator=None,
                     worker=worker,
