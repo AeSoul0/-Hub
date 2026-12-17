@@ -200,6 +200,25 @@ _REMIND_AT = re.compile(
 )
 
 
+# "volume 40", "metti il volume al 40%", "set the volume to 40".
+_VOLUME_LEVEL = re.compile(
+    r"^(?:(?P<verb>metti|imposta|porta|set|put|turn)\s+)?(?:il\s+|the\s+)?volume\s+"
+    r"(?:(?P<to>a|al|all'|to|at)\s+)?(?P<level>\d{1,3})(?:\s+(?:percento|per cento|percent))?$"
+)
+
+
+def _volume_level(sentence: str) -> Optional[InstantCommand]:
+    found = _VOLUME_LEVEL.match(sentence)
+    if found is None or int(found.group("level")) > 100:
+        return None
+    level = int(found.group("level"))
+    english = found.group("verb") in ("set", "put", "turn") or found.group("to") in ("to", "at")
+    english = english or sentence.startswith("the ") or sentence.endswith(" percent")
+    return InstantCommand(
+        "media_control", {"action": "set_volume", "level": level}, "volume_set", str(level), "en" if english else "it"
+    )
+
+
 def _minutes(amount: str, unit: str) -> float:
     value = float(amount.replace(",", ".")) if amount[0].isdigit() else _NUMBERS[amount]
     return value * _UNITS[unit]
@@ -210,6 +229,9 @@ def _system_command(sentence: str, original: str) -> Optional[InstantCommand]:
     found = _SYSTEM.get(sentence)
     if found:
         return _control(*found)
+    volume = _volume_level(sentence)
+    if volume is not None:
+        return volume
 
     timer = _TIMER.match(sentence)
     if timer:

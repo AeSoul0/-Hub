@@ -78,7 +78,25 @@ def _parsed(found: re.Match[str]) -> Parsed:
     return Parsed(name=name, command=command, args=(found.group(3) or "").strip(), language=language)
 
 
+# "1h30m", "45s", "2h", "1h 30m": a duration typed like a terminal.
+_DURATION = re.compile(r"^(?:(\d{1,3})h)?(?:(\d{1,4})m(?:in)?)?(?:(\d{1,5})s)?$")
+
+
+def _duration_sentence(args: str, language: str) -> Optional[str]:
+    found = _DURATION.fullmatch(args.replace(" ", "").lower())
+    if found is None or not any(found.groups()):
+        return None
+    hours, minutes, seconds = (int(part or 0) for part in found.groups())
+    total = hours * 3600 + minutes * 60 + seconds
+    if total % 60:
+        return f"timer di {total} secondi" if language == "it" else f"timer for {total} seconds"
+    return _timer_sentence(str(total // 60), language)
+
+
 def _timer_sentence(args: str, language: str) -> Optional[str]:
+    duration = _duration_sentence(args, language) if re.search(r"\d[hms]", args.lower()) else None
+    if duration is not None:
+        return duration
     words = args.split()
     if len(words) == 1 and re.fullmatch(r"\d+(?:[.,]\d+)?", words[0]):
         # "/timer 10": minutes, like the menu says.
@@ -104,6 +122,9 @@ def sentence(parsed: Parsed, language: str) -> Optional[str]:
     if command is None or command.kind != "instant" or not _fits(command, parsed.args):
         return None
     if command.id == "volume":
+        if re.fullmatch(r"\d{1,3}%?", parsed.args) and int(parsed.args.rstrip("%")) <= 100:
+            level = parsed.args.rstrip("%")
+            return f"volume al {level}" if language == "it" else f"volume to {level}"
         found = VOLUME_WORDS.get(parsed.args.lower())
         return found[1] if found else None
     if command.id == "timer":

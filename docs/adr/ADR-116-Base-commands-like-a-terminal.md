@@ -22,8 +22,16 @@
 - A short sentence (at most 8 words, not a question) is a control when every cue group of exactly one action has a word in it and every other word is filler ("un po'", "metti", "please"). "alza un po' il volume" is `volume_up`; "cambia il volume" (up or down?), "manda lo screenshot a Marco" (other words) and "che volume c'è?" go to the engine.
 - `hybrid_rank` and the embeddings are no longer used for the computer's controls; they stay for the installed apps (ADR-093), where names are open-ended.
 
+### Open on each system, and the first new commands (PR 4)
+- **Folders where the system keeps them**: on Windows `SHGetKnownFolderPath` (Documents or Desktop moved to OneDrive or another drive); on Linux `user-dirs.dirs` from xdg-user-dirs (`~/Scaricati` on an Italian Fedora), honouring `XDG_CONFIG_HOME`. A folder pointing at the home itself, a relative path or an unreadable file falls back to the English name in the home, as before.
+- **Microsoft Store apps** (Calculator, WhatsApp, Photos) have no Start menu shortcut: the daily scan adds what `Get-StartApps` lists, only packaged ids (`Name_publisher!App`), opened as `shell:AppsFolder\<id>` through `os.startfile`. A shortcut with the same name wins. No PowerShell, a timeout or broken JSON mean no Store apps. The index version is 3, so it is rebuilt once.
+- **`/apps [words]`** (`/app` in Italian) lists what `/apri` can open: the owner's list and the installed apps, at most 30 names and how many more.
+- **`volume 40`**, "metti il volume al 40%", "set the volume to 75": `media_control` takes `set_volume` with a `level` from 0 to 100: `pactl` on Linux, `osascript` on macOS, 50 presses down then `level / 2` up on Windows (the answer says the even level reached).
+- **`timer 1h30m`**, `timer 45s`, `timer 1h 30m`: a duration typed like a terminal; whole minutes become minutes, the rest seconds.
+- The numbered choice among apps ("2", "la seconda") was already there (ADR-093). `close <app>` with a confirmation, and `close -f` with the HIGH approval, come in their own PR.
+
 ## Consequences
 - A control or a command is one entry in the registry; the matcher, the parser, the help and the menu follow. `matcher.py` loses its four tables (709 → 408 lines); the three files of the instant commands are about 60 lines shorter in total, with the registry included.
 - The same sentences are recognized as before (`tests/agent_engine/test_system_skill.py` unchanged), with no model to load.
 - Next (PR 4 of the plan): `open` per system (Windows Store apps, known folders, Fedora's `xdg-user-dirs`), `apps`, `volume 40`, `timer 1h30m`, `close <app>` with confirmation, as entries of this registry.
-- **Tests**: `tests/desktop/test_desktop_terminal_commands.py` (Windows and Linux: command lines with no slash and their language, bare words and paths that are not commands, natural variations and near misses, a registry that does not contradict itself, the help listing every command).
+- **Tests**: `tests/desktop/test_desktop_open_commands.py` (PR 4: OneDrive and moved folders, xdg-user-dirs and its broken cases, Store apps and what is never started from `Get-StartApps`, volume levels on each system, durations, `/apps`); `tests/desktop/test_desktop_terminal_commands.py` (Windows and Linux: command lines with no slash and their language, bare words and paths that are not commands, natural variations and near misses, a registry that does not contradict itself, the help listing every command).

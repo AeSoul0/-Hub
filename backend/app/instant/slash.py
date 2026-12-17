@@ -45,6 +45,10 @@ REPLIES: Dict[str, Dict[str, str]] = {
         "help": "Comandi: {names}. Quelli che usano il modello: {model}.",
         "stopped": "Fermo il lavoro in corso di questa conversazione ({count}).",
         "nothing_to_stop": "Niente da fermare: in questa conversazione non c'è lavoro in corso.",
+        "apps": "App che posso aprire ({count}): {names}{more}. Scrivi apri e il nome.",
+        "more_apps": " e altre {count}",
+        "no_apps": "Nessuna app contiene «{args}».",
+        "no_apps_at_all": "Non trovo app da aprire su questo computer.",
     },
     "en": {
         "unknown": "I don't know the command /{name}. Type /help to see the ones there are.",
@@ -57,6 +61,10 @@ REPLIES: Dict[str, Dict[str, str]] = {
         "help": "Commands: {names}. The ones that use the model: {model}.",
         "stopped": "Stopping the work running in this conversation ({count}).",
         "nothing_to_stop": "Nothing to stop: no work is running in this conversation.",
+        "apps": "Apps I can open ({count}): {names}{more}. Type open and the name.",
+        "more_apps": " and {count} more",
+        "no_apps": "No app contains “{args}”.",
+        "no_apps_at_all": "I can't find apps to open on this computer.",
     },
 }
 
@@ -103,6 +111,28 @@ def _stop(principal: Any, session_id: str, language: str, started: float) -> Dic
     return _answer(REPLIES[language]["stopped"].format(count=len(runs)), "slash_stop", started, success=True)
 
 
+MAX_LISTED_APPS = 30
+
+
+async def _apps(words: str, language: str) -> str:
+    """The apps "/apri" can open: the owner's list and the installed ones, those that contain the words."""
+    import asyncio
+
+    from app.instant import installed_apps
+    from app.instant.apps import configured_apps
+
+    found = await asyncio.to_thread(installed_apps.installed)
+    names = sorted({*configured_apps(), *(app.name for app in found)}, key=str.lower)
+    wanted = installed_apps.spoken(words)
+    names = [name for name in names if wanted in installed_apps.spoken(name)] if wanted else names
+    replies = REPLIES[language]
+    if not names:
+        return replies["no_apps"].format(args=words) if wanted else replies["no_apps_at_all"]
+    shown = ", ".join(names[:MAX_LISTED_APPS])
+    more = replies["more_apps"].format(count=len(names) - MAX_LISTED_APPS) if len(names) > MAX_LISTED_APPS else ""
+    return replies["apps"].format(count=len(names), names=shown, more=more)
+
+
 def _help(language: str) -> str:
     names = ", ".join(f"/{command.name(language)}" for command in COMMANDS)
     model = ", ".join(f"/{command.name(language)}" for command in COMMANDS if command.kind == "model")
@@ -142,6 +172,11 @@ async def run(
         if parsed.args:
             return _answer(_wrong_words(parsed, command, language), "slash_usage", started), None
         return _stop(principal, session_id, language, started), None
+
+    if command.id == "apps":
+        if in_container():
+            return _answer(replies["computer"].format(name=parsed.name), "slash_computer", started), None
+        return _answer(await _apps(parsed.args, language), "slash_apps", started, success=True), None
 
     said = sentence(parsed, language)
     if said is None:

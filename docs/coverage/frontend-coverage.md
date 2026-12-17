@@ -460,6 +460,7 @@ F10 (2026-11-24, updated in P1): the list comes from the code (`tests/security/t
 | `AEHUB_DESKTOP_DB_PASSWORD` | The desktop PostgreSQL password in the OS keyring | S1 |
 | `AEHUB_DESKTOP_PORT` | Optional fixed loopback port for forwarding the desktop engine through Tailcat | S1 |
 | `XDG_DATA_HOME` | Linux desktop data directory root | S1 |
+| `XDG_CONFIG_HOME` | Linux: where `user-dirs.dirs` is, for the real Downloads, Documents... folders (ADR-116) | 71 |
 | `XDG_DATA_DIRS` | Linux: the folders of the system's app menu entries, for the installed apps (ADR-093) | 71 |
 | `GROQ_API_KEY` | The groq provider's key, in the keyring (P1) | 23 |
 | `ANTHROPIC_API_KEY` | The anthropic provider's key, in the keyring (P1) | 23 |

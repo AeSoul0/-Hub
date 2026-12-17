@@ -8,7 +8,10 @@ open_app tool does not: the model opens only the apps the owner listed, so an
 instruction hidden in a web page cannot start any program on the computer.
 
 Where apps are found, the way the system's own menus find them:
-- Windows: the Start menu shortcuts (.lnk) of the user and of all users;
+- Windows: the Start menu shortcuts (.lnk) of the user and of all users,
+  then the Microsoft Store apps (Calculator, WhatsApp, Photos), which have
+  no shortcut: Get-StartApps lists them and they open as
+  shell:AppsFolder followed by their AppID;
 - Linux: the .desktop entries of the applications folders (XDG, Flatpak,
   Snap), without the hidden ones.
 
@@ -26,18 +29,19 @@ import hashlib
 import json
 import os
 import re
+import subprocess  # nosec B404 - one fixed PowerShell command, never a shell
 import sys
 import time
 import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from app.instant.apps import LaunchError, in_container, launch_desktop_entry
 from app.memory.retrieval import VectorCache, hybrid_rank
 
 INDEX_FILE = "installed_apps.json"
-INDEX_VERSION = 2
+INDEX_VERSION = 3
 MAX_AGE_SECONDS = 24 * 3600
 MAX_APPS = 2000
 MAX_DETAILS_CHARS = 500
@@ -185,11 +189,38 @@ def _desktop_entry_info(path: Path) -> Optional[Tuple[str, str]]:
     return name, _merge_details(parts)
 
 
-def scan(menus: Optional[Iterable[Path]] = None, platform: Optional[str] = None) -> List[InstalledApp]:
+STORE_PREFIX = "shell:AppsFolder\\"
+# A packaged app's id: "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".
+_STORE_ID = re.compile(r"^[\w.-]{1,200}![\w.-]{1,100}$")
+
+
+def store_apps() -> List[Tuple[str, str]]:
+    """(name, AppID) of the Microsoft Store apps of this Windows user; none when PowerShell does not answer."""
+    command = ["powershell", "-NoProfile", "-NonInteractive", "-Command", "Get-StartApps | ConvertTo-Json -Compress"]
+    try:
+        done = subprocess.run(command, capture_output=True, timeout=15, check=True)  # nosec B603 - fixed list
+        data = json.loads(done.stdout.decode("utf-8", errors="replace") or "[]")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    items = data if isinstance(data, list) else [data]
+    return [
+        (str(item.get("Name", "")), str(item.get("AppID", "")))
+        for item in items
+        if isinstance(item, dict) and _STORE_ID.fullmatch(str(item.get("AppID", "")))
+    ]
+
+
+def scan(
+    menus: Optional[Iterable[Path]] = None,
+    platform: Optional[str] = None,
+    store: Optional[Callable[[], List[Tuple[str, str]]]] = None,
+) -> List[InstalledApp]:
     """The apps the system's menus list, one per name, sorted."""
     platform = platform or sys.platform
     windows = platform == "win32"
     folders = list(menus) if menus is not None else (_windows_menus() if windows else _linux_menus())
+    if store is None and windows and menus is None:
+        store = store_apps
     found: Dict[str, InstalledApp] = {}
 
     for folder in folders:
@@ -223,6 +254,12 @@ def scan(menus: Optional[Iterable[Path]] = None, platform: Optional[str] = None)
                 found[key] = InstalledApp(name=name, target=str(path), details=details)
             if len(found) >= MAX_APPS:
                 break
+
+    # A Store app with a shortcut too is opened by its shortcut, found first.
+    for name, app_id in store() if store is not None else []:
+        key = spoken(name)
+        if key and key not in found and not _NOT_APPS.search(name) and len(found) < MAX_APPS:
+            found[key] = InstalledApp(name=name, target=STORE_PREFIX + app_id, details="Microsoft Store")
 
     return sorted(found.values(), key=lambda app: app.name.lower())
 
@@ -423,6 +460,16 @@ def open_installed(app: InstalledApp) -> None:
     """Open an app found in the system's menus. Raises LaunchError."""
     if in_container():
         raise LaunchError("ÆHub runs in a container here: it can open apps only when it runs on your computer.")
+    if app.target.startswith(STORE_PREFIX):
+        if not _STORE_ID.fullmatch(app.target[len(STORE_PREFIX) :]):
+            raise LaunchError(f"{app.name} is not an app of this computer.")
+        if sys.platform == "win32":
+            try:
+                os.startfile(app.target)  # type: ignore[attr-defined]  # noqa: S606 - a Store app's own id
+            except OSError as exc:
+                raise LaunchError(f"{app.name} could not start: {exc.strerror or exc}.") from exc
+            return
+        raise LaunchError(f"{app.name} is a Windows app: it does not open on this system.")
     target = Path(app.target)
     if not target.is_file():
         raise LaunchError(f"{app.name} is no longer installed.")
@@ -436,6 +483,7 @@ def open_installed(app: InstalledApp) -> None:
 
 
 __all__ = [
+    "STORE_PREFIX",
     "AppMatch",
     "InstalledApp",
     "find",
@@ -446,4 +494,5 @@ __all__ = [
     "resolve",
     "scan",
     "spoken",
+    "store_apps",
 ]
