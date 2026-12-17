@@ -174,25 +174,17 @@ async def test_checker_parses_fenced_json():
 
 
 @pytest.mark.asyncio
-async def test_checker_rejects_invalid_issue_shape():
+async def test_checker_reads_a_plain_issue_and_fails_closed_on_an_issue_without_code():
     """
-    Malformed issue entries must fail closed instead of being silently ignored.
+    ADR-118: an issue written as a string is a MEDIUM issue; an issue with no
+    code at all is unreadable, and an unreadable reply is never ACCEPT.
     """
-    provider = StubModelProvider(
-        response={
-            "output": (
-                '{"decision":"ACCEPT",'
-                '"issues":"not-a-list"}'
-            )
-        }
-    )
+    plain = StubModelProvider(response={"output": '{"decision":"ACCEPT","issues":"style only"}'})
+    decision = await AgentChecker(plain).evaluate(task={"description": "test"}, result="result")
+    assert decision.status is CheckerDecisionEnum.ACCEPT
+    assert [(issue.code, issue.severity) for issue in decision.issues] == [("style only", "MEDIUM")]
 
-    checker = AgentChecker(provider)
-
-    decision = await checker.evaluate(
-        task={"description": "test"},
-        result="result",
-    )
-
-    assert decision.status is CheckerDecisionEnum.FAIL
-    assert decision.issues[0].code == "CHECKER_INVALID_ISSUES"
+    broken = StubModelProvider(response={"output": '{"decision":"ACCEPT","issues":[{"severity":"LOW"}]}'})
+    decision = await AgentChecker(broken).evaluate(task={"description": "test"}, result="result")
+    assert decision.status is CheckerDecisionEnum.FAIL and decision.unavailable
+    assert decision.issues[0].code == "CHECKER_INVALID_ISSUE"
