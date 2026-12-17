@@ -28,6 +28,8 @@ import uuid
 from threading import Lock
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from app.commands.parser import terminal_sentence
+from app.core.interface import interface_language
 from app.core.runtime_config import config_value
 from app.instant import installed_apps
 from app.instant.apps import configured_apps, in_container
@@ -201,8 +203,14 @@ def recognize(text: str, explicit: bool = False) -> Optional[InstantCommand]:
     if not enabled() and not explicit:
         return None
     lights, locks = _home_devices()
+    declared: Dict[str, Any] = {"apps": configured_apps(), "lights": lights, "locks": locks}
+    # "timer 10", "volume su": a base command typed like a terminal line, then the sentence as said.
+    sentences = [text]
+    said = terminal_sentence(text, interface_language())
+    if said is not None:
+        sentences.insert(0, said)
     if in_container():
-        return match(text, apps=configured_apps(), lights=lights, locks=locks, installed=None)
+        return _first(sentences, declared)
 
     resolved: Dict[str, installed_apps.AppMatch] = {}
 
@@ -219,14 +227,15 @@ def recognize(text: str, explicit: bool = False) -> Optional[InstantCommand]:
         result = _lookup(words)
         return [candidate.name for candidate in result.candidates] if result.ambiguous else ()
 
-    return match(
-        text,
-        apps=configured_apps(),
-        lights=lights,
-        locks=locks,
-        installed=_installed_name,
-        installed_choices=_installed_choices,
-    )
+    return _first(sentences, {**declared, "installed": _installed_name, "installed_choices": _installed_choices})
+
+
+def _first(sentences: Sequence[str], declared: Dict[str, Any]) -> Optional[InstantCommand]:
+    for sentence in sentences:
+        found = match(sentence, **declared)
+        if found is not None:
+            return found
+    return None
 
 
 def installed_app_spec() -> Any:

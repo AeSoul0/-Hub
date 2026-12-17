@@ -11,6 +11,7 @@
 
 ## Decision
 ### The commands (`app/instant/slash.py`)
+- Since ADR-116 the list of commands is `app/commands/registry.py` and the same commands also run with no slash ("timer 10").
 - A command is `/name` or `/name words` at the start of the text, the name in letters only: `/home/marco/note.txt` (a second `/`) and `/123` are not commands and go to the engine.
 - Each has an Italian and an English name, both accepted; the answer follows the name used (the interface's language when the two are the same word, like `/timer`).
 - Three kinds:
