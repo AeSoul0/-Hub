@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.agent_engine.command import EngineResult
 from app.agents import orchestrator
 from app.agents.command import respond, speech
 from app.core.runtime_config import replace_stored
@@ -199,8 +200,8 @@ def instant(agent_infrastructure, tmp_path, monkeypatch):
     registry = agent_infrastructure.use_skills(AppsSkill(), HomeSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
 
-    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    engine = AsyncMock(return_value=EngineResult("From the engine."))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=SimpleNamespace(execute=engine)))
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     yield SimpleNamespace(engine=engine, messages=messages, marker=marker, registry=registry)

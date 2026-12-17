@@ -27,6 +27,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.agent_engine.command import EngineResult
 from app.agents import orchestrator
 from app.agents.command import respond, speech
 from app.api import instant as instant_api
@@ -137,7 +138,7 @@ def no_model(agent_infrastructure, tmp_path, monkeypatch):
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
 
     engine = AsyncMock(side_effect=RuntimeError("No worker and no model router: the engine was built without models."))
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=SimpleNamespace(execute=engine)))
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
     monkeypatch.setattr("app.core.event_bus.event_bus.publish", AsyncMock())
     monkeypatch.setattr("app.instant.installed_apps.resolve", lambda words: SimpleNamespace(app=None, candidates=[], ambiguous=False))
@@ -233,14 +234,14 @@ def test_a_computer_control_in_a_container_says_so(no_model, monkeypatch):
 
 
 def test_a_model_command_becomes_the_engines_request(agent_infrastructure, monkeypatch):
-    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    engine = AsyncMock(return_value=EngineResult("From the engine."))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=SimpleNamespace(execute=engine)))
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     assert _ask("/cerca il meteo a Lisbona")["transcription"] == "From the engine."
     assert _ask("/summarize the decisions")["transcription"] == "From the engine."
 
-    asked = [call.args[0]["current_intent"] for call in engine.await_args_list]
+    asked = [call.args[0].text for call in engine.await_args_list]
     assert asked == [
         "Cerca sul web e rispondi con le fonti: il meteo a Lisbona",
         "Summarize this conversation in a few points, above all: the decisions",
@@ -248,12 +249,12 @@ def test_a_model_command_becomes_the_engines_request(agent_infrastructure, monke
 
 
 def test_a_path_still_goes_to_the_engine(agent_infrastructure, monkeypatch):
-    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    engine = AsyncMock(return_value=EngineResult("From the engine."))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=SimpleNamespace(execute=engine)))
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     assert _ask("/home/marco/note.txt riassumilo")["transcription"] == "From the engine."
-    assert engine.await_args.args[0]["current_intent"] == "/home/marco/note.txt riassumilo"
+    assert engine.await_args.args[0].text == "/home/marco/note.txt riassumilo"
 
 
 # ==============================================================================

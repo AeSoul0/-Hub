@@ -93,7 +93,7 @@ def _requests(engine: AgentEngine) -> int:
 
 async def test_a_simple_answer_adds_little_to_the_model(monkeypatch, environment):
     engine = _engine([{"text": "Un checksum è un piccolo valore calcolato dai dati."}])
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine))
 
     reply = await _command("Spiega in una frase cos'è un checksum.", "c-simple")
     assert "checksum" in reply["transcription"]
@@ -109,7 +109,7 @@ async def test_an_answer_with_a_tool_adds_little_to_the_model_and_the_tool(monke
     engine = _engine(
         [{"call": "get_weather", "args": {"city": "London"}}, {"text": "A Londra ci sono 14°C con pioggia leggera."}]
     )
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine))
 
     reply = await _command("Che tempo fa a Londra adesso?", "c-tool")
     assert "14°C" in reply["transcription"]
@@ -126,7 +126,7 @@ async def test_an_answer_with_a_tool_adds_little_to_the_model_and_the_tool(monke
 async def test_a_slow_command_does_not_slow_down_another(monkeypatch, environment):
     slow = _engine([{"text": "Il report è pronto."}], delay=1.5)
     quick = _engine([{"text": "Sono le dieci."}], delay=0.05)
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(side_effect=[slow, quick]))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(side_effect=[slow, quick]))
 
     long_task = asyncio.ensure_future(_command("Scrivi il report delle fatture.", "c-slow"))
     await asyncio.sleep(0.1)

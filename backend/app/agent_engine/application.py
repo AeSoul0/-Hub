@@ -15,24 +15,21 @@ Architectural ownership:
 - Model adapters own provider-specific LLM communication.
 
 This layer must remain independent from HTTP, WebSocket, FastAPI, frontend
-state, and legacy Aurora naming.
-
-Compatibility:
-The historical app/runtime/aurora.py module delegates to this application
-facade and must not reimplement engine behavior.
+state, and legacy Aurora naming. A command arrives as a typed Command
+(app.agent_engine.command) and its outcome leaves as an EngineResult.
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import datetime
-from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.checker import AgentChecker
+from app.agent_engine.command import Command, EngineResult
 from app.agent_engine.routing import ModelRouter, Role, command_model, command_role, ensure_distinct_models, triage_role
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
@@ -223,12 +220,9 @@ class AgentEngine:
     # PUBLIC INVOCATION
     # ==========================================================================
 
-    async def ainvoke(self, input_state: Dict[str, Any], config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    async def execute(self, command: Command) -> EngineResult:
         """
-        Invoke the native AgentRuntime using the compatibility state contract.
-
-        The method accepts the existing message-oriented input shape so current
-        frontend and API integrations can migrate without a disruptive rewrite.
+        Run one command through the native AgentRuntime.
 
         Security requirements:
         - session_id must be explicitly supplied;
@@ -236,14 +230,10 @@ class AgentEngine:
         - Principal must contain a workspace binding;
         - client-provided thread identifiers are never treated as authority.
         """
-        config = config or {}
-
-        session_id = str(input_state.get("session_id", ""))
-
-        if not session_id:
+        if not command.session_id:
             raise ValueError("Agent invocation requires a valid session_id.")
 
-        principal = input_state.get("principal")
+        principal = command.principal
 
         if not isinstance(principal, Principal):
             raise ValueError("Agent invocation requires a valid Principal.")
@@ -251,92 +241,55 @@ class AgentEngine:
         if not principal.workspace_id or not principal.workspace_id.strip():
             raise ValueError("Agent invocation requires a valid principal workspace.")
 
-        messages = input_state.get("messages", [])
-
-        intent = input_state.get("current_intent", self._extract_last_message(messages))
-
-        if not intent or not str(intent).strip():
+        if not command.text or not command.text.strip():
             raise ValueError("Agent invocation requires a non-empty task.")
-
-        configurable = config.get("configurable", {})
-
-        run_id = input_state.get("run_id") or configurable.get("run_id")
 
         # "voice" only for a transcript from app.voice (ADR-021); anything
         # else is a typed task.
-        input_channel = "voice" if input_state.get("input_channel") == "voice" else "text"
+        input_channel = "voice" if command.input_channel == "voice" else "text"
 
         # A role chosen for this command (F8) is kept with the task, so a
         # resumed run goes back to the same role.
-        chosen = command_role(input_state.get("role"))
+        chosen = command_role(command.role)
 
-        task: Dict[str, Any] = {"description": str(intent), "input_channel": input_channel}
+        task: Dict[str, Any] = {"description": command.text, "input_channel": input_channel}
 
         if chosen is not None:
             task["role"] = chosen.value
         # A model chosen for the command (roadmap point 6), kept with the
         # task like the role, so a resumed run goes back to it.
-        if model := command_model(input_state.get("model")):
+        if model := command_model(command.model):
             task["model"] = model.label
-        if retry_of := input_state.get("retry_of"):
-            task["retry_of"] = str(retry_of)
-            if recovery := input_state.get("recovery"):
-                task["recovery"] = recovery
-        if attachments := input_state.get("attachments"):
-            task["attachments"] = attachments
+        if command.retry_of:
+            task["retry_of"] = command.retry_of
+            if command.recovery:
+                task["recovery"] = command.recovery
+        if command.attachments:
+            task["attachments"] = list(command.attachments)
 
         result = await self.runtime.execute_task(
             task=task,
             orchestrator=None,
-            worker=self.worker_for(str(intent), chosen.value if chosen is not None else None, task.get("model")),
+            worker=self.worker_for(command.text, chosen.value if chosen is not None else None, task.get("model")),
             checker=self.checker,
-            run_id=(str(run_id) if run_id else None),
-            session_id=session_id,
+            run_id=command.run_id,
+            session_id=command.session_id,
             workspace_id=principal.workspace_id,
             principal=principal,
         )
 
-        message = SimpleNamespace(content=(result if result is not None else ""))
+        return EngineResult(result=result, run_id=command.run_id)
 
-        return {
-            "messages": [message],
-            "session_id": session_id,
-            "current_intent": str(intent),
-            "principal": principal,
-            "run_id": (str(run_id) if run_id else None),
-        }
-
-    async def run(
-        self, session_id: str, task: str, principal: Principal, input_channel: str = "text"
-    ) -> Dict[str, Any]:
-        """
-        Execute one new agent interaction with an explicit run identifier.
-
-        This method is the preferred high-level API for future internal
-        services. The legacy ainvoke() method remains available while existing
-        application boundaries migrate to the canonical AgentEngine facade.
-        """
-        if not session_id:
-            raise ValueError("session_id is required.")
-
-        if not task or not task.strip():
-            raise ValueError("task is required.")
-
-        if not isinstance(principal, Principal):
-            raise ValueError("principal is required.")
-
-        run_id = f"run_{uuid4().hex}"
-
-        return await self.ainvoke(
-            {
-                "messages": [SimpleNamespace(content=task)],
-                "session_id": session_id,
-                "current_intent": task,
-                "principal": principal,
-                "run_id": run_id,
-                "input_channel": input_channel,
-            },
-            config={"configurable": {"run_id": run_id}},
+    async def run(self, session_id: str, task: str, principal: Principal, input_channel: str = "text") -> EngineResult:
+        """One new command with its own run id: the shortest way to run a task."""
+        return await self.execute(
+            Command(
+                text=task,
+                session_id=session_id,
+                principal=principal,
+                input_channel="voice" if input_channel == "voice" else "text",
+                run_id=f"run_{uuid4().hex}",
+            )
         )
 
     async def spawn_subagent(
@@ -489,28 +442,6 @@ class AgentEngine:
             workspace_id=principal.workspace_id,
             principal=principal,
         )
-
-    # ==========================================================================
-    # INPUT NORMALIZATION
-    # ==========================================================================
-
-    @staticmethod
-    def _extract_last_message(messages: list[Any]) -> str:
-        """
-        Extract textual content from the last message.
-
-        The engine intentionally supports plain dictionaries and lightweight
-        objects instead of depending on a framework-specific message class.
-        """
-        if not messages:
-            return ""
-
-        last = messages[-1]
-
-        if isinstance(last, dict):
-            return str(last.get("content", ""))
-
-        return str(getattr(last, "content", last))
 
 
 # ==============================================================================

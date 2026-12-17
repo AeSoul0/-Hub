@@ -33,7 +33,6 @@ from app.domain.models.runtime_state import AgentRun as DbAgentRun
 from app.domain.models.settings import AppSetting
 from app.llm_config import price_catalog
 from app.llm_config.pricing import price_for
-from app.runtime.aurora import reset_aurora_app
 
 ADMIN = Principal(id="admin-owner", role=RoleEnum.ADMIN, workspace_id="workspace-1")
 MEMBER = Principal(id="member-1", role=RoleEnum.MEMBER, workspace_id="workspace-1")
@@ -73,7 +72,6 @@ def clean_settings(monkeypatch, tmp_path):
     def reset() -> None:
         replace_stored({})
         reset_agent_engine()
-        reset_aurora_app()
 
     reset()
     yield
@@ -476,7 +474,7 @@ async def test_onboarding_from_empty_database_to_first_completed_run(
             principal=ADMIN,
         )
 
-    assert result["messages"][0].content == "2 + 2 = 4."
+    assert result.result == "2 + 2 = 4."
     assert [request["model"] for request in fake_openai.requests] == [
         "onboard-worker",
         "onboard-critic",
@@ -484,7 +482,7 @@ async def test_onboarding_from_empty_database_to_first_completed_run(
     assert set(fake_openai.api_keys) == {FAKE_OPENAI_KEY}
 
     with db_session_factory() as db:
-        row = db.query(DbAgentRun).filter(DbAgentRun.id == result["run_id"]).one()
+        row = db.query(DbAgentRun).filter(DbAgentRun.id == result.run_id).one()
         assert row.status.lower() == "completed"
         usage = json.loads(row.input_data)["usage"]
 

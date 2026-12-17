@@ -60,7 +60,7 @@ async def test_retry_uses_the_original_task_and_creates_a_new_run(agent_infrastr
         model_provider=fake_model.adapter([fake_model.text("Voice model found.")]),
         checker_provider=fake_model.checker([fake_model.accept()]),
     )
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine))
 
     reply = await respond.generate_ai_response("Retry the last run.", "", "", "current-conversation", OWNER, output="text")
 
@@ -88,7 +88,7 @@ async def test_retry_has_one_active_attempt_and_reports_completed_run(agent_infr
 
     save_run("completed", status=AgentRunStatus.COMPLETED)
     engine = AsyncMock()
-    monkeypatch.setattr(respond, "get_aurora_app", engine)
+    monkeypatch.setattr(respond, "get_agent_engine", engine)
     reply = await respond.generate_ai_response("retry", "", "", "original-conversation", OWNER, output="text")
 
     assert reply["transcription"] == "The latest run already completed."
@@ -102,7 +102,7 @@ async def test_analysis_is_read_only_and_repair_uses_the_failed_source(agent_inf
         model_provider=fake_model.adapter([fake_model.text("The source file is missing."), fake_model.text("Attach the source file to continue.")]),
         checker_provider=fake_model.checker([fake_model.accept()]),
     )
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine))
 
     diagnosis = await respond.generate_ai_response("Analizza l'errore", "", "", "other", OWNER, output="text")
     report = AgentStateManager.load_agent_run(diagnosis["run_id"])

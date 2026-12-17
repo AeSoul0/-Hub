@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any, AsyncIterator, Dict
+from typing import Any, AsyncIterator
 from unittest.mock import AsyncMock
 
 import pytest
@@ -22,6 +22,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.agent_engine import classes, timings
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
+from app.agent_engine.command import EngineResult
 from app.agent_engine.reply import streaming
 from app.agent_engine.reply.streaming import DraftStream, streaming_answer
 from app.agent_engine.timings import CommandTiming, timing_command, timing_phase
@@ -205,15 +206,15 @@ def _quiet(monkeypatch, decided=None, instant=None) -> None:
 
 async def test_every_command_is_timed_with_its_class(monkeypatch, published):
     class Agentic:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             timings.note_event("tool.proposed", "plan_steps")
             timings.note_event("plan.updated")
             timings.model_time(0.4)
             timings.tool_time(0.2)
-            return {"messages": [{"content": "Report pronto."}]}
+            return EngineResult("Report pronto.")
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Agentic()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Agentic()))
     await orchestrator.generate_ai_response("scrivi il report", "", "", "s", principal=OWNER, delivery="live")
 
     [record] = timings.recent()
@@ -239,13 +240,13 @@ async def test_a_command_that_ends_after_its_request_is_timed_to_its_end(monkeyp
     release = asyncio.Event()
 
     class Long:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             await release.wait()
             timings.note_event("tool.proposed", "web_search")
-            return {"messages": [{"content": "Trovato."}]}
+            return EngineResult("Trovato.")
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Long()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Long()))
     reply = await orchestrator.generate_ai_response("cerca", "", "", "s", principal=OWNER, delivery="live")
     assert reply["working"] is True
     assert timings.recent() == []
@@ -262,11 +263,11 @@ async def test_a_command_that_ends_after_its_request_is_timed_to_its_end(monkeyp
 
 async def test_a_failed_or_stopped_command_stays_out_of_the_medians(monkeypatch, published):
     class Broken:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             raise RuntimeError("no provider")
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Broken()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Broken()))
     with pytest.raises(RuntimeError):
         await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
     await asyncio.sleep(0)
@@ -296,11 +297,11 @@ def test_the_guess_comes_from_the_role_of_the_triage():
 
 async def test_a_live_command_announces_its_class_and_the_usual_time(monkeypatch, published):
     class Quick:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
-            return {"messages": [{"content": "Sono le 10."}]}
+        async def execute(self, state: Any) -> EngineResult:
+            return EngineResult("Sono le 10.")
 
     _quiet(monkeypatch)
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Quick()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Quick()))
     await orchestrator.generate_ai_response(
         "che ore sono?", "", "", "s", principal=OWNER, delivery="live", command_id="cmd-1"
     )

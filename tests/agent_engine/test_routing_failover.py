@@ -213,7 +213,7 @@ async def test_failover_mid_run_finishes_on_b_without_repeating_tools(
         principal=user,
     )
 
-    assert result["messages"][0].content == "Pinged a."
+    assert result.result == "Pinged a."
 
     # The tool ran exactly once, on A's proposal; B did not re-run it.
     assert pinger.calls == ["a"]
@@ -232,7 +232,7 @@ async def test_failover_mid_run_finishes_on_b_without_repeating_tools(
     assert chat_request["tools"][0]["function"]["name"] == "ping"
 
     with db_session_factory() as db:
-        row = db.query(DbAgentRun).filter(DbAgentRun.id == result["run_id"]).one()
+        row = db.query(DbAgentRun).filter(DbAgentRun.id == result.run_id).one()
         usage = json.loads(row.input_data)["usage"]
 
     assert [call["model"] for call in usage["calls"]] == ["model-a", "model-b", "fake-critic"]
@@ -449,7 +449,7 @@ async def test_engine_routes_simple_tasks_to_the_triage_chain(pinger, user, fake
     engine = AgentEngine(router=router, runtime=AgentRuntime())
     result = await engine.run(session_id=SESSION_ID, task="What time is it?", principal=user)
 
-    assert result["messages"][0].content == "Noon."
+    assert result.result == "Noon."
     assert len(triage._client.responses.requests) == 1
     assert architect._client.responses.requests == []
 
@@ -477,7 +477,7 @@ def test_voice_transcript_reaches_the_automatically_selected_model_and_critic(pi
     monkeypatch.delenv("AEHUB_FORCE_ROLE", raising=False)
     monkeypatch.setattr("app.core.security.resolve_principal", lambda request, db: user)
     monkeypatch.setattr("app.voice.pipeline.speech_to_text", lambda: SimpleNamespace(transcribe=transcribe))
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine))
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
     app = FastAPI()

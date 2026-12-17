@@ -205,7 +205,7 @@ async def test_a_run_writes_works_and_keeps_its_plan(agent_infrastructure, fake_
         await asyncio.sleep(0)
 
     assert work.calls == ["a", "b"]
-    assert result["messages"][-1].content == "Pinged a and b, both answered."
+    assert result.result == "Pinged a and b, both answered."
 
     with db_session_factory() as db:
         row = db.query(DbAgentRun).one()

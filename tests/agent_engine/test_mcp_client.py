@@ -408,7 +408,7 @@ async def test_an_mcp_tool_waits_for_approval_in_a_run(mcp_server, agent_infrast
 
         result = await engine.run(session_id="session-mcp", task="Close ticket T-1 in tickets.", principal=owner)
 
-        parked = result["messages"][0].content
+        parked = result.result
         assert parked["status"] == "WAITING_APPROVAL"
         assert parked["approval_id"]
         assert mcp_server.calls == []

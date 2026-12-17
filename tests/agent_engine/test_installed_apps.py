@@ -23,6 +23,7 @@ from typing import List
 
 import pytest
 
+from app.agent_engine.command import EngineResult
 from app.instant import apps as apps_module
 from app.instant import installed_apps
 from app.instant.installed_apps import InstalledApp, find, installed, open_installed, scan, spoken
@@ -225,8 +226,8 @@ def test_the_owners_command_opens_an_installed_app_and_the_model_cannot(
 
     registry = agent_infrastructure.use_skills(AppsSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
-    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    engine = AsyncMock(return_value=EngineResult("From the engine."))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=SimpleNamespace(execute=engine)))
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     reply = asyncio.run(orchestrator.generate_ai_response("apri la calcolatrice", "", "", owner.id, owner))
@@ -327,8 +328,8 @@ def test_ambiguous_app_match_asks_and_opens_the_reply(agent_infrastructure, tmp_
 
     registry = agent_infrastructure.use_skills(AppsSkill())
     monkeypatch.setattr("app.skills.registry.skill_registry", registry)
-    engine = AsyncMock(return_value={"messages": [{"role": "assistant", "content": "From the engine."}]})
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=SimpleNamespace(ainvoke=engine)))
+    engine = AsyncMock(return_value=EngineResult("From the engine."))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=SimpleNamespace(execute=engine)))
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     ask = asyncio.run(orchestrator.generate_ai_response("apri telegram", "", "", owner.id, owner))

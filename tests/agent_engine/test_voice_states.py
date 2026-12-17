@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.agent_engine import runtime
+from app.agent_engine.command import EngineResult
 from app.agent_engine.reply import streaming, voice_version
 from app.agent_engine.reply.spoken import SpokenSlot
 from app.agent_engine.reply.streaming import FINAL, PROCESSING, REFINING, DraftStream, streaming_answer
@@ -281,7 +282,7 @@ async def test_the_fast_worker_never_writes_into_the_draft(fast, published):
 
 def engine(answer: str, slot_fill: Dict[str, Any] | None = None, live_text: str = "") -> Any:
     class Engine:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             from app.agent_engine.reply.spoken import current_slot
 
             draft = streaming.current_draft()
@@ -291,7 +292,7 @@ def engine(answer: str, slot_fill: Dict[str, Any] | None = None, live_text: str 
             slot = current_slot()
             for key, value in (slot_fill or {}).items():
                 setattr(slot, key, value)
-            return {"messages": [{"content": answer}]}
+            return EngineResult(answer)
 
     return Engine()
 
@@ -303,7 +304,7 @@ def quiet(monkeypatch):
 
 
 async def test_a_reply_said_live_is_not_said_again(monkeypatch, published, quiet):
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine("Sono ÆHub.", live_text="Sono ÆHub.")))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine("Sono ÆHub.", live_text="Sono ÆHub.")))
     reply = await orchestrator.generate_ai_response(
         "chi sei?", "", "", "s", principal=OWNER, delivery="live", command_id="c-1"
     )
@@ -315,7 +316,7 @@ async def test_a_report_without_a_spoken_version_is_rewritten(monkeypatch, publi
     report = "## Risultato\n\n- file A sistemato\n- file B sistemato\n- test verdi"
     fast(FastWorker("Ho sistemato due file e i test sono verdi."))
     slot = {"spoken": "Risultato. Il resto è nello storico della run.", "more": True, "full": report, "by_rule": True}
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine(report, slot)))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine(report, slot)))
     reply = await orchestrator.generate_ai_response(
         "sistema i file", "", "", "s", principal=OWNER, delivery="live", command_id="c-2"
     )
@@ -325,7 +326,7 @@ async def test_a_report_without_a_spoken_version_is_rewritten(monkeypatch, publi
     # With its own spoken version (checked by the Critic) nothing is rewritten.
     model = fast(FastWorker("mai usato"))
     slot = {"spoken": "Due file sistemati.", "more": True, "full": report, "by_rule": False}
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=engine(report, slot)))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=engine(report, slot)))
     reply = await orchestrator.generate_ai_response(
         "sistema i file", "", "", "s", principal=OWNER, delivery="live", command_id="c-3"
     )

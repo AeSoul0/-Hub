@@ -270,7 +270,7 @@ async def test_calls_after_a_parked_one_run_after_approval(
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Note, delete, note.", principal=admin)
-    parked = result["messages"][0].content
+    parked = result.result
 
     assert parked["status"] == "WAITING_APPROVAL"
     assert work.calls == ["note:a"]
@@ -304,7 +304,7 @@ async def test_a_denial_drops_the_queued_calls(work, admin, fake_model, db_sessi
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Delete, then note.", principal=admin)
-    parked = result["messages"][0].content
+    parked = result.result
 
     outcome = await _decide_and_resume(engine, parked, "DENY", admin)
 
@@ -329,7 +329,7 @@ async def test_a_queued_high_call_parks_the_run_again(work, admin, fake_model):
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Delete r1 and r2.", principal=admin)
-    first = result["messages"][0].content
+    first = result.result
 
     second = await _decide_and_resume(engine, first, "ALLOW", admin)
 
@@ -387,7 +387,7 @@ async def test_waiting_for_approval_does_not_count_toward_the_limit(
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Delete r1.", principal=admin)
-    parked = result["messages"][0].content
+    parked = result.result
 
     # The approval arrives two hours after the run started.
     with db_session_factory() as db:
@@ -426,15 +426,15 @@ async def test_repeated_tool_failures_stop_the_run(
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Keep trying.", principal=admin)
-    outcome = result["messages"][0].content
+    outcome = result.result
 
     assert outcome["status"] == "LIMIT_EXCEEDED"
     assert outcome["reason"] == "Failed tool calls limit reached: 2 of 2."
     assert len(engine.model_requests) == 2
 
-    snapshot = _snapshot(db_session_factory, result["run_id"])
+    snapshot = _snapshot(db_session_factory, result.run_id)
     assert snapshot["usage"]["failed_tool_calls"] == 2
-    assert _row(db_session_factory, result["run_id"]).status.lower() == "failed"
+    assert _row(db_session_factory, result.run_id).status.lower() == "failed"
 
 
 async def test_modified_files_limit_refuses_a_new_file(
@@ -457,13 +457,13 @@ async def test_modified_files_limit_refuses_a_new_file(
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Write files.", principal=admin)
-    outcome = result["messages"][0].content
+    outcome = result.result
 
     assert outcome["status"] == "LIMIT_EXCEEDED"
     assert "'write_file' was not run" in outcome["reason"]
     assert work.calls == ["write:a.txt", "write:b.txt", "write:a.txt"]
 
-    usage = _snapshot(db_session_factory, result["run_id"])["usage"]
+    usage = _snapshot(db_session_factory, result.run_id)["usage"]
     assert usage["files_modified"] == ["a.txt", "b.txt"]
 
 
@@ -600,7 +600,7 @@ async def test_subagent_inherits_the_parent_taint_and_budget(
     )
 
     parent_result = await parent.run(session_id=SESSION_ID, task="Read the page.", principal=admin)
-    parent_run_id = parent_result["run_id"]
+    parent_run_id = parent_result.run_id
     parent_cost = _snapshot(db_session_factory, parent_run_id)["usage"]["cost"]
     assert parent_cost >= 40
 
@@ -639,7 +639,7 @@ async def test_subagent_needs_a_parent_of_the_same_principal(work, admin, fake_m
 
     with pytest.raises(PermissionError):
         await child.spawn_subagent(
-            parent_run_id=parent_result["run_id"],
+            parent_run_id=parent_result.run_id,
             session_id=SESSION_ID,
             task="Do something.",
             role="research",

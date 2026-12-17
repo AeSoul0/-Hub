@@ -23,6 +23,7 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.checker import AgentChecker
+from app.agent_engine.command import EngineResult
 from app.agent_engine.reply import streaming
 from app.agent_engine.reply.streaming import DraftStream, current_draft, streaming_answer
 from app.agents import orchestrator
@@ -143,11 +144,11 @@ async def test_live_delivery_leaves_the_voice_to_the_nucleo(monkeypatch, publish
     monkeypatch.setattr(speech, "speak", spoken)
 
     class Engine:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             assert current_draft() is not None
-            return {"messages": [{"content": "La luce è accesa."}]}
+            return EngineResult("La luce è accesa.")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Engine()))
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
@@ -163,21 +164,21 @@ async def test_live_delivery_leaves_the_voice_to_the_nucleo(monkeypatch, publish
     published.clear()
 
     class Plain(Engine):
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             assert current_draft() is None
-            return {"messages": [{"content": "La luce è accesa."}]}
+            return EngineResult("La luce è accesa.")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Plain()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Plain()))
     full = await orchestrator.generate_ai_response("accendi la luce", "", "", "s", principal=OWNER)
     assert full["audio_base64"] == "QUJD" and "speak" not in full
     assert [event for event in published if event[0].startswith("answer.")] == []
 
     # A live command that fails says so on the channel too.
     class Broken(Engine):
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             raise RuntimeError("no provider")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Broken()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Broken()))
     with pytest.raises(RuntimeError):
         await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
     assert [event for event in published if event[0].startswith("answer.")] == [
@@ -229,10 +230,10 @@ async def test_a_stopped_run_is_one_line_not_its_state(monkeypatch, published):
     for line, state in states.items():
 
         class Stopped:
-            async def ainvoke(self, _state: Dict[str, Any], config: Any = None, state=state) -> Dict[str, Any]:
-                return {"messages": [{"content": state}]}
+            async def execute(self, _state: Any, state=state) -> EngineResult:
+                return EngineResult(state)
 
-        monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Stopped()))
+        monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Stopped()))
         reply = await orchestrator.generate_ai_response("x", "", "", "s", principal=OWNER, delivery="live")
         assert reply["stopped"] == line
         assert reply["transcription"] == ""
@@ -244,13 +245,13 @@ async def test_commands_running_together_are_told_apart(monkeypatch, published):
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
     class Engine:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             draft = current_draft()
             await draft.delta("Ciao")
             await draft.flush()
-            return {"messages": [{"content": "Ciao!"}]}
+            return EngineResult("Ciao!")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Engine()))
     await orchestrator.generate_ai_response(
         "ciao", "", "", "s", principal=OWNER, delivery="live", command_id="c-1", input_channel="voice"
     )
@@ -283,14 +284,14 @@ async def test_a_long_live_command_goes_on_after_its_request(monkeypatch, publis
     finished = asyncio.Event()
 
     class Slow:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             await release.wait()
             # The command's draft is still open after its request returned.
             assert current_draft() is not None
             finished.set()
-            return {"messages": [{"content": "Il report è pronto."}]}
+            return EngineResult("Il report è pronto.")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Slow()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Slow()))
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
@@ -323,11 +324,11 @@ async def test_a_long_command_that_fails_later_says_so(monkeypatch, published):
     monkeypatch.setenv("AEHUB_ANSWER_TIMEOUT_SECONDS", "0.05")
 
     class Late:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             await asyncio.sleep(0.2)
             raise RuntimeError("no provider")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Late()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Late()))
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 
@@ -350,11 +351,11 @@ async def test_a_command_that_is_not_live_waits_for_its_run(monkeypatch, publish
     monkeypatch.setattr(speech, "speak", AsyncMock(return_value=("", "")))
 
     class Slower:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             await asyncio.sleep(0.2)
-            return {"messages": [{"content": "Fatto."}]}
+            return EngineResult("Fatto.")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Slower()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Slower()))
     monkeypatch.setattr(respond, "_decision_reply", AsyncMock(return_value=None))
     monkeypatch.setattr(respond, "_instant_reply", AsyncMock(return_value=None))
 

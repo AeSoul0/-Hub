@@ -234,7 +234,7 @@ async def test_injected_call_to_a_tool_not_picked_never_runs(agent_infrastructur
     result = await engine.run(session_id="s", task="Read the invoice page and tell me the total.", principal=admin)
 
     assert skill.executed == ["read_web_page"]
-    assert result["messages"][0].content == "The total is 120 EUR."
+    assert result.result == "The total is 120 EUR."
     # Every request showed the model only the picked tool, also after it
     # read the page that names run_shell.
     requests = worker._client.responses.requests

@@ -120,13 +120,13 @@ async def test_under_the_limits_the_plan_carries_its_estimate(agent_infrastructu
 
     result = await engine.run(session_id="s-z4", task="Fai il report.", principal=OWNER)
 
-    assert result["messages"][-1].content == "Fatto."
-    snapshot = _snapshot(db_session_factory, result["run_id"])
+    assert result.result == "Fatto."
+    snapshot = _snapshot(db_session_factory, result.run_id)
     assert snapshot["status"] == "completed"
     estimate = snapshot["current_state"]["worker_context"]["plan"]["estimate"]
     assert estimate == {"cost_usd": 0.0, "seconds": 96.0, "steps": 3}
     assert _plan_events(agent_infrastructure.published)[0]["estimate"] == estimate
-    assert runs_api.run_detail(result["run_id"], WORKSPACE)["estimate"] == estimate
+    assert runs_api.run_detail(result.run_id, WORKSPACE)["estimate"] == estimate
 
 
 async def test_over_a_limit_the_plan_waits_and_a_yes_goes_on(
@@ -136,7 +136,7 @@ async def test_over_a_limit_the_plan_waits_and_a_yes_goes_on(
     engine = _engine(fake_model, [fake_model.text("Fatto.")], [fake_model.accept()])
 
     result = await engine.run(session_id="s-z4", task="Fai il report.", principal=OWNER)
-    parked = result["messages"][0].content
+    parked = result.result
     assert parked["status"] == "WAITING_APPROVAL"
 
     [pending] = await approvals_api.list_pending_approvals(principal=DECIDER)
@@ -161,7 +161,7 @@ async def test_over_a_limit_a_no_ends_the_run(agent_infrastructure, fake_model, 
     engine = _engine(fake_model, [], [])
 
     result = await engine.run(session_id="s-z4", task="Fai il report.", principal=OWNER)
-    parked = result["messages"][0].content
+    parked = result.result
 
     await _decide(engine, parked["approval_id"], "deny")
 

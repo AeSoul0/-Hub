@@ -317,7 +317,7 @@ async def test_requested_edit_runs_once_after_the_owner_approves(gateway, fake_m
         checker_provider=fake_model.checker([fake_model.accept()]),
     )
 
-    parked = (await engine.run("files", "Update the file piano.md.", OWNER))["messages"][0].content
+    parked = (await engine.run("files", "Update the file piano.md.", OWNER)).result
     assert parked["status"] == "WAITING_APPROVAL"
     assert file.read_text(encoding="utf-8") == "# Piano\nPrima riga."
     await ApprovalManager.grant_approval(parked["approval_id"], "allow", decided_by=OWNER.id, workspace_id=OWNER.workspace_id)

@@ -155,9 +155,9 @@ async def start_parked_run(engine: AgentEngine, owner: Principal) -> Dict[str, A
         principal=owner,
     )
 
-    parked = result["messages"][0].content
+    parked = result.result
     assert parked["status"] == "WAITING_APPROVAL"
-    assert parked["run_id"] == result["run_id"]
+    assert parked["run_id"] == result.run_id
     assert parked["approval_id"]
 
     return parked

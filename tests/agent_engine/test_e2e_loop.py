@@ -144,8 +144,8 @@ async def test_task_tool_observation_accept_is_persisted(
         principal=principal,
     )
 
-    run_id = result["run_id"]
-    assert result["messages"][0].content == "The capital of Italy is Rome."
+    run_id = result.run_id
+    assert result.result == "The capital of Italy is Rome."
 
     # The registered tool schema reaches the model.
     worker_requests = worker._client.responses.requests
