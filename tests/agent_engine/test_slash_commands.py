@@ -182,7 +182,7 @@ def test_they_run_even_with_the_guessing_switched_off(no_model):
     [
         ("/xyz", "Non conosco il comando /xyz. Scrivi /aiuto per vedere quelli che ci sono.", "slash_unknown"),
         ("/remind", "Use it like this: /remind in 10 minutes to call Marco, or /remind at 6 pm to leave.", "slash_usage"),
-        ("/timer tanto", "Si usa così: /timer 10 (minuti), oppure /timer 30 secondi.", "slash_usage"),
+        ("/timer tanto", "Si usa così: /timer 10 (minuti), /timer 1h30m, oppure /timer 30 secondi.", "slash_usage"),
         ("/pausa adesso", "/pausa non vuole altre parole: scrivi solo /pausa.", "slash_usage"),
         ("/apri Pippo Æ", "Non trovo un'app o una cartella chiamata «Pippo Æ».", "slash_not_found"),
         ("/nuova", "/nuova si usa dalla barra dei comandi dell'app.", "slash_interface"),

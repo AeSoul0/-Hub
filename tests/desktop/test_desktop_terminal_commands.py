@@ -172,7 +172,7 @@ def test_a_natural_variation_runs_without_embeddings(sentence, tool, arguments, 
         "come si fa uno screenshot",
         "quanto è alto il volume",
         "alza il volume della tv in salotto quando arrivo a casa stasera",
-        "volume 40%",
+        "volume 140%",  # no such level
         "il volume",
         "schermo",
     ],

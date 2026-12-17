@@ -66,8 +66,15 @@ COMMANDS: Tuple[Slash, ...] = (
         _both("/apri Spotify, oppure /apri Download", "/open Spotify, or /open Downloads"),
     ),
     Slash(
+        "apps", "app", "apps", "instant", "optional", "computer", None,
+        _both("/app, oppure /app foto", "/apps, or /apps photo"),
+    ),
+    Slash(
         "volume", "volume", "volume", "instant", "required", "computer", None,
-        _both("/volume su, /volume giù o /volume muto", "/volume up, /volume down or /volume mute"),
+        _both(
+            "/volume su, /volume giù, /volume muto o /volume 40",
+            "/volume up, /volume down, /volume mute or /volume 40",
+        ),
     ),
     Slash("pause", "pausa", "pause", "instant", "none", "computer", _both("pausa", "pause")),
     Slash("next", "avanti", "next", "instant", "none", "computer", _both("canzone successiva", "next song")),
@@ -82,7 +89,10 @@ COMMANDS: Tuple[Slash, ...] = (
     ),
     Slash(
         "timer", "timer", "timer", "instant", "required", "anywhere", None,
-        _both("/timer 10 (minuti), oppure /timer 30 secondi", "/timer 10 (minutes), or /timer 30 seconds"),
+        _both(
+            "/timer 10 (minuti), /timer 1h30m, oppure /timer 30 secondi",
+            "/timer 10 (minutes), /timer 1h30m, or /timer 30 seconds",
+        ),
     ),
     Slash(
         "remind", "ricordami", "remind", "instant", "required", "anywhere",

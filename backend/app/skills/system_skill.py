@@ -2,7 +2,7 @@
 @file backend/app/skills/system_skill.py
 @description The computer's own controls, and timers and reminders (N4).
 
-    media_control    LOW      volume up/down, mute, play/pause, next, previous
+    media_control    LOW      volume up/down/to a level, mute, play/pause, next, previous
     lock_screen      LOW      lock the computer
     take_screenshot  MEDIUM   a screenshot, saved in the working folder
     set_timer        LOW      ring in N minutes
@@ -27,7 +27,7 @@ import subprocess  # nosec B404 - fixed argument lists, never a shell
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 from app.core.clock import utc_now
 from app.instant import reminders
@@ -35,7 +35,7 @@ from app.instant.apps import in_container
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
-ACTIONS = ("volume_up", "volume_down", "mute", "play_pause", "next", "previous")
+ACTIONS = ("volume_up", "volume_down", "set_volume", "mute", "play_pause", "next", "previous")
 # Windows virtual keys of the media keys; a volume key moves it 2%, so five presses.
 _WINDOWS_KEYS = {"volume_up": 175, "volume_down": 174, "mute": 173, "play_pause": 179, "next": 176, "previous": 177}
 _PRESSES = {"volume_up": 5, "volume_down": 5}
@@ -46,6 +46,7 @@ _DONE = {
     "play_pause": "Play/pause pressed.",
     "next": "Next track.",
     "previous": "Previous track.",
+    "set_volume": "Volume at {level}%.",
 }
 
 EXAMPLES = {
@@ -109,9 +110,33 @@ def _first(*names: str) -> str:
     raise SystemCommandError(f"None of {', '.join(names)} is installed.")
 
 
-def _media(action: str) -> str:
+def _set_volume(level: int) -> str:
+    """The volume at a level from 0 to 100, on each system its own way."""
+    if not 0 <= level <= 100:
+        raise SystemCommandError("The volume goes from 0 to 100.")
+    if sys.platform == "win32":
+        # No volume command ships with Windows: 50 presses down reach 0, then each press up is 2%.
+        press = "$shell.SendKeys([char]{key})"
+        script = "$shell = New-Object -ComObject WScript.Shell; "
+        script += f"1..50 | ForEach-Object {{ {press.format(key=_WINDOWS_KEYS['volume_down'])} }}"
+        if level >= 2:
+            script += f"; 1..{level // 2} | ForEach-Object {{ {press.format(key=_WINDOWS_KEYS['volume_up'])} }}"
+        _powershell(script)
+        level = level // 2 * 2
+    elif sys.platform == "darwin":
+        _run(["osascript", "-e", f"set volume output volume {level}"])
+    else:
+        _run([_first("pactl"), "set-sink-volume", "@DEFAULT_SINK@", f"{level}%"])
+    return _DONE["set_volume"].format(level=level)
+
+
+def _media(action: str, level: Optional[int] = None) -> str:
     if action not in ACTIONS:
         raise SystemCommandError(f"Unknown action '{action}': one of {', '.join(ACTIONS)}.")
+    if action == "set_volume":
+        if level is None:
+            raise SystemCommandError("set_volume needs a level from 0 to 100.")
+        return _set_volume(int(level))
     if sys.platform == "win32":
         presses = _PRESSES.get(action, 1)
         _powershell(
@@ -193,11 +218,12 @@ def _when(due: datetime) -> str:
     return f"{day} at {due:%H:%M}"
 
 
-async def media_control(action: str) -> str:
+async def media_control(action: str, level: Optional[int] = None) -> str:
     """
-    Press a media key of this computer: volume_up, volume_down, mute, play_pause, next, previous.
+    Press a media key of this computer: volume_up, volume_down, mute, play_pause, next, previous;
+    or set_volume to a level from 0 to 100.
     """
-    return await asyncio.to_thread(_media, action)
+    return await asyncio.to_thread(_media, action, level)
 
 
 async def lock_screen() -> str:
@@ -348,9 +374,13 @@ class SystemSkill(BaseSkill):
         if self.desktop():
             tools["media_control"] = meta(
                 "media_control",
-                "Press a media key of this computer: volume up/down, mute, play/pause, next, previous track.",
+                "Press a media key of this computer: volume up/down, mute, play/pause, next, previous track; "
+                "or set_volume with a level from 0 to 100.",
                 RiskLevel.LOW,
-                {"action": {"type": "string", "enum": list(ACTIONS)}},
+                {
+                    "action": {"type": "string", "enum": list(ACTIONS)},
+                    "level": {"type": "integer", "minimum": 0, "maximum": 100},
+                },
                 ["action"],
             )
             tools["lock_screen"] = meta("lock_screen", "Lock this computer's screen.", RiskLevel.LOW, {}, [])

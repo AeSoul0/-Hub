@@ -448,6 +448,8 @@ ITALIAN: Dict[str, str] = {
     "{command} failed{detail}.": "{command} non è riuscito{detail}.",
     "{command} did not answer.": "{command} non ha risposto.",
     "On macOS only the volume and mute are available.": "Su macOS ci sono solo il volume e il muto.",
+    "The volume goes from 0 to 100.": "Il volume va da 0 a 100.",
+    "set_volume needs a level from 0 to 100.": "set_volume vuole un livello da 0 a 100.",
     # --- Google ---------------------------------------------------------------
     "The page's origin is missing.": "Manca l'origine della pagina.",
     "Google refused the token: connect again from STRUMENTI.": (

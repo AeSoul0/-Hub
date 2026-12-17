@@ -189,12 +189,86 @@ def launch(command: List[str]) -> None:
         raise LaunchError(f"'{program}' could not start: {exc.strerror or exc}.") from exc
 
 
-def folder_path(name: str) -> Path:
-    """The folder a spoken name stands for, in the user's home."""
+# Windows known folders (KNOWNFOLDERID): where Explorer really keeps them, OneDrive included.
+_KNOWN_FOLDERS = {
+    "Downloads": "{374DE290-123F-4565-9164-39C4925E467B}",
+    "Documents": "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}",
+    "Desktop": "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}",
+    "Pictures": "{33E28130-4E1E-4676-835A-98395C3BC3BB}",
+    "Music": "{4BD8D571-6D19-48D3-BE97-422220080E43}",
+    "Videos": "{18989B1D-99B5-455B-841C-AB7C74E4DDFC}",
+}
+# Linux user directories (xdg-user-dirs): "Scaricati" on an Italian Fedora.
+_XDG_NAMES = {
+    "Downloads": "XDG_DOWNLOAD_DIR",
+    "Documents": "XDG_DOCUMENTS_DIR",
+    "Desktop": "XDG_DESKTOP_DIR",
+    "Pictures": "XDG_PICTURES_DIR",
+    "Music": "XDG_MUSIC_DIR",
+    "Videos": "XDG_VIDEOS_DIR",
+}
+
+
+def _windows_known_folder(key: str) -> Optional[Path]:
+    """SHGetKnownFolderPath: the folder where Windows keeps it now (moved, or in OneDrive)."""
+    import ctypes
+    import uuid
+    from ctypes import wintypes
+
+    class _Guid(ctypes.Structure):
+        _fields_ = [("data", ctypes.c_byte * 16)]
+
+    guid = _Guid()
+    ctypes.memmove(guid.data, uuid.UUID(_KNOWN_FOLDERS[key]).bytes_le, 16)
+    found = ctypes.c_wchar_p()
+    shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+    shell32.SHGetKnownFolderPath.argtypes = [
+        ctypes.POINTER(_Guid),
+        wintypes.DWORD,
+        wintypes.HANDLE,
+        ctypes.POINTER(ctypes.c_wchar_p),
+    ]
+    if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(found)) != 0:
+        return None
+    try:
+        return Path(found.value) if found.value else None
+    finally:
+        ctypes.windll.ole32.CoTaskMemFree(found)  # type: ignore[attr-defined]
+
+
+def _xdg_user_dir(key: str, home: Path) -> Optional[Path]:
+    """The folder ~/.config/user-dirs.dirs names, or None (not set, or the home itself: disabled)."""
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "user-dirs.dirs"
+    try:
+        lines = config.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    for line in lines:
+        name, _, value = line.strip().partition("=")
+        if name != _XDG_NAMES[key]:
+            continue
+        value = value.strip().strip('"')
+        path = Path(value.replace("$HOME", str(home), 1)) if value.startswith("$HOME") else Path(value)
+        return path if path.is_absolute() and path != home else None
+    return None
+
+
+def folder_path(name: str, platform: Optional[str] = None) -> Path:
+    """The folder a spoken name stands for: where this system really keeps it, else in the home."""
     key = FOLDERS.get(name.strip().lower())
     if key is None:
         raise LaunchError(f"'{name}' is not a folder ÆHub knows.")
-    return Path.home() / key
+    platform = platform or sys.platform
+    home = Path.home()
+    found: Optional[Path] = None
+    try:
+        if platform == "win32":
+            found = _windows_known_folder(key)
+        elif platform != "darwin":
+            found = _xdg_user_dir(key, home)
+    except (OSError, AttributeError, ValueError):
+        found = None
+    return found or home / key
 
 
 def open_folder(name: str) -> Path:
