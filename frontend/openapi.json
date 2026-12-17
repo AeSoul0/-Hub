@@ -718,6 +718,11 @@
             ],
             "title": "Image"
           },
+          "mode": {
+            "default": "",
+            "title": "Mode",
+            "type": "string"
+          },
           "model": {
             "default": "",
             "title": "Model",
@@ -769,6 +774,11 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "title": "File",
+            "type": "string"
+          },
+          "mode": {
+            "default": "",
+            "title": "Mode",
             "type": "string"
           },
           "model": {
@@ -1713,6 +1723,17 @@
       "CommandReply": {
         "additionalProperties": false,
         "properties": {
+          "agent_proposal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Proposal"
+          },
           "audio_base64": {
             "title": "Audio Base64",
             "type": "string"
@@ -12143,7 +12164,7 @@
     },
     "/api/orchestrator/ask": {
       "post": {
-        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `model` (\"provider:model\", roadmap point 6) answers first, the\nrole's chain after it; empty leaves the chain as it is. `output` \"text\"\nanswers in writing only (the Nucleo's voice is off, ADR-087).",
+        "description": "Authenticate the request and execute a text command with uploaded or indexed attachments.\n\nThe client-provided X-Session-ID header is intentionally ignored.\n`role` picks the worker role for this command (F8); empty lets triage\npick. `model` (\"provider:model\", roadmap point 6) answers first, the\nrole's chain after it; empty leaves the chain as it is. `output` \"text\"\nanswers in writing only (the Nucleo's voice is off, ADR-087). `mode`\n\"chat\" answers with one model call, \"agent\" (or empty) runs the engine.",
         "operationId": "process_orchestration_text_api_orchestrator_ask_post",
         "parameters": [
           {
@@ -12197,7 +12218,7 @@
     },
     "/api/orchestrator/listen": {
       "post": {
-        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.\n`model` is the model chosen in the Nucleo, as for /ask (point 6).",
+        "description": "Authenticate the request, transcribe the audio locally and execute\nAurora with the transcript as a voice instruction.\n\nThe client-provided X-Session-ID header is intentionally ignored.\nSession identity is derived from the authenticated Principal.\n`model` is the model chosen in the Nucleo, as for /ask (point 6), and\n`mode` too.",
         "operationId": "process_orchestration_voice_api_orchestrator_listen_post",
         "parameters": [
           {

@@ -17,7 +17,16 @@ from uuid import uuid4
 from app.agent_engine.application import get_agent_engine
 from app.agent_engine.command import Command
 from app.agent_engine.timings import current_timing, timing_command
-from app.agents.command.channels import DELIVERIES, INPUT_CHANNELS, OUTPUTS, _command, _live, _model, command_id_of
+from app.agents.command.channels import (
+    DELIVERIES,
+    INPUT_CHANNELS,
+    OUTPUTS,
+    _command,
+    _live,
+    _mode,
+    _model,
+    command_id_of,
+)
 from app.agents.command.live import (
     STILL_WORKING,
     _answer_timeout,
@@ -230,6 +239,74 @@ async def _instant(incoming: _Incoming) -> Optional[dict[str, Any]]:
     return instant
 
 
+async def _proposal_answer(incoming: _Incoming) -> Optional[dict[str, Any]]:
+    """Chat proposed the agents (PR 6): "sì" runs that request with them, "no" answers it in Chat."""
+    if not incoming.typed or incoming.attachments:
+        return None
+    from app.agent_engine import chat
+
+    waiting = chat.take_proposal(incoming.principal, incoming.session_id)
+    said = chat.answer_to(incoming.text) if waiting is not None else None
+    if waiting is None or said is None:
+        return None
+    incoming.text, incoming.role, incoming.attachments = waiting.text, waiting.role, waiting.attachments
+    if said:
+        _classify("agent")
+        return await _execute_intent(
+            waiting.text,
+            incoming.session_id,
+            incoming.principal,
+            incoming.input_channel,
+            waiting.role,
+            incoming.delivery,
+            attachments=waiting.attachments,
+        )
+    return await _chat(incoming, may_propose=False)
+
+
+async def _chat(incoming: _Incoming, *, may_propose: bool = True) -> dict[str, Any]:
+    """
+    Chat mode (PR 6): one model call. A request that needs the agents is
+    answered with the question instead, and waits for "sì" or "no".
+    """
+    from app.agent_engine import chat
+    from app.agent_engine.reply.streaming import DraftStream, streaming_answer
+    from app.core.interface import interface_language
+
+    language = interface_language()
+    reason = chat.complexity(incoming.text) if may_propose else None
+    reply = chat.ChatReply(proposal=reason)
+    draft = None
+    if reason is None:
+        command = Command(
+            text=incoming.text,
+            session_id=incoming.session_id,
+            principal=incoming.principal,
+            input_channel="voice" if incoming.input_channel == "voice" else "text",
+            role=incoming.role,
+            model=_model.get() or None,
+            attachments=incoming.attachments or None,
+        )
+        draft = (
+            DraftStream(incoming.session_id, getattr(incoming.principal, "workspace_id", "") or "", _command.get())
+            if incoming.delivery == "live"
+            else None
+        )
+        with streaming_answer(draft):
+            reply = await chat.answer(command, await get_agent_engine(), may_propose=may_propose)
+    if reply.proposal is not None:
+        chat.propose(
+            incoming.principal,
+            incoming.session_id,
+            chat.Proposal(incoming.text, incoming.role, language, incoming.attachments),
+        )
+        asked = chat.question(reply.proposal, language)
+        audio, mime = await _voice(asked)
+        return {"transcription": asked, "audio_base64": audio, "audio_mime": mime, "agent_proposal": reply.proposal}
+    _classify("chat")
+    return await _finish(reply.text, reply.run_id, draft)
+
+
 def _classify(request_class: str) -> None:
     timing = current_timing()
     if timing is not None:
@@ -242,6 +319,7 @@ HANDLERS: tuple[Callable[[_Incoming], Awaitable[Optional[dict[str, Any]]]], ...]
     _recovery,
     _slash,
     _decision,
+    _proposal_answer,
     _instant,
 )
 
@@ -292,6 +370,8 @@ async def _generate_ai_response(
         if reply is not None:
             return reply
 
+    if _mode.get() == "chat":
+        return await _chat(incoming)
     return await _execute_intent(
         incoming.text, session_id, principal, input_channel, role, delivery, attachments=attachments
     )
@@ -327,7 +407,7 @@ async def _execute_intent(
         run_id=str(uuid4()) if retry_of is not None else None,
     )
 
-    from app.agent_engine.reply.spoken import collecting_spoken, spoken_answer
+    from app.agent_engine.reply.spoken import collecting_spoken
     from app.agent_engine.reply.streaming import DraftStream, streaming_answer
 
     draft = (
@@ -374,32 +454,37 @@ async def _execute_intent(
         logger.exception("Aurora runtime execution error")
         raise
 
-    from app.agent_engine.reply.spoken import reply_by_voice, split_spoken
+    return await _finish(ai_response_text, slot.run_id or outcome.run_id, draft, slot)
+
+
+async def _finish(text: str, run_id: Optional[str], draft: Any, slot: Any = None) -> dict[str, Any]:
+    """The reply of an answer, written or spoken, from the engine (with its slot) or from Chat."""
+    from app.agent_engine.reply.spoken import reply_by_voice, split_spoken, spoken_answer
 
     if not reply_by_voice():
         # Voice off (ADR-087): the whole answer, written, as the model
         # formatted it; no spoken version, no audio.
         written: dict[str, Any] = {
-            "transcription": slot.full or split_spoken(ai_response_text)[0],
+            "transcription": (slot.full if slot is not None else "") or split_spoken(text)[0],
             "audio_base64": "",
             "audio_mime": "",
             "written": True,
         }
-        if slot.run_id or outcome.run_id:
-            written["run_id"] = slot.run_id or outcome.run_id
+        if run_id:
+            written["run_id"] = run_id
         return written
 
     # Z2b: the conversation shows and the voice says the spoken version; the
     # full answer, with every step, is in the run's history.
     from app.core.interface import interface_language
 
-    if slot.spoken is not None:
+    if slot is not None and slot.spoken is not None:
         spoken, more = slot.spoken, slot.more
     else:
-        _, spoken, more = spoken_answer(ai_response_text, interface_language())
+        _, spoken, more = spoken_answer(text, interface_language())
 
     spoken_whole = draft is not None and draft.spoken_whole
-    if slot.by_rule and slot.full and not spoken_whole:
+    if slot is not None and slot.by_rule and slot.full and not spoken_whole:
         # ADR-079: a report with no spoken version of its own is said as
         # the fast worker rewrites it, not as its first sentence.
         from app.agent_engine.reply.voice_version import voice_version
@@ -415,7 +500,6 @@ async def _execute_intent(
     if spoken_whole:
         # Said sentence by sentence while it was written: not again.
         reply["spoken_live"] = True
-    run_id = slot.run_id or outcome.run_id
     if run_id:
         reply["run_id"] = run_id
         # The run's history says more than the conversation.

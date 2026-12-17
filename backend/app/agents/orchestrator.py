@@ -32,7 +32,9 @@ from app.agents.command.channels import (
     CONVERSATION_SEPARATOR,
     DELIVERIES,
     INPUT_CHANNELS,
+    MODES,
     OUTPUTS,
+    _mode,
     _model,
     command_id_of,
     conversation_session,
@@ -57,6 +59,14 @@ load_dotenv()
 router = APIRouter(prefix="/api/orchestrator", tags=["orchestrator"])
 
 
+def _checked_mode(mode: Any) -> str:
+    """The command's mode; empty (or a direct call) is "agent"; anything else is a 422."""
+    chosen = (mode if isinstance(mode, str) else "").strip().lower() or "agent"
+    if chosen not in MODES:
+        raise HTTPException(status_code=422, detail=f"Unknown mode '{chosen}': chat or agent.")
+    return chosen
+
+
 # ==============================================================================
 # VOICE ENDPOINT
 # ==============================================================================
@@ -72,6 +82,7 @@ async def process_orchestration_voice(
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
     model: str = Form(default=""),
+    mode: str = Form(default=""),
     x_session_id: str = Header(default="default-session"),
 ) -> dict[str, Any]:
     """
@@ -80,7 +91,8 @@ async def process_orchestration_voice(
 
     The client-provided X-Session-ID header is intentionally ignored.
     Session identity is derived from the authenticated Principal.
-    `model` is the model chosen in the Nucleo, as for /ask (point 6).
+    `model` is the model chosen in the Nucleo, as for /ask (point 6), and
+    `mode` too.
     """
     del x_session_id
 
@@ -88,6 +100,7 @@ async def process_orchestration_voice(
 
     # A direct call (not through the form) leaves the default in place.
     model = model if isinstance(model, str) else ""
+    mode = _checked_mode(mode)
     try:
         command_model(model)
     except ValueError as exc:
@@ -117,7 +130,7 @@ async def process_orchestration_voice(
         return {"heard": "", "transcription": "", "audio_base64": "", "audio_mime": ""}
 
     agent_started = perf_counter()
-    chosen = _model.set(model.strip())
+    chosen, moded = _model.set(model.strip()), _mode.set(mode)
     try:
         reply = await generate_ai_response(
             transcript,
@@ -133,6 +146,7 @@ async def process_orchestration_voice(
         raise HTTPException(status_code=500, detail=failure_detail("Voice node failure", exc)) from exc
     finally:
         _model.reset(chosen)
+        _mode.reset(moded)
 
     response.headers["Server-Timing"] += f", agent;dur={(perf_counter() - agent_started) * 1000:.2f}"
     return {"heard": transcript, **reply}
@@ -154,6 +168,7 @@ async def process_orchestration_text(
     command_id: str = Form(default=""),
     conversation: str = Form(default=""),
     output: str = Form(default="voice"),
+    mode: str = Form(default=""),
     image: Optional[UploadFile] = File(default=None),
     attachments: Annotated[list[UploadFile] | None, File()] = None,
     document_paths: Annotated[list[str] | None, Form()] = None,
@@ -167,7 +182,8 @@ async def process_orchestration_text(
     `role` picks the worker role for this command (F8); empty lets triage
     pick. `model` ("provider:model", roadmap point 6) answers first, the
     role's chain after it; empty leaves the chain as it is. `output` "text"
-    answers in writing only (the Nucleo's voice is off, ADR-087).
+    answers in writing only (the Nucleo's voice is off, ADR-087). `mode`
+    "chat" answers with one model call, "agent" (or empty) runs the engine.
     """
     del x_session_id
 
@@ -175,6 +191,7 @@ async def process_orchestration_text(
 
     # A direct call (not through the form) leaves the default in place.
     model = model if isinstance(model, str) else ""
+    mode = _checked_mode(mode)
     try:
         command_role(role)
         command_model(model)
@@ -194,7 +211,7 @@ async def process_orchestration_text(
             if uploads or document_paths or file_paths
             else []
         )
-        chosen = _model.set(model.strip())
+        chosen, moded = _model.set(model.strip()), _mode.set(mode)
         try:
             return await generate_ai_response(
                 text,
@@ -210,6 +227,7 @@ async def process_orchestration_text(
             )
         finally:
             _model.reset(chosen)
+            _mode.reset(moded)
 
     except HTTPException:
         raise

@@ -25,6 +25,10 @@ _COMMAND_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
 # The model chosen in the Nucleo for this command, "provider:model" or ""
 # (roadmap point 6): it answers first, the role's chain follows.
 _model: ContextVar[str] = ContextVar("aehub_command_model", default="")
+# Chat (one model call, no tools) or agent (the engine), chosen in the Nucleo
+# for this command (architecture plan, PR 6). Agent until the Nucleo sends it.
+MODES = ("chat", "agent")
+_mode: ContextVar[str] = ContextVar("aehub_command_mode", default="agent")
 
 
 def command_id_of(raw: str) -> str:
@@ -48,4 +52,12 @@ def conversation_session(principal_id: str, conversation: str) -> str:
 OUTPUTS = ("voice", "text")
 
 
-__all__ = ["CONVERSATION_SEPARATOR", "DELIVERIES", "INPUT_CHANNELS", "OUTPUTS", "command_id_of", "conversation_session"]
+__all__ = [
+    "CONVERSATION_SEPARATOR",
+    "DELIVERIES",
+    "INPUT_CHANNELS",
+    "MODES",
+    "OUTPUTS",
+    "command_id_of",
+    "conversation_session",
+]
