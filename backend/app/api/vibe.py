@@ -66,9 +66,7 @@ class VibeLogin(Shape):
 
 
 @router.get("", response_model=VibeStatus)
-async def vibe_status(
-    refresh: bool = False, principal: Principal = Depends(resolve_principal)
-) -> Dict[str, Any]:
+async def vibe_status(refresh: bool = False, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     del principal
     check = await vibe.check(refresh=refresh)
     return {**vibe.status(), "check": check, "login_command": vibe.login_command()}

@@ -35,13 +35,7 @@ from app.agent_engine.state.manager import AgentStateManager
 from app.contracts.models import Observation
 from app.core.security import Principal, RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
-from app.memory.store import (
-    MemoryStore,
-    bm25_scores,
-    chunk_text,
-    query_terms,
-    rrf_fuse,
-)
+from app.memory.store import MemoryStore, bm25_scores, chunk_text, query_terms, rrf_fuse
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 from app.skills.memory_skill import MemorySkill
 

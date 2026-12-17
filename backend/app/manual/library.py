@@ -32,7 +32,13 @@ MAX_PAGES = 400
 MAX_IMAGE_BYTES = 5_000_000
 MAX_SECTION_CHARS = 6_000
 SNIPPET_CHARS = 220
-IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+}
 
 # The order of the groups in the app: the owner's pages first.
 GROUPS: Tuple[str, ...] = ("user", "general", "developers", "architecture", "security", "releases", "adr", "coverage")

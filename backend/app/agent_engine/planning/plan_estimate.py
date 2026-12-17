@@ -61,10 +61,7 @@ def _limit(name: str, default: str) -> float:
 
 def confirmation_limits() -> Dict[str, float]:
     """The limits over which a plan is confirmed first; 0 turns one off."""
-    return {
-        "cost_usd": _limit(COST_SETTING, "0.5"),
-        "seconds": _limit(MINUTES_SETTING, "10") * 60,
-    }
+    return {"cost_usd": _limit(COST_SETTING, "0.5"), "seconds": _limit(MINUTES_SETTING, "10") * 60}
 
 
 def over_limit(estimate: Optional[Dict[str, Any]]) -> bool:
@@ -72,10 +69,7 @@ def over_limit(estimate: Optional[Dict[str, Any]]) -> bool:
     if not estimate:
         return False
     limits = confirmation_limits()
-    return any(
-        limits[key] > 0 and float(estimate.get(key) or 0.0) > limits[key]
-        for key in ("cost_usd", "seconds")
-    )
+    return any(limits[key] > 0 and float(estimate.get(key) or 0.0) > limits[key] for key in ("cost_usd", "seconds"))
 
 
 def not_confirmed() -> RunCancelledError:

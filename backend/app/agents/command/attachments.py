@@ -101,7 +101,9 @@ async def read_attachments(
             if size > min(max_file_bytes, remaining):
                 raise HTTPException(413, size_error)
             remaining -= size
-            attachments.append({"name": PurePosixPath(path).name, "media_type": "text/plain", "text": _format_parts(parts)})
+            attachments.append(
+                {"name": PurePosixPath(path).name, "media_type": "text/plain", "text": _format_parts(parts)}
+            )
 
     # The name and the bytes (at most one past the limit) of uploads and picked files alike.
     async def contents() -> AsyncIterator[tuple[str, bytes]]:

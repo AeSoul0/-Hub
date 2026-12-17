@@ -25,7 +25,16 @@ from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 # Words that pick these tools in the skill index, Italian and English.
 EXAMPLES = {
     "open_app": ["apri", "avvia", "lancia", "app", "programma", "open", "launch", "start", "app", "program"],
-    "open_folder": ["apri la cartella", "cartella", "download", "documenti", "open folder", "folder", "downloads", "documents"],
+    "open_folder": [
+        "apri la cartella",
+        "cartella",
+        "download",
+        "documenti",
+        "open folder",
+        "folder",
+        "downloads",
+        "documents",
+    ],
 }
 
 
@@ -54,9 +63,7 @@ class AppsSkill(BaseSkill):
     @property
     def metadata(self) -> SkillMetadata:
         return SkillMetadata(
-            name="apps",
-            description="Opens the user's own apps and folders on this computer.",
-            version="1.0.0",
+            name="apps", description="Opens the user's own apps and folders on this computer.", version="1.0.0"
         )
 
     @staticmethod
@@ -98,7 +105,7 @@ class AppsSkill(BaseSkill):
                 "Open a folder of the user (Downloads, Documents, Desktop, Pictures, Music, Videos) in the file manager.",
                 RiskLevel.LOW,
                 {"folder": {"type": "string", "enum": sorted(FOLDERS)}},
-            ),
+            )
         }
         apps = configured_apps()
         if apps:

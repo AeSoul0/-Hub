@@ -60,9 +60,7 @@ def schedule(text: str, due: datetime, session_id: str, workspace_id: str) -> Re
     return schedule_many([(text, due)], session_id, workspace_id)[0]
 
 
-def schedule_many(
-    entries: Sequence[tuple[str, datetime]], session_id: str, workspace_id: str,
-) -> list[Reminder]:
+def schedule_many(entries: Sequence[tuple[str, datetime]], session_id: str, workspace_id: str) -> list[Reminder]:
     """Schedule all phases together so a rejected phase leaves no partial timer."""
     now = utc_now()
     rows = []
@@ -74,28 +72,34 @@ def schedule_many(
         due = due.astimezone()
         if due - now > MAX_DELAY:
             raise ValueError("A reminder can be at most 7 days away.")
-        rows.append(Notification(
-            id=uuid.uuid4().hex,
-            workspace_id=workspace_id,
-            session_id=session_id,
-            kind="reminder",
-            payload={"text": text},
-            due_at=due,
-            expires_at=due + RETENTION,
-        ))
+        rows.append(
+            Notification(
+                id=uuid.uuid4().hex,
+                workspace_id=workspace_id,
+                session_id=session_id,
+                kind="reminder",
+                payload={"text": text},
+                due_at=due,
+                expires_at=due + RETENTION,
+            )
+        )
 
     with database.SessionLocal() as db:
         if db.get_bind().dialect.name == "postgresql":
             db.execute(select(func.pg_advisory_xact_lock(func.hashtext("aehub-reminders:" + workspace_id))))
         count = db.scalar(
-            select(func.count()).select_from(Notification).where(
+            select(func.count())
+            .select_from(Notification)
+            .where(
                 Notification.workspace_id == workspace_id, Notification.kind == "reminder", Notification.due_at > now
             )
         )
         if (count or 0) >= MAX_PENDING:
             raise ValueError(f"There are already {MAX_PENDING} reminders waiting.")
         if (count or 0) + len(rows) > MAX_PENDING:
-            raise ValueError(f"The timer needs {len(rows)} reminder slots and only {MAX_PENDING - (count or 0)} are available.")
+            raise ValueError(
+                f"The timer needs {len(rows)} reminder slots and only {MAX_PENDING - (count or 0)} are available."
+            )
         result = [_reminder(row) for row in rows]
         db.add_all(rows)
         db.commit()

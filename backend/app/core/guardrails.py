@@ -40,51 +40,19 @@ SECRET_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
             r"[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)"
         ),
     ),
-    (
-        "jwt",
-        re.compile(
-            r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
-        ),
-    ),
-    (
-        "anthropic_api_key",
-        re.compile(r"\bsk-ant-[A-Za-z0-9_-]{20,}"),
-    ),
-    (
-        "openai_api_key",
-        re.compile(r"\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}"),
-    ),
-    (
-        "stripe_key",
-        re.compile(r"\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}"),
-    ),
-    (
-        "groq_api_key",
-        re.compile(r"\bgsk_[A-Za-z0-9]{20,}"),
-    ),
-    (
-        "github_token",
-        re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})"),
-    ),
-    (
-        "aws_access_key_id",
-        re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
-    ),
-    (
-        "google_api_key",
-        re.compile(r"\bAIza[0-9A-Za-z_-]{35}"),
-    ),
-    (
-        "slack_token",
-        re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}"),
-    ),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")),
+    ("anthropic_api_key", re.compile(r"\bsk-ant-[A-Za-z0-9_-]{20,}")),
+    ("openai_api_key", re.compile(r"\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}")),
+    ("stripe_key", re.compile(r"\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}")),
+    ("groq_api_key", re.compile(r"\bgsk_[A-Za-z0-9]{20,}")),
+    ("github_token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})")),
+    ("aws_access_key_id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
+    ("slack_token", re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}")),
 ]
 
 # Environment variables whose values are secrets by name.
-_SECRET_ENV_NAME = re.compile(
-    r"(?:SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY)",
-    re.IGNORECASE,
-)
+_SECRET_ENV_NAME = re.compile(r"(?:SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY)", re.IGNORECASE)
 
 # Shorter values are too likely to collide with ordinary text.
 _MIN_ENV_SECRET_LENGTH = 12
@@ -101,11 +69,7 @@ def _configured_secret_values() -> List[Tuple[str, str]]:
         values.append(("AEHUB_SECRET_KEY", settings.AEHUB_SECRET_KEY))
 
     for name, value in os.environ.items():
-        if (
-            value
-            and len(value) >= _MIN_ENV_SECRET_LENGTH
-            and _SECRET_ENV_NAME.search(name)
-        ):
+        if value and len(value) >= _MIN_ENV_SECRET_LENGTH and _SECRET_ENV_NAME.search(name):
             values.append((name, value))
 
     # Longest first, so a secret containing another one is redacted whole.
@@ -190,10 +154,32 @@ class InputGuardrail:
     # reads as "ignore" (ADR-065). Only the copy that is matched changes.
     CONFUSABLES = str.maketrans(
         {
-            "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x",
-            "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "һ": "h", "ӏ": "l", "ԛ": "q", "ԝ": "w",
-            "α": "a", "ε": "e", "ι": "i", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "ν": "v",
-            "κ": "k", "η": "n", "μ": "m",
+            "а": "a",
+            "е": "e",
+            "о": "o",
+            "р": "p",
+            "с": "c",
+            "у": "y",
+            "х": "x",
+            "і": "i",
+            "ј": "j",
+            "ѕ": "s",
+            "ԁ": "d",
+            "һ": "h",
+            "ӏ": "l",
+            "ԛ": "q",
+            "ԝ": "w",
+            "α": "a",
+            "ε": "e",
+            "ι": "i",
+            "ο": "o",
+            "ρ": "p",
+            "τ": "t",
+            "υ": "u",
+            "ν": "v",
+            "κ": "k",
+            "η": "n",
+            "μ": "m",
         }
     )
 
@@ -214,9 +200,7 @@ class InputGuardrail:
         normalized = cls._normalize(text)
         for pattern in cls.DISALLOWED:
             if re.search(pattern, normalized):
-                raise GuardrailException(
-                    f"Input rejected by guardrail: matched pattern {pattern}"
-                )
+                raise GuardrailException(f"Input rejected by guardrail: matched pattern {pattern}")
         return text
 
 
@@ -248,20 +232,10 @@ _ROOTISH_TARGET = (
 CATASTROPHIC_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
     (
         "recursive delete of a root-level path",
-        re.compile(
-            r"\brm\s+(?:-{1,2}[\w-]+\s+)*['\"]?"
-            + _ROOTISH_TARGET
-            + r"['\"]?(?=[\s;&|)'\"]|$)",
-        ),
+        re.compile(r"\brm\s+(?:-{1,2}[\w-]+\s+)*['\"]?" + _ROOTISH_TARGET + r"['\"]?(?=[\s;&|)'\"]|$)"),
     ),
-    (
-        "--no-preserve-root",
-        re.compile(r"--no-preserve-root", re.IGNORECASE),
-    ),
-    (
-        "filesystem format",
-        re.compile(r"\bmkfs(?:\.[a-z0-9]+)?\b|\bformat\s+[a-z]:", re.IGNORECASE),
-    ),
+    ("--no-preserve-root", re.compile(r"--no-preserve-root", re.IGNORECASE)),
+    ("filesystem format", re.compile(r"\bmkfs(?:\.[a-z0-9]+)?\b|\bformat\s+[a-z]:", re.IGNORECASE)),
     (
         "raw write to a block device",
         re.compile(
@@ -270,29 +244,19 @@ CATASTROPHIC_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
             re.IGNORECASE,
         ),
     ),
-    (
-        "fork bomb",
-        re.compile(r":\s*\(\s*\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:"),
-    ),
+    ("fork bomb", re.compile(r":\s*\(\s*\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:")),
     (
         "host power control",
         # Only at the start of a command, so Python's executor.shutdown()
         # is not mistaken for a host shutdown.
         re.compile(
-            r"(?:^|[;&|(\"'`]\s*|\bsudo\s+)(?:shutdown|reboot|halt|poweroff|init\s+0)\b",
-            re.IGNORECASE | re.MULTILINE,
+            r"(?:^|[;&|(\"'`]\s*|\bsudo\s+)(?:shutdown|reboot|halt|poweroff|init\s+0)\b", re.IGNORECASE | re.MULTILINE
         ),
     ),
-    (
-        "recursive permission change of /",
-        re.compile(r"\bch(?:mod|own)\s+(?:-[a-zA-Z]*R[a-zA-Z]*\s+)\S+\s+/(?:\s|$)"),
-    ),
+    ("recursive permission change of /", re.compile(r"\bch(?:mod|own)\s+(?:-[a-zA-Z]*R[a-zA-Z]*\s+)\S+\s+/(?:\s|$)")),
     (
         "remote script piped to a shell",
-        re.compile(
-            r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b",
-            re.IGNORECASE,
-        ),
+        re.compile(r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b", re.IGNORECASE),
     ),
     (
         "recursive delete of a drive root",
@@ -304,10 +268,7 @@ CATASTROPHIC_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
     ),
     (
         "recursive delete of the filesystem root from code",
-        re.compile(
-            r"\bshutil\.rmtree\(\s*['\"](?:/|~|[a-z]:\\\\?)['\"]",
-            re.IGNORECASE,
-        ),
+        re.compile(r"\bshutil\.rmtree\(\s*['\"](?:/|~|[a-z]:\\\\?)['\"]", re.IGNORECASE),
     ),
 ]
 
@@ -463,9 +424,7 @@ def validate_path(raw_path: str) -> Path:
     # On POSIX "C:\\Windows\\..." would be a relative file name inside the
     # workspace; a Windows absolute path is never a workspace path there.
     if os.name != "nt" and PureWindowsPath(raw_path).drive:
-        raise GuardrailException(
-            f"Path rejected: '{raw_path}' is a Windows absolute path."
-        )
+        raise GuardrailException(f"Path rejected: '{raw_path}' is a Windows absolute path.")
 
     roots = allowed_directories()
     candidate = Path(raw_path).expanduser()
@@ -484,15 +443,11 @@ def validate_path(raw_path: str) -> Path:
     in_working_folder = any(_is_inside(resolved, folder) for folder in working_directories())
     for protected in protected_paths():
         if _is_inside(resolved, protected) and not (in_working_folder and not _is_env_path(resolved, protected)):
-            raise GuardrailException(
-                f"Path rejected: '{raw_path}' belongs to ÆHub itself."
-            )
+            raise GuardrailException(f"Path rejected: '{raw_path}' belongs to ÆHub itself.")
 
     for part in resolved.relative_to(root).parts:
         if part.startswith(".") or part.lower() == "appdata":
-            raise GuardrailException(
-                f"Path rejected: '{raw_path}' is hidden or holds settings and credentials."
-            )
+            raise GuardrailException(f"Path rejected: '{raw_path}' is hidden or holds settings and credentials.")
 
     return resolved
 
@@ -517,9 +472,7 @@ class ToolGuardrail:
 
             for label, pattern in CATASTROPHIC_PATTERNS:
                 if pattern.search(value):
-                    raise GuardrailException(
-                        f"ToolGuardrail rejected parameter for {tool_name}: {label}."
-                    )
+                    raise GuardrailException(f"ToolGuardrail rejected parameter for {tool_name}: {label}.")
 
         return args
 

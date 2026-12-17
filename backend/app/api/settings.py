@@ -40,10 +40,7 @@ from app.domain.models.identity import RoleEnum
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(
-    prefix="/api/settings",
-    tags=["settings"],
-)
+router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 
 class SettingsUpdate(BaseModel):
@@ -236,9 +233,7 @@ def _require_admin(principal: Principal) -> None:
 
 
 @router.get("", response_model=SettingsView)
-async def get_settings(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def get_settings(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
     from app.core.settings_service import settings_view
 
@@ -249,17 +244,9 @@ async def get_settings(
 
 
 @router.put("", response_model=SettingsView)
-async def update_settings(
-    update: SettingsUpdate,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def update_settings(update: SettingsUpdate, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
-    from app.core.settings_service import (
-        SettingsValidationError,
-        save_settings,
-        settings_view,
-        validate_changes,
-    )
+    from app.core.settings_service import SettingsValidationError, save_settings, settings_view, validate_changes
 
     _require_admin(principal)
 
@@ -278,21 +265,20 @@ async def update_settings(
                     if RISK_ORDER[level] >= RISK_ORDER[before.get(name, RiskLevel.HIGH)]:
                         continue
                     if RISK_ORDER[level] < RISK_ORDER[get_skill().risk_floor(name)]:
-                        raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": f"{name} must keep its minimum risk level."})
+                        raise SettingsValidationError(
+                            {"AEHUB_MCP_TOOL_RISK": f"{name} must keep its minimum risk level."}
+                        )
                     if not update.confirm_mcp_downgrade:
-                        raise SettingsValidationError({"AEHUB_MCP_TOOL_RISK": "Confirm the MCP risk downgrade explicitly."})
+                        raise SettingsValidationError(
+                            {"AEHUB_MCP_TOOL_RISK": "Confirm the MCP risk downgrade explicitly."}
+                        )
             # A synchronous transaction with its audit record: off the event loop.
             await asyncio.to_thread(
-                save_settings,
-                db,
-                update.values,
-                principal_id=principal.id,
-                workspace_id=principal.workspace_id,
+                save_settings, db, update.values, principal_id=principal.id, workspace_id=principal.workspace_id
             )
         except SettingsValidationError as exc:
             raise HTTPException(
-                status_code=422,
-                detail={"message": "Settings not saved.", "errors": exc.errors},
+                status_code=422, detail={"message": "Settings not saved.", "errors": exc.errors}
             ) from exc
 
         _apply_mcp_changes(update.values)
@@ -332,10 +318,7 @@ async def _announce_interface(changes: Dict[str, Any], principal: Principal) -> 
 
     try:
         await event_bus.publish(
-            "control-plane",
-            "interface.changed",
-            interface_state(),
-            workspace_id=principal.workspace_id,
+            "control-plane", "interface.changed", interface_state(), workspace_id=principal.workspace_id
         )
     except Exception as exc:  # noqa: BLE001 - the setting is saved; the pages read it again on their next load
         logger.warning("interface.changed not sent: %s", exc)
@@ -407,7 +390,9 @@ async def list_provider_models(
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:  # noqa: BLE001 - OpenAI unreachable or refusing: told without the token
             kind = type(exc).__name__
-            raise HTTPException(status_code=503, detail=f"The ChatGPT plan's models cannot be listed ({kind}).") from exc
+            raise HTTPException(
+                status_code=503, detail=f"The ChatGPT plan's models cannot be listed ({kind})."
+            ) from exc
 
     try:
         models = await asyncio.to_thread(provider_models, provider)
@@ -419,8 +404,7 @@ async def list_provider_models(
 
 @router.get("/provider-limits", response_model=ProviderLimits)
 async def list_provider_limits(
-    refresh: bool = False,
-    principal: Principal = Depends(resolve_principal),
+    refresh: bool = False, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     from app.llm_config import provider_limits
 
@@ -441,9 +425,7 @@ class PriceCatalog(Shape):
 
 
 @router.get("/prices", response_model=PriceCatalog)
-async def get_price_catalog(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def get_price_catalog(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.llm_config import price_catalog
 
     del principal
@@ -451,9 +433,7 @@ async def get_price_catalog(
 
 
 @router.post("/prices/refresh", response_model=PriceCatalog)
-async def refresh_price_catalog(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def refresh_price_catalog(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     """Download LiteLLM's prices now; the copy on disk changes only if the new one is right."""
     from dataclasses import asdict
 
@@ -464,15 +444,9 @@ async def refresh_price_catalog(
 
 
 @router.post("/onboarding", response_model=SettingsView)
-async def finish_onboarding(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def finish_onboarding(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
-    from app.core.settings_service import (
-        SettingsValidationError,
-        complete_onboarding,
-        settings_view,
-    )
+    from app.core.settings_service import SettingsValidationError, complete_onboarding, settings_view
 
     _require_admin(principal)
 
@@ -481,8 +455,7 @@ async def finish_onboarding(
             complete_onboarding(db, principal.id)
         except SettingsValidationError as exc:
             raise HTTPException(
-                status_code=409,
-                detail={"message": "Fix the configuration errors first.", "errors": exc.errors},
+                status_code=409, detail={"message": "Fix the configuration errors first.", "errors": exc.errors}
             ) from exc
 
         return settings_view(db)

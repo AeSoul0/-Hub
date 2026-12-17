@@ -168,13 +168,15 @@ def _mistral(payload: Any) -> List[Dict[str, Any]]:
         model_id = str(item.get("id") or "")
         if model_id:
             context = item.get("max_context_length")
-            models.append({
-                "id": model_id[:200],
-                "name": str(item.get("name") or model_id)[:200],
-                "context": int(context) if isinstance(context, int) else None,
-                "price": None,
-                "images": capabilities["vision"] if isinstance(capabilities.get("vision"), bool) else None,
-            })
+            models.append(
+                {
+                    "id": model_id[:200],
+                    "name": str(item.get("name") or model_id)[:200],
+                    "context": int(context) if isinstance(context, int) else None,
+                    "price": None,
+                    "images": capabilities["vision"] if isinstance(capabilities.get("vision"), bool) else None,
+                }
+            )
 
     return models
 
@@ -221,11 +223,15 @@ def provider_models(provider: str) -> List[Dict[str, Any]]:
     """
     headers: Optional[Dict[str, str]] = None
     if provider == "claude_code":
-        return [{"id": name, "name": name, "context": None, "price": None, "images": True} for name in CLAUDE_CODE_MODELS]
+        return [
+            {"id": name, "name": name, "context": None, "price": None, "images": True} for name in CLAUDE_CODE_MODELS
+        ]
     if provider == "vibe":
         return [{"id": name, "name": name, "context": None, "price": None, "images": False} for name in VIBE_MODELS]
     if provider == "gemini_plan":
-        return [{"id": name, "name": name, "context": None, "price": None, "images": False} for name in GEMINI_PLAN_MODELS]
+        return [
+            {"id": name, "name": name, "context": None, "price": None, "images": False} for name in GEMINI_PLAN_MODELS
+        ]
     if provider == "openrouter":
         url, key = OPENROUTER_MODELS_URL, os.getenv("OPENROUTER_API_KEY") or None
     elif provider == "openai":

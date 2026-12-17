@@ -15,12 +15,7 @@ from unittest.mock import patch
 from app.contracts.models import ToolSpec
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import AuditChainLink, AuditLog
-from app.runtime.audit_chain import (
-    GENESIS_HASH,
-    append_audit_record,
-    compute_record_hash,
-    verify_audit_chain,
-)
+from app.runtime.audit_chain import GENESIS_HASH, append_audit_record, compute_record_hash, verify_audit_chain
 from app.runtime.tool_gateway import ToolGateway, ToolInvocation
 
 

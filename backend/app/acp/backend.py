@@ -41,12 +41,7 @@ class Unauthorized(BackendError):
 class Aehub:
     """An HTTP client of one ÆHub, signed in as one device."""
 
-    def __init__(
-        self,
-        base_url: str,
-        key: str,
-        transport: httpx.AsyncBaseTransport | None = None,
-    ) -> None:
+    def __init__(self, base_url: str, key: str, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.base_url = base_url.rstrip("/")
         self._key = key
         self._cookie = ""
@@ -103,11 +98,7 @@ class Aehub:
         return response
 
     async def ask(
-        self,
-        text: str,
-        conversation: str,
-        command_id: str,
-        attachments: list[tuple[str, bytes, str]],
+        self, text: str, conversation: str, command_id: str, attachments: list[tuple[str, bytes, str]]
     ) -> dict[str, Any]:
         """Send a command of the conversation; the reply of the endpoint."""
         form = {
@@ -119,11 +110,7 @@ class Aehub:
         }
         files = [("attachments", (name, data, mime)) for name, data, mime in attachments]
         response = await self._call(
-            "POST",
-            "/api/orchestrator/ask",
-            data=form,
-            files=files or None,
-            timeout=ASK_TIMEOUT_SECONDS,
+            "POST", "/api/orchestrator/ask", data=form, files=files or None, timeout=ASK_TIMEOUT_SECONDS
         )
         if response.status_code >= 400:
             raise BackendError(_detail(response) or f"ÆHub could not run the command ({response.status_code}).")

@@ -14,10 +14,7 @@ from fastapi import FastAPI
 from opentelemetry import trace
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import (
-    BatchSpanProcessor,
-    ConsoleSpanExporter,
-)
+from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
 from prometheus_client import make_asgi_app
 from sqlalchemy.engine import Engine
 
@@ -36,11 +33,7 @@ class JSONLogFormatter(logging.Formatter):
         span = trace.get_current_span()
         trace_id = span.get_span_context().trace_id
 
-        trace_id_str = (
-            format(trace_id, "032x")
-            if trace_id
-            else "N/A"
-        )
+        trace_id_str = format(trace_id, "032x") if trace_id else "N/A"
 
         log_obj = {
             "timestamp": utc_now().isoformat(),
@@ -53,9 +46,7 @@ class JSONLogFormatter(logging.Formatter):
         }
 
         if record.exc_info:
-            log_obj["exception"] = self.formatException(
-                record.exc_info
-            )
+            log_obj["exception"] = self.formatException(record.exc_info)
 
         return json.dumps(log_obj)
 
@@ -95,10 +86,7 @@ def setup_telemetry(app: FastAPI) -> None:
 
     # Console span export is configurable so CI/tests can keep tracing active
     # without flooding the log with serialized span payloads.
-    console_export_enabled = os.getenv(
-        "AEHUB_TELEMETRY_CONSOLE",
-        "1",
-    ).strip().lower() not in {
+    console_export_enabled = os.getenv("AEHUB_TELEMETRY_CONSOLE", "1").strip().lower() not in {
         "0",
         "false",
         "no",
@@ -111,40 +99,25 @@ def setup_telemetry(app: FastAPI) -> None:
         # capture file after the test session finishes.
         output_stream = sys.__stderr__ or sys.stderr
 
-        exporter = ConsoleSpanExporter(
-            out=output_stream
-        )
+        exporter = ConsoleSpanExporter(out=output_stream)
 
-        processor = BatchSpanProcessor(
-            exporter
-        )
+        processor = BatchSpanProcessor(exporter)
 
-        provider.add_span_processor(
-            processor
-        )
+        provider.add_span_processor(processor)
 
-    trace.set_tracer_provider(
-        provider
-    )
+    trace.set_tracer_provider(provider)
 
     _telemetry_provider = provider
 
     if not _atexit_registered:
-        atexit.register(
-            shutdown_telemetry
-        )
+        atexit.register(shutdown_telemetry)
         _atexit_registered = True
 
     metrics_app = make_asgi_app()
 
-    app.mount(
-        "/metrics",
-        metrics_app,
-    )
+    app.mount("/metrics", metrics_app)
 
-    FastAPIInstrumentor.instrument_app(
-        app
-    )
+    FastAPIInstrumentor.instrument_app(app)
 
     logger = logging.getLogger()
     logger.setLevel(logging.INFO)
@@ -153,29 +126,17 @@ def setup_telemetry(app: FastAPI) -> None:
         logger.removeHandler(handler)
 
     console_handler = logging.StreamHandler()
-    console_handler.setFormatter(
-        JSONLogFormatter()
-    )
+    console_handler.setFormatter(JSONLogFormatter())
 
-    logger.addHandler(
-        console_handler
-    )
+    logger.addHandler(console_handler)
 
-    logger.info(
-        "Telemetry and Observability Plane initialized successfully"
-    )
+    logger.info("Telemetry and Observability Plane initialized successfully")
 
 
 def instrument_sqlalchemy(engine: Engine) -> None:
     """
     Instrument SQLAlchemy with OpenTelemetry.
     """
-    from opentelemetry.instrumentation.sqlalchemy import (
-        SQLAlchemyInstrumentor,
-    )
+    from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 
-    SQLAlchemyInstrumentor().instrument(
-        engine=engine,
-        enable_commenter=True,
-        commenter_options={},
-    )
+    SQLAlchemyInstrumentor().instrument(engine=engine, enable_commenter=True, commenter_options={})

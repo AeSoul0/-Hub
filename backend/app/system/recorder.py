@@ -125,10 +125,7 @@ def query_from(workspace_id: str, **filters: Optional[str]) -> RecorderQuery:
     """
     A query from the API's optional filters, trimmed.
     """
-    return RecorderQuery(
-        workspace_id=workspace_id,
-        **{name: (value or "").strip() for name, value in filters.items()},
-    )
+    return RecorderQuery(workspace_id=workspace_id, **{name: (value or "").strip() for name, value in filters.items()})
 
 
 __all__ = ["RecorderQuery", "SEARCH_LIMIT", "export_lines", "query_from", "recorder_path", "search"]

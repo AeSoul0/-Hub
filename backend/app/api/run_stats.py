@@ -15,11 +15,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any, Dict, List
 
-from app.agent_engine.control import (
-    RunLimits,
-    SpendLedger,
-    current_period,
-)
+from app.agent_engine.control import RunLimits, SpendLedger, current_period
 from app.core.clock import utc_now
 from app.core.security import Principal
 
@@ -39,12 +35,7 @@ def _workspace_runs(workspace_id: str, since: datetime) -> List[Dict[str, Any]]:
     runs: List[Dict[str, Any]] = []
 
     with SessionLocal() as db:
-        rows = (
-            db.query(DbAgentRun)
-            .filter(DbAgentRun.created_at >= since)
-            .order_by(DbAgentRun.created_at.desc())
-            .all()
-        )
+        rows = db.query(DbAgentRun).filter(DbAgentRun.created_at >= since).order_by(DbAgentRun.created_at.desc()).all()
 
         for row in rows:
             try:
@@ -79,10 +70,7 @@ def _failed_tool_calls(workspace_id: str, since: datetime) -> Dict[str, Any]:
     with SessionLocal() as db:
         rows = (
             db.query(AuditLog.tool_name, AuditLog.decision)
-            .filter(
-                AuditLog.workspace_id == workspace_id,
-                AuditLog.timestamp >= since,
-            )
+            .filter(AuditLog.workspace_id == workspace_id, AuditLog.timestamp >= since)
             .all()
         )
 
@@ -179,8 +167,7 @@ def usage_by_model(runs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         for call in run["usage"].get("calls") or []:
             name = str(call.get("model") or "unknown")
             row = rows.setdefault(
-                name,
-                {"calls": 0, "input_tokens": 0, "total_tokens": 0, "cost": 0.0, "last_at": None},
+                name, {"calls": 0, "input_tokens": 0, "total_tokens": 0, "cost": 0.0, "last_at": None}
             )
             row["calls"] += 1
             row["input_tokens"] += int(call.get("input_tokens") or 0)
@@ -239,18 +226,10 @@ def build_stats(principal: Principal, days: int) -> Dict[str, Any]:
 
     return {
         "days": days,
-        "inferences_per_day": {
-            day: dict(models) for day, models in sorted(inferences.items())
-        },
-        "cost_by_session": {
-            session: round(cost, 6) for session, cost in cost_by_session.items()
-        },
-        "cost_by_role": {
-            role: round(cost, 6) for role, cost in cost_by_role.items()
-        },
-        "cost_by_model": {
-            model: round(cost, 6) for model, cost in cost_by_model.items()
-        },
+        "inferences_per_day": {day: dict(models) for day, models in sorted(inferences.items())},
+        "cost_by_session": {session: round(cost, 6) for session, cost in cost_by_session.items()},
+        "cost_by_role": {role: round(cost, 6) for role, cost in cost_by_role.items()},
+        "cost_by_model": {model: round(cost, 6) for model, cost in cost_by_model.items()},
         "runs": [
             {
                 "run_id": run["run_id"],

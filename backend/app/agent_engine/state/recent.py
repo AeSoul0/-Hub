@@ -43,7 +43,7 @@ class RecentRun:
 
 
 def _recovery_evidence(
-    row: DbAgentRun, snapshot: dict[str, Any], state: dict[str, Any], context: dict[str, Any],
+    row: DbAgentRun, snapshot: dict[str, Any], state: dict[str, Any], context: dict[str, Any]
 ) -> str:
     errors = snapshot.get("errors")
     last_error = errors[-1] if isinstance(errors, list) and errors else None
@@ -73,7 +73,7 @@ def _recovery_evidence(
 
 
 def latest_run(
-    principal_id: str, workspace_id: str, *, recovery: bool = False, failed_only: bool = False,
+    principal_id: str, workspace_id: str, *, recovery: bool = False, failed_only: bool = False
 ) -> RecentRun | None:
     from app.core.db import SessionLocal
 

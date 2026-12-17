@@ -456,7 +456,9 @@ async def models() -> List[Dict[str, Any]]:
         slug = str(item.get("slug") or item.get("id") or "")
         if not slug or item.get("visibility", "list") != "list":
             continue
-        found.append({"id": slug[:200], "name": str(item.get("display_name") or slug)[:200], "context": None, "price": None})
+        found.append(
+            {"id": slug[:200], "name": str(item.get("display_name") or slug)[:200], "context": None, "price": None}
+        )
     found.sort(key=lambda model: model["id"])
     with _models_lock:
         _models = (time.monotonic(), found)

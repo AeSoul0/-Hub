@@ -87,8 +87,7 @@ def save_devices(db: Any, entries: List[Dict[str, Any]], principal_id: str, work
     devices = check_devices(entries)
     document = {
         "devices": [
-            {key: value for key, value in device.to_dict().items() if key != "source"}
-            for device in devices.values()
+            {key: value for key, value in device.to_dict().items() if key != "source"} for device in devices.values()
         ]
     }
 
@@ -196,15 +195,12 @@ def load_devices(path: Optional[str] = None) -> Dict[str, Device]:
     clash = sorted(set(declared) & set(stored))
 
     if clash:
-        raise DeviceConfigError(
-            f"Declared both in the device file and in the Control Plane: {', '.join(clash)}."
-        )
+        raise DeviceConfigError(f"Declared both in the device file and in the Control Plane: {', '.join(clash)}.")
 
     if len(declared) + len(stored) > MAX_DEVICES:
         raise DeviceConfigError(f"At most {MAX_DEVICES} devices.")
 
     return {**declared, **stored}
-
 
 
 __all__ = [

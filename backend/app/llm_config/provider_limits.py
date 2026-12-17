@@ -223,7 +223,16 @@ def api_rate_windows(provider: str, model: str, headers: Mapping[str, str], now:
             delay = sum(float(value) * units[unit] for value, unit in re.findall(r"(\d+(?:\.\d+)?)(ms|s|m|h|d)", reset))
             if delay < 365 * 86400:
                 seconds = datetime.fromtimestamp(now + delay, tz=timezone.utc).isoformat()
-        found.append(Window(name=name, limit=limit, remaining=min(remaining, limit), window_minutes=duration, resets_at=seconds, model=model))
+        found.append(
+            Window(
+                name=name,
+                limit=limit,
+                remaining=min(remaining, limit),
+                window_minutes=duration,
+                resets_at=seconds,
+                model=model,
+            )
+        )
     return found
 
 
@@ -414,11 +423,7 @@ def _anthropic() -> Optional[ProviderLimit]:
     with _seen_lock:
         seen = _seen.get("anthropic")
     entry = ProviderLimit(
-        provider="anthropic",
-        kind="credit",
-        state="unavailable",
-        reason="no_balance_endpoint",
-        source="anthropic-sdk",
+        provider="anthropic", kind="credit", state="unavailable", reason="no_balance_endpoint", source="anthropic-sdk"
     )
     if seen:
         entry.at, entry.windows = seen[0], list(seen[1])
@@ -431,7 +436,9 @@ def _api_key_limits(provider: str) -> Optional[ProviderLimit]:
         return None
     key_id = hashlib.sha256(key.encode()).digest()
     with _seen_lock:
-        readings = [(at, windows) for identity, at, windows in _seen_models.get(provider, {}).values() if identity == key_id]
+        readings = [
+            (at, windows) for identity, at, windows in _seen_models.get(provider, {}).values() if identity == key_id
+        ]
     return ProviderLimit(
         provider=provider,
         kind="credit",

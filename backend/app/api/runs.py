@@ -29,20 +29,9 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.agent_engine.approval.manager import ApprovalClosedError, ApprovalManager
-from app.agent_engine.control import (
-    run_registry,
-)
+from app.agent_engine.control import run_registry
 from app.api.approvals import record_decision
-from app.api.run_shapes import (
-    LiveView,
-    Resumed,
-    RunCancelled,
-    RunDetail,
-    RunHistory,
-    RunStats,
-    RunTimeline,
-    StoppedAll,
-)
+from app.api.run_shapes import LiveView, Resumed, RunCancelled, RunDetail, RunHistory, RunStats, RunTimeline, StoppedAll
 from app.api.run_stats import LONG_RUN_CALLS, build_stats, efficiency_of
 from app.api.run_views import (
     RUN_STATUSES,
@@ -58,21 +47,14 @@ from app.api.run_views import (
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 
-router = APIRouter(
-    prefix="/api/runs",
-    tags=["runs"],
-)
+router = APIRouter(prefix="/api/runs", tags=["runs"])
 
 _CONTROL_ROLES = {RoleEnum.ADMIN, RoleEnum.SYSTEM}
 
 
-
 def _require_admin(principal: Principal) -> None:
     if principal.role not in _CONTROL_ROLES:
-        raise HTTPException(
-            status_code=403,
-            detail="Only an administrator can use the global kill switch.",
-        )
+        raise HTTPException(status_code=403, detail="Only an administrator can use the global kill switch.")
 
 
 # ==============================================================================
@@ -81,10 +63,7 @@ def _require_admin(principal: Principal) -> None:
 
 
 @router.post("/{run_id}/cancel", response_model=RunCancelled)
-async def cancel_run(
-    run_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def cancel_run(run_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     """
     Cancel a run: a live one has its model call or tool interrupted; one
     parked on an approval has the approval denied, and closes as cancelled
@@ -100,29 +79,20 @@ async def cancel_run(
         ]
 
         if not parked:
-            raise HTTPException(
-                status_code=404,
-                detail="No live or waiting run with this id in your workspace.",
-            )
+            raise HTTPException(status_code=404, detail="No live or waiting run with this id in your workspace.")
 
         if (
             any(approval.get("requested_by") != principal.id for approval in parked)
             and principal.role not in _CONTROL_ROLES
         ):
-            raise HTTPException(
-                status_code=403,
-                detail="Only the run owner or an administrator can cancel it.",
-            )
+            raise HTTPException(status_code=403, detail="Only the run owner or an administrator can cancel it.")
 
         await _deny_all(parked, principal)
 
         return {"run_id": run_id, "status": "cancelled"}
 
     if live.principal_id != principal.id and principal.role not in _CONTROL_ROLES:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the run owner or an administrator can cancel it.",
-        )
+        raise HTTPException(status_code=403, detail="Only the run owner or an administrator can cancel it.")
 
     run_registry.cancel(run_id, reason=f"Cancelled by {principal.id}.")
 
@@ -130,14 +100,10 @@ async def cancel_run(
 
 
 @router.post("/stop-all", response_model=StoppedAll)
-async def stop_all_runs(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def stop_all_runs(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)
 
-    cancelled = run_registry.stop_all(
-        reason=f"Stopped by the global kill switch ({principal.id})."
-    )
+    cancelled = run_registry.stop_all(reason=f"Stopped by the global kill switch ({principal.id}).")
 
     # The runs parked on an approval are not live: their approvals are denied
     # now, and the engine, stopped, closes them as cancelled.
@@ -167,9 +133,7 @@ async def _deny_all(approvals: List[Dict[str, Any]], principal: Principal) -> in
 
 
 @router.post("/resume", response_model=Resumed)
-async def resume_runs(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def resume_runs(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     _require_admin(principal)
 
     run_registry.resume()
@@ -178,9 +142,7 @@ async def resume_runs(
 
 
 @router.get("/live", response_model=LiveView)
-async def live_runs(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def live_runs(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     return live_view(principal)
 
 
@@ -191,8 +153,7 @@ async def live_runs(
 
 @router.get("/stats", response_model=RunStats)
 async def run_stats(
-    days: int = Query(default=30, ge=1, le=366),
-    principal: Principal = Depends(resolve_principal),
+    days: int = Query(default=30, ge=1, le=366), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     return build_stats(principal, days)
 
@@ -221,34 +182,22 @@ async def list_runs(
 
 
 @router.get("/{run_id}/events", response_model=RunTimeline)
-async def get_run_timeline(
-    run_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def get_run_timeline(run_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     timeline = run_timeline(run_id, principal.workspace_id)
 
     if timeline is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No run with this id in your workspace.",
-        )
+        raise HTTPException(status_code=404, detail="No run with this id in your workspace.")
 
     return timeline
 
 
 # Registered after /live and /stats so those paths are not read as run ids.
 @router.get("/{run_id}", response_model=RunDetail)
-async def get_run(
-    run_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def get_run(run_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     detail = run_detail(run_id, principal.workspace_id)
 
     if detail is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No run with this id in your workspace.",
-        )
+        raise HTTPException(status_code=404, detail="No run with this id in your workspace.")
 
     return detail
 

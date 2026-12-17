@@ -64,7 +64,7 @@ class SteerInbox:
     run_id: Optional[str] = None
 
     def unread(self) -> List[SteerNote]:
-        return self.notes[self.read:]
+        return self.notes[self.read :]
 
     def take(self, run_id: str) -> List[SteerNote]:
         """The notes not read yet, for the command's own run only."""

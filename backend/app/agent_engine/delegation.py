@@ -76,15 +76,11 @@ class DelegationScope:
         """
         cost = max(0.0, float(cost))
         self.usage["cost"] = round(float(self.usage.get("cost", 0.0)) + cost, 8)
-        self.usage["subagent_cost"] = round(
-            float(self.usage.get("subagent_cost", 0.0)) + cost,
-            8,
-        )
+        self.usage["subagent_cost"] = round(float(self.usage.get("subagent_cost", 0.0)) + cost, 8)
 
 
 _scope: contextvars.ContextVar[Optional[DelegationScope]] = contextvars.ContextVar(
-    "aehub_delegation_scope",
-    default=None,
+    "aehub_delegation_scope", default=None
 )
 
 

@@ -48,9 +48,7 @@ from typing import Any, Dict, Optional
 
 from app.agent_engine.context import ContextManager
 from app.agent_engine.control import run_registry
-from app.agent_engine.delegation import (
-    Delegator,
-)
+from app.agent_engine.delegation import Delegator
 from app.agent_engine.resources import ResourceManager  # noqa: F401 - patched as runtime.ResourceManager by tests and evals
 from app.agent_engine.runtime_limits import (
     _ACTIVE_SEGMENTS,
@@ -69,10 +67,7 @@ from app.agent_engine.runtime_turns import TurnsMixin
 from app.agent_engine.state.manager import AgentStateManager
 from app.contracts.errors import MaxTurnsReachedError
 from app.contracts.models import AgentRunStatus
-from app.core.security import (
-    Principal,
-    SubagentCapabilitySet,
-)
+from app.core.security import Principal, SubagentCapabilitySet
 from app.runtime.tool_gateway import ToolGateway
 
 logger = logging.getLogger(__name__)
@@ -180,18 +175,10 @@ class AgentRuntime(
             # STOP EVERYTHING) is closed instead of waiting for ever.
             if principal is not None:
                 self._close_parked_run(
-                    run_id,
-                    session_id=session_id,
-                    workspace_id=workspace_id,
-                    principal=principal,
-                    reason=reason,
+                    run_id, session_id=session_id, workspace_id=workspace_id, principal=principal, reason=reason
                 )
 
-            return {
-                "status": "CANCELLED",
-                "run_id": run_id,
-                "reason": reason,
-            }
+            return {"status": "CANCELLED", "run_id": run_id, "reason": reason}
 
         token = run_registry.register(
             run_id,
@@ -234,10 +221,7 @@ class AgentRuntime(
             _ACTIVE_SEGMENTS.pop(run_id, None)
             _LIVE_USAGE.pop(run_id, None)
 
-            waiting = (
-                isinstance(result, dict)
-                and result.get("status") == "WAITING_APPROVAL"
-            )
+            waiting = isinstance(result, dict) and result.get("status") == "WAITING_APPROVAL"
 
             await self._emit_state(
                 session_id,
@@ -289,10 +273,7 @@ class AgentRuntime(
         run_id = run_id or str(uuid.uuid4())
 
         agent_run = AgentStateManager.load_agent_run(
-            run_id,
-            session_id=session_id,
-            workspace_id=workspace_id,
-            principal_id=principal.id,
+            run_id, session_id=session_id, workspace_id=workspace_id, principal_id=principal.id
         )
 
         if agent_run is None:
@@ -314,11 +295,7 @@ class AgentRuntime(
             loop = _RunLoop(agent_run=agent_run, task=task)
 
             ended = await self._resume_run(
-                loop,
-                principal=principal,
-                run_id=run_id,
-                session_id=session_id,
-                workspace_id=workspace_id,
+                loop, principal=principal, run_id=run_id, session_id=session_id, workspace_id=workspace_id
             )
 
             if ended is not None:
@@ -326,11 +303,7 @@ class AgentRuntime(
 
         capability_set = self._capabilities(loop.worker_context)
 
-        model_tools = self._build_model_tools(
-            principal,
-            capability_set,
-            loop.worker_context.get("exposed_tools"),
-        )
+        model_tools = self._build_model_tools(principal, capability_set, loop.worker_context.get("exposed_tools"))
 
         limits = self._run_limits(loop.worker_context)
 
@@ -360,10 +333,7 @@ class AgentRuntime(
             if ended is not None:
                 return ended.value
 
-            ended = self._end_incomplete_attempt(
-                loop,
-                run_id=run_id,
-            )
+            ended = self._end_incomplete_attempt(loop, run_id=run_id)
 
             if ended is not None:
                 return ended.value
@@ -385,17 +355,9 @@ class AgentRuntime(
 
         loop.agent_run.status = AgentRunStatus.FAILED
 
-        self._save(
-            loop.agent_run,
-            loop.current_attempt,
-            loop.turn,
-            loop.worker_context,
-            loop.last_feedback,
-        )
+        self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
-        raise MaxTurnsReachedError(
-            f"Task {run_id} failed after {max_attempts} attempts."
-        )
+        raise MaxTurnsReachedError(f"Task {run_id} failed after {max_attempts} attempts.")
 
 
 __all__ = [

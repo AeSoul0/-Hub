@@ -66,17 +66,35 @@ def _hints(*stems: str) -> "re.Pattern[str]":
 
 
 _RESEARCH_HINTS = _hints(
-    "research", "ricerca", "analy", "analizz", "analisi", "compar",
-    "confront", "investigat", "approfond", "why", "perché", "perche",
+    "research",
+    "ricerca",
+    "analy",
+    "analizz",
+    "analisi",
+    "compar",
+    "confront",
+    "investigat",
+    "approfond",
+    "why",
+    "perché",
+    "perche",
 )
 _ARCHITECT_HINTS = _hints(
-    "architect", "architettur", "refactor", "design", "progett",
-    "pianific", "implement", "migrat", "migra", "debug", "codebase",
+    "architect",
+    "architettur",
+    "refactor",
+    "design",
+    "progett",
+    "pianific",
+    "implement",
+    "migrat",
+    "migra",
+    "debug",
+    "codebase",
     "modul",
 )
 _FAST_WORKER_HINTS = _hints(
-    "test", "doc", "json", "pars", "estra", "extract", "boilerplate",
-    "format", "conver", "script",
+    "test", "doc", "json", "pars", "estra", "extract", "boilerplate", "format", "conver", "script"
 )
 
 # Short tasks without other hints go to the triage (cheapest) models.
@@ -97,9 +115,7 @@ def command_role(value: Optional[str]) -> Optional[Role]:
 
     if text not in {role.value for role in IMPLEMENTER_ROLES}:
         raise ValueError(
-            f"Unknown role '{value}': choose one of "
-            + ", ".join(role.value for role in IMPLEMENTER_ROLES)
-            + "."
+            f"Unknown role '{value}': choose one of " + ", ".join(role.value for role in IMPLEMENTER_ROLES) + "."
         )
 
     return Role(text)
@@ -125,9 +141,7 @@ def command_model(value: Optional[str]) -> Optional[ModelTarget]:
     except RoutingConfigError as exc:
         raise ValueError(str(exc)) from exc
     if target.model in critic:
-        raise ValueError(
-            f"The Critic reviews the answers with {target.model}: choose another model to answer."
-        )
+        raise ValueError(f"The Critic reviews the answers with {target.model}: choose another model to answer.")
     return target
 
 
@@ -182,12 +196,7 @@ class CircuitBreaker:
     one trial call is let through (half-open).
     """
 
-    def __init__(
-        self,
-        threshold: int = 3,
-        cooldown: float = 60.0,
-        clock: Callable[[], float] = time.monotonic,
-    ) -> None:
+    def __init__(self, threshold: int = 3, cooldown: float = 60.0, clock: Callable[[], float] = time.monotonic) -> None:
         self.threshold = threshold
         self.cooldown = cooldown
         self._clock = clock
@@ -251,11 +260,7 @@ class FailoverProvider(ModelProvider):
     switch) is never swallowed.
     """
 
-    def __init__(
-        self,
-        role: Role,
-        providers: List[Tuple[str, ModelProvider]],
-    ) -> None:
+    def __init__(self, role: Role, providers: List[Tuple[str, ModelProvider]]) -> None:
         if not providers:
             raise RoutingConfigError(f"Role '{role.value}' has no provider.")
 
@@ -294,18 +299,11 @@ class FailoverProvider(ModelProvider):
             breaker.record_success()
 
             if isinstance(result, dict):
-                result = {
-                    **result,
-                    "provider": label,
-                    "role": self.role.value,
-                    "failed_over": bool(errors),
-                }
+                result = {**result, "provider": label, "role": self.role.value, "failed_over": bool(errors)}
 
             return result
 
-        raise ProviderUnavailableError(
-            f"No provider available for role '{self.role.value}': " + "; ".join(errors)
-        )
+        raise ProviderUnavailableError(f"No provider available for role '{self.role.value}': " + "; ".join(errors))
 
 
 ProviderFactory = Callable[[ModelTarget], ModelProvider]
@@ -323,9 +321,7 @@ class ModelRouter:
     """
 
     def __init__(
-        self,
-        config: Optional[RoutingConfig] = None,
-        factory: ProviderFactory = default_provider_factory,
+        self, config: Optional[RoutingConfig] = None, factory: ProviderFactory = default_provider_factory
     ) -> None:
         self.config = config or RoutingConfig.from_env()
         validate_critic_independence(self.config)
@@ -343,13 +339,10 @@ class ModelRouter:
             return FailoverProvider(role, [(target.label, self._factory(target)) for target in (first, *rest)])
         if role not in self._providers:
             self._providers[role] = FailoverProvider(
-                role,
-                [
-                    (target.label, self._factory(target))
-                    for target in self.config.chain(role)
-                ],
+                role, [(target.label, self._factory(target)) for target in self.config.chain(role)]
             )
         return self._providers[role]
+
 
 def check_routing_at_startup() -> Optional[str]:
     """

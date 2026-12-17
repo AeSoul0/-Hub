@@ -54,14 +54,7 @@ SNAPSHOT_EVERY_RANGE = (10, 20)
 
 # Share of the total budget per level. L4 also receives what the others
 # leave unused.
-LEVEL_SHARES: Dict[str, float] = {
-    "L0": 0.05,
-    "L1": 0.10,
-    "L2": 0.05,
-    "L3": 0.10,
-    "L4": 0.55,
-    "L5": 0.15,
-}
+LEVEL_SHARES: Dict[str, float] = {"L0": 0.05, "L1": 0.10, "L2": 0.05, "L3": 0.10, "L4": 0.55, "L5": 0.15}
 
 # Conservative estimate: about 3 characters per token overestimates prose
 # and stays close for code and JSON, so the real request is never larger
@@ -106,18 +99,13 @@ def truncate_to_tokens(text: str, max_tokens: int) -> str:
     tail = keep - head
     omitted = len(text) - head - tail
 
-    return (
-        text[:head]
-        + TRUNCATION_MARKER.format(omitted=omitted)
-        + (text[len(text) - tail:] if tail else "")
-    )
+    return text[:head] + TRUNCATION_MARKER.format(omitted=omitted) + (text[len(text) - tail :] if tail else "")
 
 
 def fit_attachments(attachments: list[Attachment], max_tokens: int) -> list[Attachment]:
     allowance = max_tokens // max(1, len(attachments))
     return [
-        {**file, "text": truncate_to_tokens(file["text"], max(1, allowance - 50))}
-        if "text" in file else file
+        {**file, "text": truncate_to_tokens(file["text"], max(1, allowance - 50))} if "text" in file else file
         for file in attachments
     ]
 
@@ -148,9 +136,7 @@ class ContextBudget:
 
     def __post_init__(self) -> None:
         if self.total < MIN_CONTEXT_BUDGET:
-            raise ValueError(
-                f"Context budget must be at least {MIN_CONTEXT_BUDGET} tokens."
-            )
+            raise ValueError(f"Context budget must be at least {MIN_CONTEXT_BUDGET} tokens.")
 
         if self.snapshot_every <= 0:
             raise ValueError("snapshot_every must be greater than zero.")
@@ -173,10 +159,7 @@ class ContextBudget:
 
         return cls(
             total=max(MIN_CONTEXT_BUDGET, total),
-            snapshot_every=min(
-                high,
-                max(low, _env_int("AEHUB_SNAPSHOT_EVERY", DEFAULT_SNAPSHOT_EVERY)),
-            ),
+            snapshot_every=min(high, max(low, _env_int("AEHUB_SNAPSHOT_EVERY", DEFAULT_SNAPSHOT_EVERY))),
         )
 
     def cap(self, level: str) -> int:
@@ -265,11 +248,7 @@ def _short(value: Any, limit: int) -> str:
 
 
 def build_state_snapshot(
-    goal: str,
-    compacted: Sequence[Tuple[int, Observation]],
-    total_calls: int,
-    feedback: Optional[str],
-    max_tokens: int,
+    goal: str, compacted: Sequence[Tuple[int, Observation]], total_calls: int, feedback: Optional[str], max_tokens: int
 ) -> str:
     """
     Deterministic State Snapshot of the compacted tool calls.
@@ -282,8 +261,7 @@ def build_state_snapshot(
 
     for number, observation in compacted:
         arguments = _short(
-            json.dumps(observation.arguments or {}, ensure_ascii=False, default=str),
-            SNAPSHOT_ARGUMENT_CHARS,
+            json.dumps(observation.arguments or {}, ensure_ascii=False, default=str), SNAPSHOT_ARGUMENT_CHARS
         )
         name = observation.tool_name or "tool"
         content = str(observation.content)
@@ -291,10 +269,7 @@ def build_state_snapshot(
         if observation.trusted:
             outcome = _short(content, SNAPSHOT_RESULT_CHARS)
         else:
-            outcome = (
-                f"(untrusted output, {len(content)} characters, withheld "
-                "from the summary)"
-            )
+            outcome = f"(untrusted output, {len(content)} characters, withheld from the summary)"
 
         line = f"- #{number} {name} {arguments} → {outcome}"
 
@@ -306,27 +281,16 @@ def build_state_snapshot(
     pending = []
 
     if feedback:
-        pending.append(
-            "- Address the checker feedback: "
-            + _short(feedback, SNAPSHOT_RESULT_CHARS * 2)
-        )
+        pending.append("- Address the checker feedback: " + _short(feedback, SNAPSHOT_RESULT_CHARS * 2))
 
     if failed:
         pending.append("- Decide whether the failed calls above must be retried.")
 
     pending.append("- Continue toward the goal; the most recent tool results follow.")
 
-    def render(
-        completed_lines: List[str],
-        completed_omitted: int,
-        failed_lines: List[str],
-        failed_omitted: int,
-    ) -> str:
+    def render(completed_lines: List[str], completed_omitted: int, failed_lines: List[str], failed_omitted: int) -> str:
         lines = [
-            (
-                f"STATE SNAPSHOT: {len(compacted)} earlier tool calls summarized "
-                f"({total_calls} so far in this attempt)."
-            ),
+            (f"STATE SNAPSHOT: {len(compacted)} earlier tool calls summarized ({total_calls} so far in this attempt)."),
             f"Goal: {_short(goal, SNAPSHOT_GOAL_CHARS)}",
             "Completed:",
         ]
@@ -351,9 +315,7 @@ def build_state_snapshot(
 
     # Keep the newest calls that fit, failures first: they are what the
     # model most needs to act on.
-    remaining = max_tokens - estimate_tokens(
-        render([], len(completed), [], len(failed))
-    )
+    remaining = max_tokens - estimate_tokens(render([], len(completed), [], len(failed)))
     kept: Dict[str, List[str]] = {"failed": [], "completed": []}
 
     for key, lines in (("failed", failed), ("completed", completed)):
@@ -369,20 +331,13 @@ def build_state_snapshot(
         kept[key].reverse()
 
     text = render(
-        kept["completed"],
-        len(completed) - len(kept["completed"]),
-        kept["failed"],
-        len(failed) - len(kept["failed"]),
+        kept["completed"], len(completed) - len(kept["completed"]), kept["failed"], len(failed) - len(kept["failed"])
     )
 
     return truncate_to_tokens(text, max_tokens)
 
 
-def _pack_lines(
-    items: Sequence[str],
-    max_tokens: int,
-    item_cap: int,
-) -> Tuple[List[str], int]:
+def _pack_lines(items: Sequence[str], max_tokens: int, item_cap: int) -> Tuple[List[str], int]:
     """
     Take items in order while they fit; each one is truncated to item_cap.
     """
@@ -415,11 +370,7 @@ class ContextManager:
     def __init__(self, budget: Optional[ContextBudget] = None) -> None:
         self.budget = budget or ContextBudget.from_env()
 
-    def build(
-        self,
-        worker_context: Dict[str, Any],
-        system_prompt: str = "",
-    ) -> Tuple[Dict[str, Any], ContextReport]:
+    def build(self, worker_context: Dict[str, Any], system_prompt: str = "") -> Tuple[Dict[str, Any], ContextReport]:
         """
         Return the model context (a shallow copy of worker_context with a
         bounded task, context blocks and the recent observation window) and
@@ -450,9 +401,7 @@ class ContextManager:
         bounded_goal = truncate_to_tokens(goal, (l1_cap * 2) // 3)
         feedback = worker_context.get("feedback")
         bounded_feedback = (
-            truncate_to_tokens(str(feedback), l1_cap - estimate_tokens(bounded_goal))
-            if feedback
-            else feedback
+            truncate_to_tokens(str(feedback), l1_cap - estimate_tokens(bounded_goal)) if feedback else feedback
         )
 
         if isinstance(task, dict):
@@ -461,22 +410,26 @@ class ContextManager:
             model_context["task"] = bounded_goal
 
         model_context["feedback"] = bounded_feedback
-        report.tokens["L1"] = attachment_tokens + estimate_tokens(bounded_goal) + estimate_tokens(
-            str(bounded_feedback or "")
+        report.tokens["L1"] = (
+            attachment_tokens + estimate_tokens(bounded_goal) + estimate_tokens(str(bounded_feedback or ""))
         )
 
         blocks: List[Dict[str, Any]] = []
         recovery = task.get("recovery") if isinstance(task, dict) else None
         if recovery:
-            blocks.append({
-                "level": "L1", "title": "Recovery goal", "content": RECOVERY_INSTRUCTIONS[recovery["mode"]], "trusted": True,
-            })
+            blocks.append(
+                {
+                    "level": "L1",
+                    "title": "Recovery goal",
+                    "content": RECOVERY_INSTRUCTIONS[recovery["mode"]],
+                    "trusted": True,
+                }
+            )
 
         # L1: the run's plan and the state of each step (N7). Written by the
         # model itself; after untrusted content it is untrusted too.
         plan = worker_context.get("plan") or {}
         if plan.get("steps"):
-
             block = {
                 "level": "L1",
                 "title": "Your plan for this task (go on from the first step not done)",
@@ -493,11 +446,7 @@ class ContextManager:
         ]
 
         if preferences:
-            lines, _ = _pack_lines(
-                preferences,
-                budget.cap("L2") - 30,
-                max(50, budget.cap("L2") // 4),
-            )
+            lines, _ = _pack_lines(preferences, budget.cap("L2") - 30, max(50, budget.cap("L2") // 4))
 
             if lines:
                 blocks.append(
@@ -535,12 +484,7 @@ class ContextManager:
                 if not lines:
                     continue
 
-                block = {
-                    "level": "L5",
-                    "title": title,
-                    "content": "\n".join(lines),
-                    "trusted": trusted,
-                }
+                block = {"level": "L5", "title": title, "content": "\n".join(lines), "trusted": trusted}
                 blocks.append(block)
                 l5_left -= estimate_tokens(render_block(block))
                 report.recalled += len(lines)
@@ -550,27 +494,17 @@ class ContextManager:
 
         # L4: the window since the last snapshot boundary, newest first,
         # within what the other levels leave free.
-        observations = [
-            _as_observation(observation)
-            for observation in worker_context.get("observations") or []
-        ]
+        observations = [_as_observation(observation) for observation in worker_context.get("observations") or []]
         numbered = list(enumerate(observations, start=1))
         # Compaction happens every snapshot_every calls; the call just made
         # always stays in the window.
-        boundary = (
-            (max(0, len(observations) - 1) // budget.snapshot_every)
-            * budget.snapshot_every
-        )
+        boundary = (max(0, len(observations) - 1) // budget.snapshot_every) * budget.snapshot_every
         window = numbered[boundary:]
         compacted = numbered[:boundary]
 
         l3_reserve = budget.cap("L3")
         l4_cap = budget.total - (
-            report.tokens["L0"]
-            + report.tokens["L1"]
-            + report.tokens["L2"]
-            + report.tokens["L5"]
-            + l3_reserve
+            report.tokens["L0"] + report.tokens["L1"] + report.tokens["L2"] + report.tokens["L5"] + l3_reserve
         )
         per_observation = max(MIN_OBSERVATION_TOKENS, budget.cap("L4") // 4)
 
@@ -583,11 +517,7 @@ class ContextManager:
             bounded = observation.model_copy(
                 update={
                     "content": truncate_to_tokens(
-                        compact_output(
-                            str(observation.content),
-                            per_observation * CHARS_PER_TOKEN,
-                        ),
-                        per_observation,
+                        compact_output(str(observation.content), per_observation * CHARS_PER_TOKEN), per_observation
                     )
                 }
             )
@@ -635,27 +565,16 @@ class ContextManager:
                 feedback=str(feedback) if feedback else None,
                 max_tokens=l3_reserve - report.tokens["L3"] - 30,
             )
-            block = {
-                "level": "L3",
-                "title": "Working set",
-                "content": snapshot,
-                "trusted": True,
-            }
+            block = {"level": "L3", "title": "Working set", "content": snapshot, "trusted": True}
             blocks.append(block)
             report.tokens["L3"] += estimate_tokens(render_block(block))
 
         order = {"L1": 0, "L2": 1, "L5": 2, "L3": 3}
-        model_context["context_blocks"] = sorted(
-            blocks,
-            key=lambda block: order[block["level"]],
-        )
+        model_context["context_blocks"] = sorted(blocks, key=lambda block: order[block["level"]])
 
         return model_context, report
 
-    def fit_trace(
-        self,
-        trace: List[Dict[str, Any]],
-    ) -> List[Dict[str, Any]]:
+    def fit_trace(self, trace: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
         Bound the tool trace handed to the Critic: newest results first,
         within the Recent level budget.
@@ -679,13 +598,7 @@ class ContextManager:
         omitted = len(trace) - len(kept)
 
         if omitted:
-            kept.insert(
-                0,
-                {
-                    "tool_call_id": "context-manager",
-                    "content": f"{omitted} earlier tool results omitted.",
-                },
-            )
+            kept.insert(0, {"tool_call_id": "context-manager", "content": f"{omitted} earlier tool results omitted."})
 
         return kept
 

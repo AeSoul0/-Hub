@@ -25,12 +25,7 @@ from app.workers import sandbox as sandbox_worker
 from app.workers import wasi_python
 from app.workers.sandbox import sandbox_manager
 
-from .base import (
-    BaseSkill,
-    RiskLevel,
-    SkillMetadata,
-    ToolMetadata,
-)
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -44,21 +39,12 @@ async def execute_python_code(code: str) -> str:
     """
     Execute Python code inside the isolated sandbox.
     """
-    result = await sandbox_manager.execute_python(
-        code,
-    )
+    result = await sandbox_manager.execute_python(code)
 
     if result.exit_code == 0:
-        return (
-            "Output:\n"
-            f"{result.stdout}"
-        )
+        return f"Output:\n{result.stdout}"
 
-    return (
-        f"Execution failed (exit code {result.exit_code}):\n"
-        f"Stdout:\n{result.stdout}\n"
-        f"Stderr:\n{result.stderr}"
-    )
+    return f"Execution failed (exit code {result.exit_code}):\nStdout:\n{result.stdout}\nStderr:\n{result.stderr}"
 
 
 # ==============================================================================
@@ -70,21 +56,12 @@ async def execute_shell_script(command: str) -> str:
     """
     Execute a shell command inside the isolated sandbox.
     """
-    result = await sandbox_manager.execute_shell(
-        command,
-    )
+    result = await sandbox_manager.execute_shell(command)
 
     if result.exit_code == 0:
-        return (
-            "Output:\n"
-            f"{result.stdout}"
-        )
+        return f"Output:\n{result.stdout}"
 
-    return (
-        f"Command failed (exit code {result.exit_code}):\n"
-        f"Stdout:\n{result.stdout}\n"
-        f"Stderr:\n{result.stderr}"
-    )
+    return f"Command failed (exit code {result.exit_code}):\nStdout:\n{result.stdout}\nStderr:\n{result.stderr}"
 
 
 # ==============================================================================
@@ -104,10 +81,7 @@ class SandboxSkill(BaseSkill):
         """
         return SkillMetadata(
             name="sandbox",
-            description=(
-                "Provides isolated Python and shell execution through "
-                "the A.U.R.O.R.A. sandbox manager."
-            ),
+            description=("Provides isolated Python and shell execution through the A.U.R.O.R.A. sandbox manager."),
             version="1.0.0",
         )
 
@@ -122,10 +96,7 @@ class SandboxSkill(BaseSkill):
             if sandbox_worker.docker_cli() is None:
                 # Python can still run in WebAssembly (ADR-095); a shell cannot.
                 return [execute_python_code] if wasi_python.enabled() else []
-        return [
-            execute_python_code,
-            execute_shell_script,
-        ]
+        return [execute_python_code, execute_shell_script]
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
         """
@@ -158,26 +129,18 @@ class SandboxSkill(BaseSkill):
                 idempotent=False,
                 input_schema={
                     "type": "object",
-                    "properties": {
-                        "code": {
-                            "type": "string",
-                        }
-                    },
+                    "properties": {"code": {"type": "string"}},
                     "required": ["code"],
                     "additionalProperties": False,
                 },
-                output_schema={
-                    "type": "string",
-                },
+                output_schema={"type": "string"},
                 sandbox_profile="python",
                 audit_policy="standard",
             ),
             "execute_shell_script": ToolMetadata(
                 name="execute_shell_script",
                 examples=["comando", "terminale", "shell", "bash", "command", "terminal"],
-                description=(
-                    "Execute a shell command in the isolated sandbox."
-                ),
+                description=("Execute a shell command in the isolated sandbox."),
                 risk_level=RiskLevel.HIGH,
                 requires_approval=True,
                 permissions_required=[],
@@ -189,22 +152,17 @@ class SandboxSkill(BaseSkill):
                 idempotent=False,
                 input_schema={
                     "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                        }
-                    },
+                    "properties": {"command": {"type": "string"}},
                     "required": ["command"],
                     "additionalProperties": False,
                 },
-                output_schema={
-                    "type": "string",
-                },
+                output_schema={"type": "string"},
                 sandbox_profile="shell",
                 audit_policy="standard",
             ),
         }
         return {name: metadata for name, metadata in every.items() if name in offered}
+
 
 def sync_sandbox_tools(state: str, registry: Any = None) -> None:
     """

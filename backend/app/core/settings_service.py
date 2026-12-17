@@ -25,14 +25,7 @@ from typing import Any, Callable, Dict, List, Literal, Mapping, Optional
 from sqlalchemy.orm import Session as DBSession
 
 from app.core.clock import utc_now
-from app.core.runtime_config import (
-    SPEC_BY_NAME,
-    SPECS,
-    candidate_values,
-    config_value,
-    replace_stored,
-    source_of,
-)
+from app.core.runtime_config import SPEC_BY_NAME, SPECS, candidate_values, config_value, replace_stored, source_of
 from app.domain.models.settings import AppSetting
 from app.llm_config.providers import PLAN_PROVIDERS, PROVIDER_KEYS
 
@@ -58,7 +51,11 @@ SECRETS = (
     ("AEHUB_MCP_TOKENS", "MCP server tokens", "MCP servers that need a login, as host=token (optional, ADR-033)"),
     ("GOOGLE_CLIENT_ID", "Google OAuth client id", "Google Calendar and Gmail (optional, ADR-046)"),
     ("GOOGLE_CLIENT_SECRET", "Google OAuth client secret", "Google Calendar and Gmail (optional, ADR-046)"),
-    ("GOOGLE_REFRESH_TOKEN", "Google account token", "the connected Google account; STRUMENTI → Google writes it (optional, ADR-046)"),
+    (
+        "GOOGLE_REFRESH_TOKEN",
+        "Google account token",
+        "the connected Google account; STRUMENTI → Google writes it (optional, ADR-046)",
+    ),
 )
 
 SETUP_HINT = "Add it with: python scripts/aehub.py setup, then restart with: python scripts/aehub.py up."
@@ -199,11 +196,7 @@ def validate_changes(changes: Mapping[str, Optional[str]]) -> Dict[str, Optional
     """
     Return the normalized changes or raise SettingsValidationError.
     """
-    from app.llm_config.routing import (
-        RoutingConfig,
-        RoutingConfigError,
-        validate_critic_independence,
-    )
+    from app.llm_config.routing import RoutingConfig, RoutingConfigError, validate_critic_independence
 
     normalized = normalize_changes(changes)
     errors = {
@@ -229,10 +222,7 @@ def validate_changes(changes: Mapping[str, Optional[str]]) -> Dict[str, Optional
 
 
 def save_settings(
-    db: DBSession,
-    changes: Mapping[str, Optional[str]],
-    principal_id: str,
-    workspace_id: str,
+    db: DBSession, changes: Mapping[str, Optional[str]], principal_id: str, workspace_id: str
 ) -> Dict[str, Optional[str]]:
     """
     Validate and store `changes` (None removes the stored value). The audit
@@ -347,11 +337,7 @@ def check_configuration() -> List[ConfigIssue]:
     """
     from app.core.guardrails import allowed_directories
     from app.llm_config.pricing import FALLBACK_PRICE, price_for
-    from app.llm_config.routing import (
-        RoutingConfig,
-        RoutingConfigError,
-        validate_critic_independence,
-    )
+    from app.llm_config.routing import RoutingConfig, RoutingConfigError, validate_critic_independence
 
     issues: List[ConfigIssue] = []
 
@@ -413,8 +399,7 @@ def check_configuration() -> List[ConfigIssue]:
                     ConfigIssue(
                         "provider_key_missing",
                         "error",
-                        f"The {provider} provider is used by {', '.join(roles)}, but {key} "
-                        f"is not set. {SETUP_HINT}",
+                        f"The {provider} provider is used by {', '.join(roles)}, but {key} is not set. {SETUP_HINT}",
                         params={"provider": provider, "roles": ", ".join(roles), "key": key},
                     )
                 )
@@ -506,13 +491,7 @@ def check_configuration() -> List[ConfigIssue]:
     from app.voice.engines import missing_packages, voice_enabled
 
     if not voice_enabled():
-        issues.append(
-            ConfigIssue(
-                "voice_disabled",
-                "info",
-                "Voice is off (AEHUB_VOICE=off).",
-            )
-        )
+        issues.append(ConfigIssue("voice_disabled", "info", "Voice is off (AEHUB_VOICE=off)."))
     elif missing_packages():
         issues.append(
             ConfigIssue(
@@ -529,8 +508,7 @@ def check_configuration() -> List[ConfigIssue]:
                 ConfigIssue(
                     "voice_cloud_key_missing",
                     "warning",
-                    "The ElevenLabs voice is chosen but ELEVENLABS_API_KEY is not set: "
-                    "replies are spoken by Piper.",
+                    "The ElevenLabs voice is chosen but ELEVENLABS_API_KEY is not set: replies are spoken by Piper.",
                     "AEHUB_TTS_ENGINE",
                 )
             )
@@ -544,11 +522,7 @@ def check_configuration() -> List[ConfigIssue]:
                 )
             )
 
-    if (
-        voice_enabled()
-        and config_value("AEHUB_TTS_ENGINE", "piper") == "spacexai"
-        and not _env_set("XAI_API_KEY")
-    ):
+    if voice_enabled() and config_value("AEHUB_TTS_ENGINE", "piper") == "spacexai" and not _env_set("XAI_API_KEY"):
         issues.append(
             ConfigIssue(
                 "voice_spacexai_key_missing",
@@ -579,7 +553,9 @@ def check_configuration() -> List[ConfigIssue]:
     try:
         devices = load_devices()
     except DeviceConfigError as exc:
-        issues.append(ConfigIssue("home_devices_invalid", "error", f"Home devices are off: {exc}", params={"error": str(exc)}))
+        issues.append(
+            ConfigIssue("home_devices_invalid", "error", f"Home devices are off: {exc}", params={"error": str(exc)})
+        )
         devices = {}
 
     if devices:
@@ -778,10 +754,7 @@ def settings_view(db: DBSession) -> Dict[str, object]:
         ],
         "issues": [issue.to_dict() for issue in issues],
         "ready": not any(issue.severity == "error" for issue in issues),
-        "onboarding": {
-            "completed": completed_at is not None,
-            "completed_at": completed_at,
-        },
+        "onboarding": {"completed": completed_at is not None, "completed_at": completed_at},
     }
 
 

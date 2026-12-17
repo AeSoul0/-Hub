@@ -14,15 +14,7 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from app.agent_engine.timings import current_timing, timing_command
-from app.agents.command.channels import (
-    DELIVERIES,
-    INPUT_CHANNELS,
-    OUTPUTS,
-    _command,
-    _live,
-    _model,
-    command_id_of,
-)
+from app.agents.command.channels import DELIVERIES, INPUT_CHANNELS, OUTPUTS, _command, _live, _model, command_id_of
 from app.agents.command.live import (
     STILL_WORKING,
     _answer_timeout,
@@ -186,50 +178,27 @@ async def _generate_ai_response(
     The caller must provide an explicit Principal. The principal is preserved
     unchanged through the compatibility facade and native AgentRuntime.
     """
-    if isinstance(
-        user_intent,
-        list,
-    ):
+    if isinstance(user_intent, list):
         if not user_intent:
-            raise ValueError(
-                "User intent cannot be empty."
-            )
+            raise ValueError("User intent cannot be empty.")
 
         first_item = user_intent[0]
 
-        if isinstance(
-            first_item,
-            dict,
-        ):
-            intent_str = str(
-                first_item.get(
-                    "text",
-                    "",
-                )
-            )
+        if isinstance(first_item, dict):
+            intent_str = str(first_item.get("text", ""))
         else:
-            intent_str = str(
-                first_item
-            )
+            intent_str = str(first_item)
     else:
-        intent_str = str(
-            user_intent
-        )
+        intent_str = str(user_intent)
 
     if not intent_str.strip():
-        raise ValueError(
-            "User intent cannot be empty."
-        )
+        raise ValueError("User intent cannot be empty.")
 
     if principal is None:
-        raise ValueError(
-            "Missing principal. Execution denied."
-        )
+        raise ValueError("Missing principal. Execution denied.")
 
     if input_channel not in INPUT_CHANNELS:
-        raise ValueError(
-            f"Unknown input channel '{input_channel}'."
-        )
+        raise ValueError(f"Unknown input channel '{input_channel}'.")
 
     del ui_context
 
@@ -261,7 +230,10 @@ async def _generate_ai_response(
                     delivery,
                     retry_of=retry.run_id,
                     attachments=attachments if attachments else (None if mode == "analyze" else retry.attachments),
-                    recovery={"mode": mode, "evidence": f"Original task: {(retry.description or '')[:400]}\n{retry.evidence}"},
+                    recovery={
+                        "mode": mode,
+                        "evidence": f"Original task: {(retry.description or '')[:400]}\n{retry.evidence}",
+                    },
                 )
 
     if isinstance(user_intent, str):
@@ -290,7 +262,7 @@ async def _generate_ai_response(
             return instant
 
     return await _execute_intent(
-        intent_str, system_prompt, session_id, principal, input_channel, role, delivery, attachments=attachments,
+        intent_str, system_prompt, session_id, principal, input_channel, role, delivery, attachments=attachments
     )
 
 
@@ -307,25 +279,12 @@ async def _execute_intent(
     attachments: list[Attachment] | None = None,
     recovery: RecoveryContext | None = None,
 ) -> dict[str, Any]:
-    await event_bus.publish(
-        session_id,
-        "log",
-        (
-            "[System] Routing intent to "
-            "A.U.R.O.R.A. Core: "
-            f"{intent_str[:30]}..."
-        ),
-    )
+    await event_bus.publish(session_id, "log", (f"[System] Routing intent to A.U.R.O.R.A. Core: {intent_str[:30]}..."))
 
     await _announce_class(intent_str, role, session_id, principal)
 
     initial_state = {
-        "messages": [
-            {
-                "role": "user",
-                "content": intent_str,
-            }
-        ],
+        "messages": [{"role": "user", "content": intent_str}],
         "session_id": session_id,
         "current_intent": intent_str,
         "principal": principal,
@@ -365,24 +324,13 @@ async def _execute_intent(
         ):
             with streaming_answer(draft), collecting_spoken() as slot:
                 final_state = await app_instance.ainvoke(
-                    initial_state,
-                    config={
-                        "configurable": {
-                            "thread_id": session_id,
-                        },
-                        "recursion_limit": 15,
-                    },
+                    initial_state, config={"configurable": {"thread_id": session_id}, "recursion_limit": 15}
                 )
 
-        messages = final_state.get(
-            "messages",
-            [],
-        )
+        messages = final_state.get("messages", [])
 
         if not messages:
-            raise RuntimeError(
-                "Aurora runtime returned no messages."
-            )
+            raise RuntimeError("Aurora runtime returned no messages.")
 
         last_message = messages[-1]
 
@@ -405,24 +353,10 @@ async def _execute_intent(
         if stopped is not None:
             return {"transcription": "", "audio_base64": "", "audio_mime": "", "stopped": stopped}
 
-        if isinstance(
-            last_message,
-            dict,
-        ):
-            ai_response_text = str(
-                last_message.get(
-                    "content",
-                    "",
-                )
-            )
+        if isinstance(last_message, dict):
+            ai_response_text = str(last_message.get("content", ""))
         else:
-            ai_response_text = str(
-                getattr(
-                    last_message,
-                    "content",
-                    last_message,
-                )
-            )
+            ai_response_text = str(getattr(last_message, "content", last_message))
 
     except Exception:
         logger.exception("Aurora runtime execution error")
@@ -460,20 +394,12 @@ async def _execute_intent(
 
         spoken = await voice_version(slot.full, interface_language()) or spoken
 
-    clean_response = clean_text_for_speech(
-        spoken
-    )
+    clean_response = clean_text_for_speech(spoken)
 
     # Best effort: without the speech engine the written reply still arrives.
-    base64_audio, audio_mime = await _voice(
-        clean_response
-    )
+    base64_audio, audio_mime = await _voice(clean_response)
 
-    reply: dict[str, Any] = {
-        "transcription": clean_response,
-        "audio_base64": base64_audio,
-        "audio_mime": audio_mime,
-    }
+    reply: dict[str, Any] = {"transcription": clean_response, "audio_base64": base64_audio, "audio_mime": audio_mime}
     if spoken_whole:
         # Said sentence by sentence while it was written: not again.
         reply["spoken_live"] = True

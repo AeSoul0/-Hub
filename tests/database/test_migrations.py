@@ -25,13 +25,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import sessionmaker
 
-from app.core.migrations import (
-    alembic_config,
-    current_revision,
-    head_revision,
-    include_object,
-    upgrade_database,
-)
+from app.core.migrations import alembic_config, current_revision, head_revision, include_object, upgrade_database
 from app.documents.index import DocumentIndex
 from app.domain.models import Base
 

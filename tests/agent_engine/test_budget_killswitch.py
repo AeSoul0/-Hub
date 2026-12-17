@@ -24,16 +24,7 @@ from app.agent_engine.application import AgentEngine
 from app.agent_engine.control import SpendLedger, current_period, run_registry
 from app.agent_engine.runtime import AgentRuntime, _usd
 from app.api import runs as runs_api
-from app.api.run_shapes import (
-    LiveView,
-    Resumed,
-    RunCancelled,
-    RunDetail,
-    RunHistory,
-    RunStats,
-    RunTimeline,
-    StoppedAll,
-)
+from app.api.run_shapes import LiveView, Resumed, RunCancelled, RunDetail, RunHistory, RunStats, RunTimeline, StoppedAll
 from app.core.security import Principal, RoleEnum
 from app.domain.models.audit import AuditLog
 from app.domain.models.runtime_state import AgentRun as DbAgentRun

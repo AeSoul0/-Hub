@@ -15,11 +15,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException
 
-from app.agent_engine.control import (
-    RunLimits,
-    run_registry,
-    usage_view,
-)
+from app.agent_engine.control import RunLimits, run_registry, usage_view
 from app.agent_engine.events import EventDispatcher
 from app.contracts.models import AgentRunStatus
 from app.core.clock import utc_now
@@ -74,11 +70,7 @@ def _children(db: Any, row: Any, workspace_id: str) -> List[Dict[str, Any]]:
     for child in rows:
         snapshot = _snapshot(child)
 
-        if (
-            snapshot is None
-            or snapshot.get("parent_run_id") != row.id
-            or snapshot.get("workspace_id") != workspace_id
-        ):
+        if snapshot is None or snapshot.get("parent_run_id") != row.id or snapshot.get("workspace_id") != workspace_id:
             continue
 
         task = ((snapshot.get("current_state") or {}).get("worker_context") or {}).get("task")
@@ -235,30 +227,18 @@ def run_history(
     from app.core.db import SessionLocal
     from app.domain.models.runtime_state import AgentRun as DbAgentRun
 
-    statuses = {
-        item.strip().lower()
-        for item in (status or "").split(",")
-        if item.strip()
-    }
+    statuses = {item.strip().lower() for item in (status or "").split(",") if item.strip()}
     unknown = statuses - RUN_STATUSES
 
     if unknown:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Unknown run status: {', '.join(sorted(unknown))}.",
-        )
+        raise HTTPException(status_code=422, detail=f"Unknown run status: {', '.join(sorted(unknown))}.")
 
     needle = (query or "").strip().lower()
     since = utc_now() - timedelta(days=days)
     matches: List[Dict[str, Any]] = []
 
     with SessionLocal() as db:
-        rows = (
-            db.query(DbAgentRun)
-            .filter(DbAgentRun.created_at >= since)
-            .order_by(DbAgentRun.created_at.desc())
-            .all()
-        )
+        rows = db.query(DbAgentRun).filter(DbAgentRun.created_at >= since).order_by(DbAgentRun.created_at.desc()).all()
 
         for row in rows:
             snapshot = _snapshot(row)
@@ -299,12 +279,7 @@ def run_history(
                 }
             )
 
-    return {
-        "total": len(matches),
-        "limit": limit,
-        "offset": offset,
-        "runs": matches[offset:offset + limit],
-    }
+    return {"total": len(matches), "limit": limit, "offset": offset, "runs": matches[offset : offset + limit]}
 
 
 # Observation contents can be whole web pages; the run view shows a preview.
@@ -347,10 +322,7 @@ def run_detail(run_id: str, workspace_id: str) -> Dict[str, Any] | None:
 
         audit_rows = (
             db.query(AuditLog)
-            .filter(
-                AuditLog.run_id == run_id,
-                AuditLog.workspace_id == workspace_id,
-            )
+            .filter(AuditLog.run_id == run_id, AuditLog.workspace_id == workspace_id)
             .order_by(AuditLog.timestamp.asc())
             .all()
         )
@@ -442,11 +414,4 @@ def run_timeline(run_id: str, workspace_id: str) -> Dict[str, Any] | None:
     }
 
 
-__all__ = [
-    "RUN_STATUSES",
-    "limits_view",
-    "live_view",
-    "run_detail",
-    "run_history",
-    "run_timeline",
-]
+__all__ = ["RUN_STATUSES", "limits_view", "live_view", "run_detail", "run_history", "run_timeline"]

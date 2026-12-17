@@ -61,7 +61,12 @@ HOST_SESSION_VARIABLES = (
     "CLAUDE_AGENT_SDK_VERSION",
 )
 # The windows Claude Code reports, by its names.
-WINDOW_MINUTES = {"five_hour": 300, "seven_day": 7 * 24 * 60, "seven_day_opus": 7 * 24 * 60, "seven_day_sonnet": 7 * 24 * 60}
+WINDOW_MINUTES = {
+    "five_hour": 300,
+    "seven_day": 7 * 24 * 60,
+    "seven_day_opus": 7 * 24 * 60,
+    "seven_day_sonnet": 7 * 24 * 60,
+}
 
 
 class NotAvailable(RuntimeError):

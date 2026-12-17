@@ -11,6 +11,7 @@ Only a server of the allowlist, and only one without a fixed token for its
 host (AEHUB_MCP_TOKENS): the fixed token wins. Signing in and out are
 written to the audit chain; the tokens never are.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -31,10 +32,7 @@ from app.skills import mcp_oauth
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(
-    prefix="/api/tools/mcp/oauth",
-    tags=["tools"],
-)
+router = APIRouter(prefix="/api/tools/mcp/oauth", tags=["tools"])
 
 RETURN_PATH = "/control-plane/tools"
 
@@ -61,11 +59,7 @@ def _owner(principal: Principal) -> None:
 
 
 def _allowed_server(url: str) -> str:
-    from app.skills.mcp_bridge import (
-        configured_mcp_servers,
-        is_mcp_server_allowed,
-        transport_problem,
-    )
+    from app.skills.mcp_bridge import configured_mcp_servers, is_mcp_server_allowed, transport_problem
     from app.skills.mcp_servers import token_for
 
     if not is_mcp_server_allowed(url):
@@ -110,7 +104,9 @@ async def _refresh() -> None:
 
 
 @router.post("/connect", response_model=McpSignIn)
-async def mcp_sign_in(body: McpSignInRequest, request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
+async def mcp_sign_in(
+    body: McpSignInRequest, request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, Any]:
     _owner(principal)
     server = _allowed_server(body.url)
     # The page's own origin (checked by the origin guard for this POST).
@@ -171,8 +167,7 @@ async def mcp_sign_in_callback(
 
 @router.delete("", response_model=McpSignedOut)
 async def mcp_sign_out(
-    url: str = Query(min_length=1, max_length=2000),
-    principal: Principal = Depends(resolve_principal),
+    url: str = Query(min_length=1, max_length=2000), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     _owner(principal)
     from app.skills.mcp_bridge import is_mcp_server_allowed

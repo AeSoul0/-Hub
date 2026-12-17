@@ -41,11 +41,7 @@ import pytest
 from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mcp_auth_server import (  # noqa: E402 - the folder is put on the path above
-    PRE_REGISTERED_ID,
-    PRE_REGISTERED_SECRET,
-    mcp_server,
-)
+from mcp_auth_server import PRE_REGISTERED_ID, PRE_REGISTERED_SECRET, mcp_server  # noqa: E402 - the folder is put on the path above
 
 from app.api import mcp_connect as connect  # noqa: E402
 from app.api import mcp_oauth as oauth_routes  # noqa: E402

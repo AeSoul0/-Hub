@@ -133,10 +133,7 @@ def _folder(raw: Optional[str]) -> Path:
 
 @router.post("/{conversation_id}/drafts/{name}/save", response_model=SavedDraft)
 async def save_draft(
-    conversation_id: str,
-    name: str,
-    request: SaveRequest,
-    principal: Principal = Depends(resolve_principal),
+    conversation_id: str, name: str, request: SaveRequest, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, str]:
     session = _session(principal, conversation_id)
     folder = _folder(request.folder)
@@ -151,7 +148,9 @@ async def save_draft(
 
 
 @router.delete("/{conversation_id}/drafts/{name}", response_model=RemovedDraft)
-async def delete_draft(conversation_id: str, name: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, str]:
+async def delete_draft(
+    conversation_id: str, name: str, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, str]:
     session = _session(principal, conversation_id)
     try:
         await asyncio.to_thread(drafts.delete, session, name)

@@ -21,11 +21,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from app.agent_engine.adapters.base import ModelProvider
-from app.contracts.models import (
-    CheckerDecision,
-    CheckerDecisionEnum,
-    CheckerIssue,
-)
+from app.contracts.models import CheckerDecision, CheckerDecisionEnum, CheckerIssue
 
 logger = logging.getLogger(__name__)
 
@@ -52,12 +48,7 @@ class AgentChecker:
 
         self.model = model_provider
 
-    async def evaluate(
-        self,
-        task: Dict[str, Any],
-        result: Any,
-        trace: Optional[List[Any]] = None,
-    ) -> CheckerDecision:
+    async def evaluate(self, task: Dict[str, Any], result: Any, trace: Optional[List[Any]] = None) -> CheckerDecision:
         """
         Evaluate a worker result against task requirements and execution trace.
 
@@ -82,11 +73,7 @@ class AgentChecker:
         recovery = task.get("recovery")
         evidence = []
         if attachments or recovery:
-            from app.agent_engine.context import (
-                ContextBudget,
-                fit_attachments,
-                recovery_evidence_block,
-            )
+            from app.agent_engine.context import ContextBudget, fit_attachments, recovery_evidence_block
 
             budget = ContextBudget.from_env()
             attachments = fit_attachments(attachments, budget.cap("L1") // 2)
@@ -117,15 +104,11 @@ class AgentChecker:
                 )
         except Exception as exc:  # noqa: BLE001 - fail closed: any provider error rejects the result
             logger.warning("Critic provider failed (%s): the result is not accepted.", type(exc).__name__)
-            return self._failure(
-                code="CHECKER_PROVIDER_ERROR",
-                instruction=PROVIDER_ERROR_MESSAGE,
-            )
+            return self._failure(code="CHECKER_PROVIDER_ERROR", instruction=PROVIDER_ERROR_MESSAGE)
 
         if not isinstance(response, dict):
             return self._failure(
-                code="CHECKER_INVALID_RESPONSE",
-                instruction="The checker provider returned an invalid response object.",
+                code="CHECKER_INVALID_RESPONSE", instruction="The checker provider returned an invalid response object."
             )
 
         decision = self._decision_from_response(response)
@@ -140,25 +123,17 @@ class AgentChecker:
         output = response.get("output")
         if not isinstance(output, str) or not output.strip():
             return self._failure(
-                code="CHECKER_EMPTY_OUTPUT",
-                instruction="The checker provider returned no evaluation payload.",
+                code="CHECKER_EMPTY_OUTPUT", instruction="The checker provider returned no evaluation payload."
             )
 
         payload = self._parse_json(output)
         if payload is None:
-            return self._failure(
-                code="CHECKER_INVALID_JSON",
-                instruction="The checker response was not valid JSON.",
-            )
+            return self._failure(code="CHECKER_INVALID_JSON", instruction="The checker response was not valid JSON.")
 
         return self._decision_from_payload(payload)
 
     @staticmethod
-    def _build_prompt(
-        task: Dict[str, Any],
-        result: Any,
-        trace: List[Any],
-    ) -> str:
+    def _build_prompt(task: Dict[str, Any], result: Any, trace: List[Any]) -> str:
         """
         Build the isolated evaluation prompt.
 
@@ -213,38 +188,33 @@ Rules:
         """
         if not isinstance(payload, dict):
             return cls._failure(
-                code="CHECKER_INVALID_PAYLOAD",
-                instruction="The checker payload must be a JSON object.",
+                code="CHECKER_INVALID_PAYLOAD", instruction="The checker payload must be a JSON object."
             )
 
         raw_decision = payload.get("decision")
         if not isinstance(raw_decision, str):
             return cls._failure(
-                code="CHECKER_MISSING_DECISION",
-                instruction="The checker response did not contain a valid decision.",
+                code="CHECKER_MISSING_DECISION", instruction="The checker response did not contain a valid decision."
             )
 
         try:
             decision = CheckerDecisionEnum(raw_decision.upper())
         except ValueError:
             return cls._failure(
-                code="CHECKER_UNKNOWN_DECISION",
-                instruction="The checker returned an unsupported decision.",
+                code="CHECKER_UNKNOWN_DECISION", instruction="The checker returned an unsupported decision."
             )
 
         raw_issues = payload.get("issues", [])
         if not isinstance(raw_issues, list):
             return cls._failure(
-                code="CHECKER_INVALID_ISSUES",
-                instruction="The checker issues field must be a JSON array.",
+                code="CHECKER_INVALID_ISSUES", instruction="The checker issues field must be a JSON array."
             )
 
         issues: List[CheckerIssue] = []
         for item in raw_issues:
             if not isinstance(item, dict):
                 return cls._failure(
-                    code="CHECKER_INVALID_ISSUE",
-                    instruction="Each checker issue must be a JSON object.",
+                    code="CHECKER_INVALID_ISSUE", instruction="Each checker issue must be a JSON object."
                 )
 
             code = item.get("code")
@@ -252,8 +222,7 @@ Rules:
 
             if not isinstance(code, str) or not code.strip():
                 return cls._failure(
-                    code="CHECKER_INVALID_ISSUE_CODE",
-                    instruction="Each checker issue requires a non-empty code.",
+                    code="CHECKER_INVALID_ISSUE_CODE", instruction="Each checker issue requires a non-empty code."
                 )
 
             if not isinstance(severity, str) or not severity.strip():
@@ -265,19 +234,13 @@ Rules:
             issues.append(CheckerIssue(code=code.strip(), severity=severity.strip().upper()))
 
         retry_instruction = payload.get("retry_instruction")
-        if retry_instruction is not None and not isinstance(
-            retry_instruction, str
-        ):
+        if retry_instruction is not None and not isinstance(retry_instruction, str):
             return cls._failure(
                 code="CHECKER_INVALID_RETRY_INSTRUCTION",
                 instruction="The retry instruction must be a string when provided.",
             )
 
-        return CheckerDecision(
-            status=decision,
-            issues=issues,
-            retry_instruction=retry_instruction,
-        )
+        return CheckerDecision(status=decision, issues=issues, retry_instruction=retry_instruction)
 
     @staticmethod
     def _parse_json(output: str) -> Optional[Dict[str, Any]]:

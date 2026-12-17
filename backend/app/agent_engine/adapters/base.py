@@ -2,6 +2,7 @@
 @file backend/app/agent_engine/adapters/base.py
 @description The interface every model adapter implements: one generate() per turn.
 """
+
 from abc import ABC, abstractmethod
 from typing import Any, Dict
 
@@ -11,7 +12,7 @@ class ModelProvider(ABC):
     Abstract base class for all language model adapters.
     The ÆHub Runtime interacts exclusively with this interface.
     """
-    
+
     def __init__(self, model_name: str, **kwargs: Any):
         """Keep the model name and the provider options."""
         self.model_name = model_name

@@ -120,12 +120,7 @@ def parse_devices(raw: object, source: str = "file") -> Dict[str, Device]:
             errors.append(f"{where}: name must be text of at most 100 characters.")
 
         devices[device_id] = Device(
-            id=device_id,
-            name=str(name),
-            type=str(device_type),
-            topic=str(topic),
-            format=str(fmt),
-            source=source,
+            id=device_id, name=str(name), type=str(device_type), topic=str(topic), format=str(fmt), source=source
         )
 
     if errors:

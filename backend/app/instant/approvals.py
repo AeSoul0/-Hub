@@ -37,25 +37,87 @@ logger = logging.getLogger(__name__)
 # Whole answers, after normalize() and the polite words around them.
 _ALLOW: Dict[str, Set[str]] = {
     "it": {
-        "si", "si si", "sì", "consenti", "consentito", "consenti pure", "approva", "approvato",
-        "procedi", "procedi pure", "vai", "vai pure", "va bene", "fallo", "fai pure", "fallo pure",
-        "confermo", "conferma", "certo", "certo che si", "si procedi", "si vai", "si vai pure",
-        "si fallo", "si consenti", "si grazie", "d' accordo", "daccordo",
+        "si",
+        "si si",
+        "sì",
+        "consenti",
+        "consentito",
+        "consenti pure",
+        "approva",
+        "approvato",
+        "procedi",
+        "procedi pure",
+        "vai",
+        "vai pure",
+        "va bene",
+        "fallo",
+        "fai pure",
+        "fallo pure",
+        "confermo",
+        "conferma",
+        "certo",
+        "certo che si",
+        "si procedi",
+        "si vai",
+        "si vai pure",
+        "si fallo",
+        "si consenti",
+        "si grazie",
+        "d' accordo",
+        "daccordo",
     },
     "en": {
-        "yes", "yeah", "yep", "allow", "allow it", "approve", "approved", "go ahead", "go on",
-        "do it", "confirm", "proceed", "sure", "yes please", "yes go ahead", "yes do it",
+        "yes",
+        "yeah",
+        "yep",
+        "allow",
+        "allow it",
+        "approve",
+        "approved",
+        "go ahead",
+        "go on",
+        "do it",
+        "confirm",
+        "proceed",
+        "sure",
+        "yes please",
+        "yes go ahead",
+        "yes do it",
     },
 }
 _DENY: Dict[str, Set[str]] = {
     "it": {
-        "no", "no no", "nega", "negato", "non consentire", "annulla", "non farlo", "non lo fare",
-        "lascia stare", "lascia perdere", "rifiuta", "no lascia stare", "no annulla", "no grazie",
-        "meglio di no", "fermati",
+        "no",
+        "no no",
+        "nega",
+        "negato",
+        "non consentire",
+        "annulla",
+        "non farlo",
+        "non lo fare",
+        "lascia stare",
+        "lascia perdere",
+        "rifiuta",
+        "no lascia stare",
+        "no annulla",
+        "no grazie",
+        "meglio di no",
+        "fermati",
     },
     "en": {
-        "no", "nope", "deny", "denied", "cancel", "don' t", "dont", "do not", "don' t do it",
-        "do not do it", "no thanks", "leave it", "never mind",
+        "no",
+        "nope",
+        "deny",
+        "denied",
+        "cancel",
+        "don' t",
+        "dont",
+        "do not",
+        "don' t do it",
+        "do not do it",
+        "no thanks",
+        "leave it",
+        "never mind",
     },
 }
 _SHARED = {"no", "ok", "okay"}
@@ -118,7 +180,16 @@ _QUESTION = {"it": "Posso {action}? Sì o no.", "en": "May I {action}? Yes or no
 # Deleting and overwriting need their own words (N5).
 _STRONG: Dict[str, Dict[str, Set[str]]] = {
     "delete_path": {
-        "it": {"si elimina", "elimina", "si eliminalo", "eliminalo", "si cancella", "cancella", "si cancellalo", "cancellalo"},
+        "it": {
+            "si elimina",
+            "elimina",
+            "si eliminalo",
+            "eliminalo",
+            "si cancella",
+            "cancella",
+            "si cancellalo",
+            "cancellalo",
+        },
         "en": {"yes delete", "delete", "delete it", "yes delete it"},
     },
     "replace_file": {
@@ -132,12 +203,9 @@ _CONFIRM_WORDS = {
 }
 _QUESTION_STRONG = {
     "it": "Posso {action}? Per confermare di' «{words}», altrimenti no.",
-    "en": "May I {action}? To confirm say \"{words}\", otherwise no.",
+    "en": 'May I {action}? To confirm say "{words}", otherwise no.',
 }
-_ASK_STRONG = {
-    "it": "Per questo serve «{words}». Lo confermi?",
-    "en": "This one needs \"{words}\". Do you confirm?",
-}
+_ASK_STRONG = {"it": "Per questo serve «{words}». Lo confermi?", "en": 'This one needs "{words}". Do you confirm?'}
 
 
 def strict_deletions() -> bool:
@@ -154,6 +222,8 @@ def _strong_tool(text: str) -> Optional[Tuple[str, str]]:
             if words in answers:
                 return tool, language
     return None
+
+
 _WAITING = {"it": "Serve il tuo ok per continuare. Sì o no?", "en": "I need your okay to go on. Yes or no?"}
 _GENERIC = {"it": "usare {tool}", "en": "use {tool}"}
 _GENERIC_ON = {"it": "usare {tool} su {name}", "en": "use {tool} on {name}"}
@@ -168,7 +238,7 @@ def _strip(text: str) -> str:
         changed = False
         for lead in _LEAD:
             if words.startswith(lead):
-                words, changed = words[len(lead):], True
+                words, changed = words[len(lead) :], True
         for tail in _TAIL:
             if words.endswith(tail):
                 words, changed = words[: -len(tail)], True
@@ -192,7 +262,9 @@ def recognize_decision(text: str, default_language: str = "it") -> Optional[Tupl
 
 
 def _short_name(tool: str, arguments: Dict[str, Any]) -> str:
-    value = next((arguments[key] for key in _NAME_KEYS if isinstance(arguments.get(key), str) and arguments[key].strip()), "")
+    value = next(
+        (arguments[key] for key in _NAME_KEYS if isinstance(arguments.get(key), str) and arguments[key].strip()), ""
+    )
     if tool == "set_piper_voice":
         value = str(arguments.get("voice") or "")
     if tool == "set_app_setting":
@@ -312,7 +384,8 @@ async def try_decision(
         return {
             "text": (
                 "Controlla i dettagli e conferma sullo schermo."
-                if language == "it" else "Review the details and confirm on screen."
+                if language == "it"
+                else "Review the details and confirm on screen."
             ),
             "decision": None,
             "approval_id": oldest["id"],

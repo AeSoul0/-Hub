@@ -45,10 +45,7 @@ async def transcribe_audio(audio: bytes) -> str:
 
     engine = speech_to_text()
 
-    return await asyncio.wait_for(
-        asyncio.to_thread(engine.transcribe, audio),
-        timeout=TRANSCRIBE_TIMEOUT_SECONDS,
-    )
+    return await asyncio.wait_for(asyncio.to_thread(engine.transcribe, audio), timeout=TRANSCRIBE_TIMEOUT_SECONDS)
 
 
 async def speak(text: str, local: bool = False) -> Tuple[str, str]:
@@ -67,10 +64,7 @@ async def speak(text: str, local: bool = False) -> Tuple[str, str]:
     try:
         engine = text_to_speech()
         synthesize = engine.fallback.synthesize if local and hasattr(engine, "fallback") else engine.synthesize
-        audio, mime = await asyncio.wait_for(
-            asyncio.to_thread(synthesize, text),
-            timeout=SPEAK_TIMEOUT_SECONDS,
-        )
+        audio, mime = await asyncio.wait_for(asyncio.to_thread(synthesize, text), timeout=SPEAK_TIMEOUT_SECONDS)
     except VoiceUnavailable:
         return "", ""
     except Exception as exc:  # noqa: BLE001 - speech is optional: the text answer stays
@@ -90,10 +84,7 @@ async def preview_voice(text: str) -> Tuple[str, str]:
     engine = text_to_speech()
     synthesize = getattr(engine, "synthesize_cloud", engine.synthesize)
 
-    audio, mime = await asyncio.wait_for(
-        asyncio.to_thread(synthesize, text),
-        timeout=SPEAK_TIMEOUT_SECONDS,
-    )
+    audio, mime = await asyncio.wait_for(asyncio.to_thread(synthesize, text), timeout=SPEAK_TIMEOUT_SECONDS)
 
     return base64.b64encode(audio).decode("ascii"), mime
 

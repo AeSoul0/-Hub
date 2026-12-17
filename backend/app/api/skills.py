@@ -21,21 +21,12 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.api.tool_shapes import (
-    ImportedSkill,
-    ImportedSkillDetail,
-    ImportedSkills,
-    SkillImported,
-    SkillRemoved,
-)
+from app.api.tool_shapes import ImportedSkill, ImportedSkillDetail, ImportedSkills, SkillImported, SkillRemoved
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.skills.skill_md import MAX_SKILL_CHARS
 
-router = APIRouter(
-    prefix="/api/skills",
-    tags=["skills"],
-)
+router = APIRouter(prefix="/api/skills", tags=["skills"])
 
 
 class SkillImport(BaseModel):
@@ -56,9 +47,7 @@ def _require_admin(principal: Principal) -> None:
 
 
 @router.get("", response_model=ImportedSkills)
-async def list_skills(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def list_skills(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
     from app.domain.models.skills import ImportedSkill
     from app.skills.imported_skills import skill_record
@@ -67,17 +56,11 @@ async def list_skills(
 
     with SessionLocal() as db:
         rows = db.query(ImportedSkill).order_by(ImportedSkill.name.asc()).all()
-        return {
-            "skills": [skill_record(row) for row in rows],
-            "max_chars": MAX_SKILL_CHARS,
-        }
+        return {"skills": [skill_record(row) for row in rows], "max_chars": MAX_SKILL_CHARS}
 
 
 @router.get("/{skill_id}", response_model=ImportedSkillDetail)
-async def get_skill(
-    skill_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def get_skill(skill_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
     from app.domain.models.skills import ImportedSkill
     from app.skills.imported_skills import skill_record
@@ -94,18 +77,10 @@ async def get_skill(
 
 
 @router.post("/import", response_model=SkillImported)
-async def import_skill(
-    request: SkillImport,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def import_skill(request: SkillImport, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
     from app.skills import imported_skills
-    from app.skills.skill_md import (
-        SkillFetchError,
-        SkillFormatError,
-        fetch_skill_md,
-        parse_skill_md,
-    )
+    from app.skills.skill_md import SkillFetchError, SkillFormatError, fetch_skill_md, parse_skill_md
 
     _require_admin(principal)
 
@@ -132,11 +107,7 @@ async def import_skill(
 
     with SessionLocal() as db:
         row, replaced, changed = imported_skills.import_skill(
-            db,
-            parsed,
-            source=source,
-            principal_id=principal.id,
-            workspace_id=principal.workspace_id,
+            db, parsed, source=source, principal_id=principal.id, workspace_id=principal.workspace_id
         )
 
         record = imported_skills.skill_record(row, with_content=True)
@@ -147,9 +118,7 @@ async def import_skill(
 
 @router.put("/{skill_id}", response_model=ImportedSkill)
 async def update_skill(
-    skill_id: str,
-    update: SkillUpdate,
-    principal: Principal = Depends(resolve_principal),
+    skill_id: str, update: SkillUpdate, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     from app.core.db import SessionLocal
     from app.skills.imported_skills import set_skill_enabled, skill_record
@@ -158,11 +127,7 @@ async def update_skill(
 
     with SessionLocal() as db:
         row = set_skill_enabled(
-            db,
-            skill_id[:32],
-            update.enabled,
-            principal_id=principal.id,
-            workspace_id=principal.workspace_id,
+            db, skill_id[:32], update.enabled, principal_id=principal.id, workspace_id=principal.workspace_id
         )
 
         if row is None:
@@ -172,22 +137,14 @@ async def update_skill(
 
 
 @router.delete("/{skill_id}", response_model=SkillRemoved)
-async def remove_skill(
-    skill_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def remove_skill(skill_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.core.db import SessionLocal
     from app.skills.imported_skills import delete_skill
 
     _require_admin(principal)
 
     with SessionLocal() as db:
-        if not delete_skill(
-            db,
-            skill_id[:32],
-            principal_id=principal.id,
-            workspace_id=principal.workspace_id,
-        ):
+        if not delete_skill(db, skill_id[:32], principal_id=principal.id, workspace_id=principal.workspace_id):
             raise HTTPException(status_code=404, detail="Skill not found.")
 
     return {"deleted": skill_id}

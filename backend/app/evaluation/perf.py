@@ -227,7 +227,9 @@ def verdict(report: Dict[str, Any]) -> List[str]:
             )
     cold = report["cold_start"]
     if cold["first_command_seconds"] > PROMISES["simple"]:
-        problems.append(f"the first command after start took {cold['first_command_seconds']} s, over {PROMISES['simple']} s")
+        problems.append(
+            f"the first command after start took {cold['first_command_seconds']} s, over {PROMISES['simple']} s"
+        )
     if cold["models_loaded"]:
         problems.append(f"local models loaded without being needed: {cold['models_loaded']}")
     for name, summary in report["times"]["under_load"]["classes"].items():

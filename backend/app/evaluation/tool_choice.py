@@ -53,10 +53,11 @@ def product_registry() -> Any:
     with tempfile.TemporaryDirectory() as folder:
         devices = Path(folder) / "home.json"
         devices.write_text(json.dumps(SETUP_DEVICES), encoding="utf-8")
-        with patch.dict(os.environ, {"AEHUB_APPS": SETUP_APPS, "AEHUB_HOME_DEVICES": str(devices)}), patch(
-            "app.home.store.stored_devices", return_value={}
-        ), patch("app.skills.apps_skill.in_container", return_value=False), patch(
-            "app.skills.browser_skill.browser_available", return_value=True
+        with (
+            patch.dict(os.environ, {"AEHUB_APPS": SETUP_APPS, "AEHUB_HOME_DEVICES": str(devices)}),
+            patch("app.home.store.stored_devices", return_value={}),
+            patch("app.skills.apps_skill.in_container", return_value=False),
+            patch("app.skills.browser_skill.browser_available", return_value=True),
         ):
             registry = SkillRegistry()
             registry.load_from_package()
@@ -84,7 +85,10 @@ def run_bench(requests: Optional[Dict[str, List[str]]] = None, registry: Any = N
     requests = requests if requests is not None else json.loads(REQUESTS_PATH.read_text(encoding="utf-8"))
     environment = {"AEHUB_TOOL_SELECTION": "on", "AEHUB_SKILL_INDEX_PATH": ":memory:", "AEHUB_DISABLED_TOOLS": ""}
 
-    with patch.dict(os.environ, environment), patch.object(tool_selection, "top_k", lambda: tool_selection.DEFAULT_TOP_K):
+    with (
+        patch.dict(os.environ, environment),
+        patch.object(tool_selection, "top_k", lambda: tool_selection.DEFAULT_TOP_K),
+    ):
         registry = registry if registry is not None else product_registry()
         tools = [name for name in registry.get_registered_tool_names() if name not in tool_selection.ALWAYS_TOOLS]
         results: List[Dict[str, Any]] = []
@@ -167,7 +171,9 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     if args.report:
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.baseline is not None and args.update_baseline:
-        args.baseline.write_text(json.dumps(baseline_view(report), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        args.baseline.write_text(
+            json.dumps(baseline_view(report), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
         print(f"\nBaseline written to {args.baseline}")
         return 0
     baseline = json.loads(args.baseline.read_text(encoding="utf-8")) if args.baseline else {}

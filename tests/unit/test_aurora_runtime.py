@@ -13,10 +13,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.core.security import Principal, RoleEnum
-from app.runtime.aurora import (
-    NativeAuroraApplication,
-    run_aurora_agent,
-)
+from app.runtime.aurora import NativeAuroraApplication, run_aurora_agent
 
 # ==============================================================================
 # TESTS

@@ -78,10 +78,4 @@ async def run_stoppable(func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         raise
 
 
-__all__ = [
-    "STOP_GRACE_SECONDS",
-    "ToolStopped",
-    "check_stop",
-    "run_stoppable",
-    "stop_requested",
-]
+__all__ = ["STOP_GRACE_SECONDS", "ToolStopped", "check_stop", "run_stoppable", "stop_requested"]

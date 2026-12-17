@@ -34,17 +34,26 @@ _DEVICE_ID = {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"}
 # Words that pick these tools in the skill index (M15), Italian and English.
 EXAMPLES = {
     "home_list_devices": ["dispositivi", "casa", "quali luci", "devices", "home", "which lights"],
-    "home_set_light": ["accendi", "spegni", "luce", "luci", "lampada", "turn on", "turn off", "light", "lights", "lamp", "brightness"],
+    "home_set_light": [
+        "accendi",
+        "spegni",
+        "luce",
+        "luci",
+        "lampada",
+        "turn on",
+        "turn off",
+        "light",
+        "lights",
+        "lamp",
+        "brightness",
+    ],
     "home_lock": ["chiudi a chiave", "blocca la porta", "serratura", "lock the door", "lock"],
     "home_unlock": ["apri la porta", "sblocca", "serratura", "unlock", "open the door"],
 }
 
 
 async def _send(topic: str, payload: str) -> None:
-    await asyncio.wait_for(
-        asyncio.to_thread(publish, topic, payload),
-        timeout=PUBLISH_TIMEOUT_SECONDS + 5,
-    )
+    await asyncio.wait_for(asyncio.to_thread(publish, topic, payload), timeout=PUBLISH_TIMEOUT_SECONDS + 5)
 
 
 async def home_list_devices() -> str:
@@ -57,8 +66,7 @@ async def home_list_devices() -> str:
         return "No home device is declared."
 
     return "\n".join(
-        f"{device.id} — {device.name} ({device.type})"
-        for device in sorted(devices.values(), key=lambda d: d.id)
+        f"{device.id} — {device.name} ({device.type})" for device in sorted(devices.values(), key=lambda d: d.id)
     )
 
 
@@ -124,7 +132,9 @@ class HomeSkill(BaseSkill):
         if not self.configured():
             return {}
 
-        def meta(name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any) -> ToolMetadata:
+        def meta(
+            name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any
+        ) -> ToolMetadata:
             return ToolMetadata(
                 name=name,
                 examples=EXAMPLES[name],
@@ -181,15 +191,9 @@ class HomeSkill(BaseSkill):
             ),
         }
 
+
 def get_skill() -> BaseSkill:
     return HomeSkill()
 
 
-__all__ = [
-    "HomeSkill",
-    "get_skill",
-    "home_list_devices",
-    "home_lock",
-    "home_set_light",
-    "home_unlock",
-]
+__all__ = ["HomeSkill", "get_skill", "home_list_devices", "home_lock", "home_set_light", "home_unlock"]

@@ -15,12 +15,7 @@ Import from here or from the module itself: both hand out the same objects.
 
 # Imported here before the split and used by name from app.core.security
 # (tests, the evals): kept, outside __all__ as before.
-from app.contracts.models import (  # noqa: F401 - re-exported by their old name
-    PolicyDecision,
-    PolicyDecisionEnum,
-    ToolProposal,
-    ToolSpec,
-)
+from app.contracts.models import PolicyDecision, PolicyDecisionEnum, ToolProposal, ToolSpec  # noqa: F401 - re-exported by their old name
 from app.core.identity_service import (
     MIN_ACCESS_KEY_LENGTH,
     SESSION_COOKIE,
@@ -30,11 +25,7 @@ from app.core.identity_service import (
     resolve_principal,
     resolve_session,
 )
-from app.core.policy_engine import (
-    PolicyEngine,
-    disabled_tools,
-    workspace_policy,
-)
+from app.core.policy_engine import PolicyEngine, disabled_tools, workspace_policy
 from app.core.principal import (
     ROLE_PERMISSIONS,
     BudgetState,

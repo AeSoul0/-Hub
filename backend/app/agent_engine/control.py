@@ -87,10 +87,7 @@ async def run_interruptible(awaitable: Awaitable[T], token: Any) -> T:
     cancelled = asyncio.ensure_future(token.wait())
 
     try:
-        done, _ = await asyncio.wait(
-            {step, cancelled},
-            return_when=asyncio.FIRST_COMPLETED,
-        )
+        done, _ = await asyncio.wait({step, cancelled}, return_when=asyncio.FIRST_COMPLETED)
     except asyncio.CancelledError:
         step.cancel()
         raise
@@ -132,14 +129,7 @@ class RunRegistry:
         self.halted = False
         self.halt_reason: Optional[str] = None
 
-    def register(
-        self,
-        run_id: str,
-        session_id: str,
-        workspace_id: str,
-        principal_id: str,
-        token: Any = None,
-    ) -> Any:
+    def register(self, run_id: str, session_id: str, workspace_id: str, principal_id: str, token: Any = None) -> Any:
         token = token if token is not None else CancellationToken()
 
         with self._lock:
@@ -164,11 +154,7 @@ class RunRegistry:
 
     def active(self, workspace_id: Optional[str] = None) -> List[LiveRun]:
         with self._lock:
-            return [
-                run
-                for run in self._runs.values()
-                if workspace_id is None or run.workspace_id == workspace_id
-            ]
+            return [run for run in self._runs.values() if workspace_id is None or run.workspace_id == workspace_id]
 
     def cancel(self, run_id: str, reason: str = "Cancelled by user.") -> bool:
         live = self.get(run_id)
@@ -289,10 +275,7 @@ class SpendLedger:
         with SessionLocal() as db:
             row = (
                 db.query(MonthlySpend)
-                .filter(
-                    MonthlySpend.principal_id == principal_id,
-                    MonthlySpend.period == (period or current_period()),
-                )
+                .filter(MonthlySpend.principal_id == principal_id, MonthlySpend.period == (period or current_period()))
                 .first()
             )
 
@@ -312,20 +295,13 @@ class SpendLedger:
         with SessionLocal() as db:
             row = (
                 db.query(MonthlySpend)
-                .filter(
-                    MonthlySpend.principal_id == principal_id,
-                    MonthlySpend.period == period,
-                )
+                .filter(MonthlySpend.principal_id == principal_id, MonthlySpend.period == period)
                 .with_for_update()
                 .first()
             )
 
             if row is None:
-                row = MonthlySpend(
-                    principal_id=principal_id,
-                    period=period,
-                    spent=0.0,
-                )
+                row = MonthlySpend(principal_id=principal_id, period=period, spent=0.0)
                 db.add(row)
 
             row.spent = float(row.spent or 0.0) + max(0.0, cost)

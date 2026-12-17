@@ -18,6 +18,7 @@ from app.core.security import SubagentCapabilitySet
 # NATIVE WORKER
 # ==============================================================================
 
+
 class NativeWorker:
     """
     Adapter-backed worker compatible with AgentRuntime.
@@ -37,10 +38,7 @@ class NativeWorker:
         self.adapter = adapter
         self.capabilities = capabilities
 
-    async def generate(
-        self,
-        context: Dict[str, Any],
-    ) -> Dict[str, Any]:
+    async def generate(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """
         Generates the next worker action using the configured ModelProvider.
 
@@ -58,6 +56,7 @@ class NativeWorker:
 # ==============================================================================
 # SUBAGENT FACTORY
 # ==============================================================================
+
 
 class SubagentFactory:
     """
@@ -79,14 +78,8 @@ class SubagentFactory:
             raise ValueError("role_name is required.")
 
         if not isinstance(capabilities, SubagentCapabilitySet):
-            raise TypeError(
-                "capabilities must be a SubagentCapabilitySet instance."
-            )
+            raise TypeError("capabilities must be a SubagentCapabilitySet instance.")
 
         return NativeWorker(
-            role_name=role_name,
-            system_prompt=system_prompt,
-            tools=tools,
-            adapter=adapter,
-            capabilities=capabilities,
+            role_name=role_name, system_prompt=system_prompt, tools=tools, adapter=adapter, capabilities=capabilities
         )

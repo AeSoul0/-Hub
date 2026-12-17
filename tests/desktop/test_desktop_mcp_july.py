@@ -34,12 +34,7 @@ import pytest
 from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mcp_auth_server import (  # noqa: E402
-    PRE_REGISTERED_ID,
-    PRE_REGISTERED_SECRET,
-    mcp_server,
-    plain_server,
-)
+from mcp_auth_server import PRE_REGISTERED_ID, PRE_REGISTERED_SECRET, mcp_server, plain_server  # noqa: E402
 
 from app.api import mcp_connect as connect  # noqa: E402
 from app.core import split_secret  # noqa: E402

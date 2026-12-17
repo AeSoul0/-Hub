@@ -83,9 +83,7 @@ async def gemini_plan_status(
 
 
 @router.post("/login", response_model=GeminiPlanLogin)
-async def gemini_plan_login(
-    request: Request, principal: Principal = Depends(resolve_principal)
-) -> Dict[str, Any]:
+async def gemini_plan_login(request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     if principal.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Only the owner can sign the Gemini plan in.")
     path = gemini_plan.cli_path()

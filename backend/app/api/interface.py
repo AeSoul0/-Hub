@@ -20,10 +20,7 @@ from app.api.shapes import Shape
 from app.core.interface import interface_state
 from app.core.security import Principal, resolve_principal
 
-router = APIRouter(
-    prefix="/api/interface",
-    tags=["interface"],
-)
+router = APIRouter(prefix="/api/interface", tags=["interface"])
 
 
 class WakeWord(Shape):
@@ -62,8 +59,6 @@ class InterfaceState(Shape):
 
 
 @router.get("", response_model=InterfaceState)
-async def get_interface(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def get_interface(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     del principal
     return interface_state()

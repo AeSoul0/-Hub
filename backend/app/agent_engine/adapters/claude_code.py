@@ -115,19 +115,23 @@ def user_message(messages: List[Any]) -> Dict[str, Any]:
                     pieces = [part.content] if isinstance(part.content, str) else list(part.content)
                     for piece in pieces:
                         if isinstance(piece, BinaryContent) and piece.media_type.startswith("image/"):
-                            images.append({
-                                "type": "image",
-                                "source": {
-                                    "type": "base64",
-                                    "media_type": piece.media_type,
-                                    "data": base64.b64encode(piece.data).decode("ascii"),
-                                },
-                            })
+                            images.append(
+                                {
+                                    "type": "image",
+                                    "source": {
+                                        "type": "base64",
+                                        "media_type": piece.media_type,
+                                        "data": base64.b64encode(piece.data).decode("ascii"),
+                                    },
+                                }
+                            )
                             lines.append(f"[user] (image {len(images)}, attached below)")
                         elif isinstance(piece, str):
                             lines.append(f"[user]\n{piece}")
                 elif isinstance(part, ToolReturnPart):
-                    lines.append(f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}")
+                    lines.append(
+                        f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}"
+                    )
                 elif isinstance(part, RetryPromptPart):
                     lines.append(f"[correction]\n{_text_of(part.content)}")
         elif isinstance(message, ModelResponse):
@@ -146,23 +150,33 @@ def command(path: str, model: str, folder: Path) -> List[str]:
     return [
         path,
         "-p",
-        "--input-format", "stream-json",
-        "--output-format", "stream-json",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
         "--verbose",
         "--include-partial-messages",
-        "--model", model,
-        "--system-prompt-file", str(folder / "system.md"),
-        "--tools", "",
-        "--mcp-config", str(folder / "mcp.json"),
+        "--model",
+        model,
+        "--system-prompt-file",
+        str(folder / "system.md"),
+        "--tools",
+        "",
+        "--mcp-config",
+        str(folder / "mcp.json"),
         "--strict-mcp-config",
-        "--setting-sources", "",
+        "--setting-sources",
+        "",
         "--disable-slash-commands",
-        "--permission-prompts", "none",
-        "--max-turns", "1",
+        "--permission-prompts",
+        "none",
+        "--max-turns",
+        "1",
         # Nothing kept on disk, and a fixed name: no request of the plan is
         # spent naming each turn as a session.
         "--no-session-persistence",
-        "--name", "ÆHub",
+        "--name",
+        "ÆHub",
     ]
 
 
@@ -198,7 +212,9 @@ def _failure(result: Dict[str, Any], stderr: str) -> ClaudeCodeError:
     return ClaudeCodeError(f"Claude Code could not answer ({status or result.get('subtype') or 'no result'}). {said}")
 
 
-async def _read(stream: asyncio.StreamReader, turn: Turn, on_text: Optional[Callable[[str], Awaitable[None]]]) -> Dict[str, Any]:
+async def _read(
+    stream: asyncio.StreamReader, turn: Turn, on_text: Optional[Callable[[str], Awaitable[None]]]
+) -> Dict[str, Any]:
     """Read Claude Code's output to its result line."""
     result: Dict[str, Any] = {}
     seen_calls: set[str] = set()
@@ -223,11 +239,13 @@ async def _read(stream: asyncio.StreamReader, turn: Turn, on_text: Optional[Call
                 elif block.get("type") == "tool_use" and block.get("id") not in seen_calls:
                     seen_calls.add(block["id"])
                     name = str(block.get("name") or "")
-                    turn.calls.append({
-                        "id": str(block["id"]),
-                        "name": name.removeprefix(TOOL_PREFIX),
-                        "input": block.get("input") or {},
-                    })
+                    turn.calls.append(
+                        {
+                            "id": str(block["id"]),
+                            "name": name.removeprefix(TOOL_PREFIX),
+                            "input": block.get("input") or {},
+                        }
+                    )
         elif kind == "rate_limit_event":
             plan.note_rate_limit(event.get("rate_limit_info") or {})
         elif kind == "result":
@@ -312,7 +330,9 @@ def build_model(model: str, timeout: float) -> Any:
     async def answer(messages: List[Any], info: AgentInfo) -> ModelResponse:
         turn = await run_turn(model, info.instructions or "", messages, info.function_tools, timeout=timeout)
         parts: List[Any] = [TextPart(content=turn.text)] if turn.text and not turn.calls else []
-        parts += [ToolCallPart(tool_name=call["name"], args=call["input"], tool_call_id=call["id"]) for call in turn.calls]
+        parts += [
+            ToolCallPart(tool_name=call["name"], args=call["input"], tool_call_id=call["id"]) for call in turn.calls
+        ]
         return ModelResponse(parts=parts or [TextPart(content="")], usage=usage(turn))
 
     async def stream(messages: List[Any], info: AgentInfo) -> AsyncIterator[Any]:

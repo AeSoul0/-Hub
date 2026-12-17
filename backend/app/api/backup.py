@@ -104,7 +104,10 @@ async def make_backup(payload: BackupRequest, principal: Principal = Depends(res
     return Response(
         content=data,
         media_type="application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="aehub-backup-{day}.aehub"', "Cache-Control": "no-store"},
+        headers={
+            "Content-Disposition": f'attachment; filename="aehub-backup-{day}.aehub"',
+            "Cache-Control": "no-store",
+        },
     )
 
 
@@ -119,7 +122,9 @@ async def restore(
     if principal.device_id is not None:
         raise HTTPException(status_code=403, detail="Sign in with the owner's access key to manage backups.")
     if not confirm:
-        raise HTTPException(status_code=428, detail="Confirm the restore: every table is replaced and every session closed.")
+        raise HTTPException(
+            status_code=428, detail="Confirm the restore: every table is replaced and every session closed."
+        )
 
     data = await file.read(backup.MAX_BACKUP_BYTES + 1)
     try:

@@ -130,7 +130,11 @@ def compact_output(text: str, max_chars: Optional[int] = None) -> str:
     if not text:
         return text
     lines = _fold_repeats(_clean_lines(text))
-    if max_chars is not None and sum(len(line) + 1 for line in lines) > max_chars and len(lines) > HEAD_LINES + TAIL_LINES:
+    if (
+        max_chars is not None
+        and sum(len(line) + 1 for line in lines) > max_chars
+        and len(lines) > HEAD_LINES + TAIL_LINES
+    ):
         lines = _shorten(lines)
     compacted = "\n".join(lines)
     return compacted if len(compacted) < len(text) else text

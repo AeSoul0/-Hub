@@ -2,6 +2,7 @@
 @file backend/app/domain/models/audit.py
 @description Audit models: the audit log, its hash chain and the approval records of HIGH tool calls.
 """
+
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -18,8 +19,9 @@ class AuditLog(Base):
     Immutable audit record for tool executions and system actions.
     Enforces M2 observability requirement.
     """
+
     __tablename__ = "audit_logs"
-    
+
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     timestamp: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
     session_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
@@ -36,6 +38,7 @@ class AuditLog(Base):
     duration: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
+
 class AuditChainLink(Base):
     """
     Tamper-evident hash chain over AuditLog rows.
@@ -45,6 +48,7 @@ class AuditChainLink(Base):
     lives in its own table, as was the rule before migrations (D1,
     ADR-031): since then a schema change is an Alembic revision.
     """
+
     __tablename__ = "audit_chain"
 
     seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
@@ -56,10 +60,12 @@ class AuditChainLink(Base):
     # recomputed hashes cannot carry valid checkpoints.
     checkpoint_mac: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
+
 class ApprovalRecord(Base):
     """One approval request of a HIGH tool call, bound to its arguments' hash, and its decision."""
+
     __tablename__ = "approvals"
-    
+
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     run_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     session_id: Mapped[str] = mapped_column(String, nullable=False)

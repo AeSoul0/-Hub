@@ -25,10 +25,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from app.agent_engine.application import AgentEngine
-from app.agent_engine.approval.manager import (
-    TIMEOUT_DECIDER,
-    ApprovalManager,
-)
+from app.agent_engine.approval.manager import TIMEOUT_DECIDER, ApprovalManager
 from app.agent_engine.control import run_registry
 from app.agent_engine.runtime import AgentRuntime
 from app.api import approvals as approvals_api

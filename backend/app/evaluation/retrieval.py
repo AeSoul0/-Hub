@@ -93,9 +93,7 @@ def _normalize(text: str) -> str:
 
 
 def run_bench(
-    questions: Optional[List[Dict[str, Any]]] = None,
-    embedder: str = "hash",
-    corpus: Path = CORPUS_DIR,
+    questions: Optional[List[Dict[str, Any]]] = None, embedder: str = "hash", corpus: Path = CORPUS_DIR
 ) -> Dict[str, Any]:
     from app.documents.index import DocumentIndex, missing_citations
     from app.memory.embeddings import get_embedder
@@ -103,8 +101,9 @@ def run_bench(
     questions = questions if questions is not None else load_questions()
     results: List[QuestionResult] = []
 
-    with tempfile.TemporaryDirectory() as tmp, patch.dict(
-        os.environ, {"AEHUB_EMBEDDER": EMBEDDERS[embedder], "AEHUB_MEMORY_ENABLED": "1"}
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        patch.dict(os.environ, {"AEHUB_EMBEDDER": EMBEDDERS[embedder], "AEHUB_MEMORY_ENABLED": "1"}),
     ):
         # A copy: the index records mtimes, the corpus stays untouched.
         workspace = Path(tmp) / "workspace"

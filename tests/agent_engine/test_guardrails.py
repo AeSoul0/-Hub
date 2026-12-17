@@ -11,13 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.core.guardrails import (
-    GuardrailException,
-    InputGuardrail,
-    OutputGuardrail,
-    ToolGuardrail,
-    redact_secrets,
-)
+from app.core.guardrails import GuardrailException, InputGuardrail, OutputGuardrail, ToolGuardrail, redact_secrets
 from app.core.ssrf_protector import SSRFError, SSRFProtector
 
 # ==============================================================================

@@ -14,6 +14,7 @@ the two differ, and the context the agent gets about the app itself.
 - AEHUB_BUSY_MESSAGES: what the Nucleo does with a message written while
   Aurora works: queue (default), steer or parallel (roadmap point 5).
 """
+
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
@@ -29,14 +30,8 @@ LANGUAGES = INTERFACE_LANGUAGES
 BUSY_MODES = ("queue", "steer", "parallel")
 DEFAULT_LANGUAGE = "en"
 
-LANGUAGE_NAMES = {
-    "en": "English",
-    "it": "Italian",
-    "es": "Spanish",
-    "fr": "French",
-    "de": "German",
-    "pt": "Portuguese",
-}
+LANGUAGE_NAMES = {"en": "English", "it": "Italian", "es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese"}
+
 
 def interface_language() -> str:
     value = (config_value(LANGUAGE_SETTING, DEFAULT_LANGUAGE) or DEFAULT_LANGUAGE).strip().lower()
@@ -89,8 +84,10 @@ def interface_state() -> Dict[str, Any]:
 
     engine = config_value("AEHUB_TTS_ENGINE", "piper") or "piper"
     name = (
-        config_value("AEHUB_ELEVENLABS_VOICE", "") if engine == "elevenlabs"
-        else config_value("AEHUB_SPACEXAI_VOICE", "eve") if engine == "spacexai"
+        config_value("AEHUB_ELEVENLABS_VOICE", "")
+        if engine == "elevenlabs"
+        else config_value("AEHUB_SPACEXAI_VOICE", "eve")
+        if engine == "spacexai"
         else config_value("AEHUB_TTS_VOICE", "it_IT-paola-medium")
     ) or ""
 

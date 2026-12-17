@@ -124,11 +124,7 @@ def _documents(registry: Any) -> List[Tuple[str, str]]:
         if metadata is None:
             continue
         body = " ".join(
-            [
-                name.replace("_", " "),
-                metadata.description,
-                " ".join(getattr(metadata, "examples", []) or []),
-            ]
+            [name.replace("_", " "), metadata.description, " ".join(getattr(metadata, "examples", []) or [])]
         )
         documents.append((name, body))
         spoken = name.replace("_", " ")
@@ -198,8 +194,7 @@ class SkillIndex:
 
         with self._lock:
             rows = self._connection.execute(
-                "SELECT name FROM tools WHERE tools MATCH ? ORDER BY bm25(tools) LIMIT ?",
-                (expression, limit),
+                "SELECT name FROM tools WHERE tools MATCH ? ORDER BY bm25(tools) LIMIT ?", (expression, limit)
             ).fetchall()
 
         return [row[0] for row in rows]
@@ -238,21 +233,10 @@ def selection_status(registry: Any) -> Dict[str, Any]:
     enabled = selection_enabled()
     limit = top_k()
 
-    return {
-        "enabled": enabled,
-        "top_k": limit,
-        "tools": tools,
-        "active": enabled and tools > limit,
-    }
+    return {"enabled": enabled, "top_k": limit, "tools": tools, "active": enabled and tools > limit}
 
 
-def _semantic_tools(
-    task: str,
-    documents: List[Tuple[str, str]],
-    limit: int,
-    *,
-    lexical_empty: bool,
-) -> List[str]:
+def _semantic_tools(task: str, documents: List[Tuple[str, str]], limit: int, *, lexical_empty: bool) -> List[str]:
     """
     Semantic ranking of registered tools over their descriptions and examples,
     used when lexical BM25 finds nothing or misses phrasing/synonyms.

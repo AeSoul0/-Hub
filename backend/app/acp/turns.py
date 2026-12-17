@@ -35,7 +35,13 @@ Notify = Callable[[dict[str, Any]], Awaitable[None]]
 Ask = Callable[[dict[str, Any]], Awaitable[Any]]
 
 # plan_view.STATUSES -> ACP PlanEntryStatus.
-_PLAN_STATUS = {"pending": "pending", "doing": "in_progress", "done": "completed", "failed": "completed", "skipped": "completed"}
+_PLAN_STATUS = {
+    "pending": "pending",
+    "doing": "in_progress",
+    "done": "completed",
+    "failed": "completed",
+    "skipped": "completed",
+}
 
 
 def reply_text(result: Any) -> str | None:
@@ -58,14 +64,7 @@ def reply_text(result: Any) -> str | None:
 class Turn:
     """A prompt of one session, from `session/prompt` to its stop reason."""
 
-    def __init__(
-        self,
-        session_id: str,
-        backend: Aehub,
-        notify: Notify,
-        ask_permission: Ask,
-        language: str,
-    ) -> None:
+    def __init__(self, session_id: str, backend: Aehub, notify: Notify, ask_permission: Ask, language: str) -> None:
         self.session_id = session_id
         self.command_id = uuid.uuid4().hex
         self._backend = backend

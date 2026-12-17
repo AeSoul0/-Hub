@@ -206,11 +206,7 @@ def client(transport: Optional[httpx.AsyncBaseTransport] = None) -> httpx.AsyncC
 
 
 async def fetch(
-    http: httpx.AsyncClient,
-    url: str,
-    limit: int,
-    progress: Optional[Any] = None,
-    accept: str = "*/*",
+    http: httpx.AsyncClient, url: str, limit: int, progress: Optional[Any] = None, accept: str = "*/*"
 ) -> bytes:
     """A file, at most `limit` bytes; `progress(n)` is told of each piece."""
     try:
@@ -263,7 +259,9 @@ async def _tree(http: httpx.AsyncClient, place: Place) -> Tuple[List[str], bool]
     hit = _cached(key)
     if hit is not None:
         return (list(hit[0]), bool(hit[1]))
-    url = f"{api_base()}/repos/{quote(place.owner)}/{quote(place.repo)}/git/trees/{quote(place.ref, safe='')}?recursive=1"
+    url = (
+        f"{api_base()}/repos/{quote(place.owner)}/{quote(place.repo)}/git/trees/{quote(place.ref, safe='')}?recursive=1"
+    )
     data = await _json(http, url, MAX_TREE_BYTES, accept="application/vnd.github+json")
     if not isinstance(data, dict) or not isinstance(data.get("tree"), list):
         raise HubError("GitHub's list of files has an unexpected shape.")
@@ -300,13 +298,20 @@ def _text(value: Any, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-async def _entries(http: httpx.AsyncClient, repo: str) -> Tuple[Dict[str, Any], List[Tuple[Dict[str, Any], Optional[Place]]]]:
+async def _entries(
+    http: httpx.AsyncClient, repo: str
+) -> Tuple[Dict[str, Any], List[Tuple[Dict[str, Any], Optional[Place]]]]:
     """The marketplace (or a collection) and each plugin with its place."""
     owner, name = check_repo(repo)
     home = Place(owner, name)
     market = await _marketplace(http, owner, name)
     if market is None:
-        collection = {"name": name, "description": "Every SKILL.md of the repository.", "source": "./", "collection": True}
+        collection = {
+            "name": name,
+            "description": "Every SKILL.md of the repository.",
+            "source": "./",
+            "collection": True,
+        }
         return {"name": repo, "metadata": {}}, [(collection, home)]
     metadata: Dict[str, Any] = market["metadata"] if isinstance(market.get("metadata"), dict) else {}
     plugin_root = str(metadata.get("pluginRoot") or "")
@@ -349,8 +354,11 @@ def skill_paths(entry: Dict[str, Any], place: Place, paths: Iterable[str], manif
                 # Folders holding skills: each child with a SKILL.md.
                 prefix = place.inside(folder) + "/"
                 found.extend(
-                    path for path in sorted(present)
-                    if path.startswith(prefix) and path.count("/") == prefix.count("/") + 1 and path.endswith("/SKILL.md")
+                    path
+                    for path in sorted(present)
+                    if path.startswith(prefix)
+                    and path.count("/") == prefix.count("/") + 1
+                    and path.endswith("/SKILL.md")
                 )
         return found[:MAX_SKILLS]
     own = place.inside("SKILL.md")
@@ -358,13 +366,16 @@ def skill_paths(entry: Dict[str, Any], place: Place, paths: Iterable[str], manif
         found.append(own)
     prefix = place.inside("skills") + "/"
     found.extend(
-        path for path in sorted(present)
+        path
+        for path in sorted(present)
         if path.startswith(prefix) and path.count("/") == prefix.count("/") + 1 and path.endswith("/SKILL.md")
     )
     return found[:MAX_SKILLS]
 
 
-def left_out(entry: Dict[str, Any], place: Place, paths: List[str], manifest: Dict[str, Any], skills: List[str]) -> Dict[str, Any]:
+def left_out(
+    entry: Dict[str, Any], place: Place, paths: List[str], manifest: Dict[str, Any], skills: List[str]
+) -> Dict[str, Any]:
     """The parts of a plugin ÆHub does not install, counted from its files."""
     prefix = place.inside("") + "/" if place.root else ""
 
@@ -374,8 +385,11 @@ def left_out(entry: Dict[str, Any], place: Place, paths: List[str], manifest: Di
 
     folders = {path.rsplit("/", 1)[0] + "/" if "/" in path else "" for path in skills}
     bundled = sum(
-        1 for path in paths
-        if not path.endswith("/SKILL.md") and path != "SKILL.md" and any(folder and path.startswith(folder) for folder in folders)
+        1
+        for path in paths
+        if not path.endswith("/SKILL.md")
+        and path != "SKILL.md"
+        and any(folder and path.startswith(folder) for folder in folders)
     )
     return {
         "commands": under("commands"),
@@ -407,7 +421,9 @@ def summary(entry: Dict[str, Any], place: Optional[Place], installed_sources: Se
     }
 
 
-async def browse(repo: str, installed_sources: Set[str], transport: Optional[httpx.AsyncBaseTransport] = None) -> Dict[str, Any]:
+async def browse(
+    repo: str, installed_sources: Set[str], transport: Optional[httpx.AsyncBaseTransport] = None
+) -> Dict[str, Any]:
     async with client(transport) as http:
         market, entries = await _entries(http, repo)
     metadata: Dict[str, Any] = market["metadata"] if isinstance(market.get("metadata"), dict) else {}
@@ -421,7 +437,9 @@ async def browse(repo: str, installed_sources: Set[str], transport: Optional[htt
     }
 
 
-async def _plugin(http: httpx.AsyncClient, repo: str, name: str) -> Tuple[Dict[str, Any], Place, List[str], bool, Dict[str, Any]]:
+async def _plugin(
+    http: httpx.AsyncClient, repo: str, name: str
+) -> Tuple[Dict[str, Any], Place, List[str], bool, Dict[str, Any]]:
     _, entries = await _entries(http, repo)
     found = next(((entry, place) for entry, place in entries if entry.get("name") == name), None)
     if found is None:
@@ -438,7 +456,9 @@ async def _plugin(http: httpx.AsyncClient, repo: str, name: str) -> Tuple[Dict[s
     return entry, place, paths, truncated, manifest
 
 
-async def details(repo: str, name: str, installed_sources: Set[str], transport: Optional[httpx.AsyncBaseTransport] = None) -> Dict[str, Any]:
+async def details(
+    repo: str, name: str, installed_sources: Set[str], transport: Optional[httpx.AsyncBaseTransport] = None
+) -> Dict[str, Any]:
     """A plugin before it is installed: each skill read and checked, the parts left out."""
     async with client(transport) as http:
         entry, place, paths, truncated, manifest = await _plugin(http, repo, name)
@@ -466,7 +486,12 @@ async def details(repo: str, name: str, installed_sources: Set[str], transport: 
             except UnicodeDecodeError:
                 item["error"] = "The file is not UTF-8 text."
             else:
-                item.update(name=parsed.name, description=_text(parsed.description, 400), warnings=list(parsed.warnings), chars=len(parsed.content))
+                item.update(
+                    name=parsed.name,
+                    description=_text(parsed.description, 400),
+                    warnings=list(parsed.warnings),
+                    chars=len(parsed.content),
+                )
             return item
 
         read_skills = await asyncio.gather(*(read(path) for path in skills))

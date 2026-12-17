@@ -33,22 +33,11 @@ from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.api.tool_shapes import (
-    InstalledApps,
-    McpRefreshed,
-    Restored,
-    ToolsView,
-    Trash,
-    TrashEmptied,
-    TrashRemoved,
-)
+from app.api.tool_shapes import InstalledApps, McpRefreshed, Restored, ToolsView, Trash, TrashEmptied, TrashRemoved
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 
-router = APIRouter(
-    prefix="/api/tools",
-    tags=["tools"],
-)
+router = APIRouter(prefix="/api/tools", tags=["tools"])
 
 TOOL_SETTINGS = (
     "AEHUB_DISABLED_TOOLS",
@@ -140,9 +129,7 @@ def sandbox_status(fresh: bool = False) -> Dict[str, Any]:
 
 
 @router.get("", response_model=ToolsView)
-async def list_tools(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def list_tools(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.agent_engine.tool_selection import selection_status
     from app.core.guardrails import agent_folders, working_directories
     from app.core.runtime_config import source_of
@@ -170,13 +157,9 @@ async def list_tools(
             # The working folders (AEHUB_ALLOWED_DIRS, set at start), then
             # the folders the owner chose for the agents (F11).
             "directories": [
-                {"path": str(path), "exists": path.is_dir(), "kind": "working"}
-                for path in working_directories()
+                {"path": str(path), "exists": path.is_dir(), "kind": "working"} for path in working_directories()
             ]
-            + [
-                {"path": str(path), "exists": path.is_dir(), "kind": "agent"}
-                for path in agent_folders()
-            ],
+            + [{"path": str(path), "exists": path.is_dir(), "kind": "agent"} for path in agent_folders()],
             "api_hosts": allowed_hosts(),
             "mcp_servers": configured_mcp_servers(),
         },
@@ -190,9 +173,7 @@ async def list_tools(
 
 
 @router.post("/mcp/refresh", response_model=McpRefreshed)
-async def refresh_mcp(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def refresh_mcp(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     from app.skills.mcp_bridge import refresh_mcp_servers
 
     if principal.role != RoleEnum.ADMIN:
@@ -212,9 +193,7 @@ def _owner(principal: Principal, action: str) -> None:
 
 
 @router.get("/trash", response_model=Trash)
-async def list_trash(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def list_trash(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     import asyncio
 
     from app.files import trash
@@ -226,8 +205,7 @@ async def list_trash(
 
 @router.get("/installed-apps", response_model=InstalledApps)
 async def list_installed_apps(
-    fresh: bool = Query(default=False),
-    principal: Principal = Depends(resolve_principal),
+    fresh: bool = Query(default=False), principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     import asyncio
 
@@ -242,10 +220,7 @@ async def list_installed_apps(
 
 
 @router.post("/trash/{item_id}/restore", response_model=Restored)
-async def restore_trash_item(
-    item_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def restore_trash_item(item_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     import asyncio
 
     from app.files import trash
@@ -259,10 +234,7 @@ async def restore_trash_item(
 
 
 @router.delete("/trash/{item_id}", response_model=TrashRemoved)
-async def remove_trash_item(
-    item_id: str,
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def remove_trash_item(item_id: str, principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     import asyncio
 
     from app.files import trash
@@ -276,9 +248,7 @@ async def remove_trash_item(
 
 
 @router.delete("/trash", response_model=TrashEmptied)
-async def empty_trash(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def empty_trash(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     import asyncio
 
     from app.files import trash

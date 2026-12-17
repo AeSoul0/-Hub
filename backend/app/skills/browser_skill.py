@@ -28,12 +28,7 @@ if TYPE_CHECKING:
     from playwright.async_api import Route, WebSocketRoute
 
 from app.core.security import Permission
-from app.skills.base import (
-    BaseSkill,
-    RiskLevel,
-    SkillMetadata,
-    ToolMetadata,
-)
+from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
 # ==============================================================================
 # BROWSER TOOL
@@ -122,8 +117,7 @@ async def browse_and_extract(url: str) -> str:
         # its answer between the check above and the connection.
         async with PinnedProxy() as proxy, async_playwright() as playwright:
             browser = await playwright.chromium.launch(
-                headless=True,
-                proxy={"server": proxy.url, "bypass": "<-loopback>"},
+                headless=True, proxy={"server": proxy.url, "bypass": "<-loopback>"}
             )
 
             try:
@@ -135,11 +129,7 @@ async def browse_and_extract(url: str) -> str:
                 try:
                     page = await context.new_page()
 
-                    await page.goto(
-                        url,
-                        wait_until="domcontentloaded",
-                        timeout=30_000,
-                    )
+                    await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
 
                     html = await page.content()
 
@@ -149,33 +139,15 @@ async def browse_and_extract(url: str) -> str:
             finally:
                 await browser.close()
 
-        soup = BeautifulSoup(
-            html,
-            "html.parser",
-        )
+        soup = BeautifulSoup(html, "html.parser")
 
-        for element in soup(
-            [
-                "script",
-                "style",
-                "nav",
-                "footer",
-                "iframe",
-                "noscript",
-            ]
-        ):
+        for element in soup(["script", "style", "nav", "footer", "iframe", "noscript"]):
             element.decompose()
 
-        text = soup.get_text(
-            separator="\n",
-            strip=True,
-        )
+        text = soup.get_text(separator="\n", strip=True)
 
         if len(text) > 10_000:
-            return (
-                text[:10_000]
-                + "\n\n[Content truncated by browser skill]"
-            )
+            return text[:10_000] + "\n\n[Content truncated by browser skill]"
 
         return text
 
@@ -213,10 +185,7 @@ class BrowserSkill(BaseSkill):
         """
         return SkillMetadata(
             name="browser_automation",
-            description=(
-                "Provides controlled browser navigation and extraction "
-                "of rendered web page content."
-            ),
+            description=("Provides controlled browser navigation and extraction of rendered web page content."),
             version="1.0.0",
         )
 
@@ -236,16 +205,22 @@ class BrowserSkill(BaseSkill):
         return {
             "browse_and_extract": ToolMetadata(
                 name="browse_and_extract",
-                examples=["apri il sito", "leggi la pagina web", "pagina", "sito", "link", "url", "open the website", "read the web page", "page", "site"],
-                description=(
-                    "Navigate to a validated URL and extract visible "
-                    "text from the rendered page."
-                ),
+                examples=[
+                    "apri il sito",
+                    "leggi la pagina web",
+                    "pagina",
+                    "sito",
+                    "link",
+                    "url",
+                    "open the website",
+                    "read the web page",
+                    "page",
+                    "site",
+                ],
+                description=("Navigate to a validated URL and extract visible text from the rendered page."),
                 risk_level=RiskLevel.MEDIUM,
                 requires_approval=False,
-                permissions_required=[
-                    Permission.NETWORK_ACCESS.value,
-                ],
+                permissions_required=[Permission.NETWORK_ACCESS.value],
                 network_access=True,
                 filesystem_access=False,
                 max_runtime=30,
@@ -254,22 +229,16 @@ class BrowserSkill(BaseSkill):
                 idempotent=True,
                 input_schema={
                     "type": "object",
-                    "properties": {
-                        "url": {
-                            "type": "string",
-                            "format": "uri",
-                        }
-                    },
+                    "properties": {"url": {"type": "string", "format": "uri"}},
                     "required": ["url"],
                     "additionalProperties": False,
                 },
-                output_schema={
-                    "type": "string",
-                },
+                output_schema={"type": "string"},
                 sandbox_profile="browser",
                 audit_policy="standard",
             )
         }
+
 
 def get_skill() -> BaseSkill:
     """

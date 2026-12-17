@@ -47,10 +47,7 @@ def version() -> str:
     """The app's version where the repository or the installed app has it."""
     if os.getenv("AEHUB_APP_VERSION"):
         return os.environ["AEHUB_APP_VERSION"]
-    for candidate in (
-        BACKEND_DIR.parent / "desktop" / "src-tauri" / "tauri.conf.json",
-        BACKEND_DIR / "version.json",
-    ):
+    for candidate in (BACKEND_DIR.parent / "desktop" / "src-tauri" / "tauri.conf.json", BACKEND_DIR / "version.json"):
         try:
             found = json.loads(candidate.read_text(encoding="utf-8")).get("version")
         except (OSError, ValueError, AttributeError):

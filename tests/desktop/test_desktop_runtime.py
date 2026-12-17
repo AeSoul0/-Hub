@@ -34,13 +34,7 @@ from app.core import cache as cache_module
 from app.core.cache import CacheService, LocalCache
 from app.core.db import get_db
 from app.core.event_bus import EventBus
-from app.core.security import (
-    Principal,
-    host_name,
-    is_cross_origin_write,
-    is_host_allowed,
-    resolve_principal,
-)
+from app.core.security import Principal, host_name, is_cross_origin_write, is_host_allowed, resolve_principal
 from app.desktop import launch
 from app.domain.models.identity import Base, RoleEnum
 

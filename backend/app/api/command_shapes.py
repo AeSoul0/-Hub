@@ -64,6 +64,3 @@ class SteerRequest(Shape):
 class SteerReply(Shape):
     # accepted, not_running (the Nucleo queues the message) or full.
     status: Literal["accepted", "not_running", "full"]
-
-
-

@@ -15,7 +15,9 @@ import re
 from typing import List
 
 # A web address: http(s), ftp, mailto, or one that starts with www.
-URL = re.compile(r"(?:\b(?:https?|ftp)://|\bmailto:|\bwww\.)[^\s<>\"'\[\]{}()]+(?:\([^\s()]*\)[^\s<>\"'\[\]{}()]*)*", re.IGNORECASE)
+URL = re.compile(
+    r"(?:\b(?:https?|ftp)://|\bmailto:|\bwww\.)[^\s<>\"'\[\]{}()]+(?:\([^\s()]*\)[^\s<>\"'\[\]{}()]*)*", re.IGNORECASE
+)
 # Punctuation that ends the sentence, not the address.
 _TRAILING = ".,;:!?…»”’"
 # [label](address) and [label](<address>).

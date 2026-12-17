@@ -2,6 +2,7 @@
 @file backend/app/core/cache.py
 @description Cache and rate limits on Redis, or in process when the desktop app runs without Redis.
 """
+
 import json
 import time
 from typing import Any, Dict, Optional, Tuple
@@ -56,6 +57,7 @@ class CacheService:
     Distributed Caching Layer (M4).
     Manages Redis connections for Session caching, Rate Limiting, and LLM Response caching.
     """
+
     _pool: Optional[redis.ConnectionPool] = None
     _local: Optional[LocalCache] = None
 
@@ -64,9 +66,7 @@ class CacheService:
         """The shared Redis connection pool, created on first use from REDIS_URL."""
         # Initialize the Redis connection pool if it doesn't exist
         if cls._pool is None:
-            cls._pool = redis.ConnectionPool.from_url(
-                settings.REDIS_URL, decode_responses=True
-            )
+            cls._pool = redis.ConnectionPool.from_url(settings.REDIS_URL, decode_responses=True)
         return cls._pool
 
     @classmethod
@@ -117,11 +117,11 @@ class CacheService:
         """
         client = await cls.get_client()
         key = f"rate_limit:{identifier}"
-        
+
         current = await client.incr(key)
         if current == 1:
             await client.expire(key, window_seconds)
-            
+
         if current > limit:
             return False
         return True

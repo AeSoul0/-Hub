@@ -128,7 +128,7 @@ def parse_source(source: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
     if not source or not source.startswith(SOURCE_PREFIX):
         return None, None
 
-    path, separator, locator = source[len(SOURCE_PREFIX):].rpartition("#")
+    path, separator, locator = source[len(SOURCE_PREFIX) :].rpartition("#")
 
     if not separator:
         return None, None
@@ -137,9 +137,7 @@ def parse_source(source: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
 
 
 def chunk_lines(
-    text: str,
-    max_chars: int = CHUNK_MAX_CHARS,
-    overlap: int = CHUNK_OVERLAP,
+    text: str, max_chars: int = CHUNK_MAX_CHARS, overlap: int = CHUNK_OVERLAP
 ) -> List[Tuple[int, int, str]]:
     """
     Split text into (first_line, last_line, chunk) of at most max_chars,
@@ -234,10 +232,17 @@ def extract_chunks(path: str, data: bytes) -> List[Tuple[str, str]]:
     if suffix == ".docx":
         text = "\n".join(docx_lines(data))
     elif suffix in (".pptx", ".xlsx"):
-        pages = pptx_slides(data) if suffix == ".pptx" else [
-            f"{name}\n{rows}" if name else rows for name, rows in xlsx_sheets(data)
+        pages = (
+            pptx_slides(data)
+            if suffix == ".pptx"
+            else [f"{name}\n{rows}" if name else rows for name, rows in xlsx_sheets(data)]
+        )
+        return [
+            (f"p{number}", chunk)
+            for number, page in enumerate(pages, start=1)
+            for chunk in chunk_text(page)
+            if page.strip()
         ]
-        return [(f"p{number}", chunk) for number, page in enumerate(pages, start=1) for chunk in chunk_text(page) if page.strip()]
     else:
         text = data.decode("utf-8-sig", errors="replace").replace("\x00", "")
 
@@ -262,11 +267,7 @@ def find_citations(text: str) -> List[Tuple[str, Optional[str], Optional[str]]]:
     return found
 
 
-def missing_citations(
-    text: str,
-    workspace_id: str,
-    session_factory: Optional[Callable[[], Any]] = None,
-) -> List[str]:
+def missing_citations(text: str, workspace_id: str, session_factory: Optional[Callable[[], Any]] = None) -> List[str]:
     """
     Citations of a text that point to no indexed location: malformed tags,
     unknown or deleted files, locations the file does not have.
@@ -291,11 +292,7 @@ def missing_citations(
                 )
             }
 
-    return [
-        tag
-        for tag, path, locator in cited
-        if not (path and locator and _source(path, locator) in existing)
-    ]
+    return [tag for tag, path, locator in cited if not (path and locator and _source(path, locator) in existing)]
 
 
 # ==============================================================================
@@ -411,12 +408,7 @@ class DocumentIndex:
         return found
 
     def _walk_root(
-        self,
-        root: Path,
-        absolute: bool,
-        found: List[Tuple[str, Path]],
-        seen: set[Path],
-        report: SyncReport,
+        self, root: Path, absolute: bool, found: List[Tuple[str, Path]], seen: set[Path], report: SyncReport
     ) -> bool:
         """
         The files of one folder, named inside it (the working folder) or by
@@ -424,9 +416,7 @@ class DocumentIndex:
         """
         for directory, dirnames, filenames in os.walk(root):
             check_stop()
-            dirnames[:] = sorted(
-                name for name in dirnames if not name.startswith(".") and name not in SKIPPED_DIRS
-            )
+            dirnames[:] = sorted(name for name in dirnames if not name.startswith(".") and name not in SKIPPED_DIRS)
 
             for name in sorted(filenames):
                 path = Path(directory) / name
@@ -592,8 +582,7 @@ class DocumentIndex:
         with self._session() as db:
             files = self._walk(report)
             known = {
-                row.path: row
-                for row in db.query(DocumentFile).filter(DocumentFile.workspace_id == self.workspace_id)
+                row.path: row for row in db.query(DocumentFile).filter(DocumentFile.workspace_id == self.workspace_id)
             }
             seen = set()
             ocr_on = ocr.ocr_ready()
@@ -623,9 +612,7 @@ class DocumentIndex:
                     report.unchanged += 1
                     continue
 
-                if (deadline is not None and time.monotonic() > deadline) or (
-                    cancel is not None and cancel.is_set()
-                ):
+                if (deadline is not None and time.monotonic() > deadline) or (cancel is not None and cancel.is_set()):
                     report.pending += 1
                     continue
 

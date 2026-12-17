@@ -26,10 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.agent_engine.application import get_agent_engine
-from app.agent_engine.approval.manager import (
-    ApprovalClosedError,
-    ApprovalManager,
-)
+from app.agent_engine.approval.manager import ApprovalClosedError, ApprovalManager
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
 from app.api.run_shapes import ApprovalRequest, PendingApproval
@@ -38,10 +35,7 @@ from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 
-router = APIRouter(
-    prefix="/api/approvals",
-    tags=["approvals"],
-)
+router = APIRouter(prefix="/api/approvals", tags=["approvals"])
 
 # Strong references keep background resumes alive until they finish.
 _resume_tasks: Set[asyncio.Task[Any]] = set()
@@ -63,9 +57,7 @@ class ApprovalDecision(BaseModel):
 # ==============================================================================
 
 
-async def resume_after_decision(
-    approval: Dict[str, Any],
-) -> None:
+async def resume_after_decision(approval: Dict[str, Any]) -> None:
     """
     Resume the run parked on this approval and publish the outcome.
 
@@ -77,36 +69,23 @@ async def resume_after_decision(
 
     try:
         run = AgentStateManager.load_agent_run(
-            run_id,
-            session_id=session_id,
-            workspace_id=approval["workspace_id"],
-            principal_id=approval["requested_by"],
+            run_id, session_id=session_id, workspace_id=approval["workspace_id"], principal_id=approval["requested_by"]
         )
 
         if run is None:
             raise LookupError(f"Run {run_id} does not exist.")
 
-        owner = Principal(
-            id=approval["requested_by"],
-            role=RoleEnum(run.role),
-            workspace_id=approval["workspace_id"],
-        )
+        owner = Principal(id=approval["requested_by"], role=RoleEnum(run.role), workspace_id=approval["workspace_id"])
 
         engine = await get_agent_engine()
 
-        result = await engine.resume(
-            run_id=run_id,
-            session_id=session_id,
-            principal=owner,
-        )
+        result = await engine.resume(run_id=run_id, session_id=session_id, principal=owner)
 
         payload: Dict[str, Any] = {
             "run_id": run_id,
             "result": result,
             # A run asked by voice answers by voice once resumed too (F3).
-            "input_channel": AgentRuntime._input_channel(
-                (run.current_state or {}).get("worker_context") or {}
-            ),
+            "input_channel": AgentRuntime._input_channel((run.current_state or {}).get("worker_context") or {}),
         }
 
     except Exception as exc:  # noqa: BLE001 - a failed resume is reported on the run.resumed event
@@ -118,23 +97,14 @@ async def resume_after_decision(
         }
 
     try:
-        await event_bus.publish(
-            session_id,
-            "run.resumed",
-            payload,
-            workspace_id=approval["workspace_id"],
-        )
+        await event_bus.publish(session_id, "run.resumed", payload, workspace_id=approval["workspace_id"])
     except Exception as exc:  # noqa: BLE001 - the bus is best effort; the run state is already saved
         logger.warning("run.resumed for run %s not delivered: %s", run_id, exc)
         pass
 
 
-def _schedule_resume(
-    approval: Dict[str, Any],
-) -> None:
-    task = asyncio.create_task(
-        resume_after_decision(approval)
-    )
+def _schedule_resume(approval: Dict[str, Any]) -> None:
+    task = asyncio.create_task(resume_after_decision(approval))
     _resume_tasks.add(task)
     task.add_done_callback(_resume_tasks.discard)
 
@@ -144,17 +114,7 @@ def _schedule_resume(
 # ==============================================================================
 
 
-def _parked_arguments(
-    approval: Dict[str, Any],
-) -> Dict[str, Any] | None:
-    """Arguments of the call parked on this approval (see _parked_call)."""
-    parked = _parked_call(approval)
-    return parked["arguments"] if parked else None
-
-
-def _parked_call(
-    approval: Dict[str, Any],
-) -> Dict[str, Any] | None:
+def _parked_call(approval: Dict[str, Any]) -> Dict[str, Any] | None:
     """
     The call parked on this approval, read from the run's durable state:
     its arguments and, for a plan (Z4), the estimate of the task.
@@ -171,11 +131,7 @@ def _parked_call(
         return None
 
     with SessionLocal() as db:
-        row = (
-            db.query(DbAgentRun)
-            .filter(DbAgentRun.id == approval["run_id"])
-            .first()
-        )
+        row = db.query(DbAgentRun).filter(DbAgentRun.id == approval["run_id"]).first()
 
     if row is None:
         return None
@@ -207,15 +163,11 @@ def _parked_call(
 
 
 @router.get("", response_model=List[PendingApproval])
-async def list_pending_approvals(
-    principal: Principal = Depends(resolve_principal),
-) -> List[Dict[str, Any]]:
+async def list_pending_approvals(principal: Principal = Depends(resolve_principal)) -> List[Dict[str, Any]]:
     """
     Return the pending approval requests of the caller's workspace.
     """
-    pending = await ApprovalManager.list_pending(
-        principal.workspace_id
-    )
+    pending = await ApprovalManager.list_pending(principal.workspace_id)
 
     for approval in pending:
         approval.setdefault("workspace_id", principal.workspace_id)
@@ -234,11 +186,7 @@ async def list_pending_approvals(
 
 
 async def record_decision(
-    approval_id: str,
-    decision: str,
-    principal: Principal,
-    *,
-    wait: bool = False,
+    approval_id: str, decision: str, principal: Principal, *, wait: bool = False
 ) -> Dict[str, Any] | None:
     """
     Record an allow/deny decision of this Principal, publish it and resume
@@ -253,10 +201,7 @@ async def record_decision(
     raises ApprovalClosedError when it was already decided or has expired.
     """
     approval = await ApprovalManager.grant_approval(
-        req_id=approval_id,
-        decision=decision,
-        decided_by=principal.id,
-        workspace_id=principal.workspace_id,
+        req_id=approval_id, decision=decision, decided_by=principal.id, workspace_id=principal.workspace_id
     )
 
     if approval is None:
@@ -266,11 +211,7 @@ async def record_decision(
         await event_bus.publish(
             approval["session_id"],
             "approval.decided",
-            {
-                "approval_id": approval["id"],
-                "run_id": approval["run_id"],
-                "decision": approval["decision"],
-            },
+            {"approval_id": approval["id"], "run_id": approval["run_id"], "decision": approval["decision"]},
             workspace_id=approval["workspace_id"],
         )
     except Exception as exc:  # noqa: BLE001 - the bus is best effort; the decision is already saved
@@ -287,9 +228,7 @@ async def record_decision(
 
 @router.post("/{approval_id}", response_model=ApprovalRequest)
 async def decide_approval(
-    approval_id: str,
-    body: ApprovalDecision,
-    principal: Principal = Depends(resolve_principal),
+    approval_id: str, body: ApprovalDecision, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, Any]:
     """
     Record an allow/deny decision and resume the parked run.
@@ -302,15 +241,9 @@ async def decide_approval(
     try:
         approval = await record_decision(approval_id, body.decision, principal)
     except ApprovalClosedError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     if approval is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Approval request not found.",
-        )
+        raise HTTPException(status_code=404, detail="Approval request not found.")
 
     return approval

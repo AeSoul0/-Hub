@@ -36,10 +36,7 @@ from app.core.security import Principal, resolve_principal
 from app.voice import engines, wake
 from app.voice.pipeline import SPEAK_TIMEOUT_SECONDS, preview_voice, speak
 
-router = APIRouter(
-    prefix="/api/voice",
-    tags=["voice"],
-)
+router = APIRouter(prefix="/api/voice", tags=["voice"])
 
 # A spoken reply, not a document: longer text is refused.
 MAX_SPEAK_CHARS = 5000
@@ -109,9 +106,7 @@ class SpokenPiece(Shape):
 
 
 @router.get("", response_model=VoiceStatus)
-async def voice_status(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def voice_status(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     del principal
 
     model, language = engines.stt_config()
@@ -131,11 +126,7 @@ async def voice_status(
             "max_cloud_chars": engines.MAX_CLOUD_CHARS,
         },
         "downloaded": engines.downloaded_models(),
-        "wake": {
-            **wake.wake_state(),
-            "own_model_path": str(wake.own_model_path()),
-            "downloaded": wake.downloaded(),
-        },
+        "wake": {**wake.wake_state(), "own_model_path": str(wake.own_model_path()), "downloaded": wake.downloaded()},
     }
 
 
@@ -144,10 +135,7 @@ FEATURE_MODELS = ("melspectrogram", "embedding_model")
 
 
 @router.get("/wake/{model}")
-async def wake_model(
-    model: str,
-    principal: Principal = Depends(resolve_principal),
-) -> FileResponse:
+async def wake_model(model: str, principal: Principal = Depends(resolve_principal)) -> FileResponse:
     del principal
 
     if model not in FEATURE_MODELS and (model == "off" or model != wake.wake_word()):
@@ -160,13 +148,13 @@ async def wake_model(
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"The wake word model could not be downloaded: {exc}") from exc
 
-    return FileResponse(path, media_type="application/octet-stream", headers={"Cache-Control": "private, max-age=86400"})
+    return FileResponse(
+        path, media_type="application/octet-stream", headers={"Cache-Control": "private, max-age=86400"}
+    )
 
 
 @router.get("/elevenlabs/voices", response_model=CloudVoices)
-async def list_elevenlabs_voices(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def list_elevenlabs_voices(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     del principal
 
     try:
@@ -181,9 +169,7 @@ async def list_elevenlabs_voices(
 
 @router.post("/speak", response_model=SpokenPiece)
 async def speak_text(
-    request: SpeakRequest,
-    response: Response,
-    principal: Principal = Depends(resolve_principal),
+    request: SpeakRequest, response: Response, principal: Principal = Depends(resolve_principal)
 ) -> Dict[str, str]:
     del principal
 
@@ -203,8 +189,7 @@ async def speak_text(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except asyncio.TimeoutError as exc:
         raise HTTPException(
-            status_code=504,
-            detail=f"The voice did not answer within {SPEAK_TIMEOUT_SECONDS:g} seconds.",
+            status_code=504, detail=f"The voice did not answer within {SPEAK_TIMEOUT_SECONDS:g} seconds."
         ) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=failure_detail("The voice failed", exc)) from exc

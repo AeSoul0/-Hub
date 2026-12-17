@@ -35,11 +35,7 @@ class BudgetManager:
         cls._validate_principal(principal_id)
 
         with SessionLocal() as db:
-            record = (
-                db.query(Budget)
-                .filter(Budget.principal_id == principal_id)
-                .first()
-            )
+            record = db.query(Budget).filter(Budget.principal_id == principal_id).first()
 
             if record is None:
                 record = Budget(
@@ -61,10 +57,7 @@ class BudgetManager:
         """
         budget = cls.get_budget(principal_id)
 
-        return max(
-            0.0,
-            float(budget.max_budget) - float(budget.consumed_budget),
-        )
+        return max(0.0, float(budget.max_budget) - float(budget.consumed_budget))
 
     @classmethod
     def check_budget(cls, principal_id: str, amount: float) -> bool:
@@ -93,12 +86,7 @@ class BudgetManager:
             return True
 
         with SessionLocal() as db:
-            record = (
-                db.query(Budget)
-                .filter(Budget.principal_id == principal_id)
-                .with_for_update()
-                .first()
-            )
+            record = db.query(Budget).filter(Budget.principal_id == principal_id).with_for_update().first()
 
             if record is None:
                 record = Budget(

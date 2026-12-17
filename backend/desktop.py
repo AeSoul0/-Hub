@@ -282,9 +282,7 @@ def run(args: argparse.Namespace) -> int:
     # kills us, so the next engine knows any server left here is an orphan.
     engine_lock = hold_engine_lock(data_dir)
     postgres = EmbeddedPostgres(
-        bin_dir=find_bin_dir(args.pg_bin),
-        data_dir=data_dir / "pgdata",
-        password=secret(store, DB_PASSWORD_KEY),
+        bin_dir=find_bin_dir(args.pg_bin), data_dir=data_dir / "pgdata", password=secret(store, DB_PASSWORD_KEY)
     )
     if postgres.stop_leftover():
         print(f"Stopped a Postgres server an earlier ÆHub left on {postgres.data_dir}.", file=sys.stderr)

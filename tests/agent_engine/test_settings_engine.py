@@ -28,12 +28,7 @@ from app.agent_engine.routing import Role, breaker_for, reset_breakers, triage_r
 from app.api import settings as settings_api
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, resolve_principal
-from app.core.settings_service import (
-    SettingsValidationError,
-    provider_view,
-    role_view,
-    validate_changes,
-)
+from app.core.settings_service import SettingsValidationError, provider_view, role_view, validate_changes
 from app.domain.models.identity import RoleEnum
 
 ADMIN = Principal(id="admin-owner", role=RoleEnum.ADMIN, workspace_id="workspace-1")

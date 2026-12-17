@@ -21,6 +21,7 @@ client registration, PKCE, refresh); this module gives it what ÆHub owns:
   opened from a run: the call fails with LoginNeeded, and the Tools page
   shows "Sign in".
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -36,12 +37,7 @@ from app.core import split_secret
 
 if TYPE_CHECKING:
     from mcp.client.auth import OAuthClientProvider
-    from mcp.shared.auth import (
-        AuthorizationCodeResult,
-        OAuthClientInformationFull,
-        OAuthClientMetadata,
-        OAuthToken,
-    )
+    from mcp.shared.auth import AuthorizationCodeResult, OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
 
 
 logger = logging.getLogger(__name__)

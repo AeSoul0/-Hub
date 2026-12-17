@@ -49,11 +49,34 @@ _DONE = {
 }
 
 EXAMPLES = {
-    "media_control": ["volume", "audio", "suono", "alza", "abbassa", "muto", "silenzia", "pausa", "play", "canzone", "louder", "quieter", "mute", "sound", "pause", "next song", "track"],
+    "media_control": [
+        "volume",
+        "audio",
+        "suono",
+        "alza",
+        "abbassa",
+        "muto",
+        "silenzia",
+        "pausa",
+        "play",
+        "canzone",
+        "louder",
+        "quieter",
+        "mute",
+        "sound",
+        "pause",
+        "next song",
+        "track",
+    ],
     "lock_screen": ["blocca lo schermo", "blocca il pc", "lock the screen", "lock my computer"],
     "take_screenshot": ["screenshot", "cattura lo schermo", "foto dello schermo", "take a screenshot"],
     "set_timer": ["timer", "conto alla rovescia", "countdown"],
-    "start_pomodoro": ["start a pomodoro", "pomodoro timer work and break", "avvia un pomodoro", "timer pomodoro lavoro e pausa"],
+    "start_pomodoro": [
+        "start a pomodoro",
+        "pomodoro timer work and break",
+        "avvia un pomodoro",
+        "timer pomodoro lavoro e pausa",
+    ],
     "set_reminder": ["ricordami", "promemoria", "remind me", "reminder"],
     "list_reminders": ["promemoria attivi", "timer attivi", "reminders", "timers"],
 }
@@ -133,7 +156,9 @@ def _screenshot() -> str:
 
     folder = documents_root()
     if not folder.is_dir():
-        raise SystemCommandError(f"The working folder {folder} does not exist: create it, or choose another one when ÆHub starts.")
+        raise SystemCommandError(
+            f"The working folder {folder} does not exist: create it, or choose another one when ÆHub starts."
+        )
     target: Path = validate_path(str(folder / f"Screenshot {datetime.now():%Y-%m-%d %H.%M.%S}.png"))
     if sys.platform == "win32":
         quoted = str(target).replace("'", "''")
@@ -209,11 +234,12 @@ async def start_pomodoro(focus_minutes: float = 25, break_minutes: float = 5, la
     break_due = reminders.due_at(minutes=break_minutes, now=focus_due)
     italian = (language or interface_language()) == "it"
     focus_end, break_end = (
-        ("Pomodoro: inizia la pausa.", "Pomodoro: pausa finita.") if italian
+        ("Pomodoro: inizia la pausa.", "Pomodoro: pausa finita.")
+        if italian
         else ("Pomodoro: your break starts now.", "Pomodoro: your break is over.")
     )
     await asyncio.to_thread(
-        reminders.schedule_many, [(focus_end, focus_due), (break_end, break_due)], scope.session_id, scope.workspace_id,
+        reminders.schedule_many, [(focus_end, focus_due), (break_end, break_due)], scope.session_id, scope.workspace_id
     )
     if italian:
         return f"Pomodoro avviato: {focus_minutes:g} minuti di lavoro e {break_minutes:g} di pausa."
@@ -262,7 +288,9 @@ class SystemSkill(BaseSkill):
         return (DESKTOP_TOOLS if self.desktop() else []) + REMINDER_TOOLS
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
-        def meta(name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any) -> ToolMetadata:
+        def meta(
+            name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any
+        ) -> ToolMetadata:
             return ToolMetadata(
                 name=name,
                 examples=EXAMPLES[name],
@@ -284,24 +312,57 @@ class SystemSkill(BaseSkill):
 
         minutes = {"type": "number", "exclusiveMinimum": 0, "maximum": 10080}
         tools = {
-            "set_timer": meta("set_timer", "Start a timer of N minutes; the Nucleo rings when it ends.", RiskLevel.LOW, {"minutes": minutes, "label": {"type": "string", "maxLength": 200}}, ["minutes"]),
+            "set_timer": meta(
+                "set_timer",
+                "Start a timer of N minutes; the Nucleo rings when it ends.",
+                RiskLevel.LOW,
+                {"minutes": minutes, "label": {"type": "string", "maxLength": 200}},
+                ["minutes"],
+            ),
             "start_pomodoro": meta(
-                "start_pomodoro", "Start one requested Pomodoro. Alerts end the focus period and break. Defaults to 25 and 5 minutes.",
-                RiskLevel.LOW, {"focus_minutes": minutes, "break_minutes": minutes, "language": {"type": "string", "enum": ["en", "it"]}}, [],
+                "start_pomodoro",
+                "Start one requested Pomodoro. Alerts end the focus period and break. Defaults to 25 and 5 minutes.",
+                RiskLevel.LOW,
+                {
+                    "focus_minutes": minutes,
+                    "break_minutes": minutes,
+                    "language": {"type": "string", "enum": ["en", "it"]},
+                },
+                [],
             ),
             "set_reminder": meta(
                 "set_reminder",
-                "Remind the user of something in N minutes, or at a time of day (at: \"18:30\"). One of minutes or at.",
+                'Remind the user of something in N minutes, or at a time of day (at: "18:30"). One of minutes or at.',
                 RiskLevel.LOW,
-                {"text": {"type": "string", "minLength": 1, "maxLength": 200}, "minutes": minutes, "at": {"type": "string", "pattern": "^([01]?[0-9]|2[0-3])(:[0-5][0-9])?$"}},
+                {
+                    "text": {"type": "string", "minLength": 1, "maxLength": 200},
+                    "minutes": minutes,
+                    "at": {"type": "string", "pattern": "^([01]?[0-9]|2[0-3])(:[0-5][0-9])?$"},
+                },
                 ["text"],
             ),
-            "list_reminders": meta("list_reminders", "List the timers and reminders still waiting.", RiskLevel.LOW, {}, []),
+            "list_reminders": meta(
+                "list_reminders", "List the timers and reminders still waiting.", RiskLevel.LOW, {}, []
+            ),
         }
         if self.desktop():
-            tools["media_control"] = meta("media_control", "Press a media key of this computer: volume up/down, mute, play/pause, next, previous track.", RiskLevel.LOW, {"action": {"type": "string", "enum": list(ACTIONS)}}, ["action"])
+            tools["media_control"] = meta(
+                "media_control",
+                "Press a media key of this computer: volume up/down, mute, play/pause, next, previous track.",
+                RiskLevel.LOW,
+                {"action": {"type": "string", "enum": list(ACTIONS)}},
+                ["action"],
+            )
             tools["lock_screen"] = meta("lock_screen", "Lock this computer's screen.", RiskLevel.LOW, {}, [])
-            tools["take_screenshot"] = meta("take_screenshot", "Take a screenshot of this computer, saved as a PNG in the working folder.", RiskLevel.MEDIUM, {}, [], modifies_files=True, filesystem_access=True)
+            tools["take_screenshot"] = meta(
+                "take_screenshot",
+                "Take a screenshot of this computer, saved as a PNG in the working folder.",
+                RiskLevel.MEDIUM,
+                {},
+                [],
+                modifies_files=True,
+                filesystem_access=True,
+            )
         return tools
 
 
@@ -309,4 +370,6 @@ def get_skill() -> BaseSkill:
     return SystemSkill()
 
 
-__all__ = ["ACTIONS", "SystemCommandError", "SystemSkill", "get_skill"] + [tool.__name__ for tool in DESKTOP_TOOLS + REMINDER_TOOLS]
+__all__ = ["ACTIONS", "SystemCommandError", "SystemSkill", "get_skill"] + [
+    tool.__name__ for tool in DESKTOP_TOOLS + REMINDER_TOOLS
+]

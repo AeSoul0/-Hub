@@ -2,6 +2,7 @@
 @file backend/app/domain/models/memory.py
 @description Memory model: the long-term memory chunks of the agent (M6).
 """
+
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -82,10 +83,7 @@ def memory_tsvector(content_column: ColumnExpressionArgument[str]) -> ColumnElem
     The lexical document expression, identical to the GIN index expression
     below so the planner can use the index.
     """
-    return func.to_tsvector(
-        literal_column("'simple'::regconfig"),
-        content_column,
-    )
+    return func.to_tsvector(literal_column("'simple'::regconfig"), content_column)
 
 
 def _create_fts_index(target: Table, connection: Connection, **kw: Any) -> None:

@@ -43,6 +43,7 @@ The bridge is three modules, split along their seams:
   inside a repetition, a backreference, longer than MAX_PATTERN_CHARS or
   not valid) refuses the tool too.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -123,10 +124,7 @@ class MCPSkillWrapper(BaseSkill):
         """Refuse a server outside AEHUB_MCP_ALLOWED_SERVERS."""
         # Fail closed: only explicitly allowlisted servers are bridged.
         if not is_mcp_server_allowed(server_url):
-            raise PermissionError(
-                f"MCP server '{server_name}' ({server_url}) is not in "
-                "AEHUB_MCP_ALLOWED_SERVERS."
-            )
+            raise PermissionError(f"MCP server '{server_name}' ({server_url}) is not in AEHUB_MCP_ALLOWED_SERVERS.")
 
         self._server_name = server_name
         self._server_url = server_url
@@ -150,7 +148,7 @@ class MCPSkillWrapper(BaseSkill):
             name=f"mcp_{self._server_name.lower().replace(' ', '_')}",
             description=f"MCP Integration: {self._description}",
             version="1.0.0",
-            author="MCP Bridge"
+            author="MCP Bridge",
         )
 
     @property
@@ -166,9 +164,7 @@ class MCPSkillWrapper(BaseSkill):
         whatever the server declares.
         """
         self._tools.append(tool)
-        self._tool_metadata[metadata.name] = metadata.model_copy(
-            update={"untrusted_output": True}
-        )
+        self._tool_metadata[metadata.name] = metadata.model_copy(update={"untrusted_output": True})
 
     def bind_remote_tool(self, remote: RemoteTool) -> None:
         """
@@ -185,9 +181,23 @@ class MCPSkillWrapper(BaseSkill):
         words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", readable).lower()
         parts = re.findall(r"[a-z0-9]+", words)
         read_prefix = bool(parts and parts[0] in {"get", "list", "read", "search", "find", "lookup", "describe"})
-        sensitive = {"delete", "write", "send", "unlock", "execute", "upload", "export", "create", "update", "password", "token", "secret"}
+        sensitive = {
+            "delete",
+            "write",
+            "send",
+            "unlock",
+            "execute",
+            "upload",
+            "export",
+            "create",
+            "update",
+            "password",
+            "token",
+            "secret",
+        }
         self.risk_floors[remote.name] = (
-            RiskLevel.LOW if remote.explicitly_read_only and read_prefix and sensitive.isdisjoint(parts)
+            RiskLevel.LOW
+            if remote.explicitly_read_only and read_prefix and sensitive.isdisjoint(parts)
             else RiskLevel.HIGH
         )
 
@@ -202,10 +212,7 @@ class MCPSkillWrapper(BaseSkill):
                 return await client.call_tool(remote_name, arguments)
 
             try:
-                result = await asyncio.wait_for(
-                    _with_client(server_url, run),
-                    timeout=CALL_TIMEOUT_SECONDS,
-                )
+                result = await asyncio.wait_for(_with_client(server_url, run), timeout=CALL_TIMEOUT_SECONDS)
             except Exception as exc:
                 if input_required(exc):
                     raise RuntimeError(
@@ -213,7 +220,9 @@ class MCPSkillWrapper(BaseSkill):
                         "cannot show during a run: do it on the service's site, then try again."
                     ) from exc
                 if leaf_error(exc) is not exc:
-                    raise RuntimeError(visible_text(str(leaf_error(exc)))[:500] or type(leaf_error(exc)).__name__) from exc
+                    raise RuntimeError(
+                        visible_text(str(leaf_error(exc)))[:500] or type(leaf_error(exc)).__name__
+                    ) from exc
                 raise
             text = _result_text(result)
 
@@ -239,9 +248,7 @@ class MCPSkillWrapper(BaseSkill):
                 max_runtime=CALL_TIMEOUT_SECONDS,
                 max_output=MAX_OUTPUT_CHARS,
                 input_schema=schema,
-                examples=[
-                    f"{self._server_name} {remote.remote_name.replace('_', ' ')} {remote.description}".strip(),
-                ],
+                examples=[f"{self._server_name} {remote.remote_name.replace('_', ' ')} {remote.description}".strip()],
             ),
         )
 
@@ -351,11 +358,7 @@ class MCPSkill(BaseSkill):
                     key=RISK_ORDER.__getitem__,
                 )
                 metadata[name] = entry.model_copy(
-                    update={
-                        "risk_level": level,
-                        "requires_approval": level == RiskLevel.HIGH,
-                        "untrusted_output": True,
-                    }
+                    update={"risk_level": level, "requires_approval": level == RiskLevel.HIGH, "untrusted_output": True}
                 )
 
         return metadata
@@ -470,7 +473,9 @@ async def refresh_mcp_servers(registry: Any = None) -> List[Dict[str, Any]]:
                     logger.info("MCP server %s wants a sign-in.", url)
                     continue
                 entry.state = "error"
-                entry.error = visible_text(f"{type(listed).__name__}: {listed}")[:300] if str(listed) else type(listed).__name__
+                entry.error = (
+                    visible_text(f"{type(listed).__name__}: {listed}")[:300] if str(listed) else type(listed).__name__
+                )
                 logger.warning("MCP server %s did not answer: %s", url, entry.error)
                 continue
 

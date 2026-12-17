@@ -70,7 +70,6 @@ DEFAULT_TIMEOUT_SECONDS = 60.0
 IMAGE_NOT_READ = "(An image is attached here, but this model cannot read images: only its name is given.)"
 
 
-
 # How hard the model thinks (IMPOSTAZIONI -> Modelli), from the least to the
 # most. Pydantic AI's `thinking` setting sends it in each provider's own form;
 # a level a model lacks goes to the nearest one it has, and a model that does
@@ -87,13 +86,7 @@ AUTO_EFFORT = "auto"
 # comes back (the Critic sent the answer back, or the last tool call
 # failed) thinks harder. The ARES principle (arXiv 2603.07915), without its
 # router model: the signals are the run's own.
-AUTO_BY_ROLE = {
-    "triage": "low",
-    "fast_worker": "low",
-    "critic": "medium",
-    "architect": "medium",
-    "research": "medium",
-}
+AUTO_BY_ROLE = {"triage": "low", "fast_worker": "low", "critic": "medium", "architect": "medium", "research": "medium"}
 AUTO_DEFAULT = "medium"
 
 
@@ -335,7 +328,11 @@ class PydanticAIAdapter(ModelProvider):
             key = self._require_key()
             return GroqModel(
                 self.model_name,
-                provider=GroqProvider(api_key=key, base_url=self._base_url, http_client=api_rate_http_client(provider, self.model_name, key)),
+                provider=GroqProvider(
+                    api_key=key,
+                    base_url=self._base_url,
+                    http_client=api_rate_http_client(provider, self.model_name, key),
+                ),
             )
 
         if provider == "anthropic":
@@ -360,7 +357,9 @@ class PydanticAIAdapter(ModelProvider):
 
         if self._client is not None:
             return GoogleModel(self.model_name, provider=GoogleProvider(client=self._client))
-        return GoogleModel(self.model_name, provider=GoogleProvider(api_key=self._require_key(), base_url=self._base_url))
+        return GoogleModel(
+            self.model_name, provider=GoogleProvider(api_key=self._require_key(), base_url=self._base_url)
+        )
 
     def _get_model(self) -> Any:
         # Rebuilt when a test (or a key rotation) swaps the client.
@@ -412,7 +411,9 @@ class PydanticAIAdapter(ModelProvider):
             if kind == "function_call":
                 flush_request()
                 response_parts.append(
-                    ToolCallPart(tool_name=item["name"], args=item.get("arguments") or "{}", tool_call_id=item["call_id"])
+                    ToolCallPart(
+                        tool_name=item["name"], args=item.get("arguments") or "{}", tool_call_id=item["call_id"]
+                    )
                 )
             elif kind == "function_call_output":
                 flush_response()
@@ -428,10 +429,16 @@ class PydanticAIAdapter(ModelProvider):
                 request_parts.append(UserPromptPart(content=f"{item['content']}\n{IMAGE_NOT_READ}"))
             elif kind == "input_image":
                 flush_response()
-                request_parts.append(UserPromptPart(content=[
-                    str(item["content"]),
-                    BinaryContent(data=base64.b64decode(item["data"], validate=True), media_type=item["media_type"]),
-                ]))
+                request_parts.append(
+                    UserPromptPart(
+                        content=[
+                            str(item["content"]),
+                            BinaryContent(
+                                data=base64.b64decode(item["data"], validate=True), media_type=item["media_type"]
+                            ),
+                        ]
+                    )
+                )
             else:
                 flush_response()
                 request_parts.append(UserPromptPart(content=str(item.get("content", ""))))
@@ -556,9 +563,7 @@ class PydanticAIAdapter(ModelProvider):
 
         text = "".join(part.content for part in response.parts if isinstance(part, TextPart))
         calls = [
-            (part.tool_call_id, part.tool_name, part.args)
-            for part in response.parts
-            if isinstance(part, ToolCallPart)
+            (part.tool_call_id, part.tool_name, part.args) for part in response.parts if isinstance(part, ToolCallPart)
         ]
 
         if draft is not None:

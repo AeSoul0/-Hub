@@ -31,11 +31,7 @@ BLOCK_MEMORY = 24 * 60 * 60
 
 
 def _keys(address: str) -> tuple[str, str, str]:
-    return (
-        f"login_guard:failures:{address}",
-        f"login_guard:blocked:{address}",
-        f"login_guard:blocks:{address}",
-    )
+    return (f"login_guard:failures:{address}", f"login_guard:blocked:{address}", f"login_guard:blocks:{address}")
 
 
 async def blocked_for(address: str) -> int:
@@ -84,12 +80,4 @@ def minutes(seconds: int) -> int:
     return max(1, -(-seconds // 60))
 
 
-__all__ = [
-    "FIRST_BLOCK",
-    "LONGEST_BLOCK",
-    "MAX_FAILURES",
-    "blocked_for",
-    "minutes",
-    "record_failure",
-    "record_success",
-]
+__all__ = ["FIRST_BLOCK", "LONGEST_BLOCK", "MAX_FAILURES", "blocked_for", "minutes", "record_failure", "record_success"]

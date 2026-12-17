@@ -22,6 +22,7 @@ alongside `mcp_servers.py` (the allowlist and the server's identity).
   Redirects are not followed. A request to this computer, for a server on
   this computer, goes straight.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -244,7 +245,9 @@ async def _list_remote_tools(server_url: str, auth: Any = None) -> List[Any]:
     async def list_all(client: Any) -> List[Any]:
         # The version both sides agreed: 2026-07-28 (stateless, discovered)
         # or an older one after the initialize handshake (ADR-097).
-        _protocols[_normalize_server_url(server_url)] = getattr(getattr(client, "session", None), "protocol_version", None)
+        _protocols[_normalize_server_url(server_url)] = getattr(
+            getattr(client, "session", None), "protocol_version", None
+        )
         tools: List[Any] = []
         cursor: Optional[str] = None
         for _ in range(MAX_DISCOVERY_PAGES):

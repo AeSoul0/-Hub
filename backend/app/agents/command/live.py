@@ -41,8 +41,9 @@ def _answer_timeout() -> float:
     return value if value > 0 else ANSWER_TIMEOUT_SECONDS
 
 
-
-async def _publish_outcome(args: tuple[Any, ...], kwargs: dict[str, Any], event_type: str, data: dict[str, Any]) -> None:
+async def _publish_outcome(
+    args: tuple[Any, ...], kwargs: dict[str, Any], event_type: str, data: dict[str, Any]
+) -> None:
     """
     The end of a live command on the workspace channel: the Nucleo still
     gets the answer (answer.final) or the error (answer.failed) when the
@@ -61,10 +62,7 @@ async def _publish_outcome(args: tuple[Any, ...], kwargs: dict[str, Any], event_
         data = {**data, "heard": str(args[0])}
     try:
         await event_bus.publish(
-            str(session_id or ""),
-            event_type,
-            data,
-            workspace_id=getattr(principal, "workspace_id", "") or "",
+            str(session_id or ""), event_type, data, workspace_id=getattr(principal, "workspace_id", "") or ""
         )
     except Exception:  # noqa: BLE001 - the HTTP reply still carries the answer
         logger.warning("The %s event of a live command was not published.", event_type)

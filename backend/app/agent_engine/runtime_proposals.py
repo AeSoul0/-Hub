@@ -10,24 +10,12 @@ from __future__ import annotations
 
 from typing import Any, List, Optional
 
-from app.agent_engine.control import (
-    RunLimits,
-    run_interruptible,
-)
+from app.agent_engine.control import RunLimits, run_interruptible
 from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.runtime_loop import _Ended, _RunLoop
-from app.contracts.errors import (
-    ApprovalRequiredError,
-    RunInterrupted,
-)
-from app.contracts.models import (
-    AgentRunStatus,
-    ToolProposal,
-)
-from app.core.security import (
-    Principal,
-    SubagentCapabilitySet,
-)
+from app.contracts.errors import ApprovalRequiredError, RunInterrupted
+from app.contracts.models import AgentRunStatus, ToolProposal
+from app.core.security import Principal, SubagentCapabilitySet
 
 
 class ProposalsMixin(RuntimeHost):
@@ -53,51 +41,32 @@ class ProposalsMixin(RuntimeHost):
         the turn. Returns _Ended when the run ends here.
         """
         for index, proposal in enumerate(proposals):
-            if not isinstance(
-                proposal,
-                ToolProposal,
-            ):
-                raise TypeError(
-                    "Worker returned an invalid ToolProposal instance."
-                )
+            if not isinstance(proposal, ToolProposal):
+                raise TypeError("Worker returned an invalid ToolProposal instance.")
 
             if proposal.run_id != run_id:
                 loop.agent_run.status = AgentRunStatus.FAILED
 
-                self._save(
-                    loop.agent_run,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
-                raise PermissionError(
-                    "Tool proposal run_id does not match the active execution run."
-                )
+                raise PermissionError("Tool proposal run_id does not match the active execution run.")
 
-            limit_stop = self._check_before_tool(
-                loop.agent_run,
-                proposal,
-                limits,
-            )
+            limit_stop = self._check_before_tool(loop.agent_run, proposal, limits)
 
             if limit_stop is not None:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    limit_stop,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run,
+                        limit_stop,
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.worker_context,
+                        loop.last_feedback,
+                    )
+                )
 
             await self._emit_state(
-                session_id,
-                run_id,
-                "tool_running",
-                workspace_id=workspace_id,
-                tool=proposal.tool_name,
+                session_id, run_id, "tool_running", workspace_id=workspace_id, tool=proposal.tool_name
             )
             loop.worker_context.setdefault("tools_used", []).append(proposal.tool_name)
 
@@ -111,11 +80,7 @@ class ProposalsMixin(RuntimeHost):
                             session_id=session_id,
                             workspace_id=workspace_id,
                             run_id=run_id,
-                            untrusted_context=bool(
-                                loop.worker_context.get(
-                                    "untrusted_context"
-                                )
-                            ),
+                            untrusted_context=bool(loop.worker_context.get("untrusted_context")),
                             capabilities=capability_set,
                             input_channel=self._input_channel(loop.worker_context),
                             exposed_tools=loop.worker_context.get("exposed_tools"),
@@ -132,52 +97,43 @@ class ProposalsMixin(RuntimeHost):
                 )
 
             except RunInterrupted as exc:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    exc,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run, exc, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback
+                    )
+                )
 
             except ApprovalRequiredError as exc:
                 # The other calls of the same turn wait in the
                 # durable state and run after the decision.
-                return _Ended(await self._park(
-                    loop.agent_run,
-                    loop.worker_context,
-                    proposal,
-                    exc.approval_id,
-                    proposals[index + 1:],
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    await self._park(
+                        loop.agent_run,
+                        loop.worker_context,
+                        proposal,
+                        exc.approval_id,
+                        proposals[index + 1 :],
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.last_feedback,
+                    )
+                )
 
-            limit_stop = self._record_effects(
-                loop.agent_run,
-                loop.worker_context["observations"][-1],
-                limits,
-            )
+            limit_stop = self._record_effects(loop.agent_run, loop.worker_context["observations"][-1], limits)
 
             if limit_stop is not None:
-                return _Ended(self._stop_run(
-                    loop.agent_run,
-                    limit_stop,
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                ))
+                return _Ended(
+                    self._stop_run(
+                        loop.agent_run,
+                        limit_stop,
+                        loop.current_attempt,
+                        loop.turn,
+                        loop.worker_context,
+                        loop.last_feedback,
+                    )
+                )
 
-            self._save(
-                loop.agent_run,
-                loop.current_attempt,
-                loop.turn,
-                loop.worker_context,
-                loop.last_feedback,
-            )
+            self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
 
         return None
 

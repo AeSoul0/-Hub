@@ -48,11 +48,4 @@ def conversation_session(principal_id: str, conversation: str) -> str:
 OUTPUTS = ("voice", "text")
 
 
-__all__ = [
-    "CONVERSATION_SEPARATOR",
-    "DELIVERIES",
-    "INPUT_CHANNELS",
-    "OUTPUTS",
-    "command_id_of",
-    "conversation_session",
-]
+__all__ = ["CONVERSATION_SEPARATOR", "DELIVERIES", "INPUT_CHANNELS", "OUTPUTS", "command_id_of", "conversation_session"]

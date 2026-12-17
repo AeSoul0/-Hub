@@ -22,12 +22,7 @@ from app.core.messages import translate
 logger = logging.getLogger(__name__)
 
 
-async def _instant_reply(
-    text: str,
-    principal: Any,
-    session_id: str,
-    input_channel: str,
-) -> Optional[dict[str, Any]]:
+async def _instant_reply(text: str, principal: Any, session_id: str, input_channel: str) -> Optional[dict[str, Any]]:
     """The reply of an instant command, or None to go on with the engine."""
     from app.instant.runner import try_instant
 
@@ -42,10 +37,7 @@ async def _instant_reply(
 
 
 async def _slash_reply(
-    text: str,
-    principal: Any,
-    session_id: str,
-    input_channel: str,
+    text: str, principal: Any, session_id: str, input_channel: str
 ) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     """
     A slash command (ADR-113): (reply, None) when it is done or refused with
@@ -65,11 +57,7 @@ async def _slash_reply(
 
 async def _instant_answer(instant: dict[str, Any], session_id: str, input_channel: str) -> dict[str, Any]:
     """The reply of an instant command, spoken when the command was."""
-    await event_bus.publish(
-        session_id,
-        "log",
-        f"[System] Instant command {instant['tool']} in {instant['ms']} ms",
-    )
+    await event_bus.publish(session_id, "log", f"[System] Instant command {instant['tool']} in {instant['ms']} ms")
     reply = clean_text_for_speech(instant["text"])
     if instant["success"] and input_channel == "voice" and instant["tool"] != "clarify_installed_app":
         # ADR-079: a spoken command is answered "Fatto: ...", by the fast
@@ -83,11 +71,7 @@ async def _instant_answer(instant: dict[str, Any], session_id: str, input_channe
         "transcription": reply,
         "audio_base64": base64_audio,
         "audio_mime": audio_mime,
-        "instant": {
-            "tool": instant["tool"],
-            "ms": instant["ms"],
-            "success": instant["success"],
-        },
+        "instant": {"tool": instant["tool"], "ms": instant["ms"], "success": instant["success"]},
     }
 
 
@@ -115,12 +99,7 @@ async def _announce_class(intent: str, role: Optional[str], session_id: str, pri
         logger.warning("The class of a live command was not published.")
 
 
-async def _decision_reply(
-    text: str,
-    principal: Any,
-    session_id: str,
-    input_channel: str,
-) -> Optional[dict[str, Any]]:
+async def _decision_reply(text: str, principal: Any, session_id: str, input_channel: str) -> Optional[dict[str, Any]]:
     """A few words when the text decides a pending approval, else None."""
     from app.core.interface import interface_language
     from app.instant.approvals import try_decision
@@ -134,9 +113,7 @@ async def _decision_reply(
         return None
 
     await event_bus.publish(
-        session_id,
-        "log",
-        f"[System] Approval {decided['decision'] or 'closed'} in a word, {decided['ms']} ms",
+        session_id, "log", f"[System] Approval {decided['decision'] or 'closed'} in a word, {decided['ms']} ms"
     )
     base64_audio, audio_mime = await _voice(decided["text"])
     return {

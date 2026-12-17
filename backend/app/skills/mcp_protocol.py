@@ -17,6 +17,7 @@
 - **The text of a result**, for the model: images and binary resources are
   named, not passed on, and hidden characters are removed (ADR-094).
 """
+
 from __future__ import annotations
 
 import json

@@ -36,10 +36,7 @@ from app.google import oauth
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(
-    prefix="/api/google",
-    tags=["google"],
-)
+router = APIRouter(prefix="/api/google", tags=["google"])
 
 RETURN_PATH = "/control-plane/tools"
 
@@ -128,7 +125,9 @@ class ConnectRequest(BaseModel):
 
 
 @router.post("/connect", response_model=GoogleSignIn)
-async def google_connect(body: ConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)) -> Dict[str, str]:
+async def google_connect(
+    body: ConnectRequest, request: Request, principal: Principal = Depends(resolve_principal)
+) -> Dict[str, str]:
     _owner(principal)
     # The page's own origin (checked by the origin guard for this POST).
     origin = (request.headers.get("origin") or body.origin or "").rstrip("/")
@@ -180,7 +179,9 @@ async def google_callback(
         account = await api.profile()
     except Exception as exc:  # noqa: BLE001 - connected all the same; the page shows the problem
         logger.warning("Google profile not read: %s", exc)
-    await asyncio.to_thread(_audit, used.owner_id, used.workspace_id, "connect", {"account": account, "scopes": list(oauth.SCOPES)})
+    await asyncio.to_thread(
+        _audit, used.owner_id, used.workspace_id, "connect", {"account": account, "scopes": list(oauth.SCOPES)}
+    )
     return desktop_done("Google", True) or RedirectResponse(target, status_code=303)
 
 

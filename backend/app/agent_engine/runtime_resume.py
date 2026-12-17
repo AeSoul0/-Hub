@@ -14,18 +14,9 @@ from app.agent_engine.events import EventDispatcher
 from app.agent_engine.planning.plan_estimate import PLAN_TOOL, not_confirmed
 from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.state.manager import AgentStateManager
-from app.contracts.errors import (
-    ApprovalRequiredError,
-    RunInterrupted,
-)
-from app.contracts.models import (
-    AgentRun,
-    AgentRunStatus,
-    ToolProposal,
-)
-from app.core.security import (
-    Principal,
-)
+from app.contracts.errors import ApprovalRequiredError, RunInterrupted
+from app.contracts.models import AgentRun, AgentRunStatus, ToolProposal
+from app.core.security import Principal
 
 
 class ResumeMixin(RuntimeHost):
@@ -35,12 +26,7 @@ class ResumeMixin(RuntimeHost):
     """
 
     def _close_parked_run(
-        self,
-        run_id: str,
-        session_id: str,
-        workspace_id: str,
-        principal: Principal,
-        reason: str,
+        self, run_id: str, session_id: str, workspace_id: str, principal: Principal, reason: str
     ) -> bool:
         """
         Close as CANCELLED a parked run that is resumed while every run is
@@ -52,18 +38,12 @@ class ResumeMixin(RuntimeHost):
         """
         try:
             agent_run = AgentStateManager.load_agent_run(
-                run_id,
-                session_id=session_id,
-                workspace_id=workspace_id,
-                principal_id=principal.id,
+                run_id, session_id=session_id, workspace_id=workspace_id, principal_id=principal.id
             )
         except PermissionError:
             return False
 
-        if agent_run is None or agent_run.status not in (
-            AgentRunStatus.WAITING_APPROVAL,
-            AgentRunStatus.WAITING_TOOL,
-        ):
+        if agent_run is None or agent_run.status not in (AgentRunStatus.WAITING_APPROVAL, AgentRunStatus.WAITING_TOOL):
             return False
 
         state = agent_run.current_state or {}
@@ -83,11 +63,7 @@ class ResumeMixin(RuntimeHost):
         )
 
         EventDispatcher().dispatch(
-            "run.cancelled",
-            run_id=run_id,
-            session_id=session_id,
-            workspace_id=workspace_id,
-            reason=reason,
+            "run.cancelled", run_id=run_id, session_id=session_id, workspace_id=workspace_id, reason=reason
         )
 
         return True
@@ -134,36 +110,20 @@ class ResumeMixin(RuntimeHost):
             session_id=agent_run.session_id,
             workspace_id=agent_run.workspace_id,
             tool=proposal.tool_name,
-            details={
-                "approval_id": approval_id,
-            },
+            details={"approval_id": approval_id},
         )
 
         # Saved first: whoever reacts to the event reads the parked call.
-        self._save(
-            agent_run,
-            current_attempt,
-            turn,
-            worker_context,
-            last_feedback,
-        )
+        self._save(agent_run, current_attempt, turn, worker_context, last_feedback)
 
         await self._notify(
             agent_run.session_id,
             "approval.requested",
-            {
-                "approval_id": approval_id,
-                "run_id": agent_run.run_id,
-                "tool": proposal.tool_name,
-            },
+            {"approval_id": approval_id, "run_id": agent_run.run_id, "tool": proposal.tool_name},
             workspace_id=agent_run.workspace_id,
         )
 
-        return {
-            "status": "WAITING_APPROVAL",
-            "run_id": agent_run.run_id,
-            "approval_id": approval_id,
-        }
+        return {"status": "WAITING_APPROVAL", "run_id": agent_run.run_id, "approval_id": approval_id}
 
     async def _resume_pending_tool_call(
         self,
@@ -191,15 +151,11 @@ class ResumeMixin(RuntimeHost):
         Returns a result to hand back to the caller, or None when the run
         should continue with the next Worker turn.
         """
-        pending = worker_context.get(
-            "pending_tool_call"
-        )
+        pending = worker_context.get("pending_tool_call")
 
         if not pending:
             agent_run.status = AgentRunStatus.RUNNING
-            AgentStateManager.save_agent_run(
-                agent_run
-            )
+            AgentStateManager.save_agent_run(agent_run)
             return None
 
         status = await ApprovalManager.check_approval_status(
@@ -212,25 +168,17 @@ class ResumeMixin(RuntimeHost):
         )
 
         if status == "WAITING_APPROVAL":
-            return {
-                "status": "WAITING_APPROVAL",
-                "run_id": run_id,
-                "approval_id": pending.get("approval_id"),
-            }
+            return {"status": "WAITING_APPROVAL", "run_id": run_id, "approval_id": pending.get("approval_id")}
 
         if status != "APPROVED":
             worker_context["pending_tool_call"] = None
             worker_context["queued_tool_calls"] = []
             agent_run.status = AgentRunStatus.CANCELLED
-            agent_run.error = (
-                f"Approval for tool '{pending['tool_name']}' was denied."
-            )
+            agent_run.error = f"Approval for tool '{pending['tool_name']}' was denied."
             if pending["tool_name"] == PLAN_TOOL and (worker_context.get("plan") or {}).get("estimate"):
                 # A "no" to the estimate of a long task (Z4, ADR-054).
                 agent_run.error = str(not_confirmed())
-            agent_run.errors.append(
-                agent_run.error
-            )
+            agent_run.errors.append(agent_run.error)
 
             EventDispatcher().dispatch(
                 "run.cancelled",
@@ -240,18 +188,9 @@ class ResumeMixin(RuntimeHost):
                 tool=pending["tool_name"],
             )
 
-            self._save(
-                agent_run,
-                current_attempt,
-                turn,
-                worker_context,
-                last_feedback,
-            )
+            self._save(agent_run, current_attempt, turn, worker_context, last_feedback)
 
-            return {
-                "status": "DENIED",
-                "run_id": run_id,
-            }
+            return {"status": "DENIED", "run_id": run_id}
 
         agent_run.status = AgentRunStatus.RUNNING
 
@@ -284,21 +223,10 @@ class ResumeMixin(RuntimeHost):
         for index, proposal in enumerate(proposals):
             # The approved call was checked when it was proposed.
             if index > 0:
-                limit_stop = self._check_before_tool(
-                    agent_run,
-                    proposal,
-                    limits,
-                )
+                limit_stop = self._check_before_tool(agent_run, proposal, limits)
 
                 if limit_stop is not None:
-                    return self._stop_run(
-                        agent_run,
-                        limit_stop,
-                        current_attempt,
-                        turn,
-                        worker_context,
-                        last_feedback,
-                    )
+                    return self._stop_run(agent_run, limit_stop, current_attempt, turn, worker_context, last_feedback)
 
             try:
                 observation = await self._execute_proposal(
@@ -307,33 +235,18 @@ class ResumeMixin(RuntimeHost):
                     session_id=session_id,
                     workspace_id=workspace_id,
                     run_id=run_id,
-                    untrusted_context=bool(
-                        worker_context.get(
-                            "untrusted_context"
-                        )
-                    ),
+                    untrusted_context=bool(worker_context.get("untrusted_context")),
                     capabilities=capability_set,
                     input_channel=self._input_channel(worker_context),
                     exposed_tools=worker_context.get("exposed_tools"),
                     delegation=self._delegation_scope(
-                        agent_run,
-                        principal,
-                        limits,
-                        capability_set,
-                        plan=worker_context.setdefault("plan", {}),
+                        agent_run, principal, limits, capability_set, plan=worker_context.setdefault("plan", {})
                     ),
                 )
 
             except RunInterrupted as exc:
                 # A "no" to the estimate of the plan (Z4) ends the run here.
-                return self._stop_run(
-                    agent_run,
-                    exc,
-                    current_attempt,
-                    turn,
-                    worker_context,
-                    last_feedback,
-                )
+                return self._stop_run(agent_run, exc, current_attempt, turn, worker_context, last_feedback)
 
             except ApprovalRequiredError as exc:
                 if index == 0:
@@ -344,39 +257,19 @@ class ResumeMixin(RuntimeHost):
                     worker_context,
                     proposal,
                     exc.approval_id,
-                    proposals[index + 1:],
+                    proposals[index + 1 :],
                     current_attempt,
                     turn,
                     last_feedback,
                 )
 
-            self._record_observation(
-                worker_context,
-                observation,
-            )
+            self._record_observation(worker_context, observation)
 
-            limit_stop = self._record_effects(
-                agent_run,
-                observation,
-                limits,
-            )
+            limit_stop = self._record_effects(agent_run, observation, limits)
 
             if limit_stop is not None:
-                return self._stop_run(
-                    agent_run,
-                    limit_stop,
-                    current_attempt,
-                    turn,
-                    worker_context,
-                    last_feedback,
-                )
+                return self._stop_run(agent_run, limit_stop, current_attempt, turn, worker_context, last_feedback)
 
-        self._save(
-            agent_run,
-            current_attempt,
-            turn,
-            worker_context,
-            last_feedback,
-        )
+        self._save(agent_run, current_attempt, turn, worker_context, last_feedback)
 
         return None

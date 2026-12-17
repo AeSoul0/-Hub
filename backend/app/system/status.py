@@ -288,7 +288,14 @@ async def check_updates(endpoint: str = UPDATE_ENDPOINT) -> Dict[str, Any]:
         data = response.json()
         latest = str(data["version"]).lstrip("v")
     except Exception as exc:  # noqa: BLE001 - a status probe reports the error instead of raising
-        return {"current": current, "latest": None, "newer": None, "published_at": None, "notes": None, "error": _short_error(exc)}
+        return {
+            "current": current,
+            "latest": None,
+            "newer": None,
+            "published_at": None,
+            "notes": None,
+            "error": _short_error(exc),
+        }
 
     newer = _version_key(latest) > _version_key(current) if current else None
 

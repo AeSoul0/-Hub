@@ -33,14 +33,7 @@ from uuid import uuid4
 from app.agent_engine.adapters.base import ModelProvider
 from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 from app.agent_engine.checker import AgentChecker
-from app.agent_engine.routing import (
-    ModelRouter,
-    Role,
-    command_model,
-    command_role,
-    ensure_distinct_models,
-    triage_role,
-)
+from app.agent_engine.routing import ModelRouter, Role, command_model, command_role, ensure_distinct_models, triage_role
 from app.agent_engine.runtime import AgentRuntime
 from app.agent_engine.state.manager import AgentStateManager
 from app.core.runtime_config import config_value
@@ -66,11 +59,7 @@ class NativeAgentWorker:
     introduced here.
     """
 
-    def __init__(
-        self,
-        model_provider: ModelProvider,
-        system_prompt: str,
-    ) -> None:
+    def __init__(self, model_provider: ModelProvider, system_prompt: str) -> None:
         """
         Initialize the worker with a model provider and fixed system contract.
         """
@@ -93,20 +82,13 @@ class NativeAgentWorker:
         parts = [self.system_prompt, app_context(), style_rules(), spoken]
         return "\n\n".join(part for part in parts if part)
 
-    async def generate(
-        self,
-        context: Dict[str, Any],
-    ) -> Dict[str, Any]:
+    async def generate(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """
         Generate exactly one worker step through the model provider.
         """
-        worker_context = dict(
-            context
-        )
+        worker_context = dict(context)
 
-        worker_context["system_prompt"] = (
-            self.full_system_prompt()
-        )
+        worker_context["system_prompt"] = self.full_system_prompt()
         if worker_context.get("subagents_requested"):
             # The owner asked for subagents: the same text on every turn
             # of the run, so the provider still caches it.
@@ -114,14 +96,9 @@ class NativeAgentWorker:
 
             worker_context["system_prompt"] += "\n\n" + WORKER_INSTRUCTION
 
-        worker_context.setdefault(
-            "role",
-            "agent",
-        )
+        worker_context.setdefault("role", "agent")
 
-        return await self.model_provider.generate(
-            worker_context
-        )
+        return await self.model_provider.generate(worker_context)
 
 
 # ==============================================================================
@@ -185,71 +162,41 @@ class AgentEngine:
             RoutingConfigError: when the Critic would share a model with an
             Implementer (fail closed).
         """
-        self.worker_system_prompt = (
-            worker_system_prompt
-            or (
-                "You are the native ÆHub agent worker. "
-                "Follow the task exactly, respect the trusted execution "
-                "context, and return only the requested result."
-            )
+        self.worker_system_prompt = worker_system_prompt or (
+            "You are the native ÆHub agent worker. "
+            "Follow the task exactly, respect the trusted execution "
+            "context, and return only the requested result."
         )
 
         if model_provider is None and model_name != "default":
-            model_provider = PydanticAIAdapter.for_provider(
-                "openai",
-                model_name,
-            )
+            model_provider = PydanticAIAdapter.for_provider("openai", model_name)
 
         self.router: Optional[ModelRouter] = None
         self.model_provider = model_provider
 
         if model_provider is not None:
             checker_provider = checker_provider or PydanticAIAdapter.for_provider(
-                "openai",
-                (
-                    checker_model_name
-                    or config_value("AEHUB_CHECKER_MODEL")
-                    or model_provider.model_name
-                ),
+                "openai", (checker_model_name or config_value("AEHUB_CHECKER_MODEL") or model_provider.model_name)
             )
-            ensure_distinct_models(
-                model_provider,
-                checker_provider,
-            )
+            ensure_distinct_models(model_provider, checker_provider)
         else:
             self.router = router or ModelRouter()
-            checker_provider = (
-                checker_provider
-                or self.router.provider_for(Role.CRITIC)
-            )
+            checker_provider = checker_provider or self.router.provider_for(Role.CRITIC)
 
         self.worker = (
-            NativeAgentWorker(
-                model_provider=model_provider,
-                system_prompt=self.worker_system_prompt,
-            )
+            NativeAgentWorker(model_provider=model_provider, system_prompt=self.worker_system_prompt)
             if model_provider is not None
             else None
         )
 
-        self.checker = AgentChecker(
-            model_provider=checker_provider,
-        )
+        self.checker = AgentChecker(model_provider=checker_provider)
 
-        self.runtime = (
-            runtime
-            or AgentRuntime()
-        )
+        self.runtime = runtime or AgentRuntime()
 
         # delegate_task reaches the engine through the runtime (F8).
         self.runtime.delegator = self.delegate
 
-    def worker_for(
-        self,
-        task: str,
-        role: Optional[str] = None,
-        model: Optional[str] = None,
-    ) -> NativeAgentWorker:
+    def worker_for(self, task: str, role: Optional[str] = None, model: Optional[str] = None) -> NativeAgentWorker:
         """
         Return the worker for a task: the fixed one in single-model mode,
         otherwise the failover chain of the role chosen for the command, or
@@ -276,11 +223,7 @@ class AgentEngine:
     # PUBLIC INVOCATION
     # ==========================================================================
 
-    async def ainvoke(
-        self,
-        input_state: Dict[str, Any],
-        config: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+    async def ainvoke(self, input_state: Dict[str, Any], config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
         Invoke the native AgentRuntime using the compatibility state contract.
 
@@ -295,90 +238,39 @@ class AgentEngine:
         """
         config = config or {}
 
-        session_id = str(
-            input_state.get(
-                "session_id",
-                "",
-            )
-        )
+        session_id = str(input_state.get("session_id", ""))
 
         if not session_id:
-            raise ValueError(
-                "Agent invocation requires a valid session_id."
-            )
+            raise ValueError("Agent invocation requires a valid session_id.")
 
-        principal = input_state.get(
-            "principal"
-        )
+        principal = input_state.get("principal")
 
-        if not isinstance(
-            principal,
-            Principal,
-        ):
-            raise ValueError(
-                "Agent invocation requires a valid Principal."
-            )
+        if not isinstance(principal, Principal):
+            raise ValueError("Agent invocation requires a valid Principal.")
 
-        if (
-            not principal.workspace_id
-            or not principal.workspace_id.strip()
-        ):
-            raise ValueError(
-                "Agent invocation requires a valid principal workspace."
-            )
+        if not principal.workspace_id or not principal.workspace_id.strip():
+            raise ValueError("Agent invocation requires a valid principal workspace.")
 
-        messages = input_state.get(
-            "messages",
-            [],
-        )
+        messages = input_state.get("messages", [])
 
-        intent = input_state.get(
-            "current_intent",
-            self._extract_last_message(
-                messages
-            ),
-        )
+        intent = input_state.get("current_intent", self._extract_last_message(messages))
 
-        if (
-            not intent
-            or not str(intent).strip()
-        ):
-            raise ValueError(
-                "Agent invocation requires a non-empty task."
-            )
+        if not intent or not str(intent).strip():
+            raise ValueError("Agent invocation requires a non-empty task.")
 
-        configurable = config.get(
-            "configurable",
-            {},
-        )
+        configurable = config.get("configurable", {})
 
-        run_id = (
-            input_state.get(
-                "run_id"
-            )
-            or configurable.get(
-                "run_id"
-            )
-        )
+        run_id = input_state.get("run_id") or configurable.get("run_id")
 
         # "voice" only for a transcript from app.voice (ADR-021); anything
         # else is a typed task.
-        input_channel = (
-            "voice"
-            if input_state.get("input_channel") == "voice"
-            else "text"
-        )
+        input_channel = "voice" if input_state.get("input_channel") == "voice" else "text"
 
         # A role chosen for this command (F8) is kept with the task, so a
         # resumed run goes back to the same role.
         chosen = command_role(input_state.get("role"))
 
-        task: Dict[str, Any] = {
-            "description": str(
-                intent
-            ),
-            "input_channel": input_channel,
-        }
+        task: Dict[str, Any] = {"description": str(intent), "input_channel": input_channel}
 
         if chosen is not None:
             task["role"] = chosen.value
@@ -396,52 +288,26 @@ class AgentEngine:
         result = await self.runtime.execute_task(
             task=task,
             orchestrator=None,
-            worker=self.worker_for(
-                str(intent),
-                chosen.value if chosen is not None else None,
-                task.get("model"),
-            ),
+            worker=self.worker_for(str(intent), chosen.value if chosen is not None else None, task.get("model")),
             checker=self.checker,
-            run_id=(
-                str(run_id)
-                if run_id
-                else None
-            ),
+            run_id=(str(run_id) if run_id else None),
             session_id=session_id,
             workspace_id=principal.workspace_id,
             principal=principal,
         )
 
-        message = SimpleNamespace(
-            content=(
-                result
-                if result is not None
-                else ""
-            )
-        )
+        message = SimpleNamespace(content=(result if result is not None else ""))
 
         return {
-            "messages": [
-                message,
-            ],
+            "messages": [message],
             "session_id": session_id,
-            "current_intent": str(
-                intent
-            ),
+            "current_intent": str(intent),
             "principal": principal,
-            "run_id": (
-                str(run_id)
-                if run_id
-                else None
-            ),
+            "run_id": (str(run_id) if run_id else None),
         }
 
     async def run(
-        self,
-        session_id: str,
-        task: str,
-        principal: Principal,
-        input_channel: str = "text",
+        self, session_id: str, task: str, principal: Principal, input_channel: str = "text"
     ) -> Dict[str, Any]:
         """
         Execute one new agent interaction with an explicit run identifier.
@@ -451,46 +317,26 @@ class AgentEngine:
         application boundaries migrate to the canonical AgentEngine facade.
         """
         if not session_id:
-            raise ValueError(
-                "session_id is required."
-            )
+            raise ValueError("session_id is required.")
 
-        if (
-            not task
-            or not task.strip()
-        ):
-            raise ValueError(
-                "task is required."
-            )
+        if not task or not task.strip():
+            raise ValueError("task is required.")
 
-        if not isinstance(
-            principal,
-            Principal,
-        ):
-            raise ValueError(
-                "principal is required."
-            )
+        if not isinstance(principal, Principal):
+            raise ValueError("principal is required.")
 
         run_id = f"run_{uuid4().hex}"
 
         return await self.ainvoke(
             {
-                "messages": [
-                    SimpleNamespace(
-                        content=task,
-                    )
-                ],
+                "messages": [SimpleNamespace(content=task)],
                 "session_id": session_id,
                 "current_intent": task,
                 "principal": principal,
                 "run_id": run_id,
                 "input_channel": input_channel,
             },
-            config={
-                "configurable": {
-                    "run_id": run_id,
-                }
-            },
+            config={"configurable": {"run_id": run_id}},
         )
 
     async def spawn_subagent(
@@ -516,9 +362,7 @@ class AgentEngine:
         permissions and budget to what the parent may use.
         """
         if not isinstance(principal, Principal):
-            raise ValueError(
-                "principal is required."
-            )
+            raise ValueError("principal is required.")
 
         try:
             routed = command_role(role)
@@ -532,16 +376,11 @@ class AgentEngine:
             role=role,
             budget=budget,
             permissions=(
-                list(permissions)
-                if permissions is not None
-                else [permission.value for permission in Permission]
+                list(permissions) if permissions is not None else [permission.value for permission in Permission]
             ),
             deadline=deadline,
             result_schema=result_schema or {},
-            worker_provider=self.worker_for(
-                task,
-                routed.value if routed is not None else None,
-            ).model_provider,
+            worker_provider=self.worker_for(task, routed.value if routed is not None else None).model_provider,
             checker=self.checker,
             allowed_tools=allowed_tools,
             session_id=session_id,
@@ -598,10 +437,7 @@ class AgentEngine:
             error = str(exc)
 
         child = AgentStateManager.load_agent_run(
-            child_run_id,
-            session_id=session_id,
-            workspace_id=principal.workspace_id,
-            principal_id=principal.id,
+            child_run_id, session_id=session_id, workspace_id=principal.workspace_id, principal_id=principal.id
         )
 
         return {
@@ -613,12 +449,7 @@ class AgentEngine:
             "cost": float((child.usage or {}).get("cost", 0.0)) if child is not None else 0.0,
         }
 
-    async def resume(
-        self,
-        run_id: str,
-        session_id: str,
-        principal: Principal,
-    ) -> Any:
+    async def resume(self, run_id: str, session_id: str, principal: Principal) -> Any:
         """
         Resume an existing run, typically after a human approval decision.
 
@@ -627,53 +458,30 @@ class AgentEngine:
         authoritative.
         """
         if not run_id or not session_id:
-            raise ValueError(
-                "run_id and session_id are required."
-            )
+            raise ValueError("run_id and session_id are required.")
 
-        if not isinstance(
-            principal,
-            Principal,
-        ):
-            raise ValueError(
-                "principal is required."
-            )
+        if not isinstance(principal, Principal):
+            raise ValueError("principal is required.")
 
         existing = AgentStateManager.load_agent_run(
-            run_id,
-            session_id=session_id,
-            workspace_id=principal.workspace_id,
-            principal_id=principal.id,
+            run_id, session_id=session_id, workspace_id=principal.workspace_id, principal_id=principal.id
         )
 
         if existing is None:
-            raise LookupError(
-                f"Run {run_id} does not exist."
-            )
+            raise LookupError(f"Run {run_id} does not exist.")
 
         # Triage is deterministic: the persisted task routes to the same role.
-        persisted_task = (
-            (existing.current_state or {})
-            .get("worker_context", {})
-            .get("task")
-            or {}
-        )
+        persisted_task = (existing.current_state or {}).get("worker_context", {}).get("task") or {}
 
         return await self.runtime.execute_task(
             task={},
             orchestrator=None,
             worker=self.worker_for(
-                str(persisted_task.get("description", ""))
-                if isinstance(persisted_task, dict)
-                else str(persisted_task),
+                str(persisted_task.get("description", "")) if isinstance(persisted_task, dict) else str(persisted_task),
                 # The role chosen for the command, kept with the task (F8).
-                persisted_task.get("role")
-                if isinstance(persisted_task, dict)
-                else None,
+                persisted_task.get("role") if isinstance(persisted_task, dict) else None,
                 # And the model chosen for it (roadmap point 6).
-                persisted_task.get("model")
-                if isinstance(persisted_task, dict)
-                else None,
+                persisted_task.get("model") if isinstance(persisted_task, dict) else None,
             ),
             checker=self.checker,
             run_id=run_id,
@@ -687,9 +495,7 @@ class AgentEngine:
     # ==========================================================================
 
     @staticmethod
-    def _extract_last_message(
-        messages: list[Any],
-    ) -> str:
+    def _extract_last_message(messages: list[Any]) -> str:
         """
         Extract textual content from the last message.
 
@@ -701,24 +507,10 @@ class AgentEngine:
 
         last = messages[-1]
 
-        if isinstance(
-            last,
-            dict,
-        ):
-            return str(
-                last.get(
-                    "content",
-                    "",
-                )
-            )
+        if isinstance(last, dict):
+            return str(last.get("content", ""))
 
-        return str(
-            getattr(
-                last,
-                "content",
-                last,
-            )
-        )
+        return str(getattr(last, "content", last))
 
 
 # ==============================================================================
@@ -726,9 +518,7 @@ class AgentEngine:
 # ==============================================================================
 
 
-_agent_engine: Optional[
-    AgentEngine
-] = None
+_agent_engine: Optional[AgentEngine] = None
 
 
 async def get_agent_engine() -> AgentEngine:
@@ -757,9 +547,4 @@ def reset_agent_engine() -> None:
     _agent_engine = None
 
 
-__all__ = [
-    "AgentEngine",
-    "NativeAgentWorker",
-    "get_agent_engine",
-    "reset_agent_engine",
-]
+__all__ = ["AgentEngine", "NativeAgentWorker", "get_agent_engine", "reset_agent_engine"]

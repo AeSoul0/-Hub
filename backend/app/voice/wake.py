@@ -44,10 +44,7 @@ PINNED: Dict[str, Dict[str, str]] = {
         "file": "hey_jarvis_v0.1.onnx",
         "sha256": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb",
     },
-    "alexa": {
-        "file": "alexa_v0.1.onnx",
-        "sha256": "6ff566a01d12670e8d9e3c59da32651db1575d17272a601b7f8a39283dfbae3e",
-    },
+    "alexa": {"file": "alexa_v0.1.onnx", "sha256": "6ff566a01d12670e8d9e3c59da32651db1575d17272a601b7f8a39283dfbae3e"},
     "hey_mycroft": {
         "file": "hey_mycroft_v0.1.onnx",
         "sha256": "c2a311e8fa1338de89c31b3b46dc4dffd4af2f9a8d6ddead48893c2d301b1f18",
@@ -111,11 +108,7 @@ def own_model_path() -> Path:
 def wake_state() -> Dict[str, object]:
     """What the Nucleo needs to listen (part of GET /api/interface)."""
     word = wake_word()
-    return {
-        "word": word,
-        "label": LABELS.get(word, ""),
-        "threshold": wake_threshold(),
-    }
+    return {"word": word, "label": LABELS.get(word, ""), "threshold": wake_threshold()}
 
 
 def _sha256(path: Path) -> str:
@@ -154,8 +147,7 @@ def model_path(name: str) -> Path:
         path = own_model_path()
         if not path.is_file():
             raise WakeModelUnavailable(
-                f"The Aurora model is not there: put your openWakeWord model in {path}, "
-                "or choose a ready-made word."
+                f"The Aurora model is not there: put your openWakeWord model in {path}, or choose a ready-made word."
             )
         if path.stat().st_size > MAX_MODEL_BYTES:
             raise WakeModelUnavailable(f"{path} is too large to be a wake word model.")
@@ -174,8 +166,7 @@ def model_path(name: str) -> Path:
         actual = hashlib.sha256(data).hexdigest()
         if actual != pinned["sha256"]:
             raise WakeModelUnavailable(
-                f"Wake model {pinned['file']} has SHA-256 {actual}, expected {pinned['sha256']}. "
-                "The file was not used."
+                f"Wake model {pinned['file']} has SHA-256 {actual}, expected {pinned['sha256']}. The file was not used."
             )
         partial = path.with_suffix(".part")
         partial.write_bytes(data)

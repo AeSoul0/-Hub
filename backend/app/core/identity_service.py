@@ -17,11 +17,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.core.clock import utc_now
 from app.core.db import get_db
 from app.core.principal import Principal
-from app.domain.models.identity import (
-    RoleEnum,
-    User,
-    WorkspaceMembership,
-)
+from app.domain.models.identity import RoleEnum, User, WorkspaceMembership
 from app.domain.models.identity import Session as SessionModel
 
 SESSION_COOKIE = "aehub_session_token"
@@ -41,9 +37,7 @@ def hash_session_token(session_token: str) -> str:
     row cannot be replayed as a cookie. The hash doubles as the stable,
     non-secret session identifier (distinct from the user id).
     """
-    return hashlib.sha256(
-        session_token.encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(session_token.encode("utf-8")).hexdigest()
 
 
 class IdentityService:
@@ -59,52 +53,24 @@ class IdentityService:
 
     @classmethod
     def create_session(
-        cls,
-        db: DBSession,
-        user_id: str,
-        workspace_id: str,
-        role: RoleEnum,
-        *,
-        device_id: str | None = None,
+        cls, db: DBSession, user_id: str, workspace_id: str, role: RoleEnum, *, device_id: str | None = None
     ) -> str:
-        user = (
-            db.query(User)
-            .filter(User.id == user_id)
-            .first()
-        )
+        user = db.query(User).filter(User.id == user_id).first()
 
         if not user or not user.is_active:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid or inactive user.",
-            )
+            raise HTTPException(status_code=401, detail="Invalid or inactive user.")
 
         membership = (
             db.query(WorkspaceMembership)
-            .filter(
-                WorkspaceMembership.user_id == user_id,
-                WorkspaceMembership.workspace_id == workspace_id,
-            )
+            .filter(WorkspaceMembership.user_id == user_id, WorkspaceMembership.workspace_id == workspace_id)
             .first()
         )
 
         if not membership:
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "User is not a member of the requested "
-                    "workspace."
-                ),
-            )
+            raise HTTPException(status_code=403, detail=("User is not a member of the requested workspace."))
 
         if membership.role != role:
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "Requested role does not match "
-                    "workspace membership."
-                ),
-            )
+            raise HTTPException(status_code=403, detail=("Requested role does not match workspace membership."))
 
         session_token = secrets.token_urlsafe(32)
 
@@ -114,10 +80,7 @@ class IdentityService:
             workspace_id=workspace_id,
             role=role,
             device_id=device_id,
-            expires_at=(
-                utc_now()
-                + timedelta(days=7)
-            ),
+            expires_at=(utc_now() + timedelta(days=7)),
         )
 
         db.add(session)
@@ -127,22 +90,11 @@ class IdentityService:
         return session_token
 
     @classmethod
-    def validate_session(
-        cls,
-        db: DBSession,
-        session_token: str,
-    ) -> Optional[SessionModel]:
+    def validate_session(cls, db: DBSession, session_token: str) -> Optional[SessionModel]:
         if not session_token:
             return None
 
-        session = (
-            db.query(SessionModel)
-            .filter(
-                SessionModel.id
-                == hash_session_token(session_token)
-            )
-            .first()
-        )
+        session = db.query(SessionModel).filter(SessionModel.id == hash_session_token(session_token)).first()
 
         if not session:
             return None
@@ -152,11 +104,7 @@ class IdentityService:
             db.commit()
             return None
 
-        user = (
-            db.query(User)
-            .filter(User.id == session.user_id)
-            .first()
-        )
+        user = db.query(User).filter(User.id == session.user_id).first()
 
         if not user or not user.is_active:
             return None
@@ -164,10 +112,7 @@ class IdentityService:
         membership = (
             db.query(WorkspaceMembership)
             .filter(
-                WorkspaceMembership.user_id
-                == session.user_id,
-                WorkspaceMembership.workspace_id
-                == session.workspace_id,
+                WorkspaceMembership.user_id == session.user_id, WorkspaceMembership.workspace_id == session.workspace_id
             )
             .first()
         )
@@ -181,29 +126,15 @@ class IdentityService:
         return session
 
     @classmethod
-    def invalidate_session(
-        cls,
-        db: DBSession,
-        session_token: str,
-    ) -> None:
-        session = (
-            db.query(SessionModel)
-            .filter(
-                SessionModel.id
-                == hash_session_token(session_token)
-            )
-            .first()
-        )
+    def invalidate_session(cls, db: DBSession, session_token: str) -> None:
+        session = db.query(SessionModel).filter(SessionModel.id == hash_session_token(session_token)).first()
 
         if session:
             db.delete(session)
             db.commit()
 
 
-def resolve_session(
-    request: Request,
-    db: DBSession = Depends(get_db),
-) -> SessionModel:
+def resolve_session(request: Request, db: DBSession = Depends(get_db)) -> SessionModel:
     """
     Resolve the persisted session from the HttpOnly session cookie.
 
@@ -211,46 +142,26 @@ def resolve_session(
     as X-Session-ID are ignored.
     """
 
-    session_token = request.cookies.get(
-        SESSION_COOKIE
-    )
+    session_token = request.cookies.get(SESSION_COOKIE)
 
     if not session_token:
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized: missing session token.",
-        )
+        raise HTTPException(status_code=401, detail="Unauthorized: missing session token.")
 
-    session = IdentityService.validate_session(
-        db,
-        session_token,
-    )
+    session = IdentityService.validate_session(db, session_token)
 
     if not session:
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized: invalid or expired session.",
-        )
+        raise HTTPException(status_code=401, detail="Unauthorized: invalid or expired session.")
 
     return session
 
 
-def resolve_principal(
-    request: Request,
-    db: DBSession = Depends(get_db),
-) -> Principal:
+def resolve_principal(request: Request, db: DBSession = Depends(get_db)) -> Principal:
     """
     Resolve the authenticated principal from the persisted session.
     """
 
-    session = resolve_session(
-        request,
-        db,
-    )
+    session = resolve_session(request, db)
 
     return Principal(
-        id=session.user_id,
-        role=session.role,
-        workspace_id=session.workspace_id,
-        device_id=session.device_id,
+        id=session.user_id, role=session.role, workspace_id=session.workspace_id, device_id=session.device_id
     )

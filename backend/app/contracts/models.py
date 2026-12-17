@@ -203,5 +203,3 @@ class RunEvent(BaseModel):
     run_id: str
     timestamp: datetime = Field(default_factory=utc_now)
     details: Dict[str, Any] = Field(default_factory=dict)
-
-

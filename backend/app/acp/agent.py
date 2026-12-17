@@ -32,14 +32,7 @@ from typing import Any
 from app.acp import PROTOCOL_VERSION
 from app.acp.backend import Aehub, BackendError, Unauthorized
 from app.acp.credentials import is_device_key
-from app.acp.jsonrpc import (
-    AUTH_REQUIRED,
-    INVALID_PARAMS,
-    INVALID_REQUEST,
-    METHOD_NOT_FOUND,
-    Connection,
-    RpcError,
-)
+from app.acp.jsonrpc import AUTH_REQUIRED, INVALID_PARAMS, INVALID_REQUEST, METHOD_NOT_FOUND, Connection, RpcError
 from app.acp.turns import Turn
 
 logger = logging.getLogger(__name__)

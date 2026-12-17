@@ -6,6 +6,7 @@ Implements URL parsing, DNS resolution, and strict validation against private,
 loopback, link-local, and metadata IP addresses. Validates redirects and prevents
 DNS rebinding by re-resolving during execution.
 """
+
 import ipaddress
 import socket
 import urllib.parse
@@ -14,6 +15,7 @@ from typing import Tuple
 
 class SSRFError(Exception):
     pass
+
 
 class SSRFProtector:
     """Checks that a URL the agent fetches resolves only to public addresses."""
@@ -78,4 +80,3 @@ class SSRFProtector:
 
         ip_address = SSRFProtector.resolve_and_validate(hostname)
         return parsed, ip_address
-

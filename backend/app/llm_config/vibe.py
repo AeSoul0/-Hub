@@ -142,12 +142,7 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
             return dict(_state.status)
 
     path = cli_path()
-    status: Dict[str, Any] = {
-        "installed": False,
-        "version": None,
-        "signed_in": False,
-        "error": None,
-    }
+    status: Dict[str, Any] = {"installed": False, "version": None, "signed_in": False, "error": None}
     if path is not None:
         try:
             code, version = await _run(path, "--version")
@@ -190,8 +185,7 @@ def config_issue(roles: List[str]) -> Optional[Tuple[str, str, Dict[str, str]]]:
     if status is not None and status["installed"] and not status["signed_in"]:
         return (
             "vibe_signed_out",
-            f"Vibe is used by {used_by}, but it has no key to answer with: "
-            "SETTINGS → Models → Vibe.",
+            f"Vibe is used by {used_by}, but it has no key to answer with: SETTINGS → Models → Vibe.",
             {"roles": used_by},
         )
     return None

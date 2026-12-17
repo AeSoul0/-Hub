@@ -112,7 +112,9 @@ def _items() -> List[TrashItem]:
         for folder in sorted(trash.iterdir()):
             try:
                 meta = json.loads((folder / META).read_text(encoding="utf-8"))
-                found.append(TrashItem(meta["id"], meta["original"], meta["deleted_at"], meta["kind"], int(meta["size"]), folder))
+                found.append(
+                    TrashItem(meta["id"], meta["original"], meta["deleted_at"], meta["kind"], int(meta["size"]), folder)
+                )
             except (OSError, ValueError, KeyError):
                 continue
     return sorted(found, key=lambda item: item.deleted_at, reverse=True)
@@ -174,4 +176,15 @@ def empty() -> int:
     return len(items)
 
 
-__all__ = ["TRASH_NAME", "TrashError", "TrashItem", "empty", "keep_days", "list_items", "move_to_trash", "purge", "remove", "restore"]
+__all__ = [
+    "TRASH_NAME",
+    "TrashError",
+    "TrashItem",
+    "empty",
+    "keep_days",
+    "list_items",
+    "move_to_trash",
+    "purge",
+    "remove",
+    "restore",
+]

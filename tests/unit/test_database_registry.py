@@ -9,11 +9,7 @@ No database connection is required.
 
 from app.core.db import Base as DatabaseBase
 from app.domain.models import Base as DomainBase
-from app.domain.models import (
-    Budget,
-    IdempotencyKey,
-    RuntimeAgentRun,
-)
+from app.domain.models import Budget, IdempotencyKey, RuntimeAgentRun
 
 
 def test_database_and_domain_share_the_same_base() -> None:

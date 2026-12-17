@@ -22,10 +22,7 @@ from app.api.shapes import Shape
 from app.core.messages import translate
 from app.core.security import Principal, resolve_principal
 
-router = APIRouter(
-    prefix="/api/audit",
-    tags=["audit"],
-)
+router = APIRouter(prefix="/api/audit", tags=["audit"])
 
 # Tool results can be long; the page shows a preview.
 RESULT_PREVIEW_CHARS = 500
@@ -113,9 +110,7 @@ async def recent_audit(
     from app.skills.registry import skill_registry
 
     with SessionLocal() as db:
-        query = db.query(AuditLog).filter(
-            AuditLog.workspace_id == principal.workspace_id,
-        )
+        query = db.query(AuditLog).filter(AuditLog.workspace_id == principal.workspace_id)
 
         if decision:
             query = query.filter(AuditLog.decision == decision.upper())

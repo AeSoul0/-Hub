@@ -56,10 +56,7 @@ def stream_open() -> str:
 
 
 async def sse_event_generator(
-    queue: asyncio.Queue[str],
-    request: Request,
-    release: Callable[[], None],
-    valid: Callable[[], bool] | None = None,
+    queue: asyncio.Queue[str], request: Request, release: Callable[[], None], valid: Callable[[], bool] | None = None
 ) -> AsyncIterator[str]:
     """
     Yield EventBus messages from a subscribed queue until the client leaves.
@@ -78,10 +75,7 @@ async def sse_event_generator(
                 break
 
             try:
-                message = await asyncio.wait_for(
-                    queue.get(),
-                    timeout=SSE_KEEPALIVE_SECONDS,
-                )
+                message = await asyncio.wait_for(queue.get(), timeout=SSE_KEEPALIVE_SECONDS)
             except asyncio.TimeoutError:
                 yield ": keepalive\n\n"
                 continue
@@ -94,8 +88,7 @@ async def sse_event_generator(
 
 @router.get("/api/events", response_model=None)
 async def get_events_stream(
-    request: Request,
-    scope: Literal["session", "workspace"] = "session",
+    request: Request, scope: Literal["session", "workspace"] = "session"
 ) -> StreamingResponse | JSONResponse:
     """
     Open an authenticated SSE stream for realtime application events.
@@ -110,29 +103,16 @@ async def get_events_stream(
 
     try:
         with SessionLocal() as db:
-            session = resolve_session(
-                request,
-                db,
-            )
+            session = resolve_session(request, db)
             session_id = session.id
             workspace_id = session.workspace_id
             device_session = session.device_id is not None
     except Exception:  # noqa: BLE001 - any token failure is a 401
-        return JSONResponse(
-            status_code=401,
-            content={
-                "detail": translate("Unauthorized"),
-            },
-        )
+        return JSONResponse(status_code=401, content={"detail": translate("Unauthorized")})
 
     if scope == "workspace":
         if not workspace_id:
-            return JSONResponse(
-                status_code=403,
-                content={
-                    "detail": translate("The session has no workspace."),
-                },
-            )
+            return JSONResponse(status_code=403, content={"detail": translate("The session has no workspace.")})
 
         queue = event_bus.subscribe_workspace(workspace_id)
 
@@ -149,22 +129,10 @@ async def get_events_stream(
             return IdentityService.validate_session(db, request.cookies.get(SESSION_COOKIE, "")) is not None
 
     return StreamingResponse(
-        sse_event_generator(
-            queue,
-            request,
-            release,
-            valid if device_session else None,
-        ),
+        sse_event_generator(queue, request, release, valid if device_session else None),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-        },
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 
-__all__ = [
-    "get_events_stream",
-    "router",
-    "sse_event_generator",
-]
+__all__ = ["get_events_stream", "router", "sse_event_generator"]

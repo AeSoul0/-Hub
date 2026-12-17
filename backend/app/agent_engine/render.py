@@ -25,10 +25,7 @@ def render_block(block: Dict[str, Any]) -> str:
     content = str(block.get("content", ""))
 
     if block.get("trusted", True) is False:
-        return (
-            f"{header}\n{UNTRUSTED_MEMORY_NOTICE}\n"
-            f"<untrusted_memory>\n{content}\n</untrusted_memory>"
-        )
+        return f"{header}\n{UNTRUSTED_MEMORY_NOTICE}\n<untrusted_memory>\n{content}\n</untrusted_memory>"
 
     return f"{header}\n{content}"
 

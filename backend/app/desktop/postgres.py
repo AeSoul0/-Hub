@@ -77,9 +77,7 @@ def hold_engine_lock(folder: Path) -> IO[bytes]:
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         handle.close()
-        raise PostgresError(
-            "ÆHub is already open, or still closing: wait a moment and open it again."
-        ) from None
+        raise PostgresError("ÆHub is already open, or still closing: wait a moment and open it again.") from None
 
     return handle
 
@@ -93,7 +91,7 @@ def plain_path(text: str) -> str:
     """
     for prefix, unc in (("\\\\?\\", "\\\\"), ("//?/", "//")):
         if text.startswith(prefix):
-            rest = text[len(prefix):]
+            rest = text[len(prefix) :]
             return unc + rest[4:] if rest[:4].upper() in ("UNC\\", "UNC/") else rest
     return text
 
@@ -120,9 +118,7 @@ def find_bin_dir(explicit: Optional[str] = None) -> Path:
         if (folder / f"initdb{suffix}").is_file() and (folder / f"pg_ctl{suffix}").is_file():
             return folder
 
-    raise PostgresError(
-        "PostgreSQL binaries not found: set AEHUB_PG_BIN to the folder with initdb and pg_ctl."
-    )
+    raise PostgresError("PostgreSQL binaries not found: set AEHUB_PG_BIN to the folder with initdb and pg_ctl.")
 
 
 @dataclass
@@ -153,13 +149,7 @@ class EmbeddedPostgres:
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
         return subprocess.run(  # nosec B603 - fixed binaries, no shell
-            args,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            creationflags=flags,
-            cwd=self._cwd(),
-            check=False,
+            args, capture_output=True, text=True, timeout=timeout, creationflags=flags, cwd=self._cwd(), check=False
         )
 
     def _grant_current_user(self, folder: Path) -> None:
@@ -179,7 +169,9 @@ class EmbeddedPostgres:
         if not account:
             return
 
-        self._run(["icacls", str(folder), "/grant", f"{domain}\\{account}:(OI)(CI)F" if domain else f"{account}:(OI)(CI)F"])
+        self._run(
+            ["icacls", str(folder), "/grant", f"{domain}\\{account}:(OI)(CI)F" if domain else f"{account}:(OI)(CI)F"]
+        )
 
     @property
     def log_file(self) -> Path:
@@ -207,8 +199,10 @@ class EmbeddedPostgres:
             result = self._run(
                 [
                     self._exe("initdb"),
-                    "-D", str(self.data_dir),
-                    "-U", USER,
+                    "-D",
+                    str(self.data_dir),
+                    "-U",
+                    USER,
                     "--auth=scram-sha-256",
                     f"--pwfile={password_file}",
                     "--encoding=UTF8",
@@ -223,11 +217,7 @@ class EmbeddedPostgres:
 
         # No Unix socket and no network interface but loopback.
         with open(self.data_dir / "postgresql.conf", "a", encoding="utf-8") as conf:
-            conf.write(
-                "\n# ÆHub desktop (ADR-020)\n"
-                "listen_addresses = '127.0.0.1'\n"
-                "unix_socket_directories = ''\n"
-            )
+            conf.write("\n# ÆHub desktop (ADR-020)\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = ''\n")
 
     def _pid_is_postgres(self) -> bool:
         """
@@ -269,9 +259,7 @@ class EmbeddedPostgres:
         self._clear_stale_pid()
 
         if self.running():
-            raise PostgresError(
-                f"Another Postgres server already uses {self.data_dir}: is ÆHub already open?"
-            )
+            raise PostgresError(f"Another Postgres server already uses {self.data_dir}: is ÆHub already open?")
 
         if not self.port:
             self.port = free_port()
@@ -285,11 +273,15 @@ class EmbeddedPostgres:
                 [
                     self._exe("pg_ctl"),
                     "start",
-                    "-D", str(self.data_dir),
-                    "-l", str(self.log_file),
+                    "-D",
+                    str(self.data_dir),
+                    "-l",
+                    str(self.log_file),
                     "-w",
-                    "-t", str(START_TIMEOUT_SECONDS),
-                    "-o", f"-p {self.port}",
+                    "-t",
+                    str(START_TIMEOUT_SECONDS),
+                    "-o",
+                    f"-p {self.port}",
                 ],
                 stdin=subprocess.DEVNULL,
                 stdout=output,
@@ -339,8 +331,15 @@ class EmbeddedPostgres:
             try:
                 self._run(
                     [
-                        self._exe("pg_ctl"), "stop", "-D", str(self.data_dir),
-                        "-m", mode, "-w", "-t", str(STOP_WAIT_SECONDS),
+                        self._exe("pg_ctl"),
+                        "stop",
+                        "-D",
+                        str(self.data_dir),
+                        "-m",
+                        mode,
+                        "-w",
+                        "-t",
+                        str(STOP_WAIT_SECONDS),
                     ],
                     timeout=STOP_WAIT_SECONDS + 10,
                 )

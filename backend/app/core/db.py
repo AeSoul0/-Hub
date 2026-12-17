@@ -22,10 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.domain.models.identity import Base
 
-POSTGRES_URL = os.getenv(
-    "POSTGRES_URL",
-    "postgresql://aehub_user:aehub_pass@localhost:5432/aehub_db",
-)
+POSTGRES_URL = os.getenv("POSTGRES_URL", "postgresql://aehub_user:aehub_pass@localhost:5432/aehub_db")
 
 # Seconds to wait for PostgreSQL to answer a new connection (N9). Without it
 # libpq waits for the operating system's TCP timeout: on Windows tens of
@@ -42,19 +39,11 @@ def connect_args(url: str) -> Dict[str, Any]:
 
 
 # Shared synchronous SQLAlchemy engine.
-engine = create_engine(
-    POSTGRES_URL,
-    pool_pre_ping=True,
-    connect_args=connect_args(POSTGRES_URL),
-)
+engine = create_engine(POSTGRES_URL, pool_pre_ping=True, connect_args=connect_args(POSTGRES_URL))
 
 # Centralized session factory used by application services and persistence
 # managers. Transaction ownership remains explicit at the service boundary.
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine,
-)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -71,11 +60,4 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-__all__ = [
-    "Base",
-    "POSTGRES_URL",
-    "connect_args",
-    "engine",
-    "SessionLocal",
-    "get_db",
-]
+__all__ = ["Base", "POSTGRES_URL", "connect_args", "engine", "SessionLocal", "get_db"]

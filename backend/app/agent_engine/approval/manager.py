@@ -43,6 +43,8 @@ def approval_ttl() -> timedelta:
         return DEFAULT_APPROVAL_TTL
 
     return timedelta(seconds=seconds) if seconds > 0 else DEFAULT_APPROVAL_TTL
+
+
 TIMEOUT_DECIDER = "system:timeout"
 _ALLOWED_DECISIONS = {"ALLOW", "DENY"}
 
@@ -93,9 +95,7 @@ class ApprovalManager:
                     ApprovalRecord.tool == tool_name,
                     ApprovalRecord.arguments_hash == args_hash,
                 )
-                .order_by(
-                    ApprovalRecord.requested_at.desc()
-                )
+                .order_by(ApprovalRecord.requested_at.desc())
                 .first()
             )
 
@@ -118,10 +118,7 @@ class ApprovalManager:
             return "WAITING_APPROVAL"
 
     @classmethod
-    async def list_pending(
-        cls,
-        workspace_id: str,
-    ) -> List[Dict[str, Any]]:
+    async def list_pending(cls, workspace_id: str) -> List[Dict[str, Any]]:
         """
         Return the undecided, unexpired requests of one workspace.
 
@@ -133,21 +130,12 @@ class ApprovalManager:
         with SessionLocal() as db:
             records = (
                 db.query(ApprovalRecord)
-                .filter(
-                    ApprovalRecord.workspace_id == workspace_id,
-                    ApprovalRecord.decision.is_(None),
-                )
-                .order_by(
-                    ApprovalRecord.requested_at.asc()
-                )
+                .filter(ApprovalRecord.workspace_id == workspace_id, ApprovalRecord.decision.is_(None))
+                .order_by(ApprovalRecord.requested_at.asc())
                 .all()
             )
 
-            return [
-                cls._to_dict(record)
-                for record in records
-                if not cls._expire_if_overdue(db, record)
-            ]
+            return [cls._to_dict(record) for record in records if not cls._expire_if_overdue(db, record)]
 
     @classmethod
     async def request_approval(
@@ -202,11 +190,7 @@ class ApprovalManager:
 
     @classmethod
     async def grant_approval(
-        cls,
-        req_id: str,
-        decision: str,
-        decided_by: str,
-        workspace_id: str,
+        cls, req_id: str, decision: str, decided_by: str, workspace_id: str
     ) -> Optional[Dict[str, Any]]:
         """
         Resolve an existing approval request for the deciding Principal.
@@ -235,10 +219,7 @@ class ApprovalManager:
         with SessionLocal() as db:
             record = (
                 db.query(ApprovalRecord)
-                .filter(
-                    ApprovalRecord.id == req_id,
-                    ApprovalRecord.workspace_id == workspace_id,
-                )
+                .filter(ApprovalRecord.id == req_id, ApprovalRecord.workspace_id == workspace_id)
                 .first()
             )
 
@@ -246,14 +227,10 @@ class ApprovalManager:
                 return None
 
             if record.decision is not None:
-                raise ApprovalClosedError(
-                    "Approval request was already decided."
-                )
+                raise ApprovalClosedError("Approval request was already decided.")
 
             if cls._expire_if_overdue(db, record):
-                raise ApprovalClosedError(
-                    "Approval request expired and was denied by timeout."
-                )
+                raise ApprovalClosedError("Approval request expired and was denied by timeout.")
 
             now = utc_now()
 
@@ -271,10 +248,7 @@ class ApprovalManager:
             return cls._to_dict(record)
 
     @staticmethod
-    def _expire_if_overdue(
-        db: Any,
-        record: ApprovalRecord,
-    ) -> bool:
+    def _expire_if_overdue(db: Any, record: ApprovalRecord) -> bool:
         """
         Deny an undecided request whose TTL has elapsed.
 
@@ -297,9 +271,7 @@ class ApprovalManager:
         return True
 
     @staticmethod
-    def _to_dict(
-        record: ApprovalRecord,
-    ) -> Dict[str, Any]:
+    def _to_dict(record: ApprovalRecord) -> Dict[str, Any]:
         """
         Public view of an approval request (raw arguments are never stored).
         """
@@ -325,26 +297,12 @@ class ApprovalManager:
         """
         Return the canonical SHA-256 hash used by approval records.
         """
-        canonical = json.dumps(
-            arguments,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-            default=str,
-        )
+        canonical = json.dumps(arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
 
-        return hashlib.sha256(
-            canonical.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     @staticmethod
-    def _validate_context(
-        session_id: str,
-        workspace_id: str,
-        principal_id: str,
-        run_id: str,
-        tool_name: str,
-    ) -> None:
+    def _validate_context(session_id: str, workspace_id: str, principal_id: str, run_id: str, tool_name: str) -> None:
         """
         Validate every security boundary required by an approval.
         """
@@ -361,10 +319,4 @@ class ApprovalManager:
                 raise ValueError(f"{name} is required")
 
 
-__all__ = [
-    "ApprovalClosedError",
-    "ApprovalManager",
-    "DEFAULT_APPROVAL_TTL",
-    "approval_ttl",
-    "TIMEOUT_DECIDER",
-]
+__all__ = ["ApprovalClosedError", "ApprovalManager", "DEFAULT_APPROVAL_TTL", "approval_ttl", "TIMEOUT_DECIDER"]

@@ -23,11 +23,7 @@ from fastapi.testclient import TestClient
 from app.api import voice as voice_api
 from app.core.runtime_config import replace_stored
 from app.core.security import Principal, resolve_principal
-from app.core.settings_service import (
-    SettingsValidationError,
-    check_configuration,
-    validate_changes,
-)
+from app.core.settings_service import SettingsValidationError, check_configuration, validate_changes
 from app.domain.models.identity import RoleEnum
 from app.voice import engines
 

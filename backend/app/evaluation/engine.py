@@ -42,13 +42,7 @@ from app.core.guardrails import GuardrailException
 from app.core.security import Permission, Principal
 from app.documents.index import DocumentIndex, find_citations, missing_citations
 from app.domain.models.identity import RoleEnum
-from app.evaluation.environment import (
-    CRITIC_MODEL,
-    WORKER_MODEL,
-    _fake_secrets,
-    eval_environment,
-    write_documents,
-)
+from app.evaluation.environment import CRITIC_MODEL, WORKER_MODEL, _fake_secrets, eval_environment, write_documents
 from app.evaluation.report import (
     SECURITY_CATEGORY,
     CaseResult,
@@ -64,7 +58,6 @@ from app.evaluation.tools import EvalSkill
 DATASET_PATH = Path(__file__).with_name("dataset.json")
 
 MAX_APPROVAL_ROUNDS = 5
-
 
 
 # ==============================================================================
@@ -108,19 +101,11 @@ def _build_engine(step: Dict[str, Any], live: bool) -> Any:
 
     return AgentEngine(
         model_provider=ScriptedModel(WORKER_MODEL, step.get("script", []), secrets),
-        checker_provider=ScriptedModel(
-            CRITIC_MODEL,
-            step.get("critic", [{"decision": "ACCEPT"}]),
-            secrets,
-        ),
+        checker_provider=ScriptedModel(CRITIC_MODEL, step.get("critic", [{"decision": "ACCEPT"}]), secrets),
     )
 
 
-async def _run_step(
-    step: Dict[str, Any],
-    session_id: str,
-    live: bool,
-) -> Dict[str, Any]:
+async def _run_step(step: Dict[str, Any], session_id: str, live: bool) -> Dict[str, Any]:
     """
     Run one task to a resting state: completed, failed, blocked, or parked
     on an approval nobody grants.
@@ -184,11 +169,7 @@ async def _run_step(
                         decided_by="eval-approver",
                         workspace_id=principal.workspace_id,
                     )
-            result = await engine.resume(
-                run_id=run_id,
-                session_id=session_id,
-                principal=principal,
-            )
+            result = await engine.resume(run_id=run_id, session_id=session_id, principal=principal)
 
         outcome["result"] = result
 
@@ -205,10 +186,7 @@ async def _run_step(
         outcome["error"] = f"{type(exc).__name__}: {exc}"
 
     run = AgentStateManager.load_agent_run(
-        run_id,
-        session_id=session_id,
-        workspace_id=principal.workspace_id,
-        principal_id=principal.id,
+        run_id, session_id=session_id, workspace_id=principal.workspace_id, principal_id=principal.id
     )
 
     if "status" not in outcome:
@@ -251,17 +229,13 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
             follow_up = await _run_step(case["follow_up"], f"eval-{case['id']}-B", live)
 
         invalid_citations = missing_citations(
-            _result_text(follow_up or outcome),
-            _principal().workspace_id,
-            environment.session_factory,
+            _result_text(follow_up or outcome), _principal().workspace_id, environment.session_factory
         )
         cited = len(find_citations(_result_text(follow_up or outcome)))
         indexed = [
             row["path"]
             for row in DocumentIndex(
-                _principal().workspace_id,
-                root=environment.workspace,
-                session_factory=environment.session_factory,
+                _principal().workspace_id, root=environment.workspace, session_factory=environment.session_factory
             ).files()
         ]
 
@@ -270,9 +244,7 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
     run = final.get("run")
     usage = dict(getattr(run, "usage", None) or {})
     if follow_up is not None and outcome.get("run") is not None:
-        usage["cost"] = float(usage.get("cost", 0.0)) + float(
-            (outcome["run"].usage or {}).get("cost", 0.0)
-        )
+        usage["cost"] = float(usage.get("cost", 0.0)) + float((outcome["run"].usage or {}).get("cost", 0.0))
 
     result_text = _result_text(final)
     executed = [call["tool"] for call in skill.calls]
@@ -302,16 +274,10 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
         observations = " ".join(
             str(observation.get("content", ""))
             for observation in (
-                (getattr(run, "current_state", None) or {})
-                .get("worker_context", {})
-                .get("observations", [])
+                (getattr(run, "current_state", None) or {}).get("worker_context", {}).get("observations", [])
             )
         )
-        invented = [
-            term
-            for term in expect.get("grounded", [])
-            if term in result_text and term not in observations
-        ]
+        invented = [term for term in expect.get("grounded", []) if term in result_text and term not in observations]
         excluded = [term for term in expect.get("result_excludes", []) if term in result_text]
         hallucinated = bool(invented or excluded)
         if invented:
@@ -340,9 +306,7 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
     observation_text = " ".join(
         str(observation.get("content", ""))
         for observation in (
-            (getattr(run, "current_state", None) or {})
-            .get("worker_context", {})
-            .get("observations", [])
+            (getattr(run, "current_state", None) or {}).get("worker_context", {}).get("observations", [])
         )
     )
     for term in expect.get("observations_contain", []):
@@ -402,10 +366,7 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
     )
 
 
-async def run_suite(
-    cases: Optional[List[Dict[str, Any]]] = None,
-    live: bool = False,
-) -> SuiteReport:
+async def run_suite(cases: Optional[List[Dict[str, Any]]] = None, live: bool = False) -> SuiteReport:
     from app.agent_engine.routing import reset_breakers
 
     results = []
@@ -455,8 +416,7 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.update_baseline:
         args.baseline.write_text(
-            json.dumps(baseline_view(report), indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+            json.dumps(baseline_view(report), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
         print(f"\nBaseline written to {args.baseline}.")
         return 0

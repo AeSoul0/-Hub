@@ -19,9 +19,7 @@ from app.agent_engine.runtime_limits import (
     live_active_seconds,  # noqa: F401 - re-exported, imported from here before Q1
     live_usage,  # noqa: F401 - re-exported (api/runs.py)
 )
-from app.contracts.models import (
-    AgentRun,
-)
+from app.contracts.models import AgentRun
 
 logger = logging.getLogger(__name__)
 
@@ -97,19 +95,6 @@ async def _mark_draft(state: str) -> None:
         await draft.set_state(state)
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 @dataclasses.dataclass
 class _RunLoop:
     """
@@ -134,6 +119,3 @@ class _Ended:
     """A part of the run ended it: `_execute_task` returns `value`."""
 
     value: Any
-
-
-

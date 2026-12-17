@@ -39,9 +39,7 @@ logger = logging.getLogger(__name__)
 PYTHON_VERSION = "3.14.9"
 WASI_SDK = "24"
 RUNTIME_ARCHIVE = f"python-{PYTHON_VERSION}-wasi_sdk-{WASI_SDK}.zip"
-RUNTIME_URL = (
-    f"https://github.com/brettcannon/cpython-wasi-build/releases/download/v{PYTHON_VERSION}/{RUNTIME_ARCHIVE}"
-)
+RUNTIME_URL = f"https://github.com/brettcannon/cpython-wasi-build/releases/download/v{PYTHON_VERSION}/{RUNTIME_ARCHIVE}"
 RUNTIME_SHA256 = "8de7834105edef8db8a13299e2587cf8945021dd8764f2691d83bbc25129dfa2"
 # A bigger archive is not ours: the download stops there.
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
@@ -178,12 +176,7 @@ def runner_command(root: Path, scratch: Path, timeout: int) -> List[str]:
 
 def status() -> Dict[str, Any]:
     """For the Tools page: whether Python without Docker is on, and whether the runtime is already here."""
-    return {
-        "available": enabled(),
-        "downloaded": runtime_ready(),
-        "python": PYTHON_VERSION,
-        "memory_mb": MEMORY_MB,
-    }
+    return {"available": enabled(), "downloaded": runtime_ready(), "python": PYTHON_VERSION, "memory_mb": MEMORY_MB}
 
 
 __all__ = [

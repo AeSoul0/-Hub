@@ -100,7 +100,9 @@ def prompt_of(messages: List[Any]) -> str:
                         else:
                             lines.append(f"[user] (an attachment of {getattr(piece, 'media_type', 'file')}, not shown)")
                 elif isinstance(part, ToolReturnPart):
-                    lines.append(f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}")
+                    lines.append(
+                        f"[result of tool {part.tool_name}, call {part.tool_call_id}]\n{_text_of(part.content)}"
+                    )
                 elif isinstance(part, RetryPromptPart):
                     lines.append(f"[correction]\n{_text_of(part.content)}")
         elif isinstance(message, ModelResponse):
@@ -160,6 +162,7 @@ def _usage_of(envelope: Dict[str, Any]) -> Dict[str, Any]:
     usage = envelope.get("usage")
     if not isinstance(usage, dict):
         return {}
+
     def first(*keys: str) -> Optional[int]:
         for key in keys:
             value = usage.get(key)

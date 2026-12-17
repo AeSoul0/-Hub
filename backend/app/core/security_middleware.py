@@ -2,6 +2,7 @@
 @file backend/app/core/security_middleware.py
 @description HTTP middleware: blocks path traversal in URLs and adds the security headers.
 """
+
 import urllib.parse
 
 from fastapi import Request
@@ -30,10 +31,11 @@ class AdvancedSecurityMiddleware(BaseHTTPMiddleware):
     M1 Security & M16 Gates.
     Enforces SSRF defense, Path Traversal defense, and injects strict Security Headers.
     """
+
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         """Block path traversal in the URL, then add the security headers to the response."""
         # Inspect raw URL paths to detect and block Path Traversal attempts
-        
+
         # 1. Path Traversal Defense
         raw_path = urllib.parse.unquote(request.url.path)
         if ".." in raw_path or "//" in raw_path:
@@ -47,11 +49,14 @@ class AdvancedSecurityMiddleware(BaseHTTPMiddleware):
         # 3. Secrets must travel in headers, never in URLs (they end up in logs).
         query_str = urllib.parse.unquote(str(request.query_params))
         if contains_secret(query_str):
-            return JSONResponse(status_code=400, content={"detail": translate("Secret Redaction: Tokens must be passed in Auth headers, not URLs.")})
+            return JSONResponse(
+                status_code=400,
+                content={"detail": translate("Secret Redaction: Tokens must be passed in Auth headers, not URLs.")},
+            )
 
         # Execute Request
         response = await call_next(request)
-        
+
         # 4. Strict Security Headers
         # A 304 carries no content type, and the browser copies its headers
         # onto the cached page: the strict API policy there would block the

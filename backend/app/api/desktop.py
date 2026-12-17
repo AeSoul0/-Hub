@@ -70,9 +70,7 @@ class SavedSecrets(Shape):
 
 
 @router.get("/api/desktop", response_model=DesktopStatus)
-async def desktop_status(
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def desktop_status(principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     del principal
 
     return {
@@ -84,19 +82,13 @@ async def desktop_status(
 
 
 @router.put("/api/desktop/secrets", response_model=SavedSecrets)
-async def save_secrets(
-    payload: Dict[str, Any],
-    principal: Principal = Depends(resolve_principal),
-) -> Dict[str, Any]:
+async def save_secrets(payload: Dict[str, Any], principal: Principal = Depends(resolve_principal)) -> Dict[str, Any]:
     if principal.role != RoleEnum.ADMIN:
         raise HTTPException(status_code=403, detail="Only the owner can change keys.")
 
     store = key_store()
     if store is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Keys are set with: python scripts/aehub.py setup",
-        )
+        raise HTTPException(status_code=404, detail="Keys are set with: python scripts/aehub.py setup")
 
     errors: Dict[str, str] = {}
     values: Dict[str, str] = {}

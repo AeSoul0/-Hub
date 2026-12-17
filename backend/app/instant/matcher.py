@@ -107,24 +107,115 @@ _FILLER = {
 # The computer's controls (N4): fixed sentences -> (tool, arguments, reply).
 _SYSTEM: Dict[str, Tuple[str, str, Mapping[str, object], str]] = {}
 for _language, _phrases, _tool, _arguments, _reply in [
-    ("it", ["alza il volume", "alza volume", "volume su", "piu volume", "aumenta il volume"], "media_control", {"action": "volume_up"}, "volume_up"),
-    ("it", ["abbassa il volume", "abbassa volume", "volume giu", "meno volume", "diminuisci il volume"], "media_control", {"action": "volume_down"}, "volume_down"),
-    ("it", ["muto", "silenzia", "togli l' audio", "togli audio", "metti muto", "rimetti l' audio"], "media_control", {"action": "mute"}, "mute"),
-    ("it", ["pausa", "metti in pausa", "metti pausa", "riprendi", "riprendi la musica", "fai ripartire la musica", "play"], "media_control", {"action": "play_pause"}, "play_pause"),
-    ("it", ["canzone successiva", "prossima canzone", "brano successivo", "prossimo brano", "salta canzone", "salta"], "media_control", {"action": "next"}, "next"),
-    ("it", ["canzone precedente", "brano precedente", "torna alla canzone prima"], "media_control", {"action": "previous"}, "previous"),
-    ("it", ["blocca lo schermo", "blocca schermo", "blocca il pc", "blocca il computer"], "lock_screen", {}, "screen_locked"),
-    ("it", ["fai uno screenshot", "screenshot", "cattura lo schermo", "fai una foto dello schermo"], "take_screenshot", {}, "screenshot"),
-    ("en", ["volume up", "turn up the volume", "turn the volume up", "louder"], "media_control", {"action": "volume_up"}, "volume_up"),
-    ("en", ["volume down", "turn down the volume", "turn the volume down", "quieter"], "media_control", {"action": "volume_down"}, "volume_down"),
+    (
+        "it",
+        ["alza il volume", "alza volume", "volume su", "piu volume", "aumenta il volume"],
+        "media_control",
+        {"action": "volume_up"},
+        "volume_up",
+    ),
+    (
+        "it",
+        ["abbassa il volume", "abbassa volume", "volume giu", "meno volume", "diminuisci il volume"],
+        "media_control",
+        {"action": "volume_down"},
+        "volume_down",
+    ),
+    (
+        "it",
+        ["muto", "silenzia", "togli l' audio", "togli audio", "metti muto", "rimetti l' audio"],
+        "media_control",
+        {"action": "mute"},
+        "mute",
+    ),
+    (
+        "it",
+        ["pausa", "metti in pausa", "metti pausa", "riprendi", "riprendi la musica", "fai ripartire la musica", "play"],
+        "media_control",
+        {"action": "play_pause"},
+        "play_pause",
+    ),
+    (
+        "it",
+        ["canzone successiva", "prossima canzone", "brano successivo", "prossimo brano", "salta canzone", "salta"],
+        "media_control",
+        {"action": "next"},
+        "next",
+    ),
+    (
+        "it",
+        ["canzone precedente", "brano precedente", "torna alla canzone prima"],
+        "media_control",
+        {"action": "previous"},
+        "previous",
+    ),
+    (
+        "it",
+        ["blocca lo schermo", "blocca schermo", "blocca il pc", "blocca il computer"],
+        "lock_screen",
+        {},
+        "screen_locked",
+    ),
+    (
+        "it",
+        ["fai uno screenshot", "screenshot", "cattura lo schermo", "fai una foto dello schermo"],
+        "take_screenshot",
+        {},
+        "screenshot",
+    ),
+    (
+        "en",
+        ["volume up", "turn up the volume", "turn the volume up", "louder"],
+        "media_control",
+        {"action": "volume_up"},
+        "volume_up",
+    ),
+    (
+        "en",
+        ["volume down", "turn down the volume", "turn the volume down", "quieter"],
+        "media_control",
+        {"action": "volume_down"},
+        "volume_down",
+    ),
     ("en", ["mute", "unmute"], "media_control", {"action": "mute"}, "mute"),
-    ("en", ["pause", "pause the music", "resume", "resume the music"], "media_control", {"action": "play_pause"}, "play_pause"),
+    (
+        "en",
+        ["pause", "pause the music", "resume", "resume the music"],
+        "media_control",
+        {"action": "play_pause"},
+        "play_pause",
+    ),
     ("en", ["next song", "next track", "skip song", "skip"], "media_control", {"action": "next"}, "next"),
     ("en", ["previous song", "previous track"], "media_control", {"action": "previous"}, "previous"),
-    ("en", ["lock the screen", "lock screen", "lock my computer", "lock the computer"], "lock_screen", {}, "screen_locked"),
+    (
+        "en",
+        ["lock the screen", "lock screen", "lock my computer", "lock the computer"],
+        "lock_screen",
+        {},
+        "screen_locked",
+    ),
     ("en", ["take a screenshot", "screenshot"], "take_screenshot", {}, "screenshot"),
-    ("it", ["avvia un pomodoro", "avvia il pomodoro", "avvia timer pomodoro", "avvia un timer pomodoro", "inizia un pomodoro", "timer pomodoro"], "start_pomodoro", {"language": "it"}, "pomodoro"),
-    ("en", ["start a pomodoro", "start the pomodoro", "start a pomodoro timer", "set a pomodoro timer", "pomodoro timer"], "start_pomodoro", {"language": "en"}, "pomodoro"),
+    (
+        "it",
+        [
+            "avvia un pomodoro",
+            "avvia il pomodoro",
+            "avvia timer pomodoro",
+            "avvia un timer pomodoro",
+            "inizia un pomodoro",
+            "timer pomodoro",
+        ],
+        "start_pomodoro",
+        {"language": "it"},
+        "pomodoro",
+    ),
+    (
+        "en",
+        ["start a pomodoro", "start the pomodoro", "start a pomodoro timer", "set a pomodoro timer", "pomodoro timer"],
+        "start_pomodoro",
+        {"language": "en"},
+        "pomodoro",
+    ),
 ]:
     for _phrase in _phrases:
         _SYSTEM.setdefault(_phrase, (_tool, _language, _arguments, _reply))
@@ -179,55 +270,189 @@ _SYSTEM_INTENTS: Dict[str, Tuple[str, Mapping[str, object], str, str]] = {
         "screenshot",
         "screenshot cattura schermo foto schermata istantanea capture screen",
     ),
-    "start_pomodoro": (
-        "start_pomodoro",
-        {},
-        "pomodoro",
-        "pomodoro tecnica pomodoro sessione lavoro pausa focus break",
-    ),
+    "start_pomodoro": ("start_pomodoro", {}, "pomodoro", "pomodoro tecnica pomodoro sessione lavoro pausa focus break"),
 }
 _SYSTEM_DOCS: Dict[str, str] = {key: value[3] for key, value in _SYSTEM_INTENTS.items()}
 _SYSTEM_SIGNATURE = hashlib.sha256(json.dumps(_SYSTEM_DOCS, sort_keys=True).encode("utf-8")).hexdigest()
 _SYSTEM_VECTORS = VectorCache()
 
-_QUESTION_STARTS = frozenset({
-    "che", "come", "perche", "cosa", "cos", "quando", "dove", "chi", "qual", "quale", "quali", "quanto",
-    "quanti", "spiegami", "dimmi", "sai", "how", "why", "what", "when", "where", "who", "which",
-    "explain", "tell",
-})
-_ITALIAN_HINTS = frozenset({
-    "il", "lo", "la", "i", "gli", "le", "l'", "un", "una", "alza", "abbassa", "aumenta", "diminuisci",
-    "metti", "togli", "fai", "blocca", "schermo", "schermata", "cattura", "canzone", "brano", "muto",
-    "silenzia", "audio", "suono", "musica", "piu", "forte", "piano", "pomodoro", "pausa", "riprendi",
-    "successiva", "prossima", "precedente", "salta",
-})
-_ENGLISH_HINTS = frozenset({
-    "the", "turn", "up", "down", "louder", "quieter", "lower", "increase", "decrease", "mute", "unmute",
-    "silence", "pause", "resume", "next", "previous", "track", "song", "skip", "lock", "screen",
-    "screenshot", "capture", "computer", "focus", "music", "sound",
-})
+_QUESTION_STARTS = frozenset(
+    {
+        "che",
+        "come",
+        "perche",
+        "cosa",
+        "cos",
+        "quando",
+        "dove",
+        "chi",
+        "qual",
+        "quale",
+        "quali",
+        "quanto",
+        "quanti",
+        "spiegami",
+        "dimmi",
+        "sai",
+        "how",
+        "why",
+        "what",
+        "when",
+        "where",
+        "who",
+        "which",
+        "explain",
+        "tell",
+    }
+)
+_ITALIAN_HINTS = frozenset(
+    {
+        "il",
+        "lo",
+        "la",
+        "i",
+        "gli",
+        "le",
+        "l'",
+        "un",
+        "una",
+        "alza",
+        "abbassa",
+        "aumenta",
+        "diminuisci",
+        "metti",
+        "togli",
+        "fai",
+        "blocca",
+        "schermo",
+        "schermata",
+        "cattura",
+        "canzone",
+        "brano",
+        "muto",
+        "silenzia",
+        "audio",
+        "suono",
+        "musica",
+        "piu",
+        "forte",
+        "piano",
+        "pomodoro",
+        "pausa",
+        "riprendi",
+        "successiva",
+        "prossima",
+        "precedente",
+        "salta",
+    }
+)
+_ENGLISH_HINTS = frozenset(
+    {
+        "the",
+        "turn",
+        "up",
+        "down",
+        "louder",
+        "quieter",
+        "lower",
+        "increase",
+        "decrease",
+        "mute",
+        "unmute",
+        "silence",
+        "pause",
+        "resume",
+        "next",
+        "previous",
+        "track",
+        "song",
+        "skip",
+        "lock",
+        "screen",
+        "screenshot",
+        "capture",
+        "computer",
+        "focus",
+        "music",
+        "sound",
+    }
+)
 
 _NUMBERS = {
-    "un": 1, "uno": 1, "una": 1, "due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7,
-    "otto": 8, "nove": 9, "dieci": 10, "quindici": 15, "venti": 20, "trenta": 30, "quaranta": 40,
-    "quarantacinque": 45, "cinquanta": 50, "sessanta": 60, "mezzo": 0.5, "mezza": 0.5, "mezz'": 0.5, "un'": 1,
-    "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
-    "eight": 8, "nine": 9, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40,
-    "forty-five": 45, "fifty": 50, "sixty": 60, "half": 0.5,
+    "un": 1,
+    "uno": 1,
+    "una": 1,
+    "due": 2,
+    "tre": 3,
+    "quattro": 4,
+    "cinque": 5,
+    "sei": 6,
+    "sette": 7,
+    "otto": 8,
+    "nove": 9,
+    "dieci": 10,
+    "quindici": 15,
+    "venti": 20,
+    "trenta": 30,
+    "quaranta": 40,
+    "quarantacinque": 45,
+    "cinquanta": 50,
+    "sessanta": 60,
+    "mezzo": 0.5,
+    "mezza": 0.5,
+    "mezz'": 0.5,
+    "un'": 1,
+    "a": 1,
+    "an": 1,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "fifteen": 15,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "forty-five": 45,
+    "fifty": 50,
+    "sixty": 60,
+    "half": 0.5,
 }
 _UNITS = {
-    "secondo": 1 / 60, "secondi": 1 / 60, "second": 1 / 60, "seconds": 1 / 60,
-    "minuto": 1, "minuti": 1, "minute": 1, "minutes": 1, "min": 1,
-    "ora": 60, "ore": 60, "hour": 60, "hours": 60,
+    "secondo": 1 / 60,
+    "secondi": 1 / 60,
+    "second": 1 / 60,
+    "seconds": 1 / 60,
+    "minuto": 1,
+    "minuti": 1,
+    "minute": 1,
+    "minutes": 1,
+    "min": 1,
+    "ora": 60,
+    "ore": 60,
+    "hour": 60,
+    "hours": 60,
 }
 _AMOUNT = r"(\d+(?:[.,]\d+)?|" + "|".join(sorted(map(re.escape, _NUMBERS), key=len, reverse=True)) + r")"
 _UNIT = r"(" + "|".join(sorted(_UNITS, key=len, reverse=True)) + r")"
 _TIMER = re.compile(
     r"^(?:(?:metti|imposta|fai partire|avvia|set|start)\s+)?(?:un\s+|a\s+)?timer\s+(?:di\s+|da\s+|for\s+)?"
-    + _AMOUNT + r"\s+" + _UNIT + r"$"
+    + _AMOUNT
+    + r"\s+"
+    + _UNIT
+    + r"$"
 )
 _REMIND_IN = re.compile(
-    r"^(?:ricordami|remind me)\s+(?:tra|fra|in)\s+" + _AMOUNT + r"\s+" + _UNIT + r"\s+(?:di\s+|che\s+|to\s+|that\s+|about\s+)?(.+)$"
+    r"^(?:ricordami|remind me)\s+(?:tra|fra|in)\s+"
+    + _AMOUNT
+    + r"\s+"
+    + _UNIT
+    + r"\s+(?:di\s+|che\s+|to\s+|that\s+|about\s+)?(.+)$"
 )
 _REMIND_AT = re.compile(
     r"^(?:ricordami|remind me)\s+(?:alle|all'|at)\s*(\d{1,2})(?:[:. ](\d{2}))?\s+(?:di\s+|che\s+|to\s+|that\s+|about\s+)?(.+)$"
@@ -251,7 +476,13 @@ def _system_command(sentence: str, original: str) -> Optional[InstantCommand]:
         minutes = _minutes(timer.group(1), timer.group(2))
         if 0 < minutes <= 7 * 24 * 60:
             language = "en" if re.search(r"\b(?:set|start|for|minutes?|seconds?|hours?)\b", sentence) else "it"
-            return InstantCommand("set_timer", {"minutes": minutes}, "timer", f"{timer.group(1)} {timer.group(2)}".replace("' ", "'"), language)
+            return InstantCommand(
+                "set_timer",
+                {"minutes": minutes},
+                "timer",
+                f"{timer.group(1)} {timer.group(2)}".replace("' ", "'"),
+                language,
+            )
 
     language = "en" if sentence.startswith("remind me") else "it"
     remind = _REMIND_IN.match(sentence)
@@ -259,7 +490,13 @@ def _system_command(sentence: str, original: str) -> Optional[InstantCommand]:
         minutes = _minutes(remind.group(1), remind.group(2))
         what = _reminder_text(original, remind.group(3))
         if 0 < minutes <= 7 * 24 * 60 and what:
-            return InstantCommand("set_reminder", {"text": what, "minutes": minutes}, "reminder_in", f"{remind.group(1)} {remind.group(2)}".replace("' ", "'"), language)
+            return InstantCommand(
+                "set_reminder",
+                {"text": what, "minutes": minutes},
+                "reminder_in",
+                f"{remind.group(1)} {remind.group(2)}".replace("' ", "'"),
+                language,
+            )
     remind = _REMIND_AT.match(sentence)
     if remind:
         hour, minute = int(remind.group(1)), int(remind.group(2) or 0)
@@ -275,7 +512,7 @@ def _reminder_text(original: str, normalized_tail: str) -> str:
     words = normalized_tail.split()
     raw = original.strip().rstrip(".!?")
     # The original's last len(words) words, when they match the normalized ones.
-    tail = raw.split()[-len(words):] if words else []
+    tail = raw.split()[-len(words) :] if words else []
     if [normalize(word) for word in tail] == [normalize(word) for word in words] and tail:
         return " ".join(tail)
     return normalized_tail
@@ -314,9 +551,7 @@ def _hybrid_system_command(sentence: str, original: str, words: Sequence[str]) -
     top = hits[0]
     runner_up = hits[1] if len(hits) > 1 else None
     lexical_confident = top.lexical_score > 0 and (
-        runner_up is None
-        or runner_up.lexical_score == 0.0
-        or top.lexical_score >= runner_up.lexical_score * 1.25
+        runner_up is None or runner_up.lexical_score == 0.0 or top.lexical_score >= runner_up.lexical_score * 1.25
     )
     semantic_confident = top.semantic_score >= 0.50 and (
         runner_up is None or top.semantic_score - runner_up.semantic_score >= 0.08
@@ -356,9 +591,9 @@ def _find(words: Sequence[str], kind: str, names: Dict[str, str]) -> Optional[st
     count = len(words)
     for length in range(count, 0, -1):
         for start in range(0, count - length + 1):
-            skipped = list(words[:start]) + list(words[start + length:])
+            skipped = list(words[:start]) + list(words[start + length :])
             if all(word in filler for word in skipped):
-                found = names.get(" ".join(words[start:start + length]))
+                found = names.get(" ".join(words[start : start + length]))
                 if found:
                     return found
     return None
@@ -417,11 +652,11 @@ def match(
     verb_matched = False
     for language, verb, kind, on in _VERBS:
         verb_words = verb.split()
-        rest = words[len(verb_words):]
+        rest = words[len(verb_words) :]
         # "turn the kitchen light on": the particle comes last.
         if verb.startswith(("turn ", "switch ")) and words[:1] == verb_words[:1] and words[-1:] == verb_words[1:]:
             rest = words[1:-1]
-        elif words[:len(verb_words)] != verb_words:
+        elif words[: len(verb_words)] != verb_words:
             continue
         if not rest:
             continue
@@ -446,11 +681,7 @@ def match(
                 if choices:
                     reply = "clarify_app_one" if len(choices) == 1 else "clarify_app"
                     return InstantCommand(
-                        "clarify_installed_app",
-                        {"apps": choices[:4]},
-                        reply,
-                        ", ".join(choices[:4]),
-                        language,
+                        "clarify_installed_app", {"apps": choices[:4]}, reply, ", ".join(choices[:4]), language
                     )
         if kind == "light":
             light = _find(rest, "light", names["light"])
