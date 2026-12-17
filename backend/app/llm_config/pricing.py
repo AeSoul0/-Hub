@@ -116,13 +116,6 @@ def _configured_prices() -> Dict[str, Tuple[float, float]]:
         return {}
 
 
-def configured_price_models() -> set[str]:
-    """
-    Models with a configured (not estimated) price.
-    """
-    return set(_configured_prices())
-
-
 def _fallback_price() -> Tuple[float, float]:
     raw = (config_value("AEHUB_DEFAULT_MODEL_PRICE") or "").strip()
 

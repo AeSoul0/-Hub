@@ -114,12 +114,6 @@ def _schedule_resume(approval: Dict[str, Any]) -> None:
 # ==============================================================================
 
 
-def _parked_arguments(approval: Dict[str, Any]) -> Dict[str, Any] | None:
-    """Arguments of the call parked on this approval (see _parked_call)."""
-    parked = _parked_call(approval)
-    return parked["arguments"] if parked else None
-
-
 def _parked_call(approval: Dict[str, Any]) -> Dict[str, Any] | None:
     """
     The call parked on this approval, read from the run's durable state:

@@ -210,11 +210,6 @@ def _signed_out_said(said: str) -> bool:
     return any(word in lowered for word in ("authentication", "sign in", "sign-in", "logged in", "login", "credential"))
 
 
-def _quota_said(said: str) -> bool:
-    lowered = said.lower()
-    return any(word in lowered for word in ("quota", "rate limit", "429", "exhaust", "limit reached"))
-
-
 async def check(refresh: bool = False) -> Dict[str, Any]:
     """
     Whether the Antigravity CLI can answer: installed (its version) and with

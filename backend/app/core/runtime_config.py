@@ -788,15 +788,9 @@ def candidate_values(values: Mapping[str, Optional[str]]) -> Iterator[None]:
         _candidate.reset(token)
 
 
+# fmt: off
 __all__ = [
-    "SPECS",
-    "SPEC_BY_NAME",
-    "SettingGroup",
-    "SettingKind",
-    "SettingSpec",
-    "candidate_values",
-    "config_value",
-    "replace_stored",
-    "source_of",
-    "stored_values",
+    "SPECS", "SPEC_BY_NAME", "SettingGroup", "SettingKind", "SettingSpec", "candidate_values",
+    "config_value", "replace_stored", "source_of", "stored_values",
 ]
+# fmt: on

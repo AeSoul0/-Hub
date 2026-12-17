@@ -139,6 +139,7 @@ jobs:
         working-directory: backend
         run: |
           ruff check . ../tests ../scripts ../evals
+          ruff format --check app main.py desktop.py acp.py
 
       # Types (mypy strict, configured in backend/pyproject.toml, ADR-084):
       # app/, main.py and desktop.py, no error and no exception.

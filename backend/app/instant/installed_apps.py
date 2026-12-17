@@ -185,12 +185,6 @@ def _desktop_entry_info(path: Path) -> Optional[Tuple[str, str]]:
     return name, _merge_details(parts)
 
 
-def _desktop_entry(path: Path) -> Optional[str]:
-    """The name a .desktop file shows, or None when it is not an app to list."""
-    info = _desktop_entry_info(path)
-    return info[0] if info else None
-
-
 def scan(menus: Optional[Iterable[Path]] = None, platform: Optional[str] = None) -> List[InstalledApp]:
     """The apps the system's menus list, one per name, sorted."""
     platform = platform or sys.platform
