@@ -88,18 +88,19 @@ def _user_dirs(home: Path, body: str, encoding: str = "utf-8") -> None:
 
 def test_fedora_reads_xdg_user_dirs(monkeypatch, tmp_path):
     home = tmp_path / "renée"
+    elsewhere = tmp_path / "dati" / "Musica con spazi"  # another disk: absolute on every system
     monkeypatch.setattr(apps_module.Path, "home", lambda: home)
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     _user_dirs(
         home,
         "# written by xdg-user-dirs-update\n"
         'XDG_DOWNLOAD_DIR="$HOME/Scaricati"\n'
-        'XDG_MUSIC_DIR="/mnt/dati/Musica con spazi"\n'
+        f'XDG_MUSIC_DIR="{elsewhere}"\n'
         'XDG_VIDEOS_DIR="$HOME/"\n'
         'XDG_PICTURES_DIR="relativa/Immagini"\n',
     )
     assert apps_module.folder_path("scaricati", platform="linux") == home / "Scaricati"
-    assert apps_module.folder_path("musica", platform="linux") == Path("/mnt/dati/Musica con spazi")
+    assert apps_module.folder_path("musica", platform="linux") == elsewhere
     # Pointing at the home disables the folder; a relative path is not one: the English name.
     assert apps_module.folder_path("video", platform="linux") == home / "Videos"
     assert apps_module.folder_path("immagini", platform="linux") == home / "Pictures"

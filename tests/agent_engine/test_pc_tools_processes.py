@@ -148,6 +148,9 @@ def test_an_app_that_is_not_there_is_named(monkeypatch):
 def test_a_known_folder_opens_with_the_system_opener(tmp_path, monkeypatch):
     monkeypatch.setattr(apps, "in_container", lambda: False)
     monkeypatch.setattr(apps.Path, "home", lambda: tmp_path)
+    # The folders Windows or xdg-user-dirs report: tests/desktop/test_desktop_open_commands.py.
+    monkeypatch.setattr(apps, "_windows_known_folder", lambda key: None)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "no-config"))
     (tmp_path / "Downloads").mkdir()
     opened: List[str] = []
 
