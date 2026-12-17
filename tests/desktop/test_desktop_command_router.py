@@ -67,7 +67,9 @@ async def _ask(text: Any, **options: Any) -> dict[str, Any]:
 
 
 def test_the_handlers_run_in_a_fixed_order() -> None:
-    assert respond.HANDLERS == (respond._recovery, respond._slash, respond._decision, respond._instant)
+    assert respond.HANDLERS == (
+        respond._recovery, respond._slash, respond._decision, respond._proposal_answer, respond._instant
+    )
 
 
 @pytest.mark.parametrize(

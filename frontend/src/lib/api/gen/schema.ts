@@ -841,7 +841,8 @@ export interface paths {
          *     `role` picks the worker role for this command (F8); empty lets triage
          *     pick. `model` ("provider:model", roadmap point 6) answers first, the
          *     role's chain after it; empty leaves the chain as it is. `output` "text"
-         *     answers in writing only (the Nucleo's voice is off, ADR-087).
+         *     answers in writing only (the Nucleo's voice is off, ADR-087). `mode`
+         *     "chat" answers with one model call, "agent" (or empty) runs the engine.
          */
         post: operations["process_orchestration_text_api_orchestrator_ask_post"];
         delete?: never;
@@ -866,7 +867,8 @@ export interface paths {
          *
          *     The client-provided X-Session-ID header is intentionally ignored.
          *     Session identity is derived from the authenticated Principal.
-         *     `model` is the model chosen in the Nucleo, as for /ask (point 6).
+         *     `model` is the model chosen in the Nucleo, as for /ask (point 6), and
+         *     `mode` too.
          */
         post: operations["process_orchestration_voice_api_orchestrator_listen_post"];
         delete?: never;
@@ -2165,6 +2167,11 @@ export interface components {
             /** Image */
             image?: string | null;
             /**
+             * Mode
+             * @default
+             */
+            mode: string;
+            /**
              * Model
              * @default
              */
@@ -2206,6 +2213,11 @@ export interface components {
             delivery: string;
             /** File */
             file: string;
+            /**
+             * Mode
+             * @default
+             */
+            mode: string;
             /**
              * Model
              * @default
@@ -2501,6 +2513,8 @@ export interface components {
         };
         /** CommandReply */
         CommandReply: {
+            /** Agent Proposal */
+            agent_proposal?: string | null;
             /** Audio Base64 */
             audio_base64: string;
             /** Audio Mime */

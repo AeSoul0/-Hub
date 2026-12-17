@@ -503,7 +503,8 @@ The client-provided X-Session-ID header is intentionally ignored.
 `role` picks the worker role for this command (F8); empty lets triage
 pick. `model` ("provider:model", roadmap point 6) answers first, the
 role's chain after it; empty leaves the chain as it is. `output` "text"
-answers in writing only (the Nucleo's voice is off, ADR-087).
+answers in writing only (the Nucleo's voice is off, ADR-087). `mode`
+"chat" answers with one model call, "agent" (or empty) runs the engine.
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -520,7 +521,8 @@ Aurora with the transcript as a voice instruction.
 
 The client-provided X-Session-ID header is intentionally ignored.
 Session identity is derived from the authenticated Principal.
-`model` is the model chosen in the Nucleo, as for /ask (point 6).
+`model` is the model chosen in the Nucleo, as for /ask (point 6), and
+`mode` too.
 
 | Parameter | In | Type | Required |
 | --- | --- | --- | --- |
@@ -1340,6 +1342,7 @@ Logged in or out; the session itself is only in the cookie.
 | `document_paths` | list of `string` or `null` | no |
 | `file_paths` | list of `string` or `null` | no |
 | `image` | `string` or `null` | no |
+| `mode` | `string` | no |
 | `model` | `string` | no |
 | `output` | `string` | no |
 | `role` | `string` | no |
@@ -1354,6 +1357,7 @@ Logged in or out; the session itself is only in the cookie.
 | `conversation` | `string` | no |
 | `delivery` | `string` | no |
 | `file` | `string` | yes |
+| `mode` | `string` | no |
 | `model` | `string` | no |
 | `ui_context` | `string` | no |
 
@@ -1588,6 +1592,7 @@ One folder for the Nucleo's file picker; without `path`, the allowed folders.
 
 | Field | Type | Required |
 | --- | --- | --- |
+| `agent_proposal` | `string` or `null` | no |
 | `audio_base64` | `string` | yes |
 | `audio_mime` | `string` or `null` | no |
 | `awaiting_approval` | `boolean` or `null` | no |

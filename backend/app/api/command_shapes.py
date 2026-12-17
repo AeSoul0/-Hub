@@ -50,6 +50,8 @@ class CommandReply(Shape):
     full_in_run: Optional[bool] = None
     # The voice is off (ADR-087): transcription is the whole answer, in markdown.
     written: Optional[bool] = None
+    # Chat mode asks before using the agents (PR 6): why; the reply is the question, "sì" or "no" answers it.
+    agent_proposal: Optional[str] = None
 
 
 class SteerRequest(Shape):

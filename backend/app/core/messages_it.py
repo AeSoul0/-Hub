@@ -438,6 +438,7 @@ ITALIAN: Dict[str, str] = {
     # --- Computer (system skill) ------------------------------------------
     "None of {names} is installed.": "Nessuno tra {names} è installato.",
     "Unknown action '{action}': one of {actions}.": "Azione sconosciuta '{action}': scegli tra {actions}.",
+    "Unknown mode '{chosen}': chat or agent.": "Modalità sconosciuta '{chosen}': chat o agent.",
     "The working folder {folder} does not exist: create it, or choose another one when ÆHub starts.": (
         "La cartella di lavoro {folder} non esiste: creala, o scegline un'altra all'avvio di ÆHub."
     ),
