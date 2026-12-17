@@ -505,7 +505,7 @@ async def test_reading_a_skill_taints_the_run(agent_infrastructure, fake_model):
     result = await engine.run(session_id="s", task="Use the invoice helper.", principal=ADMIN)
 
     assert desk.executed == []
-    assert result["messages"][0].content["status"] == "WAITING_APPROVAL"
+    assert result.result["status"] == "WAITING_APPROVAL"
     # The skill reached the model fenced as untrusted content.
     assert "invoice-helper" in json.dumps(worker._client.responses.requests[1]["input"], default=str)
 

@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any, Awaitable, Callable, Optional
 from uuid import uuid4
 
+from app.agent_engine.application import get_agent_engine
+from app.agent_engine.command import Command
 from app.agent_engine.timings import current_timing, timing_command
 from app.agents.command.channels import DELIVERIES, INPUT_CHANNELS, OUTPUTS, _command, _live, _model, command_id_of
 from app.agents.command.live import (
@@ -36,7 +39,6 @@ from app.agents.command.speech import _voice, clean_text_for_speech
 from app.contracts.attachments import Attachment
 from app.contracts.recovery import RecoveryContext
 from app.core.event_bus import event_bus
-from app.runtime.aurora import get_aurora_app
 
 logger = logging.getLogger(__name__)
 
@@ -114,8 +116,6 @@ async def _respond(
             work = asyncio.ensure_future(
                 _generate_ai_response(
                     user_intent,
-                    system_prompt,
-                    ui_context,
                     session_id,
                     principal=principal,
                     input_channel=input_channel,
@@ -153,10 +153,101 @@ async def _respond(
         _command.reset(command_token)
 
 
+@dataclass
+class _Incoming:
+    """One command on its way through the handlers: a handler may rewrite its text ("/cerca x")."""
+
+    text: str
+    typed: bool  # plain text, not a list of parts
+    session_id: str
+    principal: Any
+    input_channel: str
+    role: Optional[str]
+    delivery: str
+    attachments: list[Attachment] | None
+
+
+async def _recovery(incoming: _Incoming) -> Optional[dict[str, Any]]:
+    """ "riprova" or "analizza" the last failed run: it starts again, or says why it cannot."""
+    command = recovery_command(incoming.text) if incoming.typed else None
+    if command is None:
+        return None
+    from app.agent_engine.reply.spoken import reply_by_voice
+
+    language, mode = command
+    async with retry_latest(incoming.principal, language, mode) as retry:
+        if isinstance(retry, str):
+            audio, mime = await _voice(retry)
+            return {"transcription": retry, "audio_base64": audio, "audio_mime": mime, "written": not reply_by_voice()}
+        attachments = incoming.attachments or (None if mode == "analyze" else retry.attachments)
+        evidence = f"Original task: {(retry.description or '')[:400]}\n{retry.evidence}"
+        return await _execute_intent(
+            incoming.text if mode == "analyze" else retry.description or "",
+            retry.session_id,
+            incoming.principal,
+            incoming.input_channel,
+            incoming.role or saved_role(retry),
+            incoming.delivery,
+            retry_of=retry.run_id,
+            attachments=attachments,
+            recovery={"mode": mode, "evidence": evidence},
+        )
+
+
+async def _slash(incoming: _Incoming) -> Optional[dict[str, Any]]:
+    """ADR-113: "/timer 10" runs at once, with no model; "/cerca ..." becomes the engine's task."""
+    if not incoming.typed:
+        return None
+    answer, prompt = await _slash_reply(incoming.text, incoming.principal, incoming.session_id, incoming.input_channel)
+    if answer is not None:
+        _classify("instant")
+        return answer
+    if prompt is not None:
+        incoming.text = prompt
+    return None
+
+
+async def _decision(incoming: _Incoming) -> Optional[dict[str, Any]]:
+    """ADR-037: while an approval waits, "sì" or "no" decides it at once."""
+    if not incoming.typed or incoming.attachments:
+        return None
+    decided = await _decision_reply(incoming.text, incoming.principal, incoming.session_id, incoming.input_channel)
+    if decided is not None:
+        # It resumes work already started: out of the medians (Z1).
+        timing = current_timing()
+        if timing is not None:
+            timing.counted = False
+    return decided
+
+
+async def _instant(incoming: _Incoming) -> Optional[dict[str, Any]]:
+    """V1 (ADR-035): "apri Spotify", "accendi la luce della cucina" run at once, without the engine."""
+    if not incoming.typed or incoming.attachments:
+        return None
+    instant = await _instant_reply(incoming.text, incoming.principal, incoming.session_id, incoming.input_channel)
+    if instant is not None:
+        _classify("instant")
+    return instant
+
+
+def _classify(request_class: str) -> None:
+    timing = current_timing()
+    if timing is not None:
+        timing.request_class = request_class
+
+
+# Tried in this order; the first that answers ends the command, and what
+# none of them answers goes to the engine.
+HANDLERS: tuple[Callable[[_Incoming], Awaitable[Optional[dict[str, Any]]]], ...] = (
+    _recovery,
+    _slash,
+    _decision,
+    _instant,
+)
+
+
 async def _generate_ai_response(
     user_intent: str | list[Any],
-    system_prompt: str,
-    ui_context: str,
     session_id: str,
     principal: Optional[Any] = None,
     input_channel: str = "text",
@@ -165,7 +256,8 @@ async def _generate_ai_response(
     attachments: list[Attachment] | None = None,
 ) -> dict[str, Any]:
     """
-    Delegate an authenticated interaction to the native Aurora runtime.
+    One authenticated command: the first of HANDLERS that answers it, else
+    the engine.
 
     delivery "live" (N1): a draft of the answer is published while the model
     writes, and the reply has no audio: the Nucleo speaks it sentence by
@@ -174,24 +266,16 @@ async def _generate_ai_response(
     input_channel is "voice" when the intent is a transcript (ADR-021).
     role is the worker role chosen for this command (F8); None lets triage
     pick.
-
-    The caller must provide an explicit Principal. The principal is preserved
-    unchanged through the compatibility facade and native AgentRuntime.
     """
     if isinstance(user_intent, list):
         if not user_intent:
             raise ValueError("User intent cannot be empty.")
-
-        first_item = user_intent[0]
-
-        if isinstance(first_item, dict):
-            intent_str = str(first_item.get("text", ""))
-        else:
-            intent_str = str(first_item)
+        first = user_intent[0]
+        text = str(first.get("text", "")) if isinstance(first, dict) else str(first)
     else:
-        intent_str = str(user_intent)
+        text = str(user_intent)
 
-    if not intent_str.strip():
+    if not text.strip():
         raise ValueError("User intent cannot be empty.")
 
     if principal is None:
@@ -200,75 +284,21 @@ async def _generate_ai_response(
     if input_channel not in INPUT_CHANNELS:
         raise ValueError(f"Unknown input channel '{input_channel}'.")
 
-    del ui_context
-
-    # ADR-037: while an approval waits, "sì" or "no" decides it at once.
-    # V1 (ADR-035): a simple command ("apri Spotify", "accendi la luce della
-    # cucina") runs at once, without the engine. Anything else returns None.
-    if isinstance(user_intent, str):
-        command = recovery_command(intent_str)
-        if command is not None:
-            from app.agent_engine.reply.spoken import reply_by_voice
-
-            language, mode = command
-            async with retry_latest(principal, language, mode) as retry:
-                if isinstance(retry, str):
-                    audio, mime = await _voice(retry)
-                    return {
-                        "transcription": retry,
-                        "audio_base64": audio,
-                        "audio_mime": mime,
-                        "written": not reply_by_voice(),
-                    }
-                return await _execute_intent(
-                    intent_str if mode == "analyze" else retry.description or "",
-                    system_prompt,
-                    retry.session_id,
-                    principal,
-                    input_channel,
-                    role or saved_role(retry),
-                    delivery,
-                    retry_of=retry.run_id,
-                    attachments=attachments if attachments else (None if mode == "analyze" else retry.attachments),
-                    recovery={
-                        "mode": mode,
-                        "evidence": f"Original task: {(retry.description or '')[:400]}\n{retry.evidence}",
-                    },
-                )
-
-    if isinstance(user_intent, str):
-        # ADR-113: "/timer 10" runs at once, with no model; "/cerca ..." asks the engine.
-        slash_answer, slash_prompt = await _slash_reply(intent_str, principal, session_id, input_channel)
-        if slash_answer is not None:
-            timing = current_timing()
-            if timing is not None:
-                timing.request_class = "instant"
-            return slash_answer
-        if slash_prompt is not None:
-            intent_str = slash_prompt
-
-    if isinstance(user_intent, str) and not attachments:
-        timing = current_timing()
-        decided = await _decision_reply(intent_str, principal, session_id, input_channel)
-        if decided is not None:
-            # It resumes work already started: out of the medians (Z1).
-            if timing is not None:
-                timing.counted = False
-            return decided
-        instant = await _instant_reply(intent_str, principal, session_id, input_channel)
-        if instant is not None:
-            if timing is not None:
-                timing.request_class = "instant"
-            return instant
+    incoming = _Incoming(
+        text, isinstance(user_intent, str), session_id, principal, input_channel, role, delivery, attachments
+    )
+    for handler in HANDLERS:
+        reply = await handler(incoming)
+        if reply is not None:
+            return reply
 
     return await _execute_intent(
-        intent_str, system_prompt, session_id, principal, input_channel, role, delivery, attachments=attachments
+        incoming.text, session_id, principal, input_channel, role, delivery, attachments=attachments
     )
 
 
 async def _execute_intent(
     intent_str: str,
-    system_prompt: str,
     session_id: str,
     principal: Any,
     input_channel: str,
@@ -283,23 +313,19 @@ async def _execute_intent(
 
     await _announce_class(intent_str, role, session_id, principal)
 
-    initial_state = {
-        "messages": [{"role": "user", "content": intent_str}],
-        "session_id": session_id,
-        "current_intent": intent_str,
-        "principal": principal,
-        "system_prompt": system_prompt,
-        "input_channel": input_channel,
-        "role": role,
+    command = Command(
+        text=intent_str,
+        session_id=session_id,
+        principal=principal,
+        input_channel="voice" if input_channel == "voice" else "text",
+        role=role,
         # The model chosen in the Nucleo (roadmap point 6), if any.
-        "model": _model.get() or None,
-    }
-    if retry_of is not None:
-        initial_state.update(run_id=str(uuid4()), retry_of=retry_of)
-    if recovery is not None:
-        initial_state["recovery"] = recovery
-    if attachments:
-        initial_state["attachments"] = attachments
+        model=_model.get() or None,
+        attachments=attachments or None,
+        retry_of=retry_of,
+        recovery=recovery,
+        run_id=str(uuid4()) if retry_of is not None else None,
+    )
 
     from app.agent_engine.reply.spoken import collecting_spoken, spoken_answer
     from app.agent_engine.reply.streaming import DraftStream, streaming_answer
@@ -313,7 +339,7 @@ async def _execute_intent(
     from app.agent_engine.reply.steering import steering
 
     try:
-        app_instance = await get_aurora_app()
+        engine = await get_agent_engine()
 
         # A live command takes the messages written while it runs (roadmap point 5).
         async with steering(
@@ -323,20 +349,11 @@ async def _execute_intent(
             getattr(principal, "workspace_id", "") or "",
         ):
             with streaming_answer(draft), collecting_spoken() as slot:
-                final_state = await app_instance.ainvoke(
-                    initial_state, config={"configurable": {"thread_id": session_id}, "recursion_limit": 15}
-                )
-
-        messages = final_state.get("messages", [])
-
-        if not messages:
-            raise RuntimeError("Aurora runtime returned no messages.")
-
-        last_message = messages[-1]
+                outcome = await engine.execute(command)
 
         # A run waiting on the owner answers with one short question
         # (ADR-037), not with its state.
-        question = await _parked_question(getattr(last_message, "content", None), principal)
+        question = await _parked_question(outcome.result, principal)
         if question is not None:
             base64_audio, audio_mime = await _voice(question)
             return {
@@ -347,16 +364,11 @@ async def _execute_intent(
             }
 
         # A stopped run: a line saying so, not its state as the answer.
-        stopped = _stopped_note(
-            last_message.get("content") if isinstance(last_message, dict) else getattr(last_message, "content", None)
-        )
+        stopped = _stopped_note(outcome.result)
         if stopped is not None:
             return {"transcription": "", "audio_base64": "", "audio_mime": "", "stopped": stopped}
 
-        if isinstance(last_message, dict):
-            ai_response_text = str(last_message.get("content", ""))
-        else:
-            ai_response_text = str(getattr(last_message, "content", last_message))
+        ai_response_text = outcome.text
 
     except Exception:
         logger.exception("Aurora runtime execution error")
@@ -373,8 +385,8 @@ async def _execute_intent(
             "audio_mime": "",
             "written": True,
         }
-        if slot.run_id or final_state.get("run_id"):
-            written["run_id"] = slot.run_id or final_state.get("run_id")
+        if slot.run_id or outcome.run_id:
+            written["run_id"] = slot.run_id or outcome.run_id
         return written
 
     # Z2b: the conversation shows and the voice says the spoken version; the
@@ -403,7 +415,7 @@ async def _execute_intent(
     if spoken_whole:
         # Said sentence by sentence while it was written: not again.
         reply["spoken_live"] = True
-    run_id = slot.run_id or final_state.get("run_id")
+    run_id = slot.run_id or outcome.run_id
     if run_id:
         reply["run_id"] = run_id
         # The run's history says more than the conversation.

@@ -7,8 +7,11 @@ language model only proposes text and tool calls; the engine decides what
 runs, records every step and can stop, pause and resume a run.
 
 The engine runs inside the backend process (`backend/app/agent_engine/`).
-`AgentEngine` (`application.py`) is the entry point; `runtime/aurora.py` is a
-thin compatibility facade over it.
+`AgentEngine` (`application.py`) is the entry point: `execute(Command)` takes
+one typed command (`app/agent_engine/command.py`) and returns an `EngineResult`.
+Before it, `app/agents/command/respond.py` tries its `HANDLERS` in order
+(retry or analysis of a failed run, slash command, yes or no to an approval,
+instant command); what none of them answers goes to the engine.
 
 `AgentRuntime` (`runtime.py`) holds the loop. `_execute_task` is its
 outline, and each step is a method over one `_RunLoop` state:

@@ -20,6 +20,7 @@ import pytest
 from app.agent_engine import events as events_module
 from app.agent_engine import runtime as runtime_module
 from app.agent_engine.application import AgentEngine
+from app.agent_engine.command import Command
 from app.agent_engine.control import RunLimits, run_registry
 from app.agent_engine.delegation import UNCAPPED_SUBAGENT_BUDGET, DelegationScope
 from app.agent_engine.resources import PROFILES, TaskClass
@@ -182,7 +183,7 @@ async def test_delegate_task_runs_a_checked_subagent(skills, admin, fake_model, 
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate a summary of my notes.", principal=admin)
 
-    assert result["messages"][0].content == "The notes are about the garden."
+    assert result.result == "The notes are about the garden."
 
     # The parent sees the subagent's checked answer as the tool's output.
     outcome = _outcome(_tool_outputs(engine.model_requests[2])[0])
@@ -191,7 +192,7 @@ async def test_delegate_task_runs_a_checked_subagent(skills, admin, fake_model, 
     assert outcome["answer"] == "Three notes, all about the garden."
 
     # The run tree: the subagent keeps its parent and its role.
-    children = _children(db_session_factory, result["run_id"])
+    children = _children(db_session_factory, result.run_id)
     assert [child["run_id"] for child in children] == [outcome["subagent_run_id"]]
     assert children[0]["current_state"]["worker_context"]["task"]["role"] == "research"
     assert children[0]["status"] == "completed"
@@ -227,11 +228,11 @@ async def test_the_subagent_cost_is_charged_to_the_parent(skills, admin, fake_mo
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate counting my notes.", principal=admin)
 
-    child = _children(db_session_factory, result["run_id"])[0]
+    child = _children(db_session_factory, result.run_id)[0]
     child_cost = child["usage"]["cost"]
     assert child_cost == pytest.approx(5)
 
-    usage = _snapshot(db_session_factory, result["run_id"])["usage"]
+    usage = _snapshot(db_session_factory, result.run_id)["usage"]
     assert usage["subagents"] == 1
     assert usage["subagent_cost"] == pytest.approx(child_cost)
     # The parent's own calls (3 + 2) plus its subagent.
@@ -256,7 +257,7 @@ async def test_a_budget_asked_for_never_exceeds_what_is_left(skills, admin, fake
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate counting my notes.", principal=admin)
 
-    child = _children(db_session_factory, result["run_id"])[0]
+    child = _children(db_session_factory, result.run_id)[0]
     assert child["current_state"]["worker_context"]["max_cost"] == pytest.approx(97)
 
 
@@ -304,8 +305,8 @@ async def test_without_a_run_cap_a_subagent_gets_the_default_budget(
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate counting my notes.", principal=admin)
 
-    assert result["messages"][0].content == "You have three notes."
-    child = _children(db_session_factory, result["run_id"])[0]
+    assert result.result == "You have three notes."
+    child = _children(db_session_factory, result.run_id)[0]
     assert child["status"] == "completed"
     assert child["current_state"]["worker_context"]["max_cost"] == pytest.approx(UNCAPPED_SUBAGENT_BUDGET)
 
@@ -328,7 +329,7 @@ async def test_without_a_run_cap_a_subagent_gets_the_budget_it_asks_for(
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate counting my notes.", principal=admin)
 
-    child = _children(db_session_factory, result["run_id"])[0]
+    child = _children(db_session_factory, result.run_id)[0]
     assert child["status"] == "completed"
     assert child["current_state"]["worker_context"]["max_cost"] == pytest.approx(500)
 
@@ -355,7 +356,7 @@ async def test_without_a_run_cap_a_subagent_still_stops_at_its_budget(
     assert outcome["status"] == "budget_exceeded"
     assert "Run budget exhausted" in (outcome["error"] or "")
     assert outcome["cost_usd"] == pytest.approx(3)
-    assert result["messages"][0].content == "The subagent ran out of budget."
+    assert result.result == "The subagent ran out of budget."
 
 
 async def test_delegation_is_capped_per_run(skills, admin, fake_model, db_session_factory, monkeypatch):
@@ -373,7 +374,7 @@ async def test_delegation_is_capped_per_run(skills, admin, fake_model, db_sessio
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate both parts.", principal=admin)
 
-    assert len(_children(db_session_factory, result["run_id"])) == 1
+    assert len(_children(db_session_factory, result.run_id)) == 1
     refused = _tool_outputs(engine.model_requests[3])[-1]
     assert "already started 1 subagents" in refused
 
@@ -405,7 +406,7 @@ async def test_a_failed_subagent_is_reported_to_its_parent(skills, admin, fake_m
     assert outcome["answer"] is None
     # Even a failed subagent's spend counts for the parent.
     assert outcome["cost_usd"] == pytest.approx(2)
-    assert _snapshot(db_session_factory, result["run_id"])["usage"]["subagent_cost"] == pytest.approx(2)
+    assert _snapshot(db_session_factory, result.run_id)["usage"]["subagent_cost"] == pytest.approx(2)
 
 
 async def test_a_member_cannot_delegate(skills, fake_model, db_session_factory):
@@ -416,7 +417,7 @@ async def test_a_member_cannot_delegate(skills, fake_model, db_session_factory):
 
     # The PolicyEngine refuses agent:invoke to a member, so the tool is hidden.
     assert "delegate_task" not in _tool_names(engine.model_requests[0])
-    assert _children(db_session_factory, result["run_id"]) == []
+    assert _children(db_session_factory, result.run_id) == []
 
 
 async def test_run_detail_lists_the_subagents(skills, admin, fake_model):
@@ -432,17 +433,17 @@ async def test_run_detail_lists_the_subagents(skills, admin, fake_model):
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate a summary of my notes.", principal=admin)
 
-    detail = run_detail(result["run_id"], WORKSPACE_ID)
+    detail = run_detail(result.run_id, WORKSPACE_ID)
     assert [(item["role"], item["status"], item["task"]) for item in detail["subagents"]] == [
         ("fast_worker", "completed", "Summarise the notes.")
     ]
 
     child = run_detail(detail["subagents"][0]["run_id"], WORKSPACE_ID)
-    assert child["parent_run_id"] == result["run_id"]
+    assert child["parent_run_id"] == result.run_id
     assert child["subagents"] == []
 
     # Another workspace sees neither of them.
-    assert run_detail(result["run_id"], "elsewhere") is None
+    assert run_detail(result.run_id, "elsewhere") is None
 
 
 def test_the_limits_view_shows_the_subagent_cap(monkeypatch):
@@ -562,17 +563,11 @@ async def test_the_chosen_role_is_kept_with_the_task(skills, admin, fake_model, 
 
     engine = _engine(fake_model, [fake_model.text("Done.")], [fake_model.accept()])
 
-    state = await engine.ainvoke(
-        {
-            "messages": [{"content": "Plan the week."}],
-            "session_id": SESSION_ID,
-            "principal": admin,
-            "role": "research",
-            "run_id": "run_role",
-        }
+    outcome = await engine.execute(
+        Command(text="Plan the week.", session_id=SESSION_ID, principal=admin, role="research", run_id="run_role")
     )
 
-    assert state["messages"][0].content == "Done."
+    assert outcome.result == "Done."
     task = _snapshot(db_session_factory, "run_role")["current_state"]["worker_context"]["task"]
     assert task["role"] == "research"
 
@@ -584,14 +579,7 @@ async def test_an_unknown_command_role_is_refused(skills, admin, fake_model):
     engine = _engine(fake_model, [], [])
 
     with pytest.raises(ValueError):
-        await engine.ainvoke(
-            {
-                "messages": [{"content": "Plan the week."}],
-                "session_id": SESSION_ID,
-                "principal": admin,
-                "role": "critic",
-            }
-        )
+        await engine.execute(Command(text="Plan the week.", session_id=SESSION_ID, principal=admin, role="critic"))
 
     assert engine.model_requests == []
 
@@ -612,8 +600,8 @@ async def test_the_history_shows_the_tree_and_the_roles(skills, admin, fake_mode
     result = await engine.run(session_id=SESSION_ID, task="Delegate a summary of my notes.", principal=admin)
 
     runs = {item["run_id"]: item for item in run_history(admin)["runs"]}
-    parent = runs[result["run_id"]]
-    (child,) = [item for item in runs.values() if item["parent_run_id"] == result["run_id"]]
+    parent = runs[result.run_id]
+    (child,) = [item for item in runs.values() if item["parent_run_id"] == result.run_id]
 
     assert child["chosen_role"] == "research"
     assert parent["chosen_role"] is None

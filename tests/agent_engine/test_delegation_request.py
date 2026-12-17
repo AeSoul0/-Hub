@@ -224,7 +224,7 @@ async def test_asked_for_agents_it_delegates_and_says_nothing_more(skills, admin
     assert "explicitly asked you to use subagents" in _instructions(first)
     # The subagent is not told to delegate: it cannot.
     assert "explicitly asked you to use subagents" not in _instructions(engine.model_requests[1])
-    assert result["messages"][0].content == "Le note parlano del giardino."
+    assert result.result == "Le note parlano del giardino."
 
 
 async def test_asked_for_agents_and_none_ran_the_answer_says_so(skills, admin, fake_model):
@@ -232,7 +232,7 @@ async def test_asked_for_agents_and_none_ran_the_answer_says_so(skills, admin, f
 
     result = await engine.run(session_id=SESSION_ID, task="Usa gli agenti per riassumere le note.", principal=admin)
 
-    answer = result["messages"][0].content
+    answer = result.result
     assert answer.startswith("Le note parlano del giardino.")
     assert "Non ho usato sotto-agenti, anche se li avevi chiesti" in answer
 
@@ -245,7 +245,7 @@ async def test_asked_for_agents_with_delegation_off_the_answer_says_why(skills, 
 
     # Off is off: the tool stays hidden even when asked for.
     assert "delegate_task" not in _tools(engine.model_requests[0])
-    assert "la delega è spenta nelle impostazioni" in result["messages"][0].content
+    assert "la delega è spenta nelle impostazioni" in result.result
 
 
 async def test_a_request_without_agents_is_left_as_it_was(skills, admin, fake_model):
@@ -254,5 +254,5 @@ async def test_a_request_without_agents_is_left_as_it_was(skills, admin, fake_mo
     result = await engine.run(session_id=SESSION_ID, task="Riassumi le note.", principal=admin)
 
     assert "explicitly asked you to use subagents" not in _instructions(engine.model_requests[0])
-    assert result["messages"][0].content == "Le note parlano del giardino."
-    assert WORKER_INSTRUCTION not in result["messages"][0].content
+    assert result.result == "Le note parlano del giardino."
+    assert WORKER_INSTRUCTION not in result.result

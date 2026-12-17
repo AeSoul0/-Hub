@@ -98,7 +98,7 @@ async def ask(text: str, channel: str = "voice") -> Dict[str, Any]:
 
 async def park(engine: AgentEngine, channel: str = "voice") -> Dict[str, Any]:
     """Ask through the orchestrator until the run waits on the owner."""
-    with patch.object(respond, "get_aurora_app", AsyncMock(return_value=engine)):
+    with patch.object(respond, "get_agent_engine", AsyncMock(return_value=engine)):
         return await ask("Elimina vecchio.txt dai documenti", channel)
 
 

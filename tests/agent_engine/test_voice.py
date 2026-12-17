@@ -332,7 +332,7 @@ async def test_low_action_asked_by_voice_runs(house, admin, fake_model):
     )
 
     assert house.executed == ["turn_on_light"]
-    assert result["messages"][0].content == "Luce accesa."
+    assert result.result == "Luce accesa."
 
 
 def test_voice_run_marks_its_subagents():

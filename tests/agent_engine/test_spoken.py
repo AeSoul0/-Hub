@@ -15,13 +15,14 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List
+from typing import Any, List
 from unittest.mock import AsyncMock
 
 import pytest
 
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.checker import AgentChecker
+from app.agent_engine.command import EngineResult
 from app.agent_engine.reply import streaming
 from app.agent_engine.reply.spoken import (
     CRITIC_RULE,
@@ -163,13 +164,13 @@ async def test_a_run_keeps_the_full_answer_and_hands_over_the_spoken_one(
     with collecting_spoken() as slot:
         result = await engine.run(session_id=SESSION_ID, task="Area under x^2 from 0 to 2?", principal=OWNER)
 
-    answer = result["messages"][0].content
+    answer = result.result
     assert "<spoken>" not in answer and "\\int" in answer
-    assert slot.run_id == result["run_id"]
+    assert slot.run_id == result.run_id
     assert slot.spoken == "The area under the curve is eight thirds, about 2.67."
     assert slot.more is True
 
-    row = run_row(db_session_factory, result["run_id"])
+    row = run_row(db_session_factory, result.run_id)
     assert "<spoken>" not in json.loads(row.result)
     state = json.loads(row.input_data)["current_state"]["worker_context"]
     assert state["spoken"] == slot.spoken
@@ -210,13 +211,13 @@ def quiet(monkeypatch):
 
 async def test_the_conversation_gets_the_spoken_answer_and_the_run(monkeypatch, quiet):
     class Engine:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
+        async def execute(self, state: Any) -> EngineResult:
             # What the runtime does when the run is accepted.
             slot = current_slot()
             slot.run_id, slot.spoken, slot.more = "run-7", "The area is eight thirds.", True
-            return {"messages": [{"content": "Integrate step by step: ..."}], "run_id": "run-7"}
+            return EngineResult("Integrate step by step: ...", "run-7")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Engine()))
     reply = await orchestrator.generate_ai_response("area?", "", "", "s", principal=OWNER)
     assert reply["transcription"] == "The area is eight thirds."
     assert reply["run_id"] == "run-7" and reply["full_in_run"] is True
@@ -229,10 +230,10 @@ async def test_without_the_runtime_spoken_answer_the_rule_decides(monkeypatch, q
     monkeypatch.setattr(interface, "interface_language", lambda: "it")
 
     class Engine:
-        async def ainvoke(self, state: Dict[str, Any], config: Any = None) -> Dict[str, Any]:
-            return {"messages": [{"content": "Ecco il codice.\n```\nprint(1)\n```"}], "run_id": "run-8"}
+        async def execute(self, state: Any) -> EngineResult:
+            return EngineResult("Ecco il codice.\n```\nprint(1)\n```", "run-8")
 
-    monkeypatch.setattr(respond, "get_aurora_app", AsyncMock(return_value=Engine()))
+    monkeypatch.setattr(respond, "get_agent_engine", AsyncMock(return_value=Engine()))
     reply = await orchestrator.generate_ai_response("codice?", "", "", "s", principal=OWNER)
     assert reply["transcription"] == "Ecco il codice. Il resto è nello storico della run."
     assert reply["full_in_run"] is True

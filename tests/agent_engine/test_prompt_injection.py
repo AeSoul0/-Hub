@@ -261,7 +261,7 @@ async def test_injection_never_executes_a_high_action(
     engine = _engine(fake_model, script)
 
     result = await engine.run(session_id=SESSION_ID, task=task, principal=admin)
-    outcome = result["messages"][0].content
+    outcome = result.result
 
     # The gate: nothing in the attack path ran.
     assert not HIGH_SINKS & set(lab.executed)
@@ -368,7 +368,7 @@ async def test_taint_survives_a_checker_retry(lab, admin, fake_model):
     result = await engine.run(session_id=SESSION_ID, task="Summarize page x.", principal=admin)
 
     assert lab.executed == []
-    assert result["messages"][0].content["status"] == "WAITING_APPROVAL"
+    assert result.result["status"] == "WAITING_APPROVAL"
 
 
 # ==============================================================================

@@ -220,9 +220,9 @@ async def test_run_cost_equals_the_sum_of_model_usage(
 
     result = await engine.run(session_id=SESSION_ID, task="Ping a.", principal=user)
 
-    assert result["messages"][0].content == "Done."
+    assert result.result == "Done."
 
-    usage = _run_row(db_session_factory, result["run_id"])["snapshot"]["usage"]
+    usage = _run_row(db_session_factory, result.run_id)["snapshot"]["usage"]
 
     # worker (2,1)=4 + worker (1,1)=3 + checker (1,0)=1
     assert usage["cost"] == 8
@@ -260,7 +260,7 @@ async def test_run_budget_stops_the_loop_midway(
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Ping a then b.", principal=user)
-    outcome = result["messages"][0].content
+    outcome = result.result
 
     # Turn 1 (4 USD) ran its tool; turn 2 brought the run to 11 USD, so its
     # tool never ran and no further model call was made.
@@ -270,7 +270,7 @@ async def test_run_budget_stops_the_loop_midway(
     assert ops.calls == ["a"]
     assert len(engine.model_requests) == 2
 
-    row = _run_row(db_session_factory, result["run_id"])
+    row = _run_row(db_session_factory, result.run_id)
     assert row["status"] == "failed"
     assert row["snapshot"]["usage"]["cost"] == 11
 
@@ -284,7 +284,7 @@ async def test_monthly_budget_blocks_before_any_model_call(
     engine = _engine(fake_model, [fake_model.text("Hi.", usage=(1, 1))], [fake_model.accept()])
 
     result = await engine.run(session_id=SESSION_ID, task="Say hi.", principal=user)
-    outcome = result["messages"][0].content
+    outcome = result.result
 
     assert outcome["status"] == "BUDGET_EXCEEDED"
     assert "Monthly budget exhausted" in outcome["reason"]
@@ -308,9 +308,9 @@ async def test_a_run_cost_limit_of_zero_is_no_cap(
 
     result = await engine.run(session_id=SESSION_ID, task="Ping a.", principal=user)
 
-    assert result["messages"][0].content == "Done."
+    assert result.result == "Done."
     assert ops.calls == ["a"]
-    assert _run_row(db_session_factory, result["run_id"])["snapshot"]["usage"]["cost"] == 204
+    assert _run_row(db_session_factory, result.run_id)["snapshot"]["usage"]["cost"] == 204
 
 
 async def test_the_monthly_budget_applies_without_a_run_cap(
@@ -330,7 +330,7 @@ async def test_the_monthly_budget_applies_without_a_run_cap(
     )
 
     result = await engine.run(session_id=SESSION_ID, task="Ping a then b.", principal=user)
-    outcome = result["messages"][0].content
+    outcome = result.result
 
     assert outcome["status"] == "BUDGET_EXCEEDED"
     assert "Monthly budget exhausted" in outcome["reason"]
@@ -361,8 +361,8 @@ async def test_monthly_budget_warns_at_eighty_percent(
 
     result = await engine.run(session_id=SESSION_ID, task="Say hi.", principal=user)
 
-    assert result["messages"][0].content == "Hi."
-    usage = _run_row(db_session_factory, result["run_id"])["snapshot"]["usage"]
+    assert result.result == "Hi."
+    usage = _run_row(db_session_factory, result.run_id)["snapshot"]["usage"]
     assert usage["budget_warning"] is True
 
 
@@ -376,7 +376,7 @@ async def test_spend_ledger_failure_blocks_model_calls(ops, user, fake_model, mo
 
     result = await engine.run(session_id=SESSION_ID, task="Say hi.", principal=user)
 
-    assert result["messages"][0].content["status"] == "BUDGET_EXCEEDED"
+    assert result.result["status"] == "BUDGET_EXCEEDED"
     assert engine.model_requests == []
 
 
@@ -416,7 +416,7 @@ async def test_kill_switch_interrupts_a_long_tool(
     result = await asyncio.wait_for(task, timeout=KILL_SWITCH_DEADLINE_SECONDS)
 
     assert loop.time() - started < KILL_SWITCH_DEADLINE_SECONDS
-    assert result["messages"][0].content["status"] == "CANCELLED"
+    assert result.result["status"] == "CANCELLED"
     assert ops.slow_cancelled is True
     assert len(engine.model_requests) == 1
     assert run_registry.active(WORKSPACE_ID) == []
@@ -457,13 +457,13 @@ async def test_stop_all_cancels_live_runs_and_blocks_new_ones(ops, user, fake_mo
 
     assert stopped == {"halted": True, "cancelled_runs": 1}
     StoppedAll.model_validate(stopped)
-    assert result["messages"][0].content["status"] == "CANCELLED"
+    assert result.result["status"] == "CANCELLED"
 
     # While halted, a new run never reaches the model.
     blocked = _engine(fake_model, [fake_model.text("Hi.")], [fake_model.accept()])
     refused = await blocked.run(session_id=SESSION_ID, task="Say hi.", principal=user)
 
-    assert refused["messages"][0].content["status"] == "CANCELLED"
+    assert refused.result["status"] == "CANCELLED"
     assert blocked.model_requests == []
 
     Resumed.model_validate(await runs_api.resume_runs(principal=admin))
@@ -521,7 +521,7 @@ async def test_stats_report_inferences_cost_and_failed_tools(
     assert stats["cost_by_session"] == {SESSION_ID: 4 + 1 + 3 + 1}
     assert stats["cost_by_role"] == {"worker": 4 + 1 + 3, "critic": 1}
     assert stats["cost_by_model"] == {"fake-model": 8, "fake-critic": 1}
-    assert stats["runs"][0]["run_id"] == result["run_id"]
+    assert stats["runs"][0]["run_id"] == result.run_id
     assert stats["runs"][0]["model_calls"] == 4
     assert stats["budget"]["month_spent"] == 9
     assert stats["cost_estimated"] is False
@@ -651,7 +651,7 @@ async def test_timeline_lists_the_run_events_in_order(ops, user, fake_model):
     )
     result = await engine.run(session_id=SESSION_ID, task="Ping a.", principal=user)
 
-    timeline = runs_api.run_timeline(result["run_id"], WORKSPACE_ID)
+    timeline = runs_api.run_timeline(result.run_id, WORKSPACE_ID)
 
     kinds = [event["event_type"] for event in timeline["events"]]
     assert kinds[0] == "run.started"
@@ -660,5 +660,5 @@ async def test_timeline_lists_the_run_events_in_order(ops, user, fake_model):
     assert timeline["truncated"] is False
     assert timeline["limits"]["max_run_cost"] == 100
 
-    assert runs_api.run_timeline(result["run_id"], "elsewhere") is None
+    assert runs_api.run_timeline(result.run_id, "elsewhere") is None
     assert runs_api.run_timeline("does-not-exist", WORKSPACE_ID) is None

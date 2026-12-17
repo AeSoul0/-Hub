@@ -151,7 +151,7 @@ async def test_aurora_selects_piper_through_the_audited_settings(agent_infrastru
     )
     owner = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-ui")
 
-    parked = (await engine.run(session_id="session-ui", task="Use Lessac Medium in ÆHub.", principal=owner))["messages"][0].content
+    parked = (await engine.run(session_id="session-ui", task="Use Lessac Medium in ÆHub.", principal=owner)).result
     assert parked["status"] == "WAITING_APPROVAL"
     assert config_value("AEHUB_TTS_ENGINE") == "spacexai"
     await ApprovalManager.grant_approval(parked["approval_id"], "allow", decided_by=owner.id, workspace_id=owner.workspace_id)
@@ -197,7 +197,7 @@ async def test_aurora_changes_an_attachment_limit_only_after_approval(agent_infr
     )
     owner = Principal(id="owner", role=RoleEnum.ADMIN, workspace_id="workspace-ui")
     result = await engine.run("session-ui", "Porta il numero massimo di file caricabili a 8.", owner)
-    parked = result["messages"][0].content
+    parked = result.result
     assert parked["status"] == "WAITING_APPROVAL"
     assert interface.interface_state()["attachments"]["max_files"] == 4
 
@@ -225,7 +225,7 @@ async def test_aurora_changes_the_language_in_a_run(agent_infrastructure, fake_m
 
     result = await engine.run(session_id="session-ui", task="Metti l'app in italiano.", principal=owner)
 
-    assert result["messages"][0].content == "Fatto: l'interfaccia è in italiano."
+    assert result.result == "Fatto: l'interfaccia è in italiano."
     assert config_value("AEHUB_UI_LANGUAGE") == "it"
     assert config_value("AEHUB_VOICE_LANGUAGE_WARNING") == "off"
 
