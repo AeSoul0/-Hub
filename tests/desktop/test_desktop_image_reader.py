@@ -36,6 +36,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     CRITIC,
@@ -188,6 +189,7 @@ def test_the_nucleo_warns_before_an_image_goes_to_a_model_that_cannot_read_it(tm
             context = browser.new_context(
                 locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
             )
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             errors: List[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))

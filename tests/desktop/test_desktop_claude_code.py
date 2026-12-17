@@ -39,6 +39,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     ANSWER,
     AVAILABLE,
     BROWSER_REASON,
@@ -337,6 +338,7 @@ def test_signing_in_from_settings(tmp_path):
         with running_engine(engine), sync_playwright() as playwright:
             browser = _launch(playwright)
             context = browser.new_context(viewport={"width": 1280, "height": 860})
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             try:
                 page.goto(engine.launch_url)
@@ -408,6 +410,7 @@ def test_claude_code_missing(tmp_path):
             browser = _launch(playwright)
             context = browser.new_context(viewport={"width": 360, "height": 780}, locale="it-IT")
             context.add_init_script("try { localStorage.setItem('aehub.language', 'it'); } catch (e) {}")
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             try:
                 page.goto(engine.launch_url)

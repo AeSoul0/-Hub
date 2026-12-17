@@ -33,6 +33,8 @@ import httpx
 BACKEND = Path(__file__).resolve().parents[2] / "backend"
 EXPORT = BACKEND.parent / "frontend" / "out"
 WORKER = "desk-worker"
+# The Nucleo with the agent switch on (ADR-117): the commands typed in the page go to the agents.
+AGENT_ON = "try { localStorage.setItem('aehub.nucleo.agent', 'on'); } catch (e) {}"
 CRITIC = "desk-critic"
 STARTUP_SECONDS = 180
 COMMAND = "Run echo hello in the sandbox shell."

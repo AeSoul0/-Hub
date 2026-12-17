@@ -33,6 +33,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     CRITIC,
@@ -182,6 +183,7 @@ def test_usage_opens_from_the_nucleo_and_shows_limits_and_use(tmp_path, language
             context.add_init_script(
                 f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
             )
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             errors: List[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))

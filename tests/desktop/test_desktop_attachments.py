@@ -41,6 +41,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     EXPORT,
@@ -220,6 +221,7 @@ def test_the_plus_menu_from_the_keyboard(browser, language, width):
 
     text = TEXT[language]
     context = _nucleo(browser, language, width, [])
+    context.add_init_script(AGENT_ON)
     page = context.new_page()
     try:
         page.goto(f"{ORIGIN}/")
@@ -315,6 +317,7 @@ def test_files_chosen_dropped_and_pasted_reach_the_command(browser, tmp_path, la
     text = TEXT[language]
     asks: List[bytes] = []
     context = _nucleo(browser, language, width, asks)
+    context.add_init_script(AGENT_ON)
     page = context.new_page()
     try:
         page.goto(f"{ORIGIN}/")
@@ -437,6 +440,7 @@ def test_a_file_dropped_where_the_page_takes_none_is_not_opened(browser):
     script = (SHELL / "no_browser_menu.js").read_text(encoding="utf-8")
     context = browser.new_context()
     context.add_init_script(script)
+    context.add_init_script(AGENT_ON)
     page = context.new_page()
     try:
         page.route(f"{ORIGIN}/", lambda route: route.fulfill(status=200, content_type="text/html", body=GUARD_PAGE))
@@ -476,6 +480,7 @@ def test_a_large_attachment_shows_its_upload_and_reaches_the_model(browser, tmp_
         engine.start()
         try:
             context = browser.new_context(viewport={"width": 1280, "height": 860})
+            context.add_init_script(AGENT_ON)
             page = context.new_page()
             try:
                 page.goto(engine.launch_url)

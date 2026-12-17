@@ -29,6 +29,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
+    AGENT_ON,
     AVAILABLE,
     BROWSER_REASON,
     EXPORT,
@@ -73,6 +74,7 @@ def test_the_header_follows_the_real_engine(tmp_path, how):
             with sync_playwright() as playwright:
                 browser = _launch(playwright)
                 context = browser.new_context(viewport={"width": 1280, "height": 860})
+                context.add_init_script(AGENT_ON)
                 page = context.new_page()
                 try:
                     page.goto(engine.launch_url)
@@ -208,6 +210,7 @@ def test_the_hint_stays_centred_under_the_bar_at_every_width(browser, language):
     off: List[str] = []
     for width in (861, 900, 1024, 1280, 1440, 1920, 2560):
         context = _nucleo(browser, language, width)
+        context.add_init_script(AGENT_ON)
         page = context.new_page()
         errors: List[str] = []
         page.on("pageerror", lambda error, seen=errors: seen.append(str(error)))
@@ -244,6 +247,7 @@ def test_the_hint_stays_centred_under_the_bar_at_every_width(browser, language):
 
 def test_below_861_px_the_phone_layout_hides_the_hint(browser):
     context = _nucleo(browser, "en", 800)
+    context.add_init_script(AGENT_ON)
     page = context.new_page()
     try:
         page.goto(f"{ORIGIN}/")

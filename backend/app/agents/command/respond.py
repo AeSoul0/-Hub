@@ -302,7 +302,12 @@ async def _chat(incoming: _Incoming, *, may_propose: bool = True) -> dict[str, A
         )
         asked = chat.question(reply.proposal, language)
         audio, mime = await _voice(asked)
-        return {"transcription": asked, "audio_base64": audio, "audio_mime": mime, "agent_proposal": reply.proposal}
+        return {
+            "transcription": asked,
+            "audio_base64": audio,
+            "audio_mime": mime,
+            "agent_proposal": chat.said(reply.proposal, language),
+        }
     _classify("chat")
     return await _finish(reply.text, reply.run_id, draft)
 
