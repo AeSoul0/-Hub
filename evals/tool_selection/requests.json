@@ -274,5 +274,17 @@
     "Crea un file note.txt con questo testo",
     "Write a file with the shopping list",
     "Create a new file called todo.txt"
+  ],
+  "close_app": [
+    "Chiudi Spotify",
+    "Esci da Telegram",
+    "Close Spotify",
+    "Quit the calculator app"
+  ],
+  "force_close_app": [
+    "Chiudi forzatamente Chrome, non risponde",
+    "Termina Spotify che è bloccato",
+    "Force close Chrome, it is not responding",
+    "Kill the frozen Spotify app"
   ]
 }
