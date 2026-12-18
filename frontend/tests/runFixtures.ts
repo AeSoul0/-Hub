@@ -1,0 +1,30 @@
+/**
+ * @file frontend/tests/runFixtures.ts
+ * @description Budget and cache measurements shared by run and orchestration views.
+ */
+// ADR-087: what the prompt cache saved and how full the context windows got.
+export const EFFICIENCY = {
+    input_tokens: 120000,
+    cache_read_tokens: 90000,
+    cache_write_tokens: 10000,
+    cache_hit_ratio: 0.75,
+    cache_saved: 0.21,
+    runs_measured: 4,
+    average_context_fill: 0.22,
+    peak_context_fill: 0.64,
+    runs_compacted: 1,
+    compact_at: 0.6,
+    terse_style: true,
+    short_runs: 10,
+    short_first_try: 0.9,
+    long_runs: 4,
+    long_first_try: 0.5,
+};
+export const LIMITS = {
+    max_run_cost: 2,
+    max_run_seconds: 900,
+    max_failed_tool_calls: 10,
+    max_files_modified: 20,
+    max_subagents: 3,
+    monthly_budget: 30,
+};

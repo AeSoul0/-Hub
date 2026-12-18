@@ -22,9 +22,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
-import os
 import re
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -33,7 +31,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 EXPORT = ROOT / "frontend" / "out"
 ORIGIN = "http://127.0.0.1:47135"
-REQUIRED = os.getenv("AEHUB_BROWSER_SMOKE") == "1"
 
 NATIVE = re.compile(r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(|\bbeforeunload\b|\bshowModalDialog\b")
 COMMENT = re.compile(r"^\s*(//|\*|/\*|#)")
@@ -116,39 +113,6 @@ def _tools_view(risk: Dict[str, str]) -> Dict[str, Any]:
     }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Any]:
-    if not (EXPORT / "index.html").is_file():
-        if REQUIRED:
-            pytest.fail("The static export (frontend/out) is missing")
-        pytest.skip("The static export (frontend/out) is not built")
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if REQUIRED:
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if REQUIRED:
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
-
-
 class ToolsPage:
     """The Tools page in a window; the backend, played by the test, keeps the risk setting."""
 
@@ -159,8 +123,7 @@ class ToolsPage:
         self.native: List[str] = []
         self.errors: List[str] = []
         self.context = browser.new_context(
-            locale="it-IT" if language == "it" else "en-US",
-            viewport={"width": size[0], "height": size[1]},
+            locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
         )
         self.context.add_init_script(
             f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
@@ -198,7 +161,13 @@ class ToolsPage:
                     "language": self.language,
                     "languages": ["en", "it"],
                     "voice_language_warning": False,
-                    "voice": {"enabled": False, "engine": "piper", "name": "", "language": self.language, "barge_in": False},
+                    "voice": {
+                        "enabled": False,
+                        "engine": "piper",
+                        "name": "",
+                        "language": self.language,
+                        "barge_in": False,
+                    },
                     "wake": {"word": "off", "label": "", "threshold": 0.5},
                 },
             )

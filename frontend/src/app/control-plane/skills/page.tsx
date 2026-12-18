@@ -18,7 +18,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import lists from "@/components/control-plane/lists.module.css";
@@ -34,10 +34,8 @@ import { deleteJson, getJson, postJson, putJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import type { ImportedSkill, ImportedSkillDetail } from "@/lib/api/tools";
 import { useLanguage } from "@/lib/i18n";
-
-function message(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
-}
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 /** The text of a chosen file (FileReader where File.text is missing). */
 function readText(file: File): Promise<string> {
@@ -71,14 +69,11 @@ export default function SkillsPage() {
             setSkills(result.skills);
             setError(null);
         } catch (err) {
-            setError(message(err));
+            setError(errorMessage(err));
         }
     }, []);
 
-    useEffect(() => {
-        const first = setTimeout(refresh, 0);
-        return () => clearTimeout(first);
-    }, [refresh]);
+    useDeferredLoad(refresh);
 
     const open = async (id: string) => {
         try {
@@ -87,7 +82,7 @@ export default function SkillsPage() {
             );
             setNote(null);
         } catch (err) {
-            setNote(message(err));
+            setNote(errorMessage(err));
         }
     };
 
@@ -117,7 +112,7 @@ export default function SkillsPage() {
             );
             await refresh();
         } catch (err) {
-            setImportError(message(err));
+            setImportError(errorMessage(err));
         } finally {
             setBusy(false);
         }
@@ -137,7 +132,7 @@ export default function SkillsPage() {
             setNote(enabled ? t.turnedOn(updated.name) : t.turnedOff(updated.name));
             await refresh();
         } catch (err) {
-            setNote(message(err));
+            setNote(errorMessage(err));
         } finally {
             setBusy(false);
         }
@@ -154,7 +149,7 @@ export default function SkillsPage() {
             setSelected(null);
             await refresh();
         } catch (err) {
-            setNote(message(err));
+            setNote(errorMessage(err));
         } finally {
             setBusy(false);
         }

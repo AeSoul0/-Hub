@@ -25,6 +25,7 @@ import { getJson, postJson } from "@/lib/api/client";
 import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
 import { askNotifyPermission, notifyState, type NotifyState } from "@/lib/notify";
+import { errorMessage } from "@/lib/errors";
 
 const TEXT = catalog("control-plane.approvals.page.TEXT", {
     en: {
@@ -78,7 +79,7 @@ export default function ApprovalsPage() {
             setApprovals(await getJson<ApprovalRequest[]>("/api/approvals"));
             setError(null);
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
         }
     }, []);
 
@@ -101,7 +102,7 @@ export default function ApprovalsPage() {
             setApprovals((current) => current?.filter((item) => item.id !== id) ?? null);
             setError(null);
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
             await refresh();
         } finally {
             setBusyId(null);

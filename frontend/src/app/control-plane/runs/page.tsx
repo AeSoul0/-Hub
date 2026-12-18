@@ -41,6 +41,8 @@ import {
 import { duration, localTime, treeRows, usd } from "@/lib/nucleo/runMeters";
 import { type LiveView } from "@/lib/nucleo/runTypes";
 import { runHref } from "@/lib/routes";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const DAYS = [1, 7, 30, 90, 366];
@@ -68,7 +70,7 @@ export default function RunsPage() {
     const [busy, setBusy] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
-    const fail = (err: unknown) => setError(err instanceof Error ? err.message : String(err));
+    const fail = (err: unknown) => setError(errorMessage(err));
 
     const refreshLive = useCallback(async () => {
         try {
@@ -99,10 +101,7 @@ export default function RunsPage() {
 
     const liveState = useLiveRefresh(refresh, ["run.state", "run.resumed", "approval.decided"]);
 
-    useEffect(() => {
-        const first = setTimeout(refresh, 0);
-        return () => clearTimeout(first);
-    }, [refresh]);
+    useDeferredLoad(refresh);
 
     // Typing filters the history once the user pauses.
     useEffect(() => {

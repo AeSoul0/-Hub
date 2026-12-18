@@ -20,6 +20,7 @@ import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import { catalog, useLanguage } from "@/lib/i18n";
 import type { Schemas } from "@/lib/api/types";
 import { useSignInReturn } from "@/lib/signInReturn";
+import { errorMessage } from "@/lib/errors";
 
 export type GoogleStatus = Schemas["GoogleStatus"];
 
@@ -103,10 +104,6 @@ const TEXT = catalog("GoogleCard.TEXT", {
     },
 });
 
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 export default function GoogleCard() {
     const lang = useLanguage();
     const t = TEXT[lang];
@@ -126,7 +123,7 @@ export default function GoogleCard() {
                 setToSave(next.token_to_save);
             }
         } catch (error) {
-            setNote(`${TEXT[lang].failed} ${errorText(error)}`);
+            setNote(`${TEXT[lang].failed} ${errorMessage(error)}`);
         }
     }, [lang]);
 
@@ -166,7 +163,7 @@ export default function GoogleCard() {
             signInLeft();
             window.location.assign(url);
         } catch (error) {
-            setNote(`${t.failed} ${errorText(error)}`);
+            setNote(`${t.failed} ${errorMessage(error)}`);
             setBusy(false);
         }
     };
@@ -182,7 +179,7 @@ export default function GoogleCard() {
             setNote(done.remove_secret ? t.removeSecret(done.remove_secret) : t.disconnected);
             setToSave(null);
         } catch (error) {
-            setNote(`${t.failed} ${errorText(error)}`);
+            setNote(`${t.failed} ${errorMessage(error)}`);
         } finally {
             setBusy(false);
             setConfirm(false);

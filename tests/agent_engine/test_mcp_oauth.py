@@ -20,8 +20,6 @@ MCP SDK's), on this computer.
 from __future__ import annotations
 
 import asyncio
-import secrets
-import socket
 import threading
 import time
 from types import SimpleNamespace
@@ -32,6 +30,7 @@ import httpx
 import pytest
 import uvicorn
 from fastapi import HTTPException
+from mcp_test_server import Provider, free_port
 
 from app.api import mcp_oauth as routes
 from app.core.runtime_config import replace_stored
@@ -50,75 +49,6 @@ RETURN_TO = "http://localhost:3000/control-plane/tools"
 # ==============================================================================
 
 
-class Provider:
-    """The SDK's OAuthAuthorizationServerProvider, in memory; it approves every sign-in."""
-
-    def __init__(self) -> None:
-        self.clients: Dict[str, Any] = {}
-        self.codes: Dict[str, Any] = {}
-        self.access: Dict[str, Any] = {}
-        self.refresh: Dict[str, Any] = {}
-        self.sign_ins = 0
-
-    async def get_client(self, client_id: str) -> Any:
-        return self.clients.get(client_id)
-
-    async def register_client(self, client_info: Any) -> None:
-        self.clients[client_info.client_id] = client_info
-
-    async def authorize(self, client: Any, params: Any) -> str:
-        from mcp.server.auth.provider import AuthorizationCode, construct_redirect_uri
-
-        self.sign_ins += 1
-        code = secrets.token_urlsafe(16)
-        self.codes[code] = AuthorizationCode(
-            code=code,
-            scopes=params.scopes or [],
-            expires_at=time.time() + 300,
-            client_id=client.client_id,
-            code_challenge=params.code_challenge,
-            redirect_uri=params.redirect_uri,
-            redirect_uri_provided_explicitly=params.redirect_uri_provided_explicitly,
-            resource=params.resource,
-        )
-        return construct_redirect_uri(str(params.redirect_uri), code=code, state=params.state)
-
-    async def load_authorization_code(self, client: Any, authorization_code: str) -> Any:
-        return self.codes.get(authorization_code)
-
-    def _issue(self, client_id: str, scopes: List[str], resource: Optional[str]) -> Any:
-        from mcp.server.auth.provider import AccessToken, RefreshToken
-        from mcp.shared.auth import OAuthToken
-
-        access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
-        self.access[access] = AccessToken(token=access, client_id=client_id, scopes=scopes, expires_at=int(time.time()) + 3600, resource=resource)
-        self.refresh[refresh] = RefreshToken(token=refresh, client_id=client_id, scopes=scopes, resource=resource)
-        return OAuthToken(access_token=access, token_type="Bearer", expires_in=3600, refresh_token=refresh, scope=" ".join(scopes) or None)
-
-    async def exchange_authorization_code(self, client: Any, authorization_code: Any) -> Any:
-        self.codes.pop(authorization_code.code, None)
-        return self._issue(client.client_id, authorization_code.scopes, authorization_code.resource)
-
-    async def load_refresh_token(self, client: Any, refresh_token: str) -> Any:
-        return self.refresh.get(refresh_token)
-
-    async def exchange_refresh_token(self, client: Any, refresh_token: Any, scopes: List[str]) -> Any:
-        self.refresh.pop(refresh_token.token, None)
-        return self._issue(client.client_id, scopes or refresh_token.scopes, refresh_token.resource)
-
-    async def load_access_token(self, token: str) -> Any:
-        return self.access.get(token)
-
-    async def revoke_token(self, token: Any) -> None:
-        self.access.pop(getattr(token, "token", ""), None)
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 @pytest.fixture
 def secure_server(monkeypatch):
     from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
@@ -130,7 +60,7 @@ def secure_server(monkeypatch):
     mcp_oauth._flows.clear()
     mcp_oauth._providers.clear()
 
-    port = _free_port()
+    port = free_port()
     base = f"http://127.0.0.1:{port}"
     provider = Provider()
     server = MCPServer(
@@ -149,7 +79,9 @@ def secure_server(monkeypatch):
         """Who is calling."""
         return "signed in"
 
-    runner = uvicorn.Server(uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning"))
+    runner = uvicorn.Server(
+        uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning")
+    )
     thread = threading.Thread(target=runner.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 15
@@ -431,7 +363,9 @@ def _request(origin: str = "http://localhost:3000") -> Any:
 @pytest.fixture
 def audit(monkeypatch) -> List[str]:
     entries: List[str] = []
-    monkeypatch.setattr(routes, "_audit", lambda owner, workspace, action, server: entries.append(f"{owner}:{action}:{server}"))
+    monkeypatch.setattr(
+        routes, "_audit", lambda owner, workspace, action, server: entries.append(f"{owner}:{action}:{server}")
+    )
     monkeypatch.setenv("AEHUB_ALLOWED_HOSTS", "localhost:8000,localhost")
     monkeypatch.setenv("AEHUB_ALLOWED_ORIGINS", "http://localhost:3000")
     return entries
@@ -447,7 +381,9 @@ async def test_the_routes(secure_server, registry, audit, monkeypatch):
         assert refused.value.status_code == 403
 
     with pytest.raises(HTTPException) as unknown:
-        await routes.mcp_sign_in(routes.McpSignInRequest(url="https://other.example.com/mcp"), _request(), principal=OWNER)
+        await routes.mcp_sign_in(
+            routes.McpSignInRequest(url="https://other.example.com/mcp"), _request(), principal=OWNER
+        )
     assert unknown.value.status_code == 404
 
     with pytest.raises(HTTPException) as foreign:
@@ -458,7 +394,9 @@ async def test_the_routes(secure_server, registry, audit, monkeypatch):
     assert started["signed_in"] is False and started["url"]
     back = await _browser(started["url"])
 
-    answer = await routes.mcp_sign_in_callback(state=back["state"], code=back["code"], error="", iss=back.get("iss", ""))
+    answer = await routes.mcp_sign_in_callback(
+        state=back["state"], code=back["code"], error="", iss=back.get("iss", "")
+    )
     assert answer.status_code == 303
     assert answer.headers["location"] == RETURN_TO + "?mcp=signed_in"
     assert audit == [f"owner:sign_in:{secure_server.url}"]

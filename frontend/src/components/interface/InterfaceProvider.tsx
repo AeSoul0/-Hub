@@ -37,6 +37,7 @@ import {
     catalog,
     type InterfaceState,
 } from "@/lib/i18n";
+import { errorMessage } from "@/lib/errors";
 
 const DISMISSED_KEY = "aehub.voice-notice-dismissed";
 
@@ -110,7 +111,7 @@ export function VoiceLanguageNotice() {
                 await putJson("/api/settings", { values: { AEHUB_VOICE_LANGUAGE_WARNING: "off" } });
                 chooseVoiceWarning(false);
             } catch (err) {
-                setError(`${t.failed}${err instanceof Error ? err.message : String(err)}`);
+                setError(`${t.failed}${errorMessage(err)}`);
                 return;
             }
         }

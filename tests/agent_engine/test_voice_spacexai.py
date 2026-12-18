@@ -14,11 +14,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from voice_test_data import FakeResponse, FakeTTS
 
 from app.api import voice as voice_api
 from app.core.interface import interface_state, voice_language
@@ -30,28 +31,6 @@ from app.voice import engines
 
 ADMIN = Principal(id="admin-owner", role=RoleEnum.ADMIN, workspace_id="workspace-1")
 FAKE_KEY = "xai-test-key-not-real"
-
-
-class FakeTTS:
-    def __init__(self) -> None:
-        self.spoken: List[str] = []
-
-    def synthesize(self, text: str) -> Tuple[bytes, str]:
-        self.spoken.append(text)
-        return b"RIFF-local", "audio/wav"
-
-
-class FakeResponse:
-    def __init__(self, status_code: int, content: bytes = b"", body: Any = None) -> None:
-        self.status_code = status_code
-        self.content = content
-        self.reason_phrase = "Unauthorized" if status_code == 401 else "OK"
-        self._body = body
-
-    def json(self) -> Any:
-        if self._body is None:
-            raise ValueError("no json")
-        return self._body
 
 
 @pytest.fixture(autouse=True)
@@ -70,11 +49,7 @@ def clean_voice(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize(
     ("name", "value"),
-    [
-        ("AEHUB_SPACEXAI_VOICE", "rex"),
-        ("AEHUB_SPACEXAI_LANGUAGE", "auto"),
-        ("AEHUB_SPACEXAI_LANGUAGE", "de"),
-    ],
+    [("AEHUB_SPACEXAI_VOICE", "rex"), ("AEHUB_SPACEXAI_LANGUAGE", "auto"), ("AEHUB_SPACEXAI_LANGUAGE", "de")],
 )
 def test_only_the_two_voices_and_three_languages(name, value):
     with pytest.raises(SettingsValidationError) as refused:

@@ -9,6 +9,7 @@ how those callables are executed and does not require a specific LLM framework.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional
 
@@ -92,6 +93,50 @@ class SkillMetadata(BaseModel):
 
     version: str = "1.0.0"
     author: str = "AeSoul"
+
+
+@dataclass(frozen=True)
+class ToolFactory:
+    """Shared input and output contracts for a family of text-returning tools."""
+
+    examples: Dict[str, List[str]]
+    permission: str
+    max_runtime: int
+    max_output: int
+    network_access: bool = False
+    filesystem_access: bool = False
+
+    def __call__(
+        self,
+        name: str,
+        description: str,
+        risk: RiskLevel,
+        properties: Dict[str, Any],
+        required: List[str],
+        **extra: Any,
+    ) -> ToolMetadata:
+        extra.setdefault("idempotent", False)
+        extra.setdefault("permissions_required", [self.permission])
+        if self.network_access:
+            extra.setdefault("network_access", True)
+        if self.filesystem_access:
+            extra.setdefault("filesystem_access", True)
+        return ToolMetadata(
+            name=name,
+            examples=self.examples[name],
+            description=description,
+            risk_level=risk,
+            max_runtime=self.max_runtime,
+            max_output=self.max_output,
+            input_schema={
+                "type": "object",
+                "properties": properties,
+                "required": required,
+                "additionalProperties": False,
+            },
+            output_schema={"type": "string"},
+            **extra,
+        )
 
 
 # ==============================================================================

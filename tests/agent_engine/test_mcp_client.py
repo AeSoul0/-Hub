@@ -30,6 +30,7 @@ from typing import Any, Dict, List
 
 import pytest
 import uvicorn
+from mcp_test_server import free_port
 
 from app.agent_engine.application import AgentEngine
 from app.agent_engine.runtime import AgentRuntime
@@ -59,12 +60,6 @@ class Recorder:
             headers = dict(scope.get("headers") or [])
             self.authorization.append(headers.get(b"authorization", b"").decode())
         await self.app(scope, receive, send)
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
 
 
 @pytest.fixture
@@ -103,7 +98,7 @@ def mcp_server():
 
     app = Recorder(server.streamable_http_app())
     app.calls = calls
-    port = _free_port()
+    port = free_port()
     runner = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=runner.run, daemon=True)
     thread.start()
@@ -153,7 +148,13 @@ async def test_tools_are_listed_high_risk_and_untrusted(mcp_server, registry):
             "url": mcp_server.url,
             "name": f"local{mcp_server.port}",
             "state": "connected",
-            "tools": [prefix + "add", prefix + "broken", prefix + "close_ticket", prefix + "dump", prefix + "get_status"],
+            "tools": [
+                prefix + "add",
+                prefix + "broken",
+                prefix + "close_ticket",
+                prefix + "dump",
+                prefix + "get_status",
+            ],
             "error": None,
             "checked_at": status[0]["checked_at"],
             # The MCP specification of July 2026: stateless, discovered (ADR-097).
@@ -206,10 +207,7 @@ async def test_the_owner_lowers_the_risk_of_one_tool(mcp_server, registry):
 
 async def test_the_token_goes_to_its_host_only(mcp_server, registry, monkeypatch):
     _allow(mcp_server.url)
-    monkeypatch.setenv(
-        "AEHUB_MCP_TOKENS",
-        f"mcp.notion.com=notion-token,127.0.0.1:{mcp_server.port}=local-token",
-    )
+    monkeypatch.setenv("AEHUB_MCP_TOKENS", f"mcp.notion.com=notion-token,127.0.0.1:{mcp_server.port}=local-token")
 
     status = await mcp_bridge.refresh_mcp_servers(registry)
 
@@ -219,7 +217,7 @@ async def test_the_token_goes_to_its_host_only(mcp_server, registry, monkeypatch
 
 
 async def test_a_server_that_does_not_answer_keeps_no_tool(mcp_server, registry):
-    silent = f"http://127.0.0.1:{_free_port()}/mcp"
+    silent = f"http://127.0.0.1:{free_port()}/mcp"
     _allow(silent, mcp_server.url)
 
     status = await mcp_bridge.refresh_mcp_servers(registry)
@@ -292,7 +290,13 @@ def test_a_tool_with_a_bad_schema_is_not_listed():
         _tool("no_schema", None),
         _tool("not_an_object", {"type": "string"}),
         _tool("invalid", {"type": "object", "properties": {"q": {"type": 12}}}),
-        _tool("huge", {"type": "object", "properties": {f"p{i}": {"type": "string", "description": "d" * 100} for i in range(400)}}),
+        _tool(
+            "huge",
+            {
+                "type": "object",
+                "properties": {f"p{i}": {"type": "string", "description": "d" * 100} for i in range(400)},
+            },
+        ),
     ]
 
     names = [tool.remote_name for tool in mcp_bridge._unique_names(listed, "srv", set())]
@@ -398,9 +402,7 @@ async def test_an_mcp_tool_waits_for_approval_in_a_run(mcp_server, agent_infrast
         tool = f"mcp_local{mcp_server.port}_close_ticket"
 
         engine = AgentEngine(
-            model_provider=fake_model.adapter(
-                [fake_model.function_call("call_close", tool, {"ticket_id": "T-1"})]
-            ),
+            model_provider=fake_model.adapter([fake_model.function_call("call_close", tool, {"ticket_id": "T-1"})]),
             checker_provider=fake_model.checker([]),
             runtime=AgentRuntime(),
         )

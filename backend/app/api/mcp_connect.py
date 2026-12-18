@@ -32,9 +32,9 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from app.api.callback_url import callback_url
+from app.api.callback_url import callback_url, return_origin
 from app.api.shapes import Shape
-from app.core.security import Principal, is_origin_allowed, resolve_principal
+from app.core.security import Principal, resolve_principal
 from app.domain.models.identity import RoleEnum
 from app.skills import mcp_catalog, mcp_oauth
 
@@ -313,12 +313,7 @@ async def connect_service(
 
     _owner(principal)
     url = _target(body)
-    origin = (request.headers.get("origin") or body.origin or "").rstrip("/")
-    if not origin.startswith(("http://", "https://")):
-        raise HTTPException(status_code=422, detail="The page's origin is missing.")
-    # After the sign-in the browser goes back only to one of our pages (ADR-064).
-    if not is_origin_allowed(origin):
-        raise HTTPException(status_code=403, detail="That page is not an origin of ÆHub (AEHUB_ALLOWED_ORIGINS).")
+    origin = return_origin(request, body.origin)
     redirect = callback_url(request, mcp_oauth.CALLBACK_PATH, "AEHUB_MCP_REDIRECT_URI", "MCP")
 
     client = mcp_catalog.preregistered_client(url, redirect)

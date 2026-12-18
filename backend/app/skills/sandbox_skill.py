@@ -69,6 +69,41 @@ async def execute_shell_script(command: str) -> str:
 # ==============================================================================
 
 
+def _sandbox_tool(
+    *,
+    name: str,
+    description: str,
+    examples: List[str],
+    risk_level: RiskLevel,
+    requires_approval: bool,
+    sandbox_profile: str,
+    field: str,
+) -> ToolMetadata:
+    return ToolMetadata(
+        name=name,
+        examples=examples,
+        description=description,
+        risk_level=risk_level,
+        requires_approval=requires_approval,
+        permissions_required=[],
+        network_access=False,
+        filesystem_access=False,
+        max_runtime=30,
+        max_output=10_000,
+        max_cost=0.0,
+        idempotent=False,
+        input_schema={
+            "type": "object",
+            "properties": {field: {"type": "string"}},
+            "required": [field],
+            "additionalProperties": False,
+        },
+        output_schema={"type": "string"},
+        sandbox_profile=sandbox_profile,
+        audit_policy="standard",
+    )
+
+
 class SandboxSkill(BaseSkill):
     """
     Provides isolated code and shell execution capabilities.
@@ -114,51 +149,23 @@ class SandboxSkill(BaseSkill):
                 " previews and saves (charts, tables, exports)."
             )
         every = {
-            "execute_python_code": ToolMetadata(
+            "execute_python_code": _sandbox_tool(
                 name="execute_python_code",
-                examples=["calcola", "codice python", "script", "conto", "calculate", "compute", "python code", "math"],
                 description=python_description,
+                examples=["calcola", "codice python", "script", "conto", "calculate", "compute", "python code", "math"],
                 risk_level=RiskLevel.MEDIUM,
                 requires_approval=False,
-                permissions_required=[],
-                network_access=False,
-                filesystem_access=False,
-                max_runtime=30,
-                max_output=10_000,
-                max_cost=0.0,
-                idempotent=False,
-                input_schema={
-                    "type": "object",
-                    "properties": {"code": {"type": "string"}},
-                    "required": ["code"],
-                    "additionalProperties": False,
-                },
-                output_schema={"type": "string"},
                 sandbox_profile="python",
-                audit_policy="standard",
+                field="code",
             ),
-            "execute_shell_script": ToolMetadata(
+            "execute_shell_script": _sandbox_tool(
                 name="execute_shell_script",
+                description="Execute a shell command in the isolated sandbox.",
                 examples=["comando", "terminale", "shell", "bash", "command", "terminal"],
-                description=("Execute a shell command in the isolated sandbox."),
                 risk_level=RiskLevel.HIGH,
                 requires_approval=True,
-                permissions_required=[],
-                network_access=False,
-                filesystem_access=False,
-                max_runtime=30,
-                max_output=10_000,
-                max_cost=0.0,
-                idempotent=False,
-                input_schema={
-                    "type": "object",
-                    "properties": {"command": {"type": "string"}},
-                    "required": ["command"],
-                    "additionalProperties": False,
-                },
-                output_schema={"type": "string"},
                 sandbox_profile="shell",
-                audit_policy="standard",
+                field="command",
             ),
         }
         return {name: metadata for name, metadata in every.items() if name in offered}
