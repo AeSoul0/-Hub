@@ -17,13 +17,13 @@
 
 from __future__ import annotations
 
-import socket
 import threading
 import time
 from typing import Annotated, Any, List
 
 import pytest
 import uvicorn
+from mcp_test_server import free_port
 from pydantic import Field
 
 from app.core.runtime_config import replace_stored
@@ -165,10 +165,7 @@ def test_a_refused_pattern_never_reaches_the_validator():
 # ==============================================================================
 
 
-@pytest.mark.parametrize(
-    "name",
-    ["list_ｄｅｌｅｔｅ", "list\u200b_delete", "get_ｔｏｋｅｎ"],
-)
+@pytest.mark.parametrize("name", ["list_ｄｅｌｅｔｅ", "list\u200b_delete", "get_ｔｏｋｅｎ"])
 def test_look_alike_letters_do_not_hide_a_sensitive_word(name):
     replace_stored({"AEHUB_MCP_ALLOWED_SERVERS": "https://mcp.example.com/mcp"})
     try:
@@ -185,12 +182,6 @@ def test_look_alike_letters_do_not_hide_a_sensitive_word(name):
 # ==============================================================================
 # A REAL MCP SERVER
 # ==============================================================================
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
 
 
 @pytest.fixture
@@ -213,8 +204,10 @@ def poisoned_server():
         """Find a day."""
         return day
 
-    port = _free_port()
-    runner = uvicorn.Server(uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning"))
+    port = free_port()
+    runner = uvicorn.Server(
+        uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=port, log_level="warning")
+    )
     thread = threading.Thread(target=runner.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 15

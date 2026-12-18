@@ -14,11 +14,12 @@ ElevenLabs voice (ADR-024).
 from __future__ import annotations
 
 import base64
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from voice_test_data import FakeResponse, FakeTTS
 
 from app.api import voice as voice_api
 from app.core.runtime_config import replace_stored
@@ -31,28 +32,6 @@ ADMIN = Principal(id="admin-owner", role=RoleEnum.ADMIN, workspace_id="workspace
 
 FAKE_KEY = "el-test-key-not-real"
 VOICE_ID = "Xb7hH8MSUJpSbSDYk0k2"
-
-
-class FakeTTS:
-    def __init__(self) -> None:
-        self.spoken: List[str] = []
-
-    def synthesize(self, text: str) -> Tuple[bytes, str]:
-        self.spoken.append(text)
-        return b"RIFF-local", "audio/wav"
-
-
-class FakeResponse:
-    def __init__(self, status_code: int, content: bytes = b"", body: Any = None) -> None:
-        self.status_code = status_code
-        self.content = content
-        self.reason_phrase = "Unauthorized" if status_code == 401 else "OK"
-        self._body = body
-
-    def json(self) -> Any:
-        if self._body is None:
-            raise ValueError("no json")
-        return self._body
 
 
 @pytest.fixture(autouse=True)
@@ -294,4 +273,3 @@ def test_configuration_check_explains_the_cloud_voice(monkeypatch):
     replace_stored({"AEHUB_TTS_ENGINE": "elevenlabs", "AEHUB_ELEVENLABS_VOICE": VOICE_ID})
     codes = {issue.code for issue in check_configuration()}
     assert not {"voice_cloud_key_missing", "voice_cloud_voice_missing"} & codes
-

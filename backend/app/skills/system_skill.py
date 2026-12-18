@@ -33,7 +33,7 @@ from app.core.clock import utc_now
 from app.instant import reminders
 from app.instant.apps import in_container
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
 
 ACTIONS = ("volume_up", "volume_down", "set_volume", "mute", "play_pause", "next", "previous")
 # Windows virtual keys of the media keys; a volume key moves it 2%, so five presses.
@@ -314,27 +314,7 @@ class SystemSkill(BaseSkill):
         return (DESKTOP_TOOLS if self.desktop() else []) + REMINDER_TOOLS
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
-        def meta(
-            name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any
-        ) -> ToolMetadata:
-            return ToolMetadata(
-                name=name,
-                examples=EXAMPLES[name],
-                description=description,
-                risk_level=risk,
-                permissions_required=["tool:execute:safe"],
-                max_runtime=20,
-                max_output=2000,
-                idempotent=False,
-                input_schema={
-                    "type": "object",
-                    "properties": properties,
-                    "required": required,
-                    "additionalProperties": False,
-                },
-                output_schema={"type": "string"},
-                **extra,
-            )
+        meta = ToolFactory(EXAMPLES, permission="tool:execute:safe", max_runtime=20, max_output=2000)
 
         minutes = {"type": "number", "exclusiveMinimum": 0, "maximum": 10080}
         tools = {

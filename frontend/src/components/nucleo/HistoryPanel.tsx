@@ -19,6 +19,7 @@ import { catalog, useLanguage } from "@/lib/i18n";
 import styles from "./stream.module.css";
 import type { Schemas } from "@/lib/api/types";
 import { timeOf } from "@/lib/time";
+import { errorMessage } from "@/lib/errors";
 
 export type ConversationSummary = Schemas["ConversationSummary"];
 export type ConversationTurn = Schemas["ConversationTurn"];
@@ -89,7 +90,7 @@ export default function HistoryPanel({
                     }
                 } catch (failure) {
                     if (!gone) {
-                        setError(failure instanceof Error ? failure.message : String(failure));
+                        setError(errorMessage(failure));
                     }
                 }
             },

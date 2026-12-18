@@ -23,13 +23,12 @@ sign-in.
 
 from __future__ import annotations
 
-import asyncio
 import os
-import shutil
-import threading
-import time
-from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
+
+from app.llm_config.cli import STATUS_CACHE_SECONDS as STATUS_CACHE_SECONDS
+from app.llm_config.cli import STATUS_SECONDS as STATUS_SECONDS
+from app.llm_config.cli import PlanState, find_program
 
 PROVIDER = "vibe"
 PATH_SETTING = "AEHUB_VIBE_PATH"
@@ -39,8 +38,6 @@ LOGIN_COMMAND = "--setup"
 # The default variable Vibe reads its key from (its configuration may name
 # another one; this is only what "seems signed in" means for SETTINGS).
 KEY_VARIABLE = "MISTRAL_API_KEY"
-STATUS_SECONDS = 15.0
-STATUS_CACHE_SECONDS = 30.0
 
 
 class NotAvailable(RuntimeError):
@@ -66,19 +63,7 @@ def cli_path() -> Optional[str]:
     installers' folders. The path is read from the environment only, never
     from SETTINGS, so no saved setting can name a program to run.
     """
-    configured = (os.environ.get(PATH_SETTING) or "").strip()
-    if configured:
-        return configured if os.path.isfile(configured) else None
-    found = shutil.which("vibe")
-    if found:
-        return found
-    names = ("vibe.exe", "vibe.cmd") if os.name == "nt" else ("vibe",)
-    for folder in install_dirs():
-        for name in names:
-            candidate = os.path.join(folder, name)
-            if os.path.isfile(candidate) and (os.name == "nt" or os.access(candidate, os.X_OK)):
-                return candidate
-    return None
+    return find_program(PATH_SETTING, "vibe", install_dirs)
 
 
 def environment() -> Dict[str, str]:
@@ -102,33 +87,12 @@ def configured_key() -> bool:
     return os.path.isfile(os.path.join(home, ".vibe", "config.toml"))
 
 
-@dataclass
-class _State:
-    checked: float = 0.0
-    status: Optional[Dict[str, Any]] = None
-    limit: Optional[Dict[str, Any]] = None
+_state = PlanState()
 
 
-_state = _State()
-_lock = threading.Lock()
-
-
-async def _run(path: str, *args: str) -> tuple[int, str]:
-    process = await asyncio.create_subprocess_exec(
-        path,
-        *args,
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.DEVNULL,
-        env=environment(),
-    )
-    try:
-        out, _ = await asyncio.wait_for(process.communicate(), STATUS_SECONDS)
-    except asyncio.TimeoutError:
-        process.kill()
-        await process.wait()
-        raise
-    return process.returncode or 0, out.decode("utf-8", "replace")
+async def _read_sign_in(path: str, status: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    status["signed_in"] = configured_key()
+    return None
 
 
 async def check(refresh: bool = False) -> Dict[str, Any]:
@@ -137,33 +101,15 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     answer with, as far as can be known without reading one. Cached
     STATUS_CACHE_SECONDS.
     """
-    with _lock:
-        if not refresh and _state.status is not None and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS:
-            return dict(_state.status)
-
-    path = cli_path()
-    status: Dict[str, Any] = {"installed": False, "version": None, "signed_in": False, "error": None}
-    if path is not None:
-        try:
-            code, version = await _run(path, "--version")
-            status["installed"] = code == 0
-            status["version"] = version.strip().split(" ")[0][:40] or None
-            status["signed_in"] = status["installed"] and configured_key()
-        except (OSError, ValueError, asyncio.TimeoutError) as exc:
-            status["error"] = type(exc).__name__
-    with _lock:
-        _state.status, _state.checked = status, time.monotonic()
-    return dict(status)
+    return await _state.check(refresh, cli_path, environment, _read_sign_in)
 
 
 def cached_status() -> Optional[Dict[str, Any]]:
-    with _lock:
-        return dict(_state.status) if _state.status is not None else None
+    return _state.cached_status()
 
 
 def forget_status() -> None:
-    with _lock:
-        _state.status = None
+    _state.forget_status()
 
 
 def config_issue(roles: List[str]) -> Optional[Tuple[str, str, Dict[str, str]]]:
@@ -193,20 +139,16 @@ def config_issue(roles: List[str]) -> Optional[Tuple[str, str, Dict[str, str]]]:
 
 def note_failure(kind: str, code: str) -> None:
     """A turn refused: the plan's limit, no key, or an error of Vibe."""
-    with _lock:
-        _state.limit = {"kind": kind, "code": code[:80], "at": time.time()}
-        if kind in ("signed_out", "not_installed"):
-            _state.status = None
+    _state.note_failure(kind, code)
 
 
 def note_success() -> None:
-    with _lock:
-        _state.limit = None
+    _state.note_success()
 
 
 def status() -> Dict[str, Any]:
     """What SETTINGS shows of the plan: the last check and the last refusal."""
-    with _lock:
+    with _state.lock:
         checked = dict(_state.status) if _state.status is not None else None
         limit = dict(_state.limit) if _state.limit else None
     return {
@@ -227,7 +169,7 @@ def login_command() -> str:
 
 
 def reset_for_tests() -> None:
-    with _lock:
+    with _state.lock:
         _state.status, _state.checked, _state.limit = None, 0.0, None
 
 

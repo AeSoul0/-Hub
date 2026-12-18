@@ -16,6 +16,7 @@
  */
 "use client";
 
+import PlanLimits from "@/components/control-plane/PlanLimits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
@@ -27,9 +28,9 @@ import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { useSignInReturn } from "@/lib/signInReturn";
+import { errorMessage } from "@/lib/errors";
 
 export type ChatGPTPlan = Schemas["ChatGPTPlan"];
-type Window = ChatGPTPlan["windows"][number];
 
 const TEXT = catalog("ChatGPTPlanCard.TEXT", {
     en: {
@@ -148,32 +149,6 @@ const TEXT = catalog("ChatGPTPlanCard.TEXT", {
     },
 });
 
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
-function clock(seconds: number, lang: string): string {
-    return new Date(seconds * 1000).toLocaleTimeString(lang, {
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
-
-function UsageWindow({ window, lang }: { window: Window; lang: "en" | "it" }) {
-    const t = TEXT[lang];
-    const percent = window.used_percent ?? 0;
-    const label = t.window(window.window_minutes);
-    return (
-        <div className={styles.stack} style={{ gap: 4 }}>
-            <span className={styles.muted}>
-                {label} · {t.used(percent)}
-                {window.resets_in_seconds != null && ` · ${t.resets(window.resets_in_seconds)}`}
-            </span>
-            <progress max={100} value={percent} aria-label={`${label}: ${t.used(percent)}`} />
-        </div>
-    );
-}
-
 export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void }) {
     const lang = useLanguage();
     const t = TEXT[lang];
@@ -197,7 +172,7 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
             wasConnected.current = next.connected;
             setStatus(next);
         } catch (error) {
-            setNote(`${TEXT[lang].failed} ${errorText(error)}`);
+            setNote(`${TEXT[lang].failed} ${errorMessage(error)}`);
         }
     }, [lang, onChange]);
 
@@ -241,7 +216,7 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
             signInLeft();
             window.location.assign(url);
         } catch (error) {
-            setNote(`${t.failed} ${errorText(error)}`);
+            setNote(`${t.failed} ${errorMessage(error)}`);
             setBusy(false);
         }
     };
@@ -257,7 +232,7 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
             setNote(done.revoked ? t.disconnected : t.disconnectedLocal);
             onChange?.();
         } catch (error) {
-            setNote(`${t.failed} ${errorText(error)}`);
+            setNote(`${t.failed} ${errorMessage(error)}`);
         } finally {
             setBusy(false);
             setConfirm(false);
@@ -295,30 +270,13 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
                             {t.noPlanUse}
                         </p>
                     )}
-                    <h3 className={styles.h2}>{t.limits}</h3>
-                    {status.limit && (
-                        <p className={styles.warn} role="alert">
-                            {t.limit[status.limit.kind as keyof typeof t.limit]?.(
-                                clock(status.limit.at, lang)
-                            ) ?? status.limit.code}{" "}
-                            {manage}
-                        </p>
-                    )}
-                    {status.windows.length > 0 && (
-                        <div className={styles.stack}>
-                            {status.windows.map((window) => (
-                                <UsageWindow key={window.name} window={window} lang={lang} />
-                            ))}
-                            {status.windows_at && (
-                                <span className={styles.help}>
-                                    {t.reportedAt(clock(status.windows_at, lang))}
-                                </span>
-                            )}
-                        </div>
-                    )}
-                    <p className={styles.help}>
-                        {t.limitsHelp} {!status.limit && manage}
-                    </p>
+                    <PlanLimits
+                        provider="chatgpt"
+                        status={status}
+                        lang={lang}
+                        text={t}
+                        manage={manage}
+                    />
                     <div className={styles.row}>
                         {!status.plan_usage && (
                             <Button variant="go" disabled={busy} onClick={() => void connect()}>

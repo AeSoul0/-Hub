@@ -47,7 +47,7 @@ from app.core.stopping import check_stop, run_stoppable
 from app.documents.office import OFFICE_SUFFIXES, office_text
 from app.files import drafts
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
 
 MAX_READ_BYTES = 200_000
 # A PDF is read whole to extract its text; past this it is not opened.
@@ -602,28 +602,9 @@ class FilesSkill(BaseSkill):
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
         path = {"type": "string", "minLength": 1, "maxLength": 1024}
 
-        def meta(
-            name: str, description: str, risk: RiskLevel, properties: Dict[str, Any], required: List[str], **extra: Any
-        ) -> ToolMetadata:
-            extra.setdefault("permissions_required", ["fs:access"])
-            extra.setdefault("filesystem_access", True)
-            return ToolMetadata(
-                name=name,
-                examples=EXAMPLES[name],
-                description=description,
-                risk_level=risk,
-                max_runtime=30,
-                max_output=MAX_READ_BYTES + 200,
-                idempotent=False,
-                input_schema={
-                    "type": "object",
-                    "properties": properties,
-                    "required": required,
-                    "additionalProperties": False,
-                },
-                output_schema={"type": "string"},
-                **extra,
-            )
+        meta = ToolFactory(
+            EXAMPLES, permission="fs:access", max_runtime=30, max_output=MAX_READ_BYTES + 200, filesystem_access=True
+        )
 
         content = {"type": "string", "maxLength": MAX_WRITE_BYTES}
         return {

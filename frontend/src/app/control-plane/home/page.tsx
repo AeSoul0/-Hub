@@ -38,11 +38,8 @@ import {
 import { useSettings } from "@/lib/api/settings";
 import type { Schemas } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n";
-
-/** The backend's error, already in the language of the interface (Z2). */
-function message(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
-}
+import { errorMessage } from "@/lib/errors";
+import { settingValue } from "@/lib/settingFields";
 
 export default function HomePage() {
     const lang = useLanguage();
@@ -67,7 +64,7 @@ export default function HomePage() {
             setHome(await getJson<HomeView>("/api/home"));
             setLoadError(null);
         } catch (err) {
-            setLoadError(message(err));
+            setLoadError(errorMessage(err));
         }
     }, []);
 
@@ -78,8 +75,7 @@ export default function HomePage() {
     }, [refresh, lang]);
 
     const saved = useMemo(() => {
-        const value = (name: string) =>
-            settings?.settings.find((field) => field.name === name)?.value ?? "";
+        const value = (name: string) => settingValue(settings?.settings, name) ?? "";
         return { url: value("AEHUB_MQTT_URL"), username: value("AEHUB_MQTT_USERNAME") };
     }, [settings]);
 
@@ -117,7 +113,7 @@ export default function HomePage() {
             setNote(t.passwordSaved);
             await refresh();
         } catch (err) {
-            setNote(message(err));
+            setNote(errorMessage(err));
         } finally {
             setBusy(false);
         }
@@ -133,7 +129,7 @@ export default function HomePage() {
                 text: result.ok ? t.brokerOk : (result.error ?? t.brokerDown),
             });
         } catch (err) {
-            setCheck({ ok: false, text: message(err) });
+            setCheck({ ok: false, text: errorMessage(err) });
         } finally {
             setBusy(false);
         }
@@ -155,7 +151,7 @@ export default function HomePage() {
                     : current
             );
         } catch (err) {
-            setProblem({ id: device.id, text: message(err) });
+            setProblem({ id: device.id, text: errorMessage(err) });
         } finally {
             setBusy(false);
         }
@@ -177,7 +173,7 @@ export default function HomePage() {
             setHome(await putJson<HomeView>("/api/home/devices", { devices: entries }));
             return true;
         } catch (err) {
-            setFormError(message(err));
+            setFormError(errorMessage(err));
             return false;
         } finally {
             setBusy(false);

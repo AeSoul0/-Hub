@@ -11,7 +11,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import Badge from "@/components/ui/Badge";
@@ -21,6 +21,8 @@ import { getJson } from "@/lib/api/client";
 import { seconds } from "@/lib/duration";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useText } from "@/lib/i18n";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 export type RequestClass = keyof Schemas["ClassesTimings"];
 
@@ -101,14 +103,11 @@ export default function CommandTimings() {
             setView(await getJson<TimingsView>("/api/system/timings"));
             setError(null);
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
         }
     }, []);
 
-    useEffect(() => {
-        const first = setTimeout(() => void load(), 0);
-        return () => clearTimeout(first);
-    }, [load]);
+    useDeferredLoad(load);
 
     const pair = (median: number | null, p95: number | null) =>
         median === null ? t.dash : `${seconds(median, t.dash)} / ${seconds(p95, t.dash)}`;

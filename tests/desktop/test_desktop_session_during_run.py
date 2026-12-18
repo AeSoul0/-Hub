@@ -33,14 +33,13 @@ from __future__ import annotations
 import asyncio
 import json
 import mimetypes
-import os
 import sys
 import time
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_chromium
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -60,7 +59,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
 )
 
 WINDOWS = sys.platform == "win32"
-REQUIRED = os.getenv("AEHUB_BROWSER_SMOKE") == "1"
 ORIGIN = "http://127.0.0.1:47133"
 
 # The page gives up on the session check after this many seconds (lib/session.ts).
@@ -84,7 +82,9 @@ def test_a_model_that_takes_seconds_to_build_does_not_stop_other_requests(monkey
     from app.agent_engine.adapters.pydantic_ai_adapter import PydanticAIAdapter
 
     # A closed port: the request fails at once, without leaving the machine.
-    adapter = PydanticAIAdapter("slow-model", "openai", api_key="test-only", base_url="http://127.0.0.1:9/v1", timeout=5)
+    adapter = PydanticAIAdapter(
+        "slow-model", "openai", api_key="test-only", base_url="http://127.0.0.1:9/v1", timeout=5
+    )
     built = adapter._build_model
 
     def slow_build() -> Any:
@@ -166,7 +166,7 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
         engine = Engine(tmp_path, model, EXPORT)
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
+            browser = launch_chromium(playwright)
             context = browser.new_context(viewport={"width": 1280, "height": 860})
             if order == "reply first":
                 context.add_init_script(REPLY_FIRST)
@@ -175,7 +175,9 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
             errors: List[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             sent: List[str] = []
-            page.on("request", lambda request: request.url.endswith("/api/orchestrator/ask") and sent.append(request.url))
+            page.on(
+                "request", lambda request: request.url.endswith("/api/orchestrator/ask") and sent.append(request.url)
+            )
 
             try:
                 page.goto(engine.launch_url)
@@ -230,39 +232,6 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
 # ==============================================================================
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Any]:
-    if not (EXPORT / "index.html").is_file():
-        if REQUIRED:
-            pytest.fail("The static export (frontend/out) is missing")
-        pytest.skip("The static export (frontend/out) is not built")
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if REQUIRED:
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if REQUIRED:
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
-
-
 class BusyEngine:
     """The app in a window; the backend, played by the test, leaves the session check unanswered."""
 
@@ -272,8 +241,7 @@ class BusyEngine:
         self.checks = 0
         self.errors: List[str] = []
         self.context = browser.new_context(
-            locale="it-IT" if language == "it" else "en-US",
-            viewport={"width": size[0], "height": size[1]},
+            locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
         )
         self.context.add_init_script(
             f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
@@ -295,7 +263,13 @@ class BusyEngine:
                 "language": self.language,
                 "languages": ["en", "it"],
                 "voice_language_warning": False,
-                "voice": {"enabled": False, "engine": "piper", "name": "", "language": self.language, "barge_in": False},
+                "voice": {
+                    "enabled": False,
+                    "engine": "piper",
+                    "name": "",
+                    "language": self.language,
+                    "barge_in": False,
+                },
                 "wake": {"word": "off", "label": "", "threshold": 0.5},
             }
             return route.fulfill(status=200, content_type="application/json", body=json.dumps(body))

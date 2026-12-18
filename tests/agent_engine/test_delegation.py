@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
+from agent_test_data import NoteSkill, scripted_engine, tool_names
 
 from app.agent_engine import events as events_module
 from app.agent_engine import runtime as runtime_module
@@ -29,42 +30,10 @@ from app.agent_engine.runtime import AgentRuntime
 from app.api.runs import limits_view, run_detail
 from app.core.security import Principal, RoleEnum
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
-from app.skills.base import BaseSkill, SkillMetadata, ToolMetadata
 from app.skills.orchestration_skill import OrchestrationSkill
 
 SESSION_ID = "session-f8"
 WORKSPACE_ID = "workspace-f8"
-
-
-class NoteSkill(BaseSkill):
-    def __init__(self) -> None:
-        self.calls: List[str] = []
-
-    @property
-    def metadata(self) -> SkillMetadata:
-        return SkillMetadata(name="notes", description="Notes.")
-
-    @property
-    def tools(self):
-        def note(text: str) -> str:
-            self.calls.append(text)
-            return f"noted {text}"
-
-        return [note]
-
-    def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
-        return {
-            "note": ToolMetadata(
-                name="note",
-                description="Write a note.",
-                input_schema={
-                    "type": "object",
-                    "properties": {"text": {"type": "string"}},
-                    "required": ["text"],
-                    "additionalProperties": False,
-                },
-            ),
-        }
 
 
 @pytest.fixture
@@ -77,9 +46,7 @@ def skills(agent_infrastructure) -> NoteSkill:
 @pytest.fixture(autouse=True)
 def enough_memory(monkeypatch):
     monkeypatch.setattr(
-        runtime_module.ResourceManager,
-        "allocate",
-        classmethod(lambda cls, description: PROFILES[TaskClass.STANDARD]),
+        runtime_module.ResourceManager, "allocate", classmethod(lambda cls, description: PROFILES[TaskClass.STANDARD])
     )
 
 
@@ -112,17 +79,6 @@ def admin() -> Principal:
     return Principal(id="admin-f8", role=RoleEnum.ADMIN, workspace_id=WORKSPACE_ID)
 
 
-def _engine(fake_model, worker_script: List[Any], checker_script: List[Any]) -> AgentEngine:
-    worker = fake_model.adapter(worker_script)
-    engine = AgentEngine(
-        model_provider=worker,
-        checker_provider=fake_model.checker(checker_script),
-        runtime=AgentRuntime(),
-    )
-    engine.model_requests = worker._client.responses.requests
-    return engine
-
-
 def _snapshot(db_session_factory, run_id: str) -> Dict[str, Any]:
     with db_session_factory() as db:
         row = db.query(DbAgentRun).filter(DbAgentRun.id == run_id).one()
@@ -136,22 +92,14 @@ def _children(db_session_factory, parent_run_id: str) -> List[Dict[str, Any]]:
     return [item for item in snapshots if item.get("parent_run_id") == parent_run_id]
 
 
-def _tool_names(request: Dict[str, Any]) -> List[str]:
-    return sorted(tool["name"] for tool in request.get("tools") or [])
-
-
 def _tool_outputs(request: Dict[str, Any]) -> List[str]:
-    return [
-        item["output"]
-        for item in request["input"]
-        if item.get("type") == "function_call_output"
-    ]
+    return [item["output"] for item in request["input"] if item.get("type") == "function_call_output"]
 
 
 def _outcome(output: str) -> Dict[str, Any]:
     # The answer is untrusted for the parent, so it arrives wrapped.
     assert output.startswith("[UNTRUSTED CONTENT]")
-    return json.loads(output[output.index("{\"subagent_run_id\""): output.rindex("}") + 1])
+    return json.loads(output[output.index('{"subagent_run_id"') : output.rindex("}") + 1])
 
 
 def _verdict(decision: str, instruction: str = "") -> Any:
@@ -167,14 +115,10 @@ def _verdict(decision: str, instruction: str = "") -> Any:
 
 
 async def test_delegate_task_runs_a_checked_subagent(skills, admin, fake_model, db_session_factory):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
-            fake_model.function_call(
-                "call_d",
-                "delegate_task",
-                {"task": "Summarise the notes.", "role": "research"},
-            ),
+            fake_model.function_call("call_d", "delegate_task", {"task": "Summarise the notes.", "role": "research"}),
             fake_model.text("Three notes, all about the garden."),
             fake_model.text("The notes are about the garden."),
         ],
@@ -199,7 +143,7 @@ async def test_delegate_task_runs_a_checked_subagent(skills, admin, fake_model, 
 
 
 async def test_a_subagent_never_sees_the_delegation_tool(skills, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_d", "delegate_task", {"task": "Write a note."}),
@@ -211,12 +155,12 @@ async def test_a_subagent_never_sees_the_delegation_tool(skills, admin, fake_mod
 
     await engine.run(session_id=SESSION_ID, task="Delegate writing a note.", principal=admin)
 
-    assert "delegate_task" in _tool_names(engine.model_requests[0])
-    assert _tool_names(engine.model_requests[1]) == ["note"]
+    assert "delegate_task" in tool_names(engine.model_requests[0])
+    assert tool_names(engine.model_requests[1]) == ["note"]
 
 
 async def test_the_subagent_cost_is_charged_to_the_parent(skills, admin, fake_model, db_session_factory):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_d", "delegate_task", {"task": "Count the notes."}, usage=(2, 1)),
@@ -243,7 +187,7 @@ async def test_the_subagent_cost_is_charged_to_the_parent(skills, admin, fake_mo
 
 
 async def test_a_budget_asked_for_never_exceeds_what_is_left(skills, admin, fake_model, db_session_factory):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call(
@@ -293,7 +237,7 @@ async def test_without_a_run_cap_a_subagent_gets_the_default_budget(
     skills, admin, fake_model, db_session_factory, monkeypatch
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_COST", "0")
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_d", "delegate_task", {"task": "Count the notes."}, usage=(2, 1)),
@@ -315,7 +259,7 @@ async def test_without_a_run_cap_a_subagent_gets_the_budget_it_asks_for(
     skills, admin, fake_model, db_session_factory, monkeypatch
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_COST", "0")
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call(
@@ -338,12 +282,10 @@ async def test_without_a_run_cap_a_subagent_still_stops_at_its_budget(
     skills, admin, fake_model, db_session_factory, monkeypatch
 ):
     monkeypatch.setenv("AEHUB_RUN_MAX_COST", "0")
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
-            fake_model.function_call(
-                "call_d", "delegate_task", {"task": "Count the notes.", "budget_usd": 2}
-            ),
+            fake_model.function_call("call_d", "delegate_task", {"task": "Count the notes.", "budget_usd": 2}),
             fake_model.text("Three.", usage=(2, 1)),
             fake_model.text("The subagent ran out of budget."),
         ],
@@ -361,7 +303,7 @@ async def test_without_a_run_cap_a_subagent_still_stops_at_its_budget(
 
 async def test_delegation_is_capped_per_run(skills, admin, fake_model, db_session_factory, monkeypatch):
     monkeypatch.setenv("AEHUB_RUN_MAX_SUBAGENTS", "1")
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_1", "delegate_task", {"task": "First part."}),
@@ -381,15 +323,15 @@ async def test_delegation_is_capped_per_run(skills, admin, fake_model, db_sessio
 
 async def test_delegation_turned_off_hides_the_tool(skills, admin, fake_model, monkeypatch):
     monkeypatch.setenv("AEHUB_RUN_MAX_SUBAGENTS", "0")
-    engine = _engine(fake_model, [fake_model.text("Done myself.")], [fake_model.accept()])
+    engine = scripted_engine(fake_model, [fake_model.text("Done myself.")], [fake_model.accept()])
 
     await engine.run(session_id=SESSION_ID, task="Delegate a summary of my notes.", principal=admin)
 
-    assert _tool_names(engine.model_requests[0]) == ["note"]
+    assert tool_names(engine.model_requests[0]) == ["note"]
 
 
 async def test_a_failed_subagent_is_reported_to_its_parent(skills, admin, fake_model, db_session_factory):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_d", "delegate_task", {"task": "Do the impossible."}),
@@ -411,20 +353,22 @@ async def test_a_failed_subagent_is_reported_to_its_parent(skills, admin, fake_m
 
 async def test_a_member_cannot_delegate(skills, fake_model, db_session_factory):
     member = Principal(id="member-f8", role=RoleEnum.MEMBER, workspace_id=WORKSPACE_ID)
-    engine = _engine(fake_model, [fake_model.text("No delegation for me.")], [fake_model.accept()])
+    engine = scripted_engine(fake_model, [fake_model.text("No delegation for me.")], [fake_model.accept()])
 
     result = await engine.run(session_id=SESSION_ID, task="Delegate a summary of my notes.", principal=member)
 
     # The PolicyEngine refuses agent:invoke to a member, so the tool is hidden.
-    assert "delegate_task" not in _tool_names(engine.model_requests[0])
+    assert "delegate_task" not in tool_names(engine.model_requests[0])
     assert _children(db_session_factory, result.run_id) == []
 
 
 async def test_run_detail_lists_the_subagents(skills, admin, fake_model):
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
-            fake_model.function_call("call_d", "delegate_task", {"task": "Summarise the notes.", "role": "fast_worker"}),
+            fake_model.function_call(
+                "call_d", "delegate_task", {"task": "Summarise the notes.", "role": "fast_worker"}
+            ),
             fake_model.text("Summary."),
             fake_model.text("Here is the summary."),
         ],
@@ -460,7 +404,7 @@ async def test_critic_verdicts_carry_the_attempt_and_the_instruction(skills, adm
     seen: List[Any] = []
     monkeypatch.setattr(events_module, "broadcast", seen.append)
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [fake_model.text("A long answer."), fake_model.text("Short.")],
         [_verdict("RETRY", "Answer in one word."), fake_model.accept()],
@@ -481,7 +425,7 @@ async def test_a_critic_failure_is_in_the_timeline(skills, admin, fake_model, mo
     seen: List[Any] = []
     monkeypatch.setattr(events_module, "broadcast", seen.append)
 
-    engine = _engine(fake_model, [fake_model.text("Nonsense.")], [_verdict("FAIL", "Cannot be fixed.")])
+    engine = scripted_engine(fake_model, [fake_model.text("Nonsense.")], [_verdict("FAIL", "Cannot be fixed.")])
 
     await engine.run(session_id=SESSION_ID, task="Say it briefly.", principal=admin)
 
@@ -491,12 +435,14 @@ async def test_a_critic_failure_is_in_the_timeline(skills, admin, fake_model, mo
     assert failed[0].details == {"max_attempts": 3, "reason": "Cannot be fixed."}
 
 
-async def test_last_checker_rejection_keeps_the_tool_results(skills, admin, fake_model, monkeypatch, db_session_factory):
+async def test_last_checker_rejection_keeps_the_tool_results(
+    skills, admin, fake_model, monkeypatch, db_session_factory
+):
     from app.contracts.errors import MaxTurnsReachedError
 
     seen: List[Any] = []
     monkeypatch.setattr(events_module, "broadcast", seen.append)
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [fake_model.function_call("note1", "note", {"text": "partial"}), *[fake_model.text("Partial answer.")] * 3],
         [_verdict("RETRY", "Ask for the original spreadsheet.")] * 3,
@@ -561,7 +507,7 @@ async def test_the_chosen_role_is_kept_with_the_task(skills, admin, fake_model, 
     seen: List[Any] = []
     monkeypatch.setattr(events_module, "broadcast", seen.append)
 
-    engine = _engine(fake_model, [fake_model.text("Done.")], [fake_model.accept()])
+    engine = scripted_engine(fake_model, [fake_model.text("Done.")], [fake_model.accept()])
 
     outcome = await engine.execute(
         Command(text="Plan the week.", session_id=SESSION_ID, principal=admin, role="research", run_id="run_role")
@@ -576,7 +522,7 @@ async def test_the_chosen_role_is_kept_with_the_task(skills, admin, fake_model, 
 
 
 async def test_an_unknown_command_role_is_refused(skills, admin, fake_model):
-    engine = _engine(fake_model, [], [])
+    engine = scripted_engine(fake_model, [], [])
 
     with pytest.raises(ValueError):
         await engine.execute(Command(text="Plan the week.", session_id=SESSION_ID, principal=admin, role="critic"))
@@ -587,7 +533,7 @@ async def test_an_unknown_command_role_is_refused(skills, admin, fake_model):
 async def test_the_history_shows_the_tree_and_the_roles(skills, admin, fake_model):
     from app.api.runs import run_history
 
-    engine = _engine(
+    engine = scripted_engine(
         fake_model,
         [
             fake_model.function_call("call_d", "delegate_task", {"task": "Summarise the notes.", "role": "research"}),

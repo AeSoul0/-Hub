@@ -28,7 +28,6 @@ import os
 import re
 import shutil
 import subprocess
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -156,7 +155,12 @@ def payloads(tmp_path_factory) -> list[str]:
 
 def test_the_payloads_are_json_and_only_three_answers_count(payloads):
     offer, bare, error, hostile = (json.loads(line) for line in payloads[:4])
-    assert offer == {"stage": "offer", "version": "1.0.4", "current": "1.0.3", "notes": "• Progress window\n• Check now"}
+    assert offer == {
+        "stage": "offer",
+        "version": "1.0.4",
+        "current": "1.0.3",
+        "notes": "• Progress window\n• Check now",
+    }
     assert bare["notes"] is None
     assert error["kind"] == "error" and error["text"].startswith("No connection.\n\n")
     assert hostile["text"].startswith("</script><img")
@@ -167,35 +171,6 @@ def test_the_payloads_are_json_and_only_three_answers_count(payloads):
 # ==============================================================================
 # THE PAGE, IN CHROMIUM, UNDER THE APP'S CSP
 # ==============================================================================
-
-
-def _launch(playwright):
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[object]:
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if os.getenv("AEHUB_BROWSER_SMOKE") == "1":
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if os.getenv("AEHUB_BROWSER_SMOKE") == "1":
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
 
 
 def _open(browser, locale: str):
@@ -247,10 +222,10 @@ OFFER = {"stage": "offer", "version": "1.0.4", "current": "1.0.3", "notes": "•
         ("it-IT", "È disponibile ÆHub 1.0.4", "Installa", "Più tardi", "Hai la 1.0.3. Installarla ora?"),
     ],
 )
-def test_the_offer_from_the_keyboard(browser, locale, title, install, later, text):
+def test_the_offer_from_the_keyboard(shell_browser, locale, title, install, later, text):
     from playwright.sync_api import expect
 
-    context, page, errors, answers = _open(browser, locale)
+    context, page, errors, answers = _open(shell_browser, locale)
     try:
         _show(page, OFFER)
         expect(page.locator("#title")).to_have_text(title)
@@ -285,10 +260,10 @@ def test_the_offer_from_the_keyboard(browser, locale, title, install, later, tex
         context.close()
 
 
-def test_an_offer_without_notes_and_long_notes_fit_the_window(browser):
+def test_an_offer_without_notes_and_long_notes_fit_the_window(shell_browser):
     from playwright.sync_api import expect
 
-    context, page, errors, _answers = _open(browser, "en-US")
+    context, page, errors, _answers = _open(shell_browser, "en-US")
     try:
         _show(page, {**OFFER, "notes": None})
         expect(page.locator("#notes")).to_be_hidden()
@@ -303,10 +278,10 @@ def test_an_offer_without_notes_and_long_notes_fit_the_window(browser):
         context.close()
 
 
-def test_a_message_with_ok_and_a_hostile_text(browser):
+def test_a_message_with_ok_and_a_hostile_text(shell_browser):
     from playwright.sync_api import expect
 
-    context, page, errors, answers = _open(browser, "it-IT")
+    context, page, errors, answers = _open(shell_browser, "it-IT")
     try:
         _show(
             page,

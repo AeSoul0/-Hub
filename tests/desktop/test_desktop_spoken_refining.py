@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import json
 import mimetypes
-import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -45,7 +44,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 EXPORT = ROOT / "frontend" / "out"
 ORIGIN = "http://127.0.0.1:47131"
-REQUIRED = os.getenv("AEHUB_BROWSER_SMOKE") == "1"
 
 LIMITS = {
     "max_run_cost": 2,
@@ -104,39 +102,6 @@ def _silence() -> str:
 SILENCE = _silence()
 
 
-def _launch(playwright):
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Any]:
-    if not (EXPORT / "index.html").is_file():
-        if REQUIRED:
-            pytest.fail("The static export (frontend/out) is missing")
-        pytest.skip("The static export (frontend/out) is not built")
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if REQUIRED:
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if REQUIRED:
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
-
-
 class App:
     """The Nucleo in a window, with the backend played by the test."""
 
@@ -147,8 +112,7 @@ class App:
         self.pending: Dict[str, Any] = {}
         self.errors: List[str] = []
         self.context = browser.new_context(
-            locale="it-IT" if language == "it" else "en-US",
-            viewport={"width": size[0], "height": size[1]},
+            locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
         )
         self.context.add_init_script(FAKE_STREAM)
         if voice is not None:
@@ -533,8 +497,7 @@ def test_another_scheme_is_never_a_link(app):
     window = app("it", voice="on")
     command = window.ask("prova")
     window.answer(
-        command,
-        {"transcription": "Non cliccare javascript:alert(1) né file:///C:/Windows.", "speak": "sentences"},
+        command, {"transcription": "Non cliccare javascript:alert(1) né file:///C:/Windows.", "speak": "sentences"}
     )
     window.page.get_by_text("Non cliccare", exact=False).first.wait_for()
     assert window.page.locator("ol a").count() == 0

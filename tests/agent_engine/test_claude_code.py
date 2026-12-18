@@ -47,7 +47,7 @@ TOOL = ToolDefinition(
 )
 
 # What the fake does on a turn, by the word in the conversation.
-FAKE = r'''
+FAKE = r"""
 import json
 import os
 import sys
@@ -114,7 +114,7 @@ for piece in ("Hello ", "from the plan."):
 out({"type": "assistant", "message": {"content": [{"type": "text", "text": "Hello from the plan."}]}})
 out({"type": "result", "subtype": "success", "is_error": False,
      "usage": {"input_tokens": 30, "cache_read_input_tokens": 70, "output_tokens": 5}})
-'''
+"""
 
 
 def fake_program(folder: Path, status: Dict[str, Any]) -> Path:
@@ -304,10 +304,7 @@ async def test_the_tool_calls_come_back_once_each_and_never_run_inside(fake):
     assert args[args.index("--mcp-config") + 1].endswith("mcp.json")
 
 
-@pytest.mark.parametrize(
-    "word,kind",
-    [("SIGNED_OUT", "signed_out"), ("LIMIT", "limit"), ("NO_RESULT", "error")],
-)
+@pytest.mark.parametrize("word,kind", [("SIGNED_OUT", "signed_out"), ("LIMIT", "limit"), ("NO_RESULT", "error")])
 async def test_a_refused_turn_says_why(fake, word, kind):
     model = adapter.build_model("sonnet", timeout=30)
     with pytest.raises(adapter.ClaudeCodeError) as refused:
@@ -399,8 +396,11 @@ def test_the_catalogs():
     assert [model["id"] for model in provider_models("claude_code")] == ["haiku", "opus", "sonnet"]
     payload = {
         "data": [
-            {"id": "mistral-large-latest", "capabilities": {"completion_chat": True, "function_calling": True},
-             "max_context_length": 131072},
+            {
+                "id": "mistral-large-latest",
+                "capabilities": {"completion_chat": True, "function_calling": True},
+                "max_context_length": 131072,
+            },
             {"id": "mistral-embed", "capabilities": {"completion_chat": False}},
             {"id": "old-chat", "capabilities": {"completion_chat": True, "function_calling": False}},
             "junk",
@@ -426,19 +426,23 @@ def test_the_adapters(monkeypatch):
 
 @pytest.mark.skipif(WINDOWS, reason="Linux terminals")
 def test_a_terminal_is_found_or_the_command_is_shown(tmp_path, monkeypatch):
-    monkeypatch.setattr(claude_code_api.sys, "platform", "linux")
+    monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setenv("PATH", str(tmp_path))
     assert claude_code_api.terminal_command(["claude", "auth", "login"]) is None
     terminal = tmp_path / "gnome-terminal"
     terminal.write_text("#!/bin/sh\n", encoding="utf-8")
     terminal.chmod(0o755)
     assert claude_code_api.terminal_command(["claude", "auth", "login"]) == [
-        str(terminal), "--", "claude", "auth", "login"
+        str(terminal),
+        "--",
+        "claude",
+        "auth",
+        "login",
     ]
 
 
 def test_on_macos_the_terminal_app_runs_it(monkeypatch):
-    monkeypatch.setattr(claude_code_api.sys, "platform", "darwin")
+    monkeypatch.setattr(sys, "platform", "darwin")
     command = claude_code_api.terminal_command(["/Users/me/.local/bin/claude", "auth", "login", "--claudeai"])
     assert command is not None and command[0] == "osascript"
     assert "'/Users/me/.local/bin/claude' 'auth' 'login' '--claudeai'" in command[2]

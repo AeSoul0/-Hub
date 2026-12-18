@@ -21,6 +21,7 @@ import { getJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
 import { PROVIDER_LABELS } from "@/lib/nucleo/models";
+import { errorMessage } from "@/lib/errors";
 
 export type ProviderLimits = Schemas["ProviderLimits"];
 type Limit = ProviderLimits["providers"][number];
@@ -321,7 +322,7 @@ export default function ProviderLimitsCard({ revision = 0 }: { revision?: number
                 setLimits(answer.providers);
                 setNote("");
             } catch (error) {
-                const text = error instanceof Error ? error.message : String(error);
+                const text = errorMessage(error);
                 setNote(`${TEXT[lang].failed} ${text}`);
             } finally {
                 setBusy(false);

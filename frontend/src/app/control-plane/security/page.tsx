@@ -29,6 +29,8 @@ import { ACTION_TEXT, DECISION_TEXT, RISK_LABELS } from "@/lib/nucleo/tools";
 import { runHref } from "@/lib/routes";
 import type { Schemas } from "@/lib/api/types";
 import { timeOf } from "@/lib/time";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 type AuditView = Schemas["AuditView"];
 
@@ -147,16 +149,13 @@ export default function SecurityPage() {
             setView(await getJson<AuditView>("/api/audit", { params }));
             setError(null);
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
         }
     }, [decision, tool]);
 
     const live = useLiveRefresh(refresh, ["run.state", "run.resumed", "approval.decided"]);
 
-    useEffect(() => {
-        const first = setTimeout(refresh, 0);
-        return () => clearTimeout(first);
-    }, [refresh]);
+    useDeferredLoad(refresh);
 
     // The tool filter offers what the unfiltered list has shown so far.
     const [seenTools, setSeenTools] = useState<string[]>([]);

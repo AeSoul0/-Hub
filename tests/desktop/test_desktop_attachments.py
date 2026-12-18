@@ -30,10 +30,8 @@ from __future__ import annotations
 
 import json
 import mimetypes
-import os
 import re
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -56,7 +54,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = ROOT / "desktop" / "src-tauri" / "src"
-REQUIRED = os.getenv("AEHUB_BROWSER_SMOKE") == "1"
 ORIGIN = "http://127.0.0.1:47139"
 
 # A PNG of one pixel: a real image, so the preview has something to draw.
@@ -65,39 +62,6 @@ PIXEL = bytes.fromhex(
     "1f15c4890000000d49444154789c6360f8cfc0f01f0005000201e2b5f4"
     "6c0000000049454e44ae426082"
 )
-
-
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Any]:
-    if not (EXPORT / "index.html").is_file():
-        if REQUIRED:
-            pytest.fail("The static export (frontend/out) is missing")
-        pytest.skip("The static export (frontend/out) is not built")
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        if REQUIRED:
-            raise
-        pytest.skip("Playwright is not installed")
-    with sync_playwright() as playwright:
-        try:
-            chromium = _launch(playwright)
-        except Exception as error:
-            if REQUIRED:
-                raise
-            pytest.skip(f"Playwright's Chromium is not installed: {error}")
-        yield chromium
-        chromium.close()
 
 
 FAKE_STREAM = """
@@ -164,9 +128,7 @@ def _nucleo(browser: Any, language: str, width: int, asks: List[bytes]) -> Any:
         locale="it-IT" if language == "it" else "en-US", viewport={"width": width, "height": 860}
     )
     context.add_init_script(FAKE_STREAM)
-    context.add_init_script(
-        f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
-    )
+    context.add_init_script(f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}")
 
     def serve(route: Any) -> None:
         request = route.request
@@ -347,7 +309,7 @@ def test_files_chosen_dropped_and_pasted_reach_the_command(browser, tmp_path, la
         expect(page.get_by_text("notes.md", exact=True)).to_be_visible()
         expect(page.get_by_role("alert").filter(has_text="huge.pdf")).to_contain_text(text["size"])
         # A refusal shows above the field where the text is typed.
-        refusal, field = page.get_by_role("alert").filter(has_text="huge.pdf").bounding_box(), command.bounding_box()
+        refusal, field = (page.get_by_role("alert").filter(has_text="huge.pdf").bounding_box(), command.bounding_box())
         assert refusal["y"] + refusal["height"] <= field["y"], (refusal, field)
 
         # A short paste stays typed; a long one becomes a file.

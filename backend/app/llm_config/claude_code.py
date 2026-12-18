@@ -27,23 +27,22 @@ Code, never touches the sign-in:
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
-import shutil
 import sys
-import threading
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
+
+from app.llm_config.cli import STATUS_CACHE_SECONDS as STATUS_CACHE_SECONDS
+from app.llm_config.cli import STATUS_SECONDS, PlanState, find_program, probe
 
 PROVIDER = "claude_code"
 PATH_SETTING = "AEHUB_CLAUDE_CODE_PATH"
 INSTALL_PAGE = "https://code.claude.com/docs/en/setup"
 USAGE_PAGE = "https://claude.ai/settings/usage"
 LOGIN_COMMAND = "auth login --claudeai"
-STATUS_SECONDS = 15.0
-STATUS_CACHE_SECONDS = 30.0
+
 # Variables that would make Claude Code bill an API key instead of the plan.
 API_KEY_VARIABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 HOST_SESSION_VARIABLES = (
@@ -98,19 +97,7 @@ def cli_path() -> Optional[str]:
     else in the installers' folders. The path is read from the environment
     only, never from SETTINGS, so no saved setting can name a program to run.
     """
-    configured = (os.environ.get(PATH_SETTING) or "").strip()
-    if configured:
-        return configured if os.path.isfile(configured) else None
-    found = shutil.which("claude")
-    if found:
-        return found
-    names = ("claude.exe", "claude.cmd") if os.name == "nt" else ("claude",)
-    for folder in install_dirs():
-        for name in names:
-            candidate = os.path.join(folder, name)
-            if os.path.isfile(candidate) and (os.name == "nt" or os.access(candidate, os.X_OK)):
-                return candidate
-    return None
+    return find_program(PATH_SETTING, "claude", install_dirs)
 
 
 def environment() -> Dict[str, str]:
@@ -139,34 +126,25 @@ class Window:
 
 
 @dataclass
-class _State:
-    checked: float = 0.0
-    status: Optional[Dict[str, Any]] = None
-    windows: Dict[str, Dict[str, Any]] = None  # type: ignore[assignment]
+class _State(PlanState):
+    windows: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     windows_at: Optional[float] = None
-    limit: Optional[Dict[str, Any]] = None
 
 
-_state = _State(windows={})
-_lock = threading.Lock()
+_state = _State()
 
 
-async def _run(path: str, *args: str) -> tuple[int, str]:
-    process = await asyncio.create_subprocess_exec(
-        path,
-        *args,
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.DEVNULL,
-        env=environment(),
-    )
-    try:
-        out, _ = await asyncio.wait_for(process.communicate(), STATUS_SECONDS)
-    except asyncio.TimeoutError:
-        process.kill()
-        await process.wait()
-        raise
-    return process.returncode or 0, out.decode("utf-8", "replace")
+async def _read_sign_in(path: str, status: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    _, answer, _ = await probe(path, "auth", "status", "--json", env=environment(), timeout=STATUS_SECONDS)
+    auth = json.loads(answer or "{}")
+    status["signed_in"] = bool(auth.get("loggedIn"))
+    method = str(auth.get("authMethod") or "none")[:40]
+    status["auth_method"] = method
+    # A Claude plan signs in through claude.ai; a Console key or
+    # a cloud provider is billed per token instead.
+    per_token = any(word in method.lower() for word in ("key", "console", "bedrock", "vertex", "foundry"))
+    status["plan"] = status["signed_in"] and not per_token
+    return None
 
 
 async def check(refresh: bool = False) -> Dict[str, Any]:
@@ -174,49 +152,15 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     Whether Claude Code can answer: installed (its version), signed in, and
     with what (a Claude plan or another method). Cached STATUS_CACHE_SECONDS.
     """
-    with _lock:
-        if not refresh and _state.status is not None and time.monotonic() - _state.checked < STATUS_CACHE_SECONDS:
-            return dict(_state.status)
-
-    path = cli_path()
-    status: Dict[str, Any] = {
-        "installed": False,
-        "version": None,
-        "signed_in": False,
-        "auth_method": None,
-        "plan": False,
-        "error": None,
-    }
-    if path is not None:
-        try:
-            code, version = await _run(path, "--version")
-            status["installed"] = code == 0
-            status["version"] = version.strip().split(" ")[0][:40] or None
-            if status["installed"]:
-                _, answer = await _run(path, "auth", "status", "--json")
-                auth = json.loads(answer or "{}")
-                status["signed_in"] = bool(auth.get("loggedIn"))
-                method = str(auth.get("authMethod") or "none")[:40]
-                status["auth_method"] = method
-                # A Claude plan signs in through claude.ai; a Console key or
-                # a cloud provider is billed per token instead.
-                per_token = any(word in method.lower() for word in ("key", "console", "bedrock", "vertex", "foundry"))
-                status["plan"] = status["signed_in"] and not per_token
-        except (OSError, ValueError, asyncio.TimeoutError) as exc:
-            status["error"] = type(exc).__name__
-    with _lock:
-        _state.status, _state.checked = status, time.monotonic()
-    return dict(status)
+    return await _state.check(refresh, cli_path, environment, _read_sign_in, auth_method=None, plan=False)
 
 
 def cached_status() -> Optional[Dict[str, Any]]:
-    with _lock:
-        return dict(_state.status) if _state.status is not None else None
+    return _state.cached_status()
 
 
 def forget_status() -> None:
-    with _lock:
-        _state.status = None
+    _state.forget_status()
 
 
 def config_issue(roles: List[str]) -> Optional[Tuple[str, str, Dict[str, str]]]:
@@ -252,7 +196,7 @@ def note_rate_limit(info: Dict[str, Any]) -> None:
         return
     used = info.get("utilization")
     resets = info.get("resetsAt")
-    with _lock:
+    with _state.lock:
         _state.windows[name] = {
             "status": str(info.get("status") or "allowed")[:20],
             "used_percent": round(float(used) * 100, 1) if isinstance(used, (int, float)) else None,
@@ -265,21 +209,17 @@ def note_rate_limit(info: Dict[str, Any]) -> None:
 
 def note_failure(kind: str, code: str) -> None:
     """A turn refused: the plan's limit, signed out, or an error of Claude Code."""
-    with _lock:
-        _state.limit = {"kind": kind, "code": code[:80], "at": time.time()}
-        if kind == "signed_out":
-            _state.status = None
+    _state.note_failure(kind, code, clear_missing=False)
 
 
 def note_success() -> None:
-    with _lock:
-        _state.limit = None
+    _state.note_success()
 
 
 def windows() -> List[Window]:
     """The plan's windows last reported, with the time left to their reset."""
     now = time.time()
-    with _lock:
+    with _state.lock:
         seen = dict(_state.windows)
     return [
         Window(
@@ -295,7 +235,7 @@ def windows() -> List[Window]:
 
 def status() -> Dict[str, Any]:
     """What SETTINGS shows of the plan: the last check, the windows, the last refusal."""
-    with _lock:
+    with _state.lock:
         checked = dict(_state.status) if _state.status is not None else None
         limit = dict(_state.limit) if _state.limit else None
         windows_at = _state.windows_at
@@ -317,8 +257,8 @@ def login_command() -> str:
 
 
 def reset_for_tests() -> None:
-    with _lock:
-        _state.status, _state.checked, _state.windows, _state.windows_at, _state.limit = None, 0.0, {}, None, None
+    with _state.lock:
+        _state.status, _state.checked, _state.windows, _state.windows_at, _state.limit = (None, 0.0, {}, None, None)
 
 
 __all__ = [

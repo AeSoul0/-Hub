@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_chromium
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -59,7 +60,7 @@ WINDOWS = os.name == "nt"
 API_KEY = "test-anthropic-key-never-for-claude-code"
 PLAN_ANSWER = "Answered through your Claude plan."
 
-FAKE_CLAUDE = r'''
+FAKE_CLAUDE = r"""
 import json
 import os
 import sys
@@ -142,9 +143,9 @@ else:
              "delta": {"type": "text_delta", "text": piece}}})
     out({"type": "assistant", "message": {"content": [{"type": "text", "text": answer}]}})
     out({"type": "result", "subtype": "success", "is_error": False, "usage": {"input_tokens": 80, "output_tokens": 12}})
-'''
+"""
 
-FAKE_TERMINAL = r'''
+FAKE_TERMINAL = r"""
 import subprocess
 import sys
 from pathlib import Path
@@ -154,7 +155,7 @@ args = sys.argv[1:]
 if args and args[0] == "-e":
     args = args[1:]
 subprocess.run(args, check=False)
-'''
+"""
 
 
 def fake_claude(folder: Path, signed_in: bool) -> Path:
@@ -226,16 +227,6 @@ def use_plan(put: Any, first: str = "claude_code:sonnet") -> Dict[str, Any]:
     roles["critic"] = [f"local:{CRITIC}"]
     answer: Dict[str, Any] = put("/api/settings", {"values": {"AEHUB_MODEL_ROLES": json.dumps(roles)}})
     return answer
-
-
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
 
 
 # ==============================================================================
@@ -336,7 +327,7 @@ def test_signing_in_from_settings(tmp_path):
     with FakeModelServer() as model:
         engine = Engine(tmp_path / "app", model, EXPORT, env=plan_env(program, "" if WINDOWS else str(terminals)))
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
+            browser = launch_chromium(playwright)
             context = browser.new_context(viewport={"width": 1280, "height": 860})
             context.add_init_script(AGENT_ON)
             page = context.new_page()
@@ -407,7 +398,7 @@ def test_claude_code_missing(tmp_path):
     with FakeModelServer() as model:
         engine = Engine(tmp_path / "app", model, EXPORT, env=plan_env(missing))
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
+            browser = launch_chromium(playwright)
             context = browser.new_context(viewport={"width": 360, "height": 780}, locale="it-IT")
             context.add_init_script("try { localStorage.setItem('aehub.language', 'it'); } catch (e) {}")
             context.add_init_script(AGENT_ON)

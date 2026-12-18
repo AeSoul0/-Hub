@@ -10,6 +10,7 @@ and checker failure semantics without requiring a live LLM or database.
 from __future__ import annotations
 
 import asyncio
+from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -52,11 +53,7 @@ def principal() -> Principal:
     """
     Return a stable authenticated Principal for runtime tests.
     """
-    return Principal(
-        id="user-1",
-        role=RoleEnum.USER,
-        workspace_id="workspace-1",
-    )
+    return Principal(id="user-1", role=RoleEnum.USER, workspace_id="workspace-1")
 
 
 @pytest.fixture
@@ -81,12 +78,8 @@ def tool_spec() -> ToolSpec:
         name="my_tool",
         version="1.0.0",
         description="Test tool.",
-        input_schema={
-            "type": "object",
-        },
-        output_schema={
-            "type": "string",
-        },
+        input_schema={"type": "object"},
+        output_schema={"type": "string"},
         risk_level="LOW",
         permissions=[],
         network_access=False,
@@ -127,9 +120,7 @@ class MockWorker:
         self.contexts.append(dict(context))
 
         if self.call_count >= len(self.responses):
-            raise RuntimeError(
-                "No more mocked worker responses."
-            )
+            raise RuntimeError("No more mocked worker responses.")
 
         response = self.responses[self.call_count]
         self.call_count += 1
@@ -151,18 +142,10 @@ class MockChecker:
         self.calls = []
 
     async def evaluate(self, task, result, trace):
-        self.calls.append(
-            {
-                "task": task,
-                "result": result,
-                "trace": trace,
-            }
-        )
+        self.calls.append({"task": task, "result": result, "trace": trace})
 
         if self.call_count >= len(self.decisions):
-            raise RuntimeError(
-                "No more mocked checker decisions."
-            )
+            raise RuntimeError("No more mocked checker decisions.")
 
         decision = self.decisions[self.call_count]
         self.call_count += 1
@@ -182,24 +165,12 @@ class MockToolGateway:
         self.output = output
         self.invocations = []
 
-    async def execute(
-        self,
-        invocation,
-        executor_callback,
-        task_context=None,
-    ):
-        self.invocations.append(
-            invocation
-        )
+    async def execute(self, invocation, executor_callback, task_context=None):
+        self.invocations.append(invocation)
 
-        result = await executor_callback(
-            **invocation.arguments
-        )
+        result = await executor_callback(**invocation.arguments)
 
-        return ToolResult(
-            success=True,
-            output=result,
-        )
+        return ToolResult(success=True, output=result)
 
 
 # ==============================================================================
@@ -207,41 +178,23 @@ class MockToolGateway:
 # ==============================================================================
 
 
-def _patch_runtime_dependencies(
-    tool_spec: ToolSpec,
-):
-    """
-    Patch persistence and tool resolution for isolated runtime tests.
-    """
-    return (
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch.object(
-            AgentRuntime,
-            "_resolve_tool",
-            return_value=(
-                lambda **_: "tool_success",
-                SimpleNamespace(
-                    name=tool_spec.name,
-                ),
-            ),
-        ),
-        patch.object(
-            AgentRuntime,
-            "_build_tool_spec",
-            return_value=tool_spec,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    )
+@contextmanager
+def isolated_runtime(tool_spec: ToolSpec | None = None):
+    """Replace persistence and event dispatch, optionally resolving a single test tool."""
+    with ExitStack() as stack:
+        for method in ("load_agent_run", "save_agent_run"):
+            stack.enter_context(patch(f"app.agent_engine.state.manager.AgentStateManager.{method}", return_value=None))
+        if tool_spec is not None:
+            stack.enter_context(
+                patch.object(
+                    AgentRuntime,
+                    "_resolve_tool",
+                    return_value=(lambda **_: "tool_success", SimpleNamespace(name=tool_spec.name)),
+                )
+            )
+            stack.enter_context(patch.object(AgentRuntime, "_build_tool_spec", return_value=tool_spec))
+        stack.enter_context(patch("app.agent_engine.events.EventDispatcher.dispatch", return_value=None))
+        yield
 
 
 # ==============================================================================
@@ -249,64 +202,22 @@ def _patch_runtime_dependencies(
 # ==============================================================================
 
 
-def test_task_without_tool(
-    runtime_context,
-):
+def test_task_without_tool(runtime_context):
     """
     A worker output without tool calls must pass through the checker.
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            {
-                "output": "success",
-                "tool_proposals": [],
-            }
-        ]
-    )
+    worker = MockWorker([{"output": "success", "tool_proposals": []}])
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
-    patches = [
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    ]
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime():
         result = asyncio.run(
             runtime.execute_task(
-                task={
-                    "description": "test",
-                },
-                orchestrator=None,
-                worker=worker,
-                checker=checker,
-                **runtime_context,
+                task={"description": "test"}, orchestrator=None, worker=worker, checker=checker, **runtime_context
             )
         )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
     assert result == "success"
 
@@ -321,68 +232,33 @@ def test_task_without_tool(
 # ==============================================================================
 
 
-def test_task_with_tool(
-    runtime_context,
-    tool_spec,
-):
+def test_task_with_tool(runtime_context, tool_spec):
     """
     Tool execution must use the current ToolGateway invocation contract.
     """
     gateway = MockToolGateway()
 
-    runtime = AgentRuntime(
-        tool_gateway=gateway
-    )
+    runtime = AgentRuntime(tool_gateway=gateway)
 
     worker = MockWorker(
         [
             {
                 "tool_proposals": [
-                    ToolProposal(
-                        tool_call_id="call-1",
-                        tool_name="my_tool",
-                        arguments={},
-                        run_id="run-test-1",
-                    )
+                    ToolProposal(tool_call_id="call-1", tool_name="my_tool", arguments={}, run_id="run-test-1")
                 ]
             },
-            {
-                "output": "final result",
-                "tool_proposals": [],
-            },
+            {"output": "final result", "tool_proposals": []},
         ]
     )
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
-    patches = _patch_runtime_dependencies(
-        tool_spec
-    )
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime(tool_spec):
         result = asyncio.run(
             runtime.execute_task(
-                task={
-                    "description": "test",
-                },
-                orchestrator=None,
-                worker=worker,
-                checker=checker,
-                **runtime_context,
+                task={"description": "test"}, orchestrator=None, worker=worker, checker=checker, **runtime_context
             )
         )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
     assert result == "final result"
     assert len(gateway.invocations) == 1
@@ -390,27 +266,17 @@ def test_task_with_tool(
     assert gateway.invocations[0].principal.id == "user-1"
 
 
-def test_tool_proposal_run_id_mismatch_is_rejected(
-    runtime_context,
-    tool_spec,
-):
+def test_tool_proposal_run_id_mismatch_is_rejected(runtime_context, tool_spec):
     """
     A worker cannot execute a tool proposal belonging to another run.
     """
-    runtime = AgentRuntime(
-        tool_gateway=MockToolGateway()
-    )
+    runtime = AgentRuntime(tool_gateway=MockToolGateway())
 
     worker = MockWorker(
         [
             {
                 "tool_proposals": [
-                    ToolProposal(
-                        tool_call_id="call-1",
-                        tool_name="my_tool",
-                        arguments={},
-                        run_id="different-run",
-                    )
+                    ToolProposal(tool_call_id="call-1", tool_name="my_tool", arguments={}, run_id="different-run")
                 ]
             }
         ]
@@ -418,29 +284,13 @@ def test_tool_proposal_run_id_mismatch_is_rejected(
 
     checker = MockChecker([])
 
-    patches = _patch_runtime_dependencies(
-        tool_spec
-    )
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime(tool_spec):
         with pytest.raises(PermissionError):
             asyncio.run(
                 runtime.execute_task(
-                    task={
-                        "description": "test",
-                    },
-                    orchestrator=None,
-                    worker=worker,
-                    checker=checker,
-                    **runtime_context,
+                    task={"description": "test"}, orchestrator=None, worker=worker, checker=checker, **runtime_context
                 )
             )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
 
 # ==============================================================================
@@ -454,29 +304,14 @@ def test_runtime_requires_explicit_principal():
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            {
-                "output": "success",
-                "tool_proposals": [],
-            }
-        ]
-    )
+    worker = MockWorker([{"output": "success", "tool_proposals": []}])
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     with pytest.raises(PermissionError):
         asyncio.run(
             runtime.execute_task(
-                task={
-                    "description": "test",
-                },
+                task={"description": "test"},
                 orchestrator=None,
                 worker=worker,
                 checker=checker,
@@ -488,37 +323,20 @@ def test_runtime_requires_explicit_principal():
         )
 
 
-def test_runtime_rejects_workspace_mismatch(
-    principal,
-):
+def test_runtime_rejects_workspace_mismatch(principal):
     """
     A Principal cannot execute a run in another workspace.
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            {
-                "output": "success",
-                "tool_proposals": [],
-            }
-        ]
-    )
+    worker = MockWorker([{"output": "success", "tool_proposals": []}])
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     with pytest.raises(PermissionError):
         asyncio.run(
             runtime.execute_task(
-                task={
-                    "description": "test",
-                },
+                task={"description": "test"},
                 orchestrator=None,
                 worker=worker,
                 checker=checker,
@@ -535,9 +353,7 @@ def test_runtime_rejects_workspace_mismatch(
 # ==============================================================================
 
 
-def test_timeout(
-    runtime_context,
-):
+def test_timeout(runtime_context):
     """
     Worker timeout must fail the execution deterministically.
     """
@@ -545,46 +361,17 @@ def test_timeout(
     class SlowWorker:
         async def generate(self, context):
             await asyncio.sleep(0.5)
-            return {
-                "output": "slow",
-                "tool_proposals": [],
-            }
+            return {"output": "slow", "tool_proposals": []}
 
     runtime = AgentRuntime()
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
-    patches = [
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    ]
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime():
         with pytest.raises(TaskTimeoutError):
             asyncio.run(
                 runtime.execute_task(
-                    task={
-                        "description": "test",
-                    },
+                    task={"description": "test"},
                     orchestrator=None,
                     worker=SlowWorker(),
                     checker=checker,
@@ -592,63 +379,25 @@ def test_timeout(
                     **runtime_context,
                 )
             )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
 
-def test_cancellation(
-    runtime_context,
-):
+def test_cancellation(runtime_context):
     """
     A pre-cancelled execution must stop before worker execution.
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            {
-                "output": "success",
-                "tool_proposals": [],
-            }
-        ]
-    )
+    worker = MockWorker([{"output": "success", "tool_proposals": []}])
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            )
-        ]
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.ACCEPT)])
 
     token = CancellationToken()
     token.cancel()
 
-    patches = [
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    ]
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime():
         result = asyncio.run(
             runtime.execute_task(
-                task={
-                    "description": "test",
-                },
+                task={"description": "test"},
                 orchestrator=None,
                 worker=worker,
                 checker=checker,
@@ -656,35 +405,22 @@ def test_cancellation(
                 **runtime_context,
             )
         )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
     assert result["status"] == "CANCELLED"
     assert worker.call_count == 0
 
 
-def test_max_turns(
-    runtime_context,
-    tool_spec,
-):
+def test_max_turns(runtime_context, tool_spec):
     """
     Repeated worker tool proposals must respect the turn limit.
     """
-    runtime = AgentRuntime(
-        tool_gateway=MockToolGateway()
-    )
+    runtime = AgentRuntime(tool_gateway=MockToolGateway())
 
     worker = MockWorker(
         [
             {
                 "tool_proposals": [
-                    ToolProposal(
-                        tool_call_id=f"call-{index}",
-                        tool_name="my_tool",
-                        arguments={},
-                        run_id="run-test-1",
-                    )
+                    ToolProposal(tool_call_id=f"call-{index}", tool_name="my_tool", arguments={}, run_id="run-test-1")
                 ]
             }
             for index in range(4)
@@ -693,20 +429,11 @@ def test_max_turns(
 
     checker = MockChecker([])
 
-    patches = _patch_runtime_dependencies(
-        tool_spec
-    )
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime(tool_spec):
         with pytest.raises(MaxTurnsReachedError):
             asyncio.run(
                 runtime.execute_task(
-                    task={
-                        "description": "test",
-                    },
+                    task={"description": "test"},
                     orchestrator=None,
                     worker=worker,
                     checker=checker,
@@ -714,9 +441,6 @@ def test_max_turns(
                     **runtime_context,
                 )
             )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
 
 # ==============================================================================
@@ -724,184 +448,68 @@ def test_max_turns(
 # ==============================================================================
 
 
-def test_model_failure(
-    runtime_context,
-):
+def test_model_failure(runtime_context):
     """
     Worker failures must result in a deterministic runtime failure.
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            RuntimeError(
-                "LLM crashed"
-            )
-        ]
-    )
+    worker = MockWorker([RuntimeError("LLM crashed")])
 
     checker = MockChecker([])
 
-    patches = [
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    ]
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime():
         with pytest.raises(MaxTurnsReachedError):
             asyncio.run(
                 runtime.execute_task(
-                    task={
-                        "description": "test",
-                    },
-                    orchestrator=None,
-                    worker=worker,
-                    checker=checker,
-                    **runtime_context,
+                    task={"description": "test"}, orchestrator=None, worker=worker, checker=checker, **runtime_context
                 )
             )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
 
-def test_checker_reject_and_retry(
-    runtime_context,
-):
+def test_checker_reject_and_retry(runtime_context):
     """
     A retry decision must create a fresh attempt with checker feedback.
     """
     runtime = AgentRuntime()
 
     worker = MockWorker(
-        [
-            {
-                "output": "bad result",
-                "tool_proposals": [],
-            },
-            {
-                "output": "good result",
-                "tool_proposals": [],
-            },
-        ]
+        [{"output": "bad result", "tool_proposals": []}, {"output": "good result", "tool_proposals": []}]
     )
 
     checker = MockChecker(
         [
-            CheckerDecision(
-                status=CheckerDecisionEnum.RETRY,
-                retry_instruction="fix it",
-            ),
-            CheckerDecision(
-                status=CheckerDecisionEnum.ACCEPT
-            ),
+            CheckerDecision(status=CheckerDecisionEnum.RETRY, retry_instruction="fix it"),
+            CheckerDecision(status=CheckerDecisionEnum.ACCEPT),
         ]
     )
 
-    patches = [
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    ]
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime():
         result = asyncio.run(
             runtime.execute_task(
-                task={
-                    "description": "test",
-                },
-                orchestrator=None,
-                worker=worker,
-                checker=checker,
-                **runtime_context,
+                task={"description": "test"}, orchestrator=None, worker=worker, checker=checker, **runtime_context
             )
         )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
     assert result == "good result"
     assert worker.contexts[1]["feedback"] == "fix it"
 
 
-def test_max_attempts(
-    runtime_context,
-):
+def test_max_attempts(runtime_context):
     """
     Repeated checker retries must stop at the configured attempt limit.
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            {
-                "output": "bad result",
-                "tool_proposals": [],
-            }
-        ]
-        * 3
-    )
+    worker = MockWorker([{"output": "bad result", "tool_proposals": []}] * 3)
 
-    checker = MockChecker(
-        [
-            CheckerDecision(
-                status=CheckerDecisionEnum.RETRY,
-                retry_instruction="fix it",
-            )
-        ]
-        * 3
-    )
+    checker = MockChecker([CheckerDecision(status=CheckerDecisionEnum.RETRY, retry_instruction="fix it")] * 3)
 
-    patches = [
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    ]
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime():
         with pytest.raises(MaxTurnsReachedError):
             asyncio.run(
                 runtime.execute_task(
-                    task={
-                        "description": "test",
-                    },
+                    task={"description": "test"},
                     orchestrator=None,
                     worker=worker,
                     checker=checker,
@@ -909,67 +517,22 @@ def test_max_attempts(
                     **runtime_context,
                 )
             )
-    finally:
-        for item in reversed(patches):
-            item.stop()
 
 
-def test_checker_failure(
-    runtime_context,
-):
+def test_checker_failure(runtime_context):
     """
     A checker exception must fail closed as an execution failure.
     """
     runtime = AgentRuntime()
 
-    worker = MockWorker(
-        [
-            {
-                "output": "success",
-                "tool_proposals": [],
-            }
-        ]
-    )
+    worker = MockWorker([{"output": "success", "tool_proposals": []}])
 
-    checker = MockChecker(
-        [
-            RuntimeError(
-                "Checker crashed"
-            )
-        ]
-    )
+    checker = MockChecker([RuntimeError("Checker crashed")])
 
-    patches = [
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.load_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.state.manager.AgentStateManager.save_agent_run",
-            return_value=None,
-        ),
-        patch(
-            "app.agent_engine.events.EventDispatcher.dispatch",
-            return_value=None,
-        ),
-    ]
-
-    for item in patches:
-        item.start()
-
-    try:
+    with isolated_runtime():
         with pytest.raises(MaxTurnsReachedError):
             asyncio.run(
                 runtime.execute_task(
-                    task={
-                        "description": "test",
-                    },
-                    orchestrator=None,
-                    worker=worker,
-                    checker=checker,
-                    **runtime_context,
+                    task={"description": "test"}, orchestrator=None, worker=worker, checker=checker, **runtime_context
                 )
             )
-    finally:
-        for item in reversed(patches):
-            item.stop()
