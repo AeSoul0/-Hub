@@ -16,11 +16,9 @@ from typing import Any, Callable, Dict, List
 from duckduckgo_search import DDGS
 
 from app.core.security import Permission
-from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata, object_schema, tool_map
 
-# ==============================================================================
 # WEB SEARCH TOOL
-# ==============================================================================
 
 
 logger = logging.getLogger(__name__)
@@ -46,9 +44,7 @@ def perform_web_search(query: str) -> str:
         return f"Web search error: {exc}"
 
 
-# ==============================================================================
 # WEB SEARCH SKILL
-# ==============================================================================
 
 
 class WebSearchSkill(BaseSkill):
@@ -78,8 +74,8 @@ class WebSearchSkill(BaseSkill):
         """
         Return web-search security and execution metadata.
         """
-        return {
-            "perform_web_search": ToolMetadata(
+        return tool_map(
+            ToolMetadata(
                 name="perform_web_search",
                 examples=[
                     "cerca su internet",
@@ -101,17 +97,12 @@ class WebSearchSkill(BaseSkill):
                 max_output=8000,
                 max_cost=0.0,
                 idempotent=True,
-                input_schema={
-                    "type": "object",
-                    "properties": {"query": {"type": "string", "minLength": 1}},
-                    "required": ["query"],
-                    "additionalProperties": False,
-                },
+                input_schema=object_schema({"query": {"type": "string", "minLength": 1}}, ["query"]),
                 output_schema={"type": "string"},
                 sandbox_profile="network",
                 audit_policy="standard",
             )
-        }
+        )
 
 
 def get_skill() -> BaseSkill:

@@ -16,13 +16,12 @@ on a wide one.
 
 from __future__ import annotations
 
-import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -37,8 +36,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     running_engine,
     wait_for,
 )
-
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 TEXT: Dict[str, Dict[str, Any]] = {
     "it": {
@@ -92,22 +89,6 @@ TEXT: Dict[str, Dict[str, Any]] = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(SHOTS / name), animations="disabled")
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(("language", "size"), [("it", (360, 800)), ("en", (1280, 900))], ids=["italian-narrow", "english"])
@@ -118,16 +99,9 @@ def test_settings_in_everyday_words(tmp_path, language, size):
     with FakeModelServer() as model:
         engine = Engine(tmp_path, model, EXPORT)
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}")
-            page = context.new_page()
             errors: List[str] = []
             dialogs: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
+            browser, context, page = launch_page(playwright, language, size, errors, dialogs=dialogs)
 
             def stored(name: str) -> Dict[str, Any]:
                 settings = context.request.get(f"{engine.origin}/api/settings").json()["settings"]
@@ -168,7 +142,7 @@ def test_settings_in_everyday_words(tmp_path, language, size):
                 overflow = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
                 assert overflow <= 0, f"{overflow} px wider than the window"
                 page.evaluate("() => window.scrollTo(0, 0)")
-                _shot(page, f"settings-{language}-{size[0]}.png")
+                screenshot(page, f"settings-{language}-{size[0]}.png", animations="disabled")
 
                 # Open Advanced: a technical setting saves in its own group.
                 advanced.locator("summary").click()
@@ -180,10 +154,7 @@ def test_settings_in_everyday_words(tmp_path, language, size):
                 advanced.scroll_into_view_if_needed()
                 overflow = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
                 assert overflow <= 0, f"{overflow} px wider than the window"
-                if SHOTS is not None:
-                    # The sticky header would cover the element in its picture.
-                    page.add_style_tag(content="header { position: static !important; }")
-                    advanced.screenshot(path=str(SHOTS / f"settings-advanced-{language}-{size[0]}.png"), animations="disabled")
+                screenshot(advanced, f"settings-advanced-{language}-{size[0]}.png", static_header=page, animations="disabled")
             finally:
                 context.close()
                 browser.close()

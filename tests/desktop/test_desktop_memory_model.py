@@ -115,9 +115,7 @@ def _embedders(sessions) -> set:
         return {row.embedder for row in db.query(MemoryChunk).all()}
 
 
-# ==============================================================================
 # THE ENGINE'S ENVIRONMENT
-# ==============================================================================
 
 
 def test_the_desktop_uses_the_same_model_as_docker_and_keeps_it_in_the_data_folder(tmp_path):
@@ -138,9 +136,7 @@ def test_the_owners_choice_still_wins(tmp_path):
     assert env["HF_HOME"] == "/cache"
 
 
-# ==============================================================================
 # FIRST START WITHOUT NETWORK
-# ==============================================================================
 
 
 def test_a_failed_download_is_not_tried_on_every_call(monkeypatch):
@@ -176,9 +172,7 @@ def test_offline_a_memory_is_written_and_found_by_full_text(sessions):
     assert _embedders(sessions) == {None}
 
 
-# ==============================================================================
 # CATCH-UP OF THE OLD VECTORS
-# ==============================================================================
 
 
 def test_old_vectors_catch_up_in_every_scope_documents_included(sessions, monkeypatch):
@@ -251,9 +245,7 @@ async def test_with_the_memory_off_nothing_is_embedded(sessions, monkeypatch):
     assert model.calls == 0
 
 
-# ==============================================================================
 # THE REAL MODEL: FOUND BY MEANING
-# ==============================================================================
 
 
 @pytest.fixture(scope="module")

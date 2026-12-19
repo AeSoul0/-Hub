@@ -23,13 +23,13 @@ the engine needs PostgreSQL with pgvector, like the experience suite.
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -49,8 +49,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     wait_for,
 )
 
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
-
 
 class TalkingModel(FakeModelServer):
     """The worker answers in words at once; the Critic accepts."""
@@ -68,9 +66,7 @@ def _only_the_worker_priced(put: Any) -> None:
     assert "settings" in priced, priced
 
 
-# ==============================================================================
 # 1. THROUGH THE API
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -110,9 +106,7 @@ def test_the_stats_say_what_each_model_was_asked_and_never_pass_an_estimate_off_
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. IN THE PAGE
-# ==============================================================================
 
 
 TEXT = {
@@ -147,22 +141,6 @@ TEXT = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(SHOTS / name), full_page=True)
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(
@@ -176,17 +154,8 @@ def test_usage_opens_from_the_nucleo_and_shows_limits_and_use(tmp_path, language
         engine = Engine(tmp_path, model, EXPORT)
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(
-                f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
-            )
-            context.add_init_script(AGENT_ON)
-            page = context.new_page()
             errors: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
+            browser, context, page = launch_page(playwright, language, size, errors, init_script=AGENT_ON)
 
             def put(path: str, body: Dict[str, Any]) -> Any:
                 return context.request.put(f"{engine.origin}{path}", data=body).json()
@@ -221,7 +190,7 @@ def test_usage_opens_from_the_nucleo_and_shows_limits_and_use(tmp_path, language
                 critic = table.get_by_role("row").filter(has_text=CRITIC)
                 expect(critic.get_by_role("cell", name=say["unknown"])).to_be_visible()
                 expect(page.get_by_text(say["read"])).to_be_visible()
-                _shot(page, f"usage-{language}-{size[0]}.png")
+                screenshot(page, f"usage-{language}-{size[0]}.png", full_page=True)
 
                 with page.expect_response(lambda answer: "/api/runs/stats?days=7" in answer.url):
                     page.get_by_label(say["period"]).select_option("7")

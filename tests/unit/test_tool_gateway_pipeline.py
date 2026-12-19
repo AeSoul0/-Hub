@@ -18,9 +18,7 @@ from app.contracts.errors import ApprovalRequiredError
 from app.core.security import Principal
 from app.runtime.tool_gateway import ToolGateway, ToolInvocation
 
-# ==============================================================================
 # TEST FIXTURES
-# ==============================================================================
 
 
 make_invocation = partial(invocation, "tester", "ws-test")
@@ -39,9 +37,7 @@ def run_gateway(invocation: ToolInvocation, executor):
     return asyncio.run(ToolGateway.execute(invocation, executor))
 
 
-# ==============================================================================
 # TESTS
-# ==============================================================================
 
 
 def test_execute_success():

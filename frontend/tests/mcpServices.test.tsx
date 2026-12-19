@@ -6,7 +6,6 @@
  * and Connect buttons that are plain, not amber (ADR-108).
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import McpServicesCard, { validServiceUrl } from "@/components/control-plane/tools/McpServicesCard";

@@ -59,9 +59,7 @@ ORIGIN = f"http://{HOST}"
 CALLBACK = ORIGIN + mcp_oauth.CALLBACK_PATH
 
 
-# ==============================================================================
 # THE DESKTOP APP AROUND THE ROUTES
-# ==============================================================================
 
 
 class Keyring:
@@ -190,9 +188,7 @@ def _state(url: str) -> str:
     return parse_qs(urlsplit(url).query)["state"][0]
 
 
-# ==============================================================================
 # CONNECT
-# ==============================================================================
 
 
 async def test_connect_signs_in_on_the_site_and_the_model_gets_the_tools(desktop, monkeypatch):
@@ -259,9 +255,7 @@ async def test_a_server_open_to_all_connects_without_a_sign_in(desktop):
         thread.join(timeout=10)
 
 
-# ==============================================================================
 # THE LOGIN THAT DOES NOT END WELL
-# ==============================================================================
 
 
 async def test_a_login_refused_on_the_site_leaves_nothing(desktop, monkeypatch):
@@ -326,9 +320,7 @@ async def test_a_sign_in_that_does_not_start_leaves_nothing(desktop):
     assert _allowlist() == []
 
 
-# ==============================================================================
 # NO BROWSER
-# ==============================================================================
 
 
 async def test_without_a_browser_the_link_works_later_and_a_new_one_replaces_it(desktop, monkeypatch):
@@ -362,9 +354,7 @@ async def test_a_second_press_keeps_the_clean_up_of_the_first(desktop, monkeypat
         assert _allowlist() == []
 
 
-# ==============================================================================
 # EXPIRED AND REVOKED
-# ==============================================================================
 
 
 async def _signed_in(monkeypatch, server: Any) -> None:
@@ -439,9 +429,7 @@ async def test_a_sign_in_without_renewal_shows_when_it_ends(desktop, monkeypatch
         assert not listed["renews"] and listed["expires_at"] == pytest.approx(time.time() + 3600, abs=60)
 
 
-# ==============================================================================
 # GOOGLE: A CLIENT REGISTERED BEFOREHAND
-# ==============================================================================
 
 
 async def test_a_google_style_service_uses_the_owners_client(desktop, monkeypatch):
@@ -500,9 +488,7 @@ def test_the_google_services_are_in_the_catalog():
     assert len({entry.id for entry in mcp_catalog.CATALOG}) == len(mcp_catalog.CATALOG)
 
 
-# ==============================================================================
 # THE KEY STORE OF THIS SYSTEM
-# ==============================================================================
 
 
 async def test_tokens_longer_than_windows_credential_manager_holds(desktop, monkeypatch):
@@ -556,9 +542,7 @@ async def test_without_a_key_store_the_page_says_the_sign_in_will_not_last(deskt
     assert connect.services(CALLBACK)["storage"] == "memory"
 
 
-# ==============================================================================
 # DISCONNECT, WHO AND FROM WHERE
-# ==============================================================================
 
 
 async def test_disconnect_forgets_the_tokens_and_the_server(desktop, monkeypatch):
@@ -610,9 +594,7 @@ async def test_a_fixed_token_needs_no_sign_in(desktop, monkeypatch):
         assert not mcp_oauth._flows
 
 
-# ==============================================================================
 # THE SPECIFICATION, AND WHERE THE TOKENS GO (roadmap point 9)
-# ==============================================================================
 
 
 async def test_the_sign_in_follows_the_specification(desktop, monkeypatch):

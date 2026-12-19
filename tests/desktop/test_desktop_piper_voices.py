@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import sys
 import threading
@@ -30,6 +29,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -45,8 +45,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     running_engine,
     wait_for,
 )
-
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 MODEL = bytes(range(256)) * 1600  # 400 KB
 CONFIG = json.dumps({"audio": {"sample_rate": 22050}, "espeak": {"voice": "it"}}).encode()
@@ -183,24 +181,6 @@ TEXT: Dict[str, Dict[str, str]] = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str, target: Any = None) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        # The sticky header would cover the card in an element screenshot.
-        page.add_style_tag(content="header { position: static !important; }")
-        (target or page).screenshot(path=str(SHOTS / name))
-
-
 def _on_disk(folder: Path) -> List[str]:
     return sorted(path.name for path in folder.iterdir()) if folder.is_dir() else []
 
@@ -227,16 +207,9 @@ def test_browse_download_cancel_use_and_delete_piper_voices(tmp_path, hugging_fa
             env={"AEHUB_PIPER_VOICES_URL": hugging_face.base, "AEHUB_VOICE_MODELS_DIR": str(voices)},
         )
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}")
-            page = context.new_page()
             errors: List[str] = []
             dialogs: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
+            browser, context, page = launch_page(playwright, language, size, errors, dialogs=dialogs)
 
             def put(path: str, body: Dict[str, Any]) -> Any:
                 return context.request.put(f"{engine.origin}{path}", data=body).json()
@@ -263,7 +236,7 @@ def test_browse_download_cancel_use_and_delete_piper_voices(tmp_path, hugging_fa
                 card.get_by_role("button", name=say["download"].format("it_IT-riccardo-x_low")).click()
                 expect(card.get_by_text(say["done"], exact=True)).to_be_visible(timeout=30_000)
                 expect(card.get_by_text(say["progress"], exact=True)).to_be_visible()
-                _shot(page, f"piper-voices-{language}-{size[0]}.png", card)
+                screenshot(card, f"piper-voices-{language}-{size[0]}.png", static_header=page)
                 assert _on_disk(piper) == ["it_IT-riccardo-x_low.onnx", "it_IT-riccardo-x_low.onnx.json", "voices.json"]
                 assert (piper / "it_IT-riccardo-x_low.onnx").read_bytes() == MODEL
                 card.get_by_role("button", name=say["close"]).click()

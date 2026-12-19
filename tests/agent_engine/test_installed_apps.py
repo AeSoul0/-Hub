@@ -161,9 +161,7 @@ def test_a_linux_app_is_launched_not_opened_as_a_file(tmp_path, monkeypatch):
     assert started[-1] == ["/usr/bin/gio", "launch", str(entry)]
 
 
-# ==============================================================================
 # THE MATCHER
-# ==============================================================================
 
 
 def test_installed_apps_are_tried_last_with_the_words_that_name_them():
@@ -192,9 +190,7 @@ def test_installed_apps_are_tried_last_with_the_words_that_name_them():
     assert match("accendi spotify", installed=installed_name) is None
 
 
-# ==============================================================================
 # END TO END: THE OWNER'S COMMAND AND THE MODEL'S TOOL
-# ==============================================================================
 
 
 def test_the_owners_command_opens_an_installed_app_and_the_model_cannot(

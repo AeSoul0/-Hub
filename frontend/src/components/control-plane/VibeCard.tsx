@@ -29,15 +29,9 @@ const TEXT = catalog("VibeCard.TEXT", {
         connected: (version: string) => `Vibe is configured · ${version}`,
         error: (code: string) => `Vibe did not answer (${code}).`,
         signIn: "Continue with Mistral",
-        recheck: "Check again",
         opened: "Complete the sign-in process in the browser. The plan status updates automatically. If Vibe shows its setup wizard, select Launch browser.",
-        typeIt: "If the browser does not open, run this on the computer hosting the provider.",
-        copy: "Copy",
-        copied: "Copied",
         limitsHelp:
             "Check the remaining allowance and pay-as-you-go settings in your Mistral dashboard.",
-        manage: "Manage usage",
-        failed: "Not done:",
     },
     it: {
         title: "Piano Mistral (Vibe)",
@@ -49,15 +43,9 @@ const TEXT = catalog("VibeCard.TEXT", {
         connected: (version: string) => `Vibe configurato · ${version}`,
         error: (code: string) => `Vibe non ha risposto (${code}).`,
         signIn: "Continua con Mistral",
-        recheck: "Ricontrolla",
         opened: "Completa l'accesso nel browser. Lo stato del piano si aggiorna automaticamente. Se Vibe mostra la configurazione guidata, scegli Launch browser.",
-        typeIt: "Se il browser non si apre, esegui il comando sul computer del provider.",
-        copy: "Copia",
-        copied: "Copiato",
         limitsHelp:
             "Controlla la quota residua e le impostazioni del consumo a pagamento nel pannello Mistral.",
-        manage: "Gestisci l'uso",
-        failed: "Non fatto:",
     },
 });
 

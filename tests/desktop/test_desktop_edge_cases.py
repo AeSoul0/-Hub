@@ -85,9 +85,7 @@ def _refused(engine: Engine) -> Dict[str, Any]:
     return line
 
 
-# ==============================================================================
 # CLOSING AT THE WRONG MOMENT
-# ==============================================================================
 
 
 def test_the_window_closed_while_starting_leaves_nothing_running(tmp_path):
@@ -167,9 +165,7 @@ def test_the_database_stopping_under_a_running_app(tmp_path):
             assert "Kept through a database crash." in memories
 
 
-# ==============================================================================
 # THE COMPUTER RESTARTED AFTER A CRASH
-# ==============================================================================
 
 
 def test_a_pid_file_naming_another_program_after_a_restart(tmp_path):
@@ -191,9 +187,7 @@ def test_a_pid_file_naming_another_program_after_a_restart(tmp_path):
         assert pg_ctl_status(engine.data_dir) is False
 
 
-# ==============================================================================
 # WHAT THE SYSTEM DOES NOT GIVE
-# ==============================================================================
 
 
 def test_a_fixed_port_already_taken_is_said(tmp_path):
@@ -234,9 +228,7 @@ def test_a_data_folder_it_may_not_write_is_said(tmp_path):
         locked.chmod(0o700)
 
 
-# ==============================================================================
 # SIDE BY SIDE, AND ANY SCRIPT
-# ==============================================================================
 
 
 def test_two_installations_side_by_side(tmp_path):

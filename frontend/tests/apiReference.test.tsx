@@ -3,7 +3,6 @@
  * @description The System API reference loads on demand and documents matching routes.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { describe, expect, it } from "vitest";
 
 import ApiReference from "@/components/control-plane/system/ApiReference";

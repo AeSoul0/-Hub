@@ -25,7 +25,6 @@ the engine needs PostgreSQL with pgvector, like the experience suite.
 from __future__ import annotations
 
 import json
-import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -33,6 +32,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -54,7 +54,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
 WINDOWS = sys.platform == "win32"
 NOTE = "Shorter, please"
 SHORT = "Short answer."
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 
 class WordsModel(FakeModelServer):
@@ -85,9 +84,7 @@ def _settle(model: WordsModel, quiet: float = 3.0, timeout: float = 120) -> None
     raise AssertionError("The model kept being asked.")
 
 
-# ==============================================================================
 # 1. STEER THROUGH THE API
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -132,9 +129,7 @@ def test_a_note_reaches_the_running_command_and_its_answer_follows_it(tmp_path):
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. QUEUE AND STEER IN THE PAGE
-# ==============================================================================
 
 
 TEXT = {
@@ -159,22 +154,6 @@ TEXT = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(SHOTS / name))
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(
@@ -188,17 +167,8 @@ def test_the_queue_survives_a_reload_paused_and_steer_reaches_the_answer(tmp_pat
         engine = Engine(tmp_path, model, EXPORT)
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(
-                f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
-            )
-            context.add_init_script(AGENT_ON)
-            page = context.new_page()
             errors: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
+            browser, context, page = launch_page(playwright, language, size, errors, init_script=AGENT_ON)
 
             def put(path: str, body: Dict[str, Any]) -> Any:
                 return context.request.put(f"{engine.origin}{path}", data=body).json()
@@ -225,14 +195,14 @@ def test_the_queue_survives_a_reload_paused_and_steer_reaches_the_answer(tmp_pat
                 command.press("Enter")
                 tray = page.get_by_role("region", name="Messaggi in coda" if language == "it" else "Queued messages")
                 expect(tray.get_by_text(say["queued"])).to_be_visible(timeout=10_000)
-                _shot(page, f"queue-{language}-{size[0]}.png")
+                screenshot(page, f"queue-{language}-{size[0]}.png")
 
                 # The window reloads while the answer is still being written.
                 page.reload()
                 expect(tray.get_by_text(say["queued"])).to_be_visible(timeout=30_000)
                 expect(tray.get_by_text(say["paused"])).to_be_visible()
                 expect(tray.get_by_text("Tell me about pears")).to_be_visible()
-                _shot(page, f"queue-paused-{language}-{size[0]}.png")
+                screenshot(page, f"queue-paused-{language}-{size[0]}.png")
 
                 # Paused: the first command ends and nothing else goes.
                 model.delay = 0
@@ -257,7 +227,7 @@ def test_the_queue_survives_a_reload_paused_and_steer_reaches_the_answer(tmp_pat
                 command.press("Enter")
                 expect(page.get_by_text(say["steered"]).first).to_be_visible(timeout=10_000)
                 expect(tray).to_have_count(0)
-                _shot(page, f"steer-{language}-{size[0]}.png")
+                screenshot(page, f"steer-{language}-{size[0]}.png")
                 wait_for(lambda: model.asked(NOTE) or None, 60, "the note to reach the model")
                 expect(page.get_by_text(SHORT).first).to_be_visible(timeout=60_000)
                 model.delay = 0
@@ -268,7 +238,7 @@ def test_the_queue_survives_a_reload_paused_and_steer_reaches_the_answer(tmp_pat
                 field = page.get_by_label(say["field"], exact=True)
                 expect(field).to_have_value("steer")
                 field.scroll_into_view_if_needed()
-                _shot(page, f"settings-{language}-{size[0]}.png")
+                screenshot(page, f"settings-{language}-{size[0]}.png")
             finally:
                 model.delay = 0
                 context.close()

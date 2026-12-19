@@ -88,9 +88,7 @@ class LauncherError(RuntimeError):
     pass
 
 
-# ==============================================================================
 # KEYRING
-# ==============================================================================
 
 
 class SecretStore(Protocol):
@@ -250,9 +248,7 @@ def open_store() -> SecretStore:
     )
 
 
-# ==============================================================================
 # ENV FILES
-# ==============================================================================
 
 
 def read_env(path: Path) -> Dict[str, str]:
@@ -315,9 +311,7 @@ def remove_env_keys(path: Path, keys: List[str]) -> None:
     path.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
 
 
-# ==============================================================================
 # SETUP
-# ==============================================================================
 
 
 def migrate_env_secrets(store: SecretStore, path: Path = BACKEND_ENV) -> List[str]:
@@ -506,9 +500,7 @@ def setup(
     )
 
 
-# ==============================================================================
 # STACK
-# ==============================================================================
 
 
 def compose_env(store: SecretStore, base: Optional[Dict[str, str]] = None) -> Dict[str, str]:
@@ -571,9 +563,7 @@ def up(store: SecretStore, build: bool = True, services: Optional[List[str]] = N
     return env
 
 
-# ==============================================================================
 # PERFORMANCE (Z9, ADR-076)
-# ==============================================================================
 
 BACKEND_URL = "http://localhost:3002"
 PERF_IN_CONTAINER = "import sys; from app.evaluation.perf import run; sys.exit(run([]))"
@@ -659,9 +649,7 @@ def secrets_report(store: SecretStore) -> List[str]:
     ]
 
 
-# ==============================================================================
 # CLI
-# ==============================================================================
 
 
 def main(argv: Optional[List[str]] = None) -> int:

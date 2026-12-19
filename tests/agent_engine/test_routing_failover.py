@@ -48,9 +48,7 @@ SESSION_ID = "session-m5"
 WORKSPACE_ID = "workspace-m5"
 
 
-# ==============================================================================
 # TEST DOUBLES
-# ==============================================================================
 
 
 class PingSkill(BaseSkill):
@@ -133,9 +131,7 @@ def chat_adapter(model: str, scripted: List[Any]) -> PydanticAIAdapter:
     return PydanticAIAdapter(model_name=model, provider="openrouter", api_key="test-only", client=client)
 
 
-# ==============================================================================
 # FIXTURES
-# ==============================================================================
 
 
 @pytest.fixture(autouse=True)
@@ -172,9 +168,7 @@ def routing(**chains: List[str]) -> RoutingConfig:
     )
 
 
-# ==============================================================================
 # EXIT: FAILOVER MID-RUN WITHOUT RE-RUNNING TOOLS
-# ==============================================================================
 
 
 async def test_failover_mid_run_finishes_on_b_without_repeating_tools(
@@ -263,9 +257,7 @@ async def test_run_fails_closed_when_every_provider_is_down(pinger, user, fake_m
     assert pinger.calls == []
 
 
-# ==============================================================================
 # CIRCUIT BREAKER
-# ==============================================================================
 
 
 def test_breaker_opens_after_threshold_and_half_opens_after_cooldown():
@@ -325,9 +317,7 @@ async def test_failover_raises_when_the_chain_is_exhausted(fake_model):
         await failover.generate({"task": {"description": "x"}})
 
 
-# ==============================================================================
 # CRITIC != IMPLEMENTER
-# ==============================================================================
 
 
 def test_router_rejects_a_critic_shared_with_an_implementer():
@@ -396,9 +386,7 @@ def test_invalid_routing_config_is_rejected(monkeypatch, raw, message):
         RoutingConfig.from_env()
 
 
-# ==============================================================================
 # TRIAGE
-# ==============================================================================
 
 
 @pytest.mark.parametrize(

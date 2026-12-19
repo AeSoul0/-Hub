@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -47,7 +48,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE_SCRIPT = ROOT / "desktop" / "scripts" / "bundle.py"
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 WINDOWS_RESOURCES = "C:\\Users\\" + "u" * 20 + "\\AppData\\Local\\AEHub\\resources\\"
 WINDOWS_MAX_PATH = 260
 
@@ -137,23 +137,6 @@ def test_no_page_is_too_long_for_windows_under_the_install_folder():
     assert too_long == []
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        page.add_style_tag(content="header { position: static !important; }")
-        page.screenshot(path=str(SHOTS / name), animations="disabled")
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(("language", "size"), [("it", (360, 800)), ("en", (1280, 900))], ids=["italian-narrow", "english"])
@@ -172,16 +155,9 @@ def test_the_guide_page_in_the_app(tmp_path, resources, language, size):
             env={"HOME": str(home), "USERPROFILE": str(home), "AEHUB_DOCS_DIR": str(resources / "docs")},
         )
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}")
-            page = context.new_page()
             errors: List[str] = []
             dialogs: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
+            browser, context, page = launch_page(playwright, language, size, errors, dialogs=dialogs)
 
             try:
                 page.goto(engine.launch_url)
@@ -205,13 +181,13 @@ def test_the_guide_page_in_the_app(tmp_path, resources, language, size):
 
                 overflow = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
                 assert overflow <= 0, f"{overflow} px wider than the window"
-                _shot(page, f"guide-{language}-{size[0]}.png")
+                screenshot(page, f"guide-{language}-{size[0]}.png", animations="disabled", static_header=page)
 
                 # A search: the API reference's heading, opened at its anchor.
                 page.get_by_role("searchbox", name=say["search"]).fill("GET /api/runs")
                 hit = page.get_by_role("button", name="GET /api/runs").first
                 expect(hit).to_be_visible(timeout=30_000)
-                _shot(page, f"guide-search-{language}-{size[0]}.png")
+                screenshot(page, f"guide-search-{language}-{size[0]}.png", animations="disabled", static_header=page)
                 hit.click()
                 target = page.locator("[id='get-apiruns']")
                 expect(target).to_be_visible(timeout=30_000)

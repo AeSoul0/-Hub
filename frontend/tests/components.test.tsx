@@ -3,7 +3,6 @@
  * @description Tests of shared components: ApprovalCard, LoginForm and AuthGate, RunDetailView.
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ApprovalCard, { type ApprovalRequest } from "@/components/control-plane/ApprovalCard";

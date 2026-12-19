@@ -220,9 +220,7 @@ def test_the_normalization():
     assert _normalize("${path}/events", {"path": "/api/runs/${id}"}) == "/api/runs/{}/events"
 
 
-# ==============================================================================
 # THE OTHER WAY: EVERY ROUTE HAS A CALLER (Z3)
-# ==============================================================================
 
 
 def _callers(route: str, addresses) -> List[Tuple[str, Optional[str]]]:

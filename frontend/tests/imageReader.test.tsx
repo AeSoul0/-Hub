@@ -4,7 +4,6 @@
  * model that cannot read it, only when the engine says so.
  */
 import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CommandDock from "@/components/nucleo/CommandDock";

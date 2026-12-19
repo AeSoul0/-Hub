@@ -110,9 +110,7 @@ def onnx_models(mel_path: str, embed_path: str):
     return run(mel_path), run(embed_path)
 
 
-# ==============================================================================
 # THE WORD MODEL
-# ==============================================================================
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
@@ -224,9 +222,7 @@ class WordModel:
         onnx.save(model, path)
 
 
-# ==============================================================================
 # THE MEASURES
-# ==============================================================================
 
 
 def recall(clip_scores: Sequence[np.ndarray], threshold: float) -> float:

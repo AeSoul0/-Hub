@@ -6,7 +6,6 @@
  * read and only with the setting on.
  */
 import { act, render, waitFor } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BARGE_IN, BargeInWatch } from "@/lib/nucleo/bargeIn";

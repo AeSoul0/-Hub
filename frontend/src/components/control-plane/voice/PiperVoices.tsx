@@ -12,7 +12,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import lists from "@/components/control-plane/lists.module.css";

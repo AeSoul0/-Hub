@@ -283,9 +283,7 @@ def test_the_sources_are_aehubs_and_the_owners():
     assert skill_hub.sources() == [*skill_hub.DEFAULT_SOURCES, "me/my-skills"]
 
 
-# ==============================================================================
 # THE ROUTES
-# ==============================================================================
 
 
 def _client(principal: Principal = ADMIN) -> TestClient:

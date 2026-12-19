@@ -11,13 +11,15 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { deleteJson, fetchApi, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { formatBytes } from "@/lib/nucleo/voice";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 import DraftPreview, { draftScope } from "./DraftPreview";
 import styles from "./drafts.module.css";
@@ -25,10 +27,6 @@ import { DRAFTS_TEXT } from "./draftsText";
 
 type DraftList = Schemas["DraftList"];
 type Draft = Schemas["DraftView"];
-
-function messageOf(failure: unknown): string {
-    return failure instanceof Error ? failure.message : String(failure);
-}
 
 /** The drafts of the conversation, read again on each new line of it. */
 export function useDrafts(conversation: string, version: number) {
@@ -41,14 +39,11 @@ export function useDrafts(conversation: string, version: number) {
             setFound(await getJson<DraftList>(`/api/conversations/${id}/drafts`));
             setError(null);
         } catch (failure) {
-            setError(messageOf(failure));
+            setError(errorMessage(failure));
         }
     }, [conversation]);
 
-    useEffect(() => {
-        const timer = setTimeout(() => void reload(), 0);
-        return () => clearTimeout(timer);
-    }, [reload, version]);
+    useDeferredLoad(reload, version);
 
     return { found, error, reload };
 }
@@ -109,7 +104,7 @@ export default function DraftsPanel({
             URL.revokeObjectURL(url);
             note(draft.name, t.downloaded(draft.name));
         } catch (failure) {
-            note(draft.name, `${t.notSaved} ${messageOf(failure)}`);
+            note(draft.name, `${t.notSaved} ${errorMessage(failure)}`);
         }
     };
 
@@ -122,7 +117,7 @@ export default function DraftsPanel({
             setStatus(t.removed(draft.name));
             await reload();
         } catch (failure) {
-            note(draft.name, `${messageOf(failure)}`);
+            note(draft.name, `${errorMessage(failure)}`);
         }
     };
 

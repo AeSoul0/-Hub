@@ -4,22 +4,15 @@
  * browser. Off: the same engine loop, the answers come in writing only,
  * formatted, with no microphone, wake word or spoken reply.
  */
+import { readLocal, writeLocal } from "@/lib/storage";
 
 const KEY = "aehub.nucleo.voice";
 
 /** Whether the answers are also spoken; on unless switched off here. */
 export function readVoiceOn(): boolean {
-    try {
-        return window.localStorage.getItem(KEY) !== "off";
-    } catch {
-        return true;
-    }
+    return readLocal(KEY) !== "off";
 }
 
 export function saveVoiceOn(on: boolean): void {
-    try {
-        window.localStorage.setItem(KEY, on ? "on" : "off");
-    } catch {
-        // A private window or blocked storage: the switch lasts for this page only.
-    }
+    writeLocal(KEY, on ? "on" : "off");
 }

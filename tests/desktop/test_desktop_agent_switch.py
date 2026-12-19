@@ -29,12 +29,12 @@ PostgreSQL with pgvector, like the experience suite.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -51,8 +51,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     running_engine,
     wait_for,
 )
-
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 
 class TalkingModel(FakeModelServer):
@@ -99,22 +97,6 @@ TEXT = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(SHOTS / name))
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(
@@ -128,16 +110,8 @@ def test_chat_by_default_the_proposal_and_the_switch(tmp_path, language, size):
         engine = Engine(tmp_path, model, EXPORT)
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(
-                f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
-            )
-            page = context.new_page()
             errors: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
+            browser, context, page = launch_page(playwright, language, size, errors)
 
             try:
                 page.goto(engine.launch_url)
@@ -185,7 +159,7 @@ def test_chat_by_default_the_proposal_and_the_switch(tmp_path, language, size):
                 yes = card.get_by_role("button", name=say["yes"])
                 expect(yes).to_be_in_viewport()
                 assert len(model.requests) == asked, "The proposal called the model."
-                _shot(page, f"agent-proposal-{language}-{size[0]}.png")
+                screenshot(page, f"agent-proposal-{language}-{size[0]}.png")
 
                 # Yes: the agents run that request, the Critic reviews it, the card goes.
                 yes.click()
@@ -217,7 +191,7 @@ def test_chat_by_default_the_proposal_and_the_switch(tmp_path, language, size):
                 wait_for(lambda: model.critics() > critics or None, 90, "the agents after the switch")
                 expect(page.get_by_text(say["after"][-12:]).last).to_be_visible(timeout=60_000)
                 expect(card).to_have_count(0)
-                _shot(page, f"agent-switch-on-{language}-{size[0]}.png")
+                screenshot(page, f"agent-switch-on-{language}-{size[0]}.png")
             finally:
                 context.close()
                 browser.close()

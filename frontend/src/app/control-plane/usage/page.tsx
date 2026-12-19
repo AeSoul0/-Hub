@@ -9,7 +9,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";
@@ -23,6 +23,8 @@ import { getJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { useLanguage, useText } from "@/lib/i18n";
 import { usd } from "@/lib/nucleo/runMeters";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 type RunStats = Schemas["RunStats"];
 
@@ -44,22 +46,19 @@ export default function UsagePage() {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
-    const load = useCallback(async (period: number) => {
+    const load = useCallback(async () => {
         setBusy(true);
         try {
-            setStats(await getJson<RunStats>(`/api/runs/stats?days=${period}`));
+            setStats(await getJson<RunStats>(`/api/runs/stats?days=${days}`));
             setError("");
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
         } finally {
             setBusy(false);
         }
-    }, []);
+    }, [days]);
 
-    useEffect(() => {
-        const first = setTimeout(() => void load(days), 0);
-        return () => clearTimeout(first);
-    }, [load, days]);
+    useDeferredLoad(load);
 
     const budget = stats?.budget;
     return (
@@ -93,7 +92,7 @@ export default function UsagePage() {
                             ))}
                         </select>
                     </Field>
-                    <Button disabled={busy} onClick={() => void load(days)}>
+                    <Button disabled={busy} onClick={load}>
                         {t.refresh}
                     </Button>
                     {stats && clock(stats.read_at, lang) && (
@@ -101,7 +100,7 @@ export default function UsagePage() {
                     )}
                 </div>
                 {error ? (
-                    <LoadError error={error} onRetry={() => void load(days)}>
+                    <LoadError error={error} onRetry={load}>
                         {t.loadFailed}
                     </LoadError>
                 ) : !stats ? (

@@ -180,9 +180,7 @@ def _origin(entry: Dict[str, Any]) -> str:
     return ""
 
 
-# ==============================================================================
 # READING GITHUB
-# ==============================================================================
 
 
 def _hosts() -> Set[str]:
@@ -288,9 +286,7 @@ async def _marketplace(http: httpx.AsyncClient, owner: str, name: str) -> Option
     return data
 
 
-# ==============================================================================
 # PLUGINS
-# ==============================================================================
 
 
 def _text(value: Any, limit: int) -> str:
@@ -511,9 +507,7 @@ async def plugin_sources(repo: str, name: str, transport: Optional[httpx.AsyncBa
     return [place.raw(path) for path in skill_paths(entry, place, paths, manifest)]
 
 
-# ==============================================================================
 # INSTALL
-# ==============================================================================
 
 
 @dataclass

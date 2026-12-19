@@ -69,9 +69,7 @@ def test_the_question_said_aloud():
     assert "circa 1 minuti" in plan_question({"cost_usd": 0, "seconds": 5, "steps": 2}, "fr")
 
 
-# ==============================================================================
 # END TO END
-# ==============================================================================
 
 
 def _engine(fake_model, after_plan: List[Any], checker: List[Any]) -> AgentEngine:

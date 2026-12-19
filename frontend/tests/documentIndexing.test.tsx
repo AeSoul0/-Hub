@@ -5,7 +5,6 @@
  * the backend, it can be stopped, and the end says what changed.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import IndexProgress from "@/components/control-plane/documents/IndexProgress";

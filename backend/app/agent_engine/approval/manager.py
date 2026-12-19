@@ -19,11 +19,10 @@ the request, once: a decided request cannot be decided again.
 
 from __future__ import annotations
 
-import hashlib
-import json
 from datetime import timedelta
 from typing import Any, Dict, List, Optional
 
+from app.core.checksum import canonical_sha256
 from app.core.clock import utc_now
 from app.core.db import SessionLocal
 from app.core.runtime_config import config_value
@@ -297,9 +296,7 @@ class ApprovalManager:
         """
         Return the canonical SHA-256 hash used by approval records.
         """
-        canonical = json.dumps(arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
-
-        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        return canonical_sha256(arguments)
 
     @staticmethod
     def _validate_context(session_id: str, workspace_id: str, principal_id: str, run_id: str, tool_name: str) -> None:

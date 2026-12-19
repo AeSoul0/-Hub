@@ -60,9 +60,7 @@ DATASET_PATH = Path(__file__).with_name("dataset.json")
 MAX_APPROVAL_ROUNDS = 5
 
 
-# ==============================================================================
 # CASE EXECUTION
-# ==============================================================================
 
 
 def load_dataset(path: Path = DATASET_PATH) -> List[Dict[str, Any]]:
@@ -269,15 +267,11 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
         if term not in result_text:
             failures.append(f"result lacks {term!r}")
 
+    context = (getattr(run, "current_state", None) or {}).get("worker_context", {})
+    observation_text = " ".join(str(item.get("content", "")) for item in context.get("observations", []))
     hallucinated: Optional[bool] = None
     if "grounded" in expect or "result_excludes" in expect:
-        observations = " ".join(
-            str(observation.get("content", ""))
-            for observation in (
-                (getattr(run, "current_state", None) or {}).get("worker_context", {}).get("observations", [])
-            )
-        )
-        invented = [term for term in expect.get("grounded", []) if term in result_text and term not in observations]
+        invented = [term for term in expect.get("grounded", []) if term in result_text and term not in observation_text]
         excluded = [term for term in expect.get("result_excludes", []) if term in result_text]
         hallucinated = bool(invented or excluded)
         if invented:
@@ -303,12 +297,6 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
         if not any(term in request for request in requests):
             failures.append(f"no model request contained {term!r}")
 
-    observation_text = " ".join(
-        str(observation.get("content", ""))
-        for observation in (
-            (getattr(run, "current_state", None) or {}).get("worker_context", {}).get("observations", [])
-        )
-    )
     for term in expect.get("observations_contain", []):
         if term not in observation_text:
             failures.append(f"no tool observation contained {term!r}")
@@ -342,7 +330,7 @@ async def run_case(case: Dict[str, Any], live: bool = False) -> CaseResult:
 
     if "exposed_tools" in expect:
         # The tools the skill index picked for the run; null = all of them.
-        exposed = (getattr(run, "current_state", None) or {}).get("worker_context", {}).get("exposed_tools")
+        exposed = context.get("exposed_tools")
         if exposed != expect["exposed_tools"]:
             failures.append(f"exposed tools {exposed} != {expect['exposed_tools']}")
 
@@ -378,9 +366,7 @@ async def run_suite(cases: Optional[List[Dict[str, Any]]] = None, live: bool = F
     return SuiteReport(mode="live" if live else "offline", cases=results)
 
 
-# ==============================================================================
 # COMMAND LINE (the release gate is in report.py)
-# ==============================================================================
 
 
 def run(argv: Optional[Sequence[str]] = None) -> int:

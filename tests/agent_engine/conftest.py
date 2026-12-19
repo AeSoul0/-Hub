@@ -46,9 +46,7 @@ from app.domain.models.settings import AppSetting
 from app.domain.models.skills import ImportedSkill
 from app.skills.registry import SkillRegistry
 
-# ==============================================================================
 # FAKE MODEL
-# ==============================================================================
 
 
 class FakeResponses:
@@ -219,9 +217,7 @@ def fake_model() -> SimpleNamespace:
     )
 
 
-# ==============================================================================
 # INFRASTRUCTURE
-# ==============================================================================
 
 
 @pytest.fixture

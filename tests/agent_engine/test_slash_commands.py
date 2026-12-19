@@ -50,9 +50,7 @@ def clean_settings():
     replace_stored({})
 
 
-# ==============================================================================
 # PARSER
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -122,9 +120,7 @@ def test_every_command_has_its_names_and_usage():
     assert slash.REPLIES["it"].keys() == slash.REPLIES["en"].keys()
 
 
-# ==============================================================================
 # END TO END: orchestrator -> slash -> instant -> Tool Gateway, no engine
-# ==============================================================================
 
 
 @pytest.fixture
@@ -257,9 +253,7 @@ def test_a_path_still_goes_to_the_engine(agent_infrastructure, monkeypatch):
     assert engine.await_args.args[0].text == "/home/marco/note.txt riassumilo"
 
 
-# ==============================================================================
 # API
-# ==============================================================================
 
 
 def _client(signed_in: bool = True) -> TestClient:

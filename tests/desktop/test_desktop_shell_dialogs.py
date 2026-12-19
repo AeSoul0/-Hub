@@ -50,9 +50,7 @@ def _function(source: str, name: str) -> str:
     return source[start : min(ends) if ends else len(source)]
 
 
-# ==============================================================================
 # THE SHELL: NO SYSTEM MESSAGE BOX LEFT
-# ==============================================================================
 
 
 def test_the_shell_has_no_message_box_left():
@@ -168,9 +166,7 @@ def test_the_payloads_are_json_and_only_three_answers_count(payloads):
     assert payloads[4:] == ['Some("install")', 'Some("later")', 'Some("ok")', "None", "None", "None"]
 
 
-# ==============================================================================
 # THE PAGE, IN CHROMIUM, UNDER THE APP'S CSP
-# ==============================================================================
 
 
 def _open(browser, locale: str):

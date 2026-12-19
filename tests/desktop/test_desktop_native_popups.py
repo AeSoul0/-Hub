@@ -52,9 +52,7 @@ def test_no_native_popup_in_the_code():
     assert offenders == []
 
 
-# ==============================================================================
 # THE APP IN CHROMIUM
-# ==============================================================================
 
 
 def _tool(name: str, risk: str) -> Dict[str, Any]:

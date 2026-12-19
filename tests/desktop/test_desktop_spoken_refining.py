@@ -253,9 +253,7 @@ def _no_draft_text(window: App, *pieces: str) -> None:
         assert piece not in html, f"the draft {piece!r} is on the page"
 
 
-# ==============================================================================
 # SPOKEN: ONLY "REFINING"
-# ==============================================================================
 
 
 @pytest.mark.parametrize("language", ["it", "en"])
@@ -385,9 +383,7 @@ def test_refining_fits_the_smallest_window(app):
     assert box is not None and box["width"] > 0 and box["height"] > 0
 
 
-# ==============================================================================
 # WRITTEN: THE DRAFT AS BEFORE
-# ==============================================================================
 
 
 def test_written_still_shows_the_draft_and_its_state(app):
@@ -428,9 +424,7 @@ def test_the_switch_is_remembered_across_a_restart(app):
     window.page.get_by_test_id("answer-draft").get_by_text("Ecco la lista").wait_for()
 
 
-# ==============================================================================
 # LINKS: SHOWN, CLICKABLE, NEVER SAID
-# ==============================================================================
 
 LINK = "https://aehub.it/guida_utente#voce?x=1&y=2"
 

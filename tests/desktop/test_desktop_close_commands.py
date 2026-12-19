@@ -88,9 +88,7 @@ def no_menus(monkeypatch):
     monkeypatch.setattr(apps_module, "configured_apps", lambda: {})
 
 
-# ==============================================================================
 # FINDING THE PROCESSES
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -126,9 +124,7 @@ def test_the_program_names_of_an_app(monkeypatch, tmp_path):
     assert processes.names_for("nothing") == ("nothing", ["nothing"])
 
 
-# ==============================================================================
 # CLOSING
-# ==============================================================================
 
 
 def test_linux_closes_with_sigterm_and_kills_only_when_forced(running, monkeypatch):
@@ -185,9 +181,7 @@ def test_a_tool_answers_when_the_app_is_not_open(running, no_menus, monkeypatch)
     assert asyncio.run(apps_skill.force_close_app("gimp-2.10")) == "Force-closed gimp-2.10 (1 processes)."
 
 
-# ==============================================================================
 # THE COMMAND: "chiudi Spotify", then "sì"
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -283,9 +277,7 @@ def test_what_is_not_running_goes_to_the_engine(gateway, running, monkeypatch):
     assert gateway == []
 
 
-# ==============================================================================
 # /chiudi
-# ==============================================================================
 
 
 def _slash(line: str) -> Any:

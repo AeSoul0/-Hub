@@ -6,43 +6,18 @@
  * back (its answer is in the history).
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import Nucleo from "@/components/nucleo/Nucleo";
 import { chooseLanguage } from "@/lib/i18n";
 import { liveCommands, streamOpened } from "@/lib/nucleo/keep";
 
 import { FakeEventSource, installEventSource } from "./helpers";
-
-const LIMITS = {
-    max_run_cost: 2,
-    max_run_seconds: 900,
-    max_failed_tool_calls: 10,
-    max_files_modified: 20,
-    max_subagents: 3,
-    monthly_budget: 30,
-};
+import { stubNucleoRoutes } from "./runFixtures";
 
 /** The backend: /ask answers with what the test sets, the rest stays quiet. */
 function backend(ask: () => Promise<Response>) {
-    vi.stubGlobal(
-        "fetch",
-        vi.fn(async (input: RequestInfo | URL) => {
-            const url = new URL(String(input));
-            const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-            if (url.pathname === "/api/orchestrator/ask") {
-                return ask();
-            }
-            if (url.pathname === "/api/runs/live") {
-                return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-            }
-            if (url.pathname === "/api/runs/stats") {
-                return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-            }
-            return json([]);
-        })
-    );
+    stubNucleoRoutes({ "/api/orchestrator/ask": ask });
 }
 
 /** A line of the conversation (also read out by the live region). */

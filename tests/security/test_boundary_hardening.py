@@ -43,9 +43,7 @@ from app.skills.mcp_bridge import MCPSkillWrapper
 FRONTEND = "http://localhost:3000"
 
 
-# ==============================================================================
 # FIXTURES
-# ==============================================================================
 
 
 @pytest.fixture
@@ -103,9 +101,7 @@ def frontend_origin(monkeypatch):
     monkeypatch.delenv("AEHUB_ALLOWED_ORIGINS", raising=False)
 
 
-# ==============================================================================
 # SESSION TOKENS
-# ==============================================================================
 
 
 def test_session_token_is_stored_hashed(identity_db, login):
@@ -185,9 +181,7 @@ def test_session_cookie_is_the_credential(identity_db, login):
     assert response.json() == {"id": login["user_id"]}
 
 
-# ==============================================================================
 # WEBSOCKET
-# ==============================================================================
 
 
 def test_origin_allowlist(monkeypatch):
@@ -201,9 +195,7 @@ def test_origin_allowlist(monkeypatch):
     assert not is_origin_allowed(None)
 
 
-# ==============================================================================
 # MCP ALLOWLIST
-# ==============================================================================
 
 
 def test_mcp_bridge_rejects_unlisted_server(monkeypatch):
@@ -247,9 +239,7 @@ def test_mcp_tools_are_always_untrusted(monkeypatch):
     assert bridge.get_tool_metadata()["list_tickets"].untrusted_output is True
 
 
-# ==============================================================================
 # CONTROL PLANE EVENTS AND SESSION CHECK (M11)
-# ==============================================================================
 
 
 def _recording_bus():

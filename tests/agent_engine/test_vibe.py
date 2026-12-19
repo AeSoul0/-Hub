@@ -11,13 +11,10 @@ parser, the sign-in seen only as "a key is there", and its refusals.
 from __future__ import annotations
 
 import asyncio
-import json
-import os
-import sys
-from pathlib import Path
-from typing import Any, Dict, List
+from typing import List
 
 import pytest
+from plan_cli import ask, fake_program, seen
 from pydantic_ai.direct import model_request, model_request_stream
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart, ToolReturnPart, UserPromptPart
 from pydantic_ai.models import ModelRequestParameters
@@ -26,7 +23,6 @@ from pydantic_ai.tools import ToolDefinition
 from app.agent_engine.adapters import vibe as adapter
 from app.llm_config import vibe as plan
 
-WINDOWS = os.name == "nt"
 TOOL = ToolDefinition(
     name="read_clock",
     description="Read the clock.",
@@ -88,45 +84,21 @@ out("not json, ignored")
 '''
 
 
-def fake_program(folder: Path) -> Path:
-    folder.mkdir(parents=True, exist_ok=True)
-    if WINDOWS:
-        script = folder / "fake_vibe.py"
-        script.write_text(FAKE, encoding="utf-8")
-        program = folder / "vibe.cmd"
-        program.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
-    else:
-        program = folder / "vibe"
-        program.write_text(f"#!{sys.executable}\n{FAKE}", encoding="utf-8")
-        program.chmod(0o755)
-    return program
-
-
 @pytest.fixture
 def fake(tmp_path, monkeypatch):
     plan.reset_for_tests()
-    program = fake_program(tmp_path / "bin")
+    program = fake_program(tmp_path / "bin", "vibe", FAKE)
     monkeypatch.setenv(plan.PATH_SETTING, str(program))
     monkeypatch.setenv("MISTRAL_API_KEY", "test-mistral-key-of-the-owner")
     yield tmp_path / "bin"
     plan.reset_for_tests()
 
 
-def seen(folder: Path) -> Dict[str, Any]:
-    return json.loads((folder / "seen.json").read_text(encoding="utf-8"))
-
-
-def ask(text: str, instructions: str = "Be brief.") -> List[Any]:
-    return [ModelRequest(parts=[UserPromptPart(content=text)], instructions=instructions)]
-
-
 def params() -> ModelRequestParameters:
     return ModelRequestParameters(function_tools=[TOOL])
 
 
-# ==============================================================================
 # THE PROGRAM, ITS ENVIRONMENT AND ITS SIGN-IN
-# ==============================================================================
 
 
 def test_the_environment_goes_to_vibe_untouched(monkeypatch):
@@ -145,7 +117,7 @@ def test_the_program_is_found_by_its_setting_or_not_at_all(tmp_path, monkeypatch
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
-    program = fake_program(tmp_path / "bin")
+    program = fake_program(tmp_path / "bin", "vibe", FAKE)
     monkeypatch.setenv(plan.PATH_SETTING, str(program))
     assert plan.cli_path() == str(program)
 
@@ -190,9 +162,7 @@ async def test_a_missing_program_is_not_installed(tmp_path, monkeypatch):
     assert (status["installed"], status["signed_in"], status["error"]) == (False, False, None)
 
 
-# ==============================================================================
 # A TURN
-# ==============================================================================
 
 
 async def test_a_turn_answers_with_the_plan_and_streams_its_words(fake):

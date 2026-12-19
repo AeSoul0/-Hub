@@ -27,12 +27,12 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -56,7 +56,6 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 BLIND = "mistral-text-only"
 SEES = "mistral-vision"
 ANSWER = "I looked at what you sent."
-SHOTS = Path(os.environ["AEHUB_SCREENSHOTS"]) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 WARNING = {
     "it": f"Questo messaggio va a mistral:{BLIND}, che non legge le immagini: ne riceve solo il nome.",
@@ -101,9 +100,7 @@ def _engine(tmp_path: Path, model: MistralServer) -> Engine:
     )
 
 
-# ==============================================================================
 # 1. THE ROUTE, AND WHAT THE MODEL GETS
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -154,19 +151,7 @@ def test_the_route_and_an_image_named_for_a_model_that_cannot_read_it(tmp_path):
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. THE WARNING IN THE PAGE
-# ==============================================================================
-
-
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -185,14 +170,8 @@ def test_the_nucleo_warns_before_an_image_goes_to_a_model_that_cannot_read_it(tm
     with MistralServer() as model:
         engine = _engine(tmp_path, model)
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(AGENT_ON)
-            page = context.new_page()
             errors: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
+            browser, context, page = launch_page(playwright, language, size, errors, init_script=AGENT_ON, set_language=False)
 
             def put(path: str, body: Dict[str, Any]) -> Any:
                 return context.request.put(f"{engine.origin}{path}", data=body).json()
@@ -223,9 +202,7 @@ def test_the_nucleo_warns_before_an_image_goes_to_a_model_that_cannot_read_it(tm
                 # The warning fits the window.
                 width = page.evaluate("() => document.documentElement.scrollWidth")
                 assert width <= size[0], width
-                if SHOTS is not None:
-                    SHOTS.mkdir(parents=True, exist_ok=True)
-                    page.screenshot(path=str(SHOTS / f"image-warning-{language}-{size[0]}.png"))
+                screenshot(page, f"image-warning-{language}-{size[0]}.png")
 
                 # A model that reads images: the warning goes once the text changes.
                 put("/api/settings", _roles(f"mistral:{SEES}"))

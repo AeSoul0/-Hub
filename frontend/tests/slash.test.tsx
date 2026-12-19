@@ -6,7 +6,6 @@
  * state; and the menu's helpers.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { slashChoices, slashQuery } from "@/components/nucleo/SlashMenu";
@@ -15,6 +14,7 @@ import type { Schemas } from "@/lib/api/types";
 import { chooseLanguage } from "@/lib/i18n";
 
 import { installEventSource, stubFetch } from "./helpers";
+import { LIMITS } from "./runFixtures";
 
 type Command = Schemas["SlashCommand"];
 
@@ -35,15 +35,6 @@ const COMMANDS: Command[] = [
     },
     { id: "search", it: "cerca", en: "search", kind: "model", args: "required", where: "anywhere" },
 ];
-
-const LIMITS = {
-    max_run_cost: 2,
-    max_run_seconds: 900,
-    max_failed_tool_calls: 10,
-    max_files_modified: 20,
-    max_subagents: 3,
-    monthly_budget: 30,
-};
 
 function nucleo(state: { computer?: boolean; model_problem?: string | null } = {}) {
     installEventSource();

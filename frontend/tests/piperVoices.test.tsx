@@ -7,7 +7,6 @@
  * offline copy said so, a catalogue that cannot be read.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PiperVoices from "@/components/control-plane/voice/PiperVoices";

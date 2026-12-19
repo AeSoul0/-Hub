@@ -58,9 +58,7 @@ def demo_command() -> str:
     return f'Use the delete_path tool to move "{sample.name}" to the ÆHub trash, then report the outcome.'
 
 
-# ==============================================================================
 # CONFIGURATION
-# ==============================================================================
 
 
 def ask(prompt: str, secret: bool = False) -> str:
@@ -134,9 +132,7 @@ def ensure_models(client: "Client") -> bool:
     return not errors
 
 
-# ==============================================================================
 # HTTP
-# ==============================================================================
 
 
 class Client:
@@ -210,9 +206,7 @@ def wait_for_health(timeout: float) -> None:
     )
 
 
-# ==============================================================================
 # DEMO
-# ==============================================================================
 
 
 def latest_run(client: Client, known: set) -> Optional[Dict[str, Any]]:

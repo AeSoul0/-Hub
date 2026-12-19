@@ -90,9 +90,7 @@ class ConfigIssue:
         return view
 
 
-# ==============================================================================
 # LOAD AND SAVE
-# ==============================================================================
 
 
 def load_settings(db: DBSession) -> None:
@@ -291,9 +289,7 @@ def rebuild_engine() -> None:
         reset()
 
 
-# ==============================================================================
 # ONBOARDING
-# ==============================================================================
 
 
 def onboarding_completed_at(db: DBSession) -> Optional[str]:
@@ -324,9 +320,7 @@ def complete_onboarding(db: DBSession, principal_id: str) -> str:
     return completed_at
 
 
-# ==============================================================================
 # CONFIGURATION CHECK
-# ==============================================================================
 
 
 def _env_set(name: str) -> bool:
@@ -591,9 +585,7 @@ def log_configuration_issues() -> List[ConfigIssue]:
     return issues
 
 
-# ==============================================================================
 # VIEW
-# ==============================================================================
 
 
 def _connected(status: Optional[Dict[str, Any]], field: str = "signed_in") -> bool:

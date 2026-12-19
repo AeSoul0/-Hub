@@ -67,7 +67,6 @@ from app.agent_engine.runtime_tools import ToolsMixin
 from app.agent_engine.runtime_turns import TurnsMixin
 from app.agent_engine.state.manager import AgentStateManager
 from app.contracts.errors import MaxTurnsReachedError
-from app.contracts.models import AgentRunStatus
 from app.core.security import Principal, SubagentCapabilitySet
 from app.runtime.tool_gateway import ToolGateway
 
@@ -88,9 +87,7 @@ from app.agent_engine.runtime_loop import (  # noqa: E402 - mixin split: the mix
 )
 from app.agent_engine.runtime_start import StartMixin  # noqa: E402 - mixin split: the mixins compose after this module's setup
 
-# ==============================================================================
 # AGENT RUNTIME
-# ==============================================================================
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -351,10 +348,7 @@ class AgentRuntime(
             if ended is not None:
                 return ended.value
 
-        loop.agent_run.status = AgentRunStatus.FAILED
-
-        self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+        self._fail(loop)
         raise MaxTurnsReachedError(f"Task {run_id} failed after {run.max_attempts} attempts.")
 
 

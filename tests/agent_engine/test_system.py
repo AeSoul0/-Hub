@@ -59,9 +59,7 @@ def _client(principal: Principal = ADMIN) -> TestClient:
     return TestClient(app)
 
 
-# ==============================================================================
 # STATUS
-# ==============================================================================
 
 
 def _db_url(user: str, password: str, rest: str) -> str:
@@ -209,9 +207,7 @@ def test_the_status_route_is_for_the_owner(monkeypatch):
         assert response.status_code == 403, path
 
 
-# ==============================================================================
 # FLIGHT RECORDER
-# ==============================================================================
 
 
 def _event(event_type: str, run_id: str, at: str, workspace: str = WORKSPACE, **extra: Any) -> Dict[str, Any]:
@@ -313,9 +309,7 @@ def test_no_recorder_file_is_no_event(tmp_path, monkeypatch):
     assert recorder.search(recorder.query_from(WORKSPACE)) == {"matched": 0, "events": [], "truncated": False, "file_bytes": 0}
 
 
-# ==============================================================================
 # EVALS
-# ==============================================================================
 
 
 def test_the_eval_child_gets_no_secret(monkeypatch):
@@ -382,9 +376,7 @@ async def test_one_evaluation_at_a_time(monkeypatch):
     assert _client().get("/api/system/evals").json()["status"] == "idle"
 
 
-# ==============================================================================
 # ACCESS KEY
-# ==============================================================================
 
 
 class KeyStore:
@@ -477,9 +469,7 @@ def test_without_the_keyring_the_route_says_where_the_key_is():
     assert "AEHUB_SECRET_KEY" in response.json()["detail"]
 
 
-# ==============================================================================
 # RECENT WARNINGS AND ERRORS
-# ==============================================================================
 
 
 def test_the_log_keeps_warnings_and_errors_newest_first():
@@ -503,9 +493,7 @@ def test_the_log_keeps_warnings_and_errors_newest_first():
     assert [item["message"] for item in handler.recent(10, "error")] == ["an error"]
 
 
-# ==============================================================================
 # VOICE
-# ==============================================================================
 
 
 class FakeEngine:

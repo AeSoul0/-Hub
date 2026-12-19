@@ -3,7 +3,6 @@
  * @description Tests of SISTEMA: the system helpers and the page.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SystemPage from "@/app/control-plane/system/page";

@@ -104,9 +104,7 @@ def _audit(db_session_factory, tool: str) -> List[Any]:
         return db.query(AuditLog).filter(AuditLog.tool_name == tool).all()
 
 
-# ==============================================================================
 # BROKER SETTINGS
-# ==============================================================================
 
 
 def test_broker_settings_apply_without_restart(monkeypatch):
@@ -147,9 +145,7 @@ def test_broker_settings_are_validated(name, value):
     assert name in caught.value.errors
 
 
-# ==============================================================================
 # STATE OF A DEVICE
-# ==============================================================================
 
 
 def test_how_a_state_is_asked():
@@ -179,9 +175,7 @@ def test_how_an_answer_is_read():
     assert parse_state(light, '{"state": "LOCK"}') == {"state": None}
 
 
-# ==============================================================================
 # DEVICES
-# ==============================================================================
 
 
 def test_devices_from_the_control_plane_reach_the_agent(home, db_session_factory):
@@ -262,9 +256,7 @@ def test_a_wrong_device_file_keeps_the_page_working(home, tmp_path, monkeypatch)
     assert view["devices"] == [] and "not valid JSON" in view["errors"]["file"]
 
 
-# ==============================================================================
 # COMMANDS
-# ==============================================================================
 
 
 def test_a_command_is_the_tool_through_the_gateway(home, db_session_factory):
@@ -388,9 +380,7 @@ async def test_a_command_of_the_agent_shows_too(home):
     assert device["command"]["by"] == "agent"
 
 
-# ==============================================================================
 # STATE AND BROKER CHECK
-# ==============================================================================
 
 
 def test_reading_a_state(home, monkeypatch):
@@ -460,9 +450,7 @@ def test_the_password_is_never_shown(home, monkeypatch):
     assert "s3cret-value" not in response.text
 
 
-# ==============================================================================
 # PERMISSIONS
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -484,9 +472,7 @@ def test_only_an_admin_controls_the_home(home, method, path, body):
     assert home.messages == []
 
 
-# ==============================================================================
 # REAL BROKER
-# ==============================================================================
 
 
 @pytest.mark.skipif(not os.getenv("AEHUB_TEST_MQTT_URL"), reason="no MQTT broker (AEHUB_TEST_MQTT_URL)")

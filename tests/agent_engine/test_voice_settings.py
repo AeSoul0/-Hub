@@ -64,9 +64,7 @@ def voice_client() -> TestClient:
     return TestClient(app)
 
 
-# ==============================================================================
 # SETTINGS
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -121,9 +119,7 @@ def test_engines_follow_the_settings_without_a_restart():
     assert isinstance(cloud.fallback, engines.PiperTTS)
 
 
-# ==============================================================================
 # ELEVENLABS
-# ==============================================================================
 
 
 def test_elevenlabs_gets_text_voice_and_model(monkeypatch):
@@ -204,9 +200,7 @@ def test_elevenlabs_voice_list_keeps_only_safe_ids(monkeypatch):
     assert seen["headers"] == {"xi-api-key": FAKE_KEY}
 
 
-# ==============================================================================
 # HTTP
-# ==============================================================================
 
 
 def test_status_lists_settings_and_models_on_disk(tmp_path):

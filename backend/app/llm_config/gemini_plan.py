@@ -31,6 +31,7 @@ import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.llm_config import cli
 from app.llm_config.cli import STATUS_CACHE_SECONDS as STATUS_CACHE_SECONDS
 from app.llm_config.cli import STATUS_SECONDS, PlanState, find_program, probe
 
@@ -158,6 +159,11 @@ def windows_of(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 _state = PlanState()
+cached_status = _state.cached_status
+forget_status = _state.forget_status
+note_success = _state.note_success
+reset_for_tests = _state.reset_for_tests
+note_failure = _state.note_failure
 
 
 def _signed_out_said(said: str) -> bool:
@@ -205,83 +211,29 @@ async def check(refresh: bool = False) -> Dict[str, Any]:
     return await _state.check(refresh, cli_path, environment, _read_sign_in, capture_errors=True)
 
 
-def cached_status() -> Optional[Dict[str, Any]]:
-    return _state.cached_status()
-
-
 def cached_windows() -> List[Dict[str, Any]]:
     with _state.lock:
         return windows_of(_state.usage)
 
 
-def forget_status() -> None:
-    _state.forget_status()
-
-
 def config_issue(roles: List[str]) -> Optional[Tuple[str, str, Dict[str, str]]]:
-    """
-    The Antigravity CLI missing, or known to have no sign-in cached (ADR-102),
-    as the configuration check's (code, message, values). Whether a sign-in
-    is there comes from the last check: a check runs a program, so the
-    configuration check never waits for one, and an unknown sign-in is no
-    problem.
-    """
-    used_by = ", ".join(roles)
-    if cli_path() is None:
-        return (
-            "gemini_plan_missing",
-            f"The Gemini plan is used by {used_by}, but the Antigravity CLI (agy) is not found: install it "
-            f"({INSTALL_PAGE}) or set {PATH_SETTING}.",
-            {"roles": used_by},
-        )
-    status = cached_status()
-    if status is not None and status["installed"] and status["signed_in"] is False:
-        return (
-            "gemini_plan_signed_out",
-            f"The Gemini plan is used by {used_by}, but Antigravity has no sign-in cached: "
-            "SETTINGS \u2192 AI subscriptions \u2192 Gemini plan.",
-            {"roles": used_by},
-        )
-    return None
-
-
-def note_failure(kind: str, code: str) -> None:
-    """A turn refused: the plan's limit, no sign-in cached, or an error."""
-    _state.note_failure(kind, code)
-
-
-def note_success() -> None:
-    _state.note_success()
+    return cli.config_issue(
+        roles,
+        PROVIDER,
+        "The Gemini plan",
+        cli_path(),
+        cached_status,
+        missing=f"the Antigravity CLI (agy) is not found: install it ({INSTALL_PAGE}) or set {PATH_SETTING}.",
+        signed_out="Antigravity has no sign-in cached: SETTINGS \u2192 AI subscriptions \u2192 Gemini plan.",
+    )
 
 
 def status() -> Dict[str, Any]:
-    """What SETTINGS shows of the plan: the last check, windows, last refusal."""
-    with _state.lock:
-        checked = dict(_state.status) if _state.status is not None else None
-        windows = windows_of(_state.usage) if checked and checked.get("signed_in") else []
-        usage_at = _state.usage_at if windows else None
-        limit = dict(_state.limit) if _state.limit else None
-    return {
-        "check": checked,
-        "windows": windows,
-        "windows_at": usage_at,
-        "limit": limit,
-        "usage_page": USAGE_PAGE,
-        "install_page": INSTALL_PAGE,
-    }
+    return _state.snapshot(USAGE_PAGE, INSTALL_PAGE, windows_of)
 
 
 def login_command() -> str:
-    """Run Antigravity’s own browser sign-in without opening its interactive session."""
-    path = cli_path() or PROGRAM
-    quoted = f'"{path}"' if " " in path else path
-    return f"{quoted} {LOGIN_COMMAND}"
-
-
-def reset_for_tests() -> None:
-    with _state.lock:
-        _state.status, _state.checked, _state.usage, _state.limit = None, 0.0, {}, None
-        _state.usage_at = None
+    return cli.command(cli_path() or PROGRAM, LOGIN_COMMAND)
 
 
 __all__ = [

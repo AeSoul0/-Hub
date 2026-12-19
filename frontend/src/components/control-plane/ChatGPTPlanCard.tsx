@@ -18,7 +18,7 @@
 
 import PlanLimits from "@/components/control-plane/PlanLimits";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import Badge from "@/components/ui/Badge";
@@ -28,8 +28,7 @@ import Dialog from "@/components/ui/Dialog";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { catalog, useLanguage } from "@/lib/i18n";
-import { useSignInReturn } from "@/lib/signInReturn";
-import { errorMessage } from "@/lib/errors";
+import { useAccountActions } from "@/lib/signInReturn";
 
 export type ChatGPTPlan = Schemas["ChatGPTPlan"];
 
@@ -154,17 +153,16 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
     const lang = useLanguage();
     const t = TEXT[lang];
     const [status, setStatus] = useState<ChatGPTPlan | null>(null);
-    const [note, setNote] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [confirm, setConfirm] = useState(false);
     const [welcome, setWelcome] = useState(false);
 
     // Connected while this page stayed open (the desktop app signs in from
     // the system browser): the welcome is shown here, as after a redirect.
     const wasConnected = useRef<boolean | null>(null);
 
-    const load = useCallback(async () => {
-        try {
+    const { note, busy, confirm, connect, disconnect } = useAccountActions({
+        provider: "chatgpt",
+        failed: t.failed,
+        load: useCallback(async () => {
             const next = await getJson<ChatGPTPlan>("/api/models/chatgpt");
             if (wasConnected.current === false && next.connected) {
                 setWelcome(next.plan_usage);
@@ -172,74 +170,28 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
             }
             wasConnected.current = next.connected;
             setStatus(next);
-        } catch (error) {
-            setNote(`${TEXT[lang].failed} ${errorMessage(error)}`);
-        }
-    }, [lang, onChange]);
-
-    const signInLeft = useSignInReturn(
-        useCallback(() => {
-            setBusy(false);
-            void load();
-        }, [load])
-    );
-
-    useEffect(() => {
-        const first = setTimeout(() => {
-            // Back from OpenAI: ?chatgpt=connected | no_plan_usage | refused
-            const back = new URLSearchParams(window.location.search).get("chatgpt") ?? "";
-            if (back) {
+        }, [onChange]),
+        onReturn: useCallback(
+            (back: string) => {
                 const key =
                     back === "connected" || back === "no_plan_usage" ? back : ("refused" as const);
-                setNote(TEXT[lang].back[key]);
                 if (key === "connected") {
                     setWelcome(true);
                     onChange?.();
                 }
-                const url = new URL(window.location.href);
-                url.searchParams.delete("chatgpt");
-                window.history.replaceState(null, "", url.toString());
-            }
-            void load();
-        }, 0);
-        return () => clearTimeout(first);
-    }, [load, lang, onChange]);
-
-    const connect = async () => {
-        setBusy(true);
-        try {
-            const { url } = await postJson<Schemas["ChatGPTConnect"]>(
-                "/api/models/chatgpt/connect",
-                {
-                    origin: window.location.origin,
-                }
-            );
-            signInLeft();
-            window.location.assign(url);
-        } catch (error) {
-            setNote(`${t.failed} ${errorMessage(error)}`);
-            setBusy(false);
-        }
-    };
-
-    const disconnect = async () => {
-        if (!confirm) {
-            setConfirm(true);
-            return;
-        }
-        setBusy(true);
-        try {
+                return t.back[key];
+            },
+            [t, onChange]
+        ),
+        signIn: (origin) =>
+            postJson<Schemas["ChatGPTConnect"]>("/api/models/chatgpt/connect", { origin }),
+        signOut: async () => {
             const done = await deleteJson<Schemas["ChatGPTDisconnected"]>("/api/models/chatgpt");
-            setNote(done.revoked ? t.disconnected : t.disconnectedLocal);
+            const message = done.revoked ? t.disconnected : t.disconnectedLocal;
             onChange?.();
-        } catch (error) {
-            setNote(`${t.failed} ${errorMessage(error)}`);
-        } finally {
-            setBusy(false);
-            setConfirm(false);
-            void load();
-        }
-    };
+            return message;
+        },
+    });
 
     const manage = status && (
         <Link className={styles.link} href="/control-plane/usage#provider-limits">
@@ -253,7 +205,7 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
             <p className={styles.help}>{t.help}</p>
             {status && !status.connected && (
                 <div className={styles.row}>
-                    <Button variant="go" disabled={busy} onClick={() => void connect()}>
+                    <Button variant="go" disabled={busy} onClick={connect}>
                         {t.continue}
                     </Button>
                 </div>
@@ -280,11 +232,11 @@ export default function ChatGPTPlanCard({ onChange }: { onChange?: () => void })
                     />
                     <div className={styles.row}>
                         {!status.plan_usage && (
-                            <Button variant="go" disabled={busy} onClick={() => void connect()}>
+                            <Button variant="go" disabled={busy} onClick={connect}>
                                 {t.reconnect}
                             </Button>
                         )}
-                        <Button disabled={busy} onClick={() => void disconnect()}>
+                        <Button disabled={busy} onClick={disconnect}>
                             {confirm ? t.confirm : t.disconnect}
                         </Button>
                     </div>

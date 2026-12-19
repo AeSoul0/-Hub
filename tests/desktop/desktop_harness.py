@@ -86,9 +86,7 @@ def browser_ready() -> bool:
 BROWSER_REASON = "browser smoke: AEHUB_BROWSER_SMOKE=1, the static export and Playwright's Chromium"
 
 
-# ==============================================================================
 # FAKE MODEL AND KEYRING
-# ==============================================================================
 
 
 class FakeModelServer:
@@ -214,9 +212,7 @@ def ensure_login_key(store):
 '''
 
 
-# ==============================================================================
 # THE ENGINE
-# ==============================================================================
 
 
 def sidecar_env(root: Path, model_url: str) -> Dict[str, str]:
@@ -442,9 +438,7 @@ def running_sidecar(tmp_path: Path, frontend: Path) -> Iterator[SimpleNamespace]
             engine.close()
 
 
-# ==============================================================================
 # WHAT A PERSON DOES
-# ==============================================================================
 
 
 def configure_models(put: Callable[[str, Dict[str, Any]], Any], post: Callable[[str], Any]) -> None:

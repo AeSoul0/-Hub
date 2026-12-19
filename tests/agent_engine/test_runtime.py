@@ -22,9 +22,7 @@ from app.contracts.models import CheckerDecision, CheckerDecisionEnum, ToolPropo
 from app.core.security import Principal, RoleEnum
 from app.runtime.tool_gateway import ToolResult
 
-# ==============================================================================
 # TEST FIXTURES
-# ==============================================================================
 
 
 @pytest.fixture(autouse=True)
@@ -173,9 +171,7 @@ class MockToolGateway:
         return ToolResult(success=True, output=result)
 
 
-# ==============================================================================
 # TEST HELPERS
-# ==============================================================================
 
 
 @contextmanager
@@ -197,9 +193,7 @@ def isolated_runtime(tool_spec: ToolSpec | None = None):
         yield
 
 
-# ==============================================================================
 # BASIC EXECUTION
-# ==============================================================================
 
 
 def test_task_without_tool(runtime_context):
@@ -227,9 +221,7 @@ def test_task_without_tool(runtime_context):
     assert worker.contexts[0]["principal_id"] == "user-1"
 
 
-# ==============================================================================
 # TOOL EXECUTION
-# ==============================================================================
 
 
 def test_task_with_tool(runtime_context, tool_spec):
@@ -293,9 +285,7 @@ def test_tool_proposal_run_id_mismatch_is_rejected(runtime_context, tool_spec):
             )
 
 
-# ==============================================================================
 # SECURITY CONTEXT VALIDATION
-# ==============================================================================
 
 
 def test_runtime_requires_explicit_principal():
@@ -348,9 +338,7 @@ def test_runtime_rejects_workspace_mismatch(principal):
         )
 
 
-# ==============================================================================
 # CONTROL FLOW
-# ==============================================================================
 
 
 def test_timeout(runtime_context):
@@ -443,9 +431,7 @@ def test_max_turns(runtime_context, tool_spec):
             )
 
 
-# ==============================================================================
 # WORKER / CHECKER FAILURE
-# ==============================================================================
 
 
 def test_model_failure(runtime_context):

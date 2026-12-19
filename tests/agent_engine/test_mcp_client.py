@@ -40,9 +40,7 @@ from app.skills import mcp_bridge, mcp_connection
 from app.skills.base import RiskLevel
 from app.skills.registry import SkillRegistry
 
-# ==============================================================================
 # A REAL MCP SERVER
-# ==============================================================================
 
 
 class Recorder:
@@ -132,9 +130,7 @@ def _allow(*urls: str, **settings: str) -> None:
     replace_stored({"AEHUB_MCP_ALLOWED_SERVERS": ",".join(urls), **settings})
 
 
-# ==============================================================================
 # LISTING AND CALLING
-# ==============================================================================
 
 
 async def test_tools_are_listed_high_risk_and_untrusted(mcp_server, registry):
@@ -241,9 +237,7 @@ async def test_a_server_left_out_of_the_allowlist_loses_its_tools(mcp_server, re
     assert registry.get_tool(f"mcp_local{mcp_server.port}_add") is None
 
 
-# ==============================================================================
 # LIMITS (MCP-001, MCP-003, MCP-007)
-# ==============================================================================
 
 
 async def test_an_answer_past_the_byte_limit_fails_while_it_is_read(mcp_server, registry, monkeypatch):
@@ -348,9 +342,7 @@ async def test_plain_http_stays_on_this_computer(registry):
     assert "https" in status[0]["error"]
 
 
-# ==============================================================================
 # NAMES AND SETTINGS
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -389,9 +381,7 @@ def test_the_risk_setting_is_validated():
             validate_changes({"AEHUB_MCP_TOOL_RISK": bad})
 
 
-# ==============================================================================
 # THROUGH THE ENGINE
-# ==============================================================================
 
 
 async def test_an_mcp_tool_waits_for_approval_in_a_run(mcp_server, agent_infrastructure, fake_model):

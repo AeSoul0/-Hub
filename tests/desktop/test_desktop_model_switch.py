@@ -25,12 +25,12 @@ the engine needs PostgreSQL with pgvector, like the experience suite.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -54,7 +54,6 @@ OTHER = "desk-other"
 SMALL = "desk-small"
 # What the small model can read: far less than the chains' local window.
 SMALL_WINDOW = 4_000
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 
 class TalkingModel(FakeModelServer):
@@ -101,9 +100,7 @@ def _chains(put: Callable[[str, Dict[str, Any]], Any], post: Callable[[str], Any
     assert configured["ready"] is True, configured["issues"]
 
 
-# ==============================================================================
 # 1. THROUGH THE API
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -171,9 +168,7 @@ def test_the_chosen_model_answers_and_a_smaller_one_gets_the_conversation_cut_to
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. IN THE PAGE
-# ==============================================================================
 
 
 TEXT = {
@@ -194,22 +189,6 @@ TEXT = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(SHOTS / name))
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(
@@ -223,17 +202,8 @@ def test_the_model_is_chosen_in_the_nucleo_and_the_conversation_shows_where_it_c
         engine = Engine(tmp_path, model, EXPORT)
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(
-                f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
-            )
-            context.add_init_script(AGENT_ON)
-            page = context.new_page()
             errors: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
+            browser, context, page = launch_page(playwright, language, size, errors, init_script=AGENT_ON)
 
             def put(path: str, body: Dict[str, Any]) -> Any:
                 return context.request.put(f"{engine.origin}{path}", data=body).json()
@@ -264,7 +234,7 @@ def test_the_model_is_chosen_in_the_nucleo_and_the_conversation_shows_where_it_c
                 switched = page.get_by_text(say["switched"], exact=False).first
                 expect(switched).to_be_visible()
                 switched.scroll_into_view_if_needed()
-                _shot(page, f"model-switched-{language}-{size[0]}.png")
+                screenshot(page, f"model-switched-{language}-{size[0]}.png")
 
                 command.fill("Tell me about pears")
                 command.press("Enter")
@@ -281,7 +251,7 @@ def test_the_model_is_chosen_in_the_nucleo_and_the_conversation_shows_where_it_c
                 before = page.get_by_text(say["before"]).first
                 expect(before).to_be_visible(timeout=30_000)
                 before.scroll_into_view_if_needed()
-                _shot(page, f"model-history-{language}-{size[0]}.png")
+                screenshot(page, f"model-history-{language}-{size[0]}.png")
             finally:
                 context.close()
                 browser.close()

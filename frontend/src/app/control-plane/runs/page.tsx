@@ -13,7 +13,8 @@
 "use client";
 
 import Link from "next/link";
-import React, { useCallback, useEffect, useState } from "react";
+import { useClock } from "@/lib/useClock";
+import { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import LiveBadge from "@/components/control-plane/LiveBadge";
@@ -68,7 +69,7 @@ export default function RunsPage() {
     const [search, setSearch] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const [now, setNow] = useState(() => Date.now());
+    const [now, setNow] = useClock(Boolean(live?.runs.length));
 
     const fail = (err: unknown) => setError(errorMessage(err));
 
@@ -85,7 +86,7 @@ export default function RunsPage() {
         } catch (err) {
             fail(err);
         }
-    }, []);
+    }, [setNow]);
 
     const refreshHistory = useCallback(async () => {
         try {
@@ -114,16 +115,6 @@ export default function RunsPage() {
         );
         return () => clearTimeout(timer);
     }, [search]);
-
-    // The clocks of the live runs tick; their data comes from events.
-    const ticking = Boolean(live?.runs.length);
-    useEffect(() => {
-        if (!ticking) {
-            return;
-        }
-        const timer = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(timer);
-    }, [ticking]);
 
     const act = async (endpoint: string) => {
         setBusy(true);

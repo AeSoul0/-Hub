@@ -15,9 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-# ==============================================================================
 # SKILL METADATA
-# ==============================================================================
 
 
 class RiskLevel(str, Enum):
@@ -82,6 +80,20 @@ class ToolMetadata(BaseModel):
     index_entries: List[str] = Field(default_factory=list)
 
 
+def tool_map(*tools: ToolMetadata) -> Dict[str, ToolMetadata]:
+    """Use each tool's declared name as its registry key."""
+    return {tool.name: tool for tool in tools}
+
+
+def object_schema(properties: Dict[str, Any], required: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Closed input object. An absent required list differs from an explicit empty one."""
+    schema: Dict[str, Any] = {"type": "object", "properties": properties}
+    if required is not None:
+        schema["required"] = required
+    schema["additionalProperties"] = False
+    return schema
+
+
 class SkillMetadata(BaseModel):
     """
     Describes an installed A.U.R.O.R.A. skill.
@@ -128,20 +140,13 @@ class ToolFactory:
             risk_level=risk,
             max_runtime=self.max_runtime,
             max_output=self.max_output,
-            input_schema={
-                "type": "object",
-                "properties": properties,
-                "required": required,
-                "additionalProperties": False,
-            },
+            input_schema=object_schema(properties, required),
             output_schema={"type": "string"},
             **extra,
         )
 
 
-# ==============================================================================
 # BASE SKILL CONTRACT
-# ==============================================================================
 
 
 class BaseSkill:

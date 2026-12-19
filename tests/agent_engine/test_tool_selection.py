@@ -105,9 +105,7 @@ def _registry(skill: BaseSkill) -> SkillRegistry:
     return registry
 
 
-# ==============================================================================
 # INDEX
-# ==============================================================================
 
 
 def test_terms_are_stems_without_stopwords():
@@ -173,9 +171,7 @@ def test_task_cannot_inject_fts_syntax(tmp_path):
     assert index.search('weather" OR name:* NEAR(x) "', 6) == ["get_weather"]
 
 
-# ==============================================================================
 # POLICY
-# ==============================================================================
 
 
 def test_policy_refuses_a_tool_that_was_not_picked():
@@ -206,9 +202,7 @@ def test_policy_refuses_a_tool_that_was_not_picked():
     assert decide(None)[0] == "ALLOW"
 
 
-# ==============================================================================
 # END TO END
-# ==============================================================================
 
 
 async def test_injected_call_to_a_tool_not_picked_never_runs(agent_infrastructure, selection_on, fake_model):

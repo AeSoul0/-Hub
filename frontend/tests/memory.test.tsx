@@ -3,7 +3,6 @@
  * @description Tests of Memoria and Documenti: memory helpers, CitedText and MemoryList.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import DocumentsPage from "@/app/control-plane/documents/page";

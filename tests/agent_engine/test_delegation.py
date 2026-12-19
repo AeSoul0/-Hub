@@ -109,9 +109,7 @@ def _verdict(decision: str, instruction: str = "") -> Any:
     return SimpleNamespace(id="resp_v", output_text=json.dumps(payload), output=[], usage=None)
 
 
-# ==============================================================================
 # DELEGATION
-# ==============================================================================
 
 
 async def test_delegate_task_runs_a_checked_subagent(skills, admin, fake_model, db_session_factory):
@@ -205,9 +203,7 @@ async def test_a_budget_asked_for_never_exceeds_what_is_left(skills, admin, fake
     assert child["current_state"]["worker_context"]["max_cost"] == pytest.approx(97)
 
 
-# ==============================================================================
 # NO RUN COST CAP (AEHUB_RUN_MAX_COST=0)
-# ==============================================================================
 
 
 def test_an_uncapped_scope_has_no_end():
@@ -395,9 +391,7 @@ def test_the_limits_view_shows_the_subagent_cap(monkeypatch):
     assert limits_view(RunLimits.from_env())["max_subagents"] == 2
 
 
-# ==============================================================================
 # THE CRITIC'S VERDICTS IN THE TIMELINE
-# ==============================================================================
 
 
 async def test_critic_verdicts_carry_the_attempt_and_the_instruction(skills, admin, fake_model, monkeypatch):
@@ -461,9 +455,7 @@ async def test_last_checker_rejection_keeps_the_tool_results(
     assert skills.calls == ["partial"]
 
 
-# ==============================================================================
 # THE ROLE CHOSEN FOR ONE COMMAND
-# ==============================================================================
 
 
 def test_a_command_role_wins_over_triage_and_the_forced_role(monkeypatch):

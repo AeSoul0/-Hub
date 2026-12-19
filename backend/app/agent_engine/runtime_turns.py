@@ -20,7 +20,6 @@ from app.agent_engine.runtime_host import RuntimeHost
 from app.agent_engine.runtime_limits import _active_seconds
 from app.agent_engine.runtime_loop import PLAN_TOOLS, _draft_state, _Ended, _mark_draft, _RunLoop, _turn_limit
 from app.contracts.errors import RunCancelledError, RunInterrupted, TaskTimeoutError
-from app.contracts.models import AgentRunStatus
 from app.core.security import Principal, SubagentCapabilitySet
 
 logger = logging.getLogger(__name__)
@@ -56,24 +55,14 @@ class TurnsMixin(RuntimeHost):
         """
         if cancellation_token is not None and getattr(cancellation_token, "is_cancelled", False):
             return _Ended(
-                self._stop_run(
-                    loop.agent_run,
-                    RunCancelledError(getattr(cancellation_token, "reason", None) or "Run cancelled."),
-                    loop.current_attempt,
-                    loop.turn,
-                    loop.worker_context,
-                    loop.last_feedback,
-                )
+                self._stop_run(loop, RunCancelledError(getattr(cancellation_token, "reason", None) or "Run cancelled."))
             )
 
         if timeout is not None:
             elapsed = _active_seconds(loop.agent_run)
 
             if elapsed >= timeout:
-                loop.agent_run.status = AgentRunStatus.FAILED
-
-                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+                self._fail(loop)
                 raise TaskTimeoutError("Task execution exceeded configured timeout.")
 
         loop.worker_completed = False
@@ -99,16 +88,7 @@ class TurnsMixin(RuntimeHost):
             spend_stop = self._check_spend(loop.agent_run, principal.id, limits)
 
             if spend_stop is not None:
-                return _Ended(
-                    self._stop_run(
-                        loop.agent_run,
-                        spend_stop,
-                        loop.current_attempt,
-                        loop.turn,
-                        loop.worker_context,
-                        loop.last_feedback,
-                    )
-                )
+                return _Ended(self._stop_run(loop, spend_stop))
 
             await self._emit_state(session_id, run_id, "planning", workspace_id=workspace_id)
 
@@ -145,35 +125,19 @@ class TurnsMixin(RuntimeHost):
                     step_result = await run_interruptible(worker.generate(model_context), cancellation_token)
 
             except RunInterrupted as exc:
-                return _Ended(
-                    self._stop_run(
-                        loop.agent_run, exc, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback
-                    )
-                )
+                return _Ended(self._stop_run(loop, exc))
 
             except asyncio.TimeoutError as exc:
-                loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append("TaskTimeoutError")
-
-                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+                self._fail(loop, "TaskTimeoutError")
                 raise TaskTimeoutError("Worker execution exceeded configured timeout.") from exc
 
             except Exception as exc:  # noqa: BLE001 - the run fails with the worker's error recorded
                 logger.warning("Worker failed in run %s: %s", run_id, exc)
-                loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append(f"Worker failed: {exc}")
-
-                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+                self._fail(loop, f"Worker failed: {exc}")
                 break
 
             if not isinstance(step_result, dict):
-                loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append("Worker returned an invalid execution payload.")
-
-                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+                self._fail(loop, "Worker returned an invalid execution payload.")
                 break
 
             loop.worker_context["resuming"] = False
@@ -194,16 +158,7 @@ class TurnsMixin(RuntimeHost):
             )
 
             if usage_stop is not None:
-                return _Ended(
-                    self._stop_run(
-                        loop.agent_run,
-                        usage_stop,
-                        loop.current_attempt,
-                        loop.turn,
-                        loop.worker_context,
-                        loop.last_feedback,
-                    )
-                )
+                return _Ended(self._stop_run(loop, usage_stop))
 
             proposals = step_result.get("tool_proposals", [])
 
@@ -219,7 +174,7 @@ class TurnsMixin(RuntimeHost):
                 loop.worker_result = step_result.get("output")
                 loop.worker_completed = True
 
-                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
+                self._save(loop)
 
                 break
 
@@ -227,21 +182,13 @@ class TurnsMixin(RuntimeHost):
             work = [proposal for proposal in proposals if proposal.tool_name not in PLAN_TOOLS]
 
             if len(work) > max_tool_calls:
-                loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append("Exceeded max tool calls per worker turn.")
-
-                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+                self._fail(loop, "Exceeded max tool calls per worker turn.")
                 break
 
             tool_calls_used = int(loop.agent_run.usage.get("tool_calls", 0))
 
             if tool_calls_used + len(work) > max_total_tool_calls:
-                loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append("Exceeded max tool calls per run.")
-
-                self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+                self._fail(loop, "Exceeded max tool calls per run.")
                 break
 
             loop.agent_run.usage["tool_calls"] = tool_calls_used + len(work)

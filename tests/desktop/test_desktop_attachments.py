@@ -172,9 +172,7 @@ def _focused(page: Any) -> str:
     return page.evaluate("() => document.activeElement && document.activeElement.textContent")
 
 
-# ==============================================================================
 # THE "+" MENU
-# ==============================================================================
 
 
 @pytest.mark.parametrize("language,width", [("it", 1280), ("en", 1280), ("it", 360), ("en", 800)])
@@ -235,9 +233,7 @@ def test_the_plus_menu_from_the_keyboard(browser, language, width):
         context.close()
 
 
-# ==============================================================================
 # FILES: CHOSEN, DROPPED, PASTED, SENT
-# ==============================================================================
 
 
 DROP = """
@@ -347,9 +343,7 @@ def test_files_chosen_dropped_and_pasted_reach_the_command(browser, tmp_path, la
         context.close()
 
 
-# ==============================================================================
 # THE SHELL: DROPS GO TO THE PAGE, NOT TO THE WINDOW
-# ==============================================================================
 
 
 def test_the_shell_hands_drops_to_the_page():
@@ -422,9 +416,7 @@ def test_a_file_dropped_where_the_page_takes_none_is_not_opened(browser):
         context.close()
 
 
-# ==============================================================================
 # THE REAL ENGINE: A LARGE FILE GOES UP WITH ITS PROGRESS
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())

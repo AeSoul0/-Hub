@@ -5,7 +5,6 @@
  * Manage usage, the usage windows when OpenAI sends them, Disconnect.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ChatGPTPlanCard, { type ChatGPTPlan } from "@/components/control-plane/ChatGPTPlanCard";

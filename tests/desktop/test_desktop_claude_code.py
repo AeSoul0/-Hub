@@ -204,9 +204,7 @@ def use_plan(put: Any, first: str = "claude_code:sonnet") -> Dict[str, Any]:
     return answer
 
 
-# ==============================================================================
 # THE PLAN ANSWERS, ITS TOOLS GO THROUGH THE GATEWAY, ITS LIMIT MOVES THE RUN
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -283,9 +281,7 @@ def test_a_run_on_the_claude_plan(tmp_path):
             assert API_KEY not in log
 
 
-# ==============================================================================
 # SETTINGS: SIGN IN, THE CARD FOLLOWS, THE ROLES OFFER IT, THE NUCLEO ANSWERS
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -396,9 +392,7 @@ def test_claude_code_missing(tmp_path):
                 browser.close()
 
 
-# ==============================================================================
 # MISTRAL WITH ITS KEY
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())

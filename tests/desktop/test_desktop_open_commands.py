@@ -54,9 +54,7 @@ from app.skills import system_skill
 CALCULATOR = "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
 WHATSAPP = "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"
 
-# ==============================================================================
 # KNOWN FOLDERS
-# ==============================================================================
 
 
 def test_windows_uses_the_folder_windows_reports_onedrive_included(monkeypatch, tmp_path):
@@ -128,9 +126,7 @@ def test_an_unknown_folder_is_refused():
         apps_module.folder_path("system32", platform="win32")
 
 
-# ==============================================================================
 # MICROSOFT STORE APPS
-# ==============================================================================
 
 
 def _powershell_answers(monkeypatch, stdout: Any = None, error: Exception | None = None) -> List[List[str]]:
@@ -211,9 +207,7 @@ def test_a_store_app_opens_through_the_shell_on_windows_only(monkeypatch):
         open_installed(InstalledApp("Calcolatrice", STORE_PREFIX + CALCULATOR))
 
 
-# ==============================================================================
 # VOLUME LEVELS AND DURATIONS
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -319,9 +313,7 @@ def test_the_tool_schema_takes_a_level(monkeypatch):
     assert schema["required"] == ["action"]
 
 
-# ==============================================================================
 # /APPS
-# ==============================================================================
 
 
 @pytest.fixture

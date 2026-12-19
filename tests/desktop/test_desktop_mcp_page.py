@@ -9,13 +9,12 @@ names no token. Italian on a narrow window, English on a wide one.
 
 from __future__ import annotations
 
-import json
-import os
 import sys
 from pathlib import Path
-from typing import Any, List
+from typing import List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -30,8 +29,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     running_engine,
     wait_for,
 )
-
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 TEXT = {
     "it": {
@@ -59,22 +56,6 @@ AMBER = """() => {
 }"""
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(card: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        card.screenshot(path=str(SHOTS / name))
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(
@@ -88,16 +69,8 @@ def test_the_connections_card_offers_plain_connect_buttons(tmp_path, language, s
         engine = Engine(tmp_path, model, EXPORT)
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(
-                f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
-            )
-            page = context.new_page()
             errors: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
+            browser, context, page = launch_page(playwright, language, size, errors)
             try:
                 page.goto(engine.launch_url)
                 page.wait_for_url(f"{engine.origin}/control-plane**")
@@ -125,7 +98,7 @@ def test_the_connections_card_offers_plain_connect_buttons(tmp_path, language, s
                 assert plain.evaluate("button => getComputedStyle(button).color") != amber
                 # The card that holds the address field: the Connections card.
                 card = address.locator("xpath=ancestor::*[self::section or self::div][.//h2 or .//h3][1]")
-                _shot(card, f"connections-{language}-{size[0]}.png")
+                screenshot(card, f"connections-{language}-{size[0]}.png")
 
                 # Nothing on the page reads like a token.
                 body = page.content().lower()

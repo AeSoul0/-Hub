@@ -68,9 +68,7 @@ OPEN_DURING_RUN = 8 if WINDOWS else 4
 THINKING_ANSWER = "The sky is blue because of Rayleigh scattering."
 
 
-# ==============================================================================
 # 1. THE ENGINE: A SLOW MODEL BUILD DOES NOT FREEZE IT
-# ==============================================================================
 
 
 def test_a_model_that_takes_seconds_to_build_does_not_stop_other_requests(monkeypatch):
@@ -121,9 +119,7 @@ def test_a_model_that_takes_seconds_to_build_does_not_stop_other_requests(monkey
     assert longest < 0.75, f"The event loop stopped for {longest:.2f} s while the model was built."
 
 
-# ==============================================================================
 # 2. THE REAL ENGINE: IN AND OUT OF THE CONTROL PLANE DURING A RUN
-# ==============================================================================
 
 
 class ThinkingModel(FakeModelServer):
@@ -227,9 +223,7 @@ def test_the_control_plane_during_a_run_and_back_to_the_answer(tmp_path, order):
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 3. THE PAGE: A SESSION CHECK THE ENGINE NEVER ANSWERS
-# ==============================================================================
 
 
 class BusyEngine:

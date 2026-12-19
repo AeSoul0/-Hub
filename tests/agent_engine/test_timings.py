@@ -52,9 +52,7 @@ def published(monkeypatch):
     return events
 
 
-# ==============================================================================
 # THE CLOCK OF ONE COMMAND
-# ==============================================================================
 
 
 def test_the_class_comes_from_what_the_command_did():
@@ -140,9 +138,7 @@ def test_the_medians_are_read_against_each_promise():
     assert view["classes"]["agentic"]["within"] is None
 
 
-# ==============================================================================
 # WHERE THE TIME IS ADDED
-# ==============================================================================
 
 
 def adapter_with(model: FunctionModel) -> PydanticAIAdapter:
@@ -193,9 +189,7 @@ def test_the_runtime_and_the_gateway_feed_the_clock():
     assert "note_event(event_type, event.tool)" in inspect.getsource(events)
 
 
-# ==============================================================================
 # THROUGH THE ORCHESTRATOR
-# ==============================================================================
 
 
 def _quiet(monkeypatch, decided=None, instant=None) -> None:
@@ -282,9 +276,7 @@ async def test_a_failed_or_stopped_command_stays_out_of_the_medians(monkeypatch,
     }
 
 
-# ==============================================================================
 # WHAT THE NUCLEO SHOWS AT ONCE (Z1-B)
-# ==============================================================================
 
 
 def test_the_guess_comes_from_the_role_of_the_triage():

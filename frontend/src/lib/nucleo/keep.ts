@@ -19,6 +19,7 @@
  * session, the id "". Only its id is kept, never what was said.
  */
 
+import { readLocal, writeLocal } from "@/lib/storage";
 import type { NucleoState } from "./engine";
 import type { RunsState } from "./runTypes";
 import type { Schemas } from "@/lib/api/types";
@@ -212,12 +213,7 @@ export function currentConversation(): string {
     if (conversation !== null) {
         return conversation;
     }
-    let stored = "";
-    try {
-        stored = window.localStorage.getItem(CONVERSATION_KEY) ?? "";
-    } catch {
-        // No storage (a private window): a new conversation at each load.
-    }
+    const stored = readLocal(CONVERSATION_KEY) ?? "";
     conversation =
         stored === OWN_SESSION ? "" : CONVERSATION_ID.test(stored) ? stored : newCommandId();
     return conversation;
@@ -226,11 +222,7 @@ export function currentConversation(): string {
 /** Go on in this conversation from now on, here and after a reload. */
 export function rememberConversation(id: string): void {
     conversation = id;
-    try {
-        window.localStorage.setItem(CONVERSATION_KEY, id || OWN_SESSION);
-    } catch {
-        // Kept for this tab only.
-    }
+    writeLocal(CONVERSATION_KEY, id || OWN_SESSION);
 }
 
 /** Start again from nothing (the tests, between cases). */

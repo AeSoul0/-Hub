@@ -56,9 +56,7 @@ def run(coroutine):
     return asyncio.run(coroutine)
 
 
-# ==============================================================================
 # WHERE THE AGENTS MAY GO
-# ==============================================================================
 
 
 def test_the_chosen_folders_join_the_working_folder(folders):
@@ -101,9 +99,7 @@ def test_the_folder_list_is_validated(tmp_path):
         assert "AEHUB_AGENT_FOLDERS" in refused.value.errors
 
 
-# ==============================================================================
 # THE TOOLS
-# ==============================================================================
 
 
 def test_list_find_and_read(folders):
@@ -256,9 +252,7 @@ def test_risks_and_flags():
     assert tools["search_in_files"].untrusted_output
 
 
-# ==============================================================================
 # THROUGH THE TOOL GATEWAY
-# ==============================================================================
 
 
 @pytest.fixture

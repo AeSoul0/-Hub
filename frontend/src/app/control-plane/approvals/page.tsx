@@ -11,7 +11,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import ApprovalCard, {
     type ApprovalRequest,
@@ -26,6 +26,8 @@ import { useLiveRefresh } from "@/lib/api/events";
 import { catalog, useText } from "@/lib/i18n";
 import { askNotifyPermission, notifyState, type NotifyState } from "@/lib/notify";
 import { errorMessage } from "@/lib/errors";
+import { useClock } from "@/lib/useClock";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 const TEXT = catalog("control-plane.approvals.page.TEXT", {
     en: {
@@ -66,7 +68,7 @@ export default function ApprovalsPage() {
     const [approvals, setApprovals] = useState<ApprovalRequest[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
-    const [now, setNow] = useState(() => Date.now());
+    const [now] = useClock(true);
     const [notify, setNotify] = useState<NotifyState>("unsupported");
 
     useEffect(() => {
@@ -85,15 +87,7 @@ export default function ApprovalsPage() {
 
     const live = useLiveRefresh(refresh, ["approval.requested", "approval.decided"]);
 
-    useEffect(() => {
-        const first = setTimeout(refresh, 0);
-        // Only the countdown ticks; the data comes from events.
-        const tick = setInterval(() => setNow(Date.now()), 1000);
-        return () => {
-            clearTimeout(first);
-            clearInterval(tick);
-        };
-    }, [refresh]);
+    useDeferredLoad(refresh);
 
     const decide = async (id: string, decision: Decision) => {
         setBusyId(id);

@@ -102,9 +102,7 @@ async def park(engine: AgentEngine, channel: str = "voice") -> Dict[str, Any]:
         return await ask("Elimina vecchio.txt dai documenti", channel)
 
 
-# ==============================================================================
 # WHAT COUNTS AS A YES OR A NO
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -160,9 +158,7 @@ def test_the_question_is_short_and_names_the_file():
     assert approval_question("mcp_tool_x", {"query": "meteo"}, "en") == "May I use mcp tool x on meteo? Yes or no."
 
 
-# ==============================================================================
 # THROUGH THE ORCHESTRATOR
-# ==============================================================================
 
 
 async def test_a_waiting_run_asks_one_short_question(engine):

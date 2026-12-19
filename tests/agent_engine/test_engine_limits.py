@@ -38,9 +38,7 @@ SESSION_ID = "session-m9"
 WORKSPACE_ID = "workspace-m9"
 
 
-# ==============================================================================
 # TEST DOUBLES
-# ==============================================================================
 
 
 def _schema(**properties: Any) -> Dict[str, Any]:
@@ -148,9 +146,7 @@ def _calls(*calls: Any) -> Any:
     )
 
 
-# ==============================================================================
 # FIXTURES
-# ==============================================================================
 
 
 @pytest.fixture
@@ -203,9 +199,7 @@ def _outputs(request: Dict[str, Any]) -> List[str]:
     return [item["call_id"] for item in request["input"] if item.get("type") == "function_call_output"]
 
 
-# ==============================================================================
 # CALLS OF THE SAME TURN SURVIVE AN APPROVAL WAIT
-# ==============================================================================
 
 
 async def test_calls_after_a_parked_one_run_after_approval(work, admin, fake_model, db_session_factory):
@@ -290,9 +284,7 @@ async def test_a_queued_high_call_parks_the_run_again(work, admin, fake_model):
     assert _outputs(engine.model_requests[1]) == ["call_r1", "call_r2"]
 
 
-# ==============================================================================
 # TIME LIMIT ON ACTIVE EXECUTION
-# ==============================================================================
 
 
 async def test_default_time_limit_stops_a_run(work, admin, fake_model, db_session_factory, monkeypatch):
@@ -342,9 +334,7 @@ async def test_waiting_for_approval_does_not_count_toward_the_limit(
     assert _snapshot(db_session_factory, parked["run_id"])["usage"]["active_seconds"] < 60
 
 
-# ==============================================================================
 # FAILED TOOL CALLS AND MODIFIED FILES
-# ==============================================================================
 
 
 async def test_repeated_tool_failures_stop_the_run(work, admin, fake_model, db_session_factory, monkeypatch):
@@ -400,9 +390,7 @@ async def test_modified_files_limit_refuses_a_new_file(work, admin, fake_model, 
     assert usage["files_modified"] == ["a.txt", "b.txt"]
 
 
-# ==============================================================================
 # SUBAGENTS
-# ==============================================================================
 
 
 async def test_subagent_gets_only_its_delegated_tools(work, admin, fake_model):

@@ -131,9 +131,7 @@ def test_install_to_first_approved_run(tmp_path):
     assert not pg_ctl_status(app.data_dir), "Postgres is still running after the sidecar stopped."
 
 
-# ==============================================================================
 # BROWSER SMOKE (M11 leftover, done in M15)
-# ==============================================================================
 
 
 

@@ -12,6 +12,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Callable, Dict
 
+if TYPE_CHECKING:
+    from typing import Awaitable, Optional
+
+    from app.agent_engine.runtime_loop import _Ended
+
 
 class RuntimeHost:
     """The members of AgentRuntime the mixins rely on (declared for mypy only)."""
@@ -19,6 +24,7 @@ class RuntimeHost:
     if TYPE_CHECKING:
         tool_gateway: Any
         delegator: Any
+        _fail: Callable[..., None]
         _save: Callable[..., Any]
         _notify: Callable[..., Any]
         _run_limits: Callable[..., Any]
@@ -41,8 +47,8 @@ class RuntimeHost:
         _retry_context: Callable[..., Any]
         _emit_state: Callable[..., Any]
         _park: Callable[..., Any]
-        _run_proposals: Callable[..., Any]
-        _resume_pending_tool_call: Callable[..., Any]
+        _run_proposals: Callable[..., Awaitable[Optional[_Ended]]]
+        _resume_pending_tool_call: Callable[..., Awaitable[Optional[_Ended]]]
 
 
 __all__ = ["RuntimeHost"]

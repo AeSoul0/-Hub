@@ -315,20 +315,7 @@ class StartMixin(RuntimeHost):
         _LIVE_USAGE[run_id] = loop.agent_run.usage
 
         if loop.agent_run.status == AgentRunStatus.WAITING_APPROVAL:
-            outcome = await self._resume_pending_tool_call(
-                agent_run=loop.agent_run,
-                worker_context=loop.worker_context,
-                principal=principal,
-                session_id=session_id,
-                workspace_id=workspace_id,
-                run_id=run_id,
-                current_attempt=loop.current_attempt,
-                turn=loop.turn,
-                last_feedback=loop.last_feedback,
-            )
-
-            if outcome is not None:
-                return _Ended(outcome)
+            return await self._resume_pending_tool_call(loop, principal, session_id, workspace_id, run_id)
 
         return None
 

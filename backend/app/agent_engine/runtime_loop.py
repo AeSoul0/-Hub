@@ -23,9 +23,7 @@ from app.contracts.models import AgentRun
 
 logger = logging.getLogger(__name__)
 
-# ==============================================================================
 # EXECUTION DEFAULTS
-# ==============================================================================
 
 DEFAULT_MAX_ATTEMPTS = 3
 DEFAULT_MAX_TURNS = 10

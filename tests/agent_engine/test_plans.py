@@ -129,9 +129,7 @@ def test_the_model_reads_the_plan_and_gets_more_turns():
     assert _turn_limit({"plan": {"steps": [{}] * 12}}, DEFAULT_MAX_TURNS) == PLAN_MAX_TURNS
 
 
-# ==============================================================================
 # END TO END
-# ==============================================================================
 
 
 class Work(BaseSkill):

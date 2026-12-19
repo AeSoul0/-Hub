@@ -114,9 +114,7 @@ async def _ask(text: str, mode: str = "chat", **options: Any) -> Dict[str, Any]:
         _mode.reset(token)
 
 
-# ==============================================================================
 # WHEN THE AGENTS ARE NEEDED
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -176,9 +174,7 @@ def test_a_proposal_waits_two_minutes_in_its_conversation(monkeypatch):
     assert chat.take_proposal(OWNER, SESSION) is None
 
 
-# ==============================================================================
 # ONE CALL
-# ==============================================================================
 
 
 async def test_a_question_is_one_call_and_a_saved_turn(engine):
@@ -279,9 +275,7 @@ async def test_slash_and_instant_commands_come_before_chat(engine, monkeypatch):
     assert reply["transcription"] == "Apro Spotify." and engine.model.contexts == []
 
 
-# ==============================================================================
 # THE MODE FROM THE NUCLEO
-# ==============================================================================
 
 
 @pytest.mark.parametrize("raw, mode", [("chat", "chat"), ("CHAT ", "chat"), ("agent", "agent"), ("", "agent"), (None, "agent")])
