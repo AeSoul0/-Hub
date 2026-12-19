@@ -46,12 +46,8 @@ class CriticMixin(RuntimeHost):
                 else "maximum turns reached."
             )
 
-            if loop.agent_run.status != AgentRunStatus.FAILED:
-                loop.agent_run.status = AgentRunStatus.FAILED
-                loop.agent_run.errors.append("Maximum turns reached.")
-
-            self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+            error = None if loop.agent_run.status == AgentRunStatus.FAILED else "Maximum turns reached."
+            self._fail(loop, error)
             raise MaxTurnsReachedError(f"Task {run_id} failed: {cause}")
 
         return None
@@ -90,11 +86,7 @@ class CriticMixin(RuntimeHost):
         spend_stop = self._check_spend(loop.agent_run, principal.id, limits)
 
         if spend_stop is not None:
-            return _Ended(
-                self._stop_run(
-                    loop.agent_run, spend_stop, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback
-                )
-            )
+            return _Ended(self._stop_run(loop, spend_stop))
 
         # A read-only diagnosis can explain a broken Critic without depending on it.
         # The source run keeps its own verdict and the diagnosis has no tools.
@@ -116,18 +108,10 @@ class CriticMixin(RuntimeHost):
                 )
 
         except RunInterrupted as exc:
-            return _Ended(
-                self._stop_run(
-                    loop.agent_run, exc, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback
-                )
-            )
+            return _Ended(self._stop_run(loop, exc))
 
         except Exception as exc:
-            loop.agent_run.status = AgentRunStatus.FAILED
-            loop.agent_run.errors.append(f"Checker failed: {exc}")
-
-            self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
-
+            self._fail(loop, f"Checker failed: {exc}")
             raise MaxTurnsReachedError(
                 f"Task {run_id} failed because the checker could not produce a trusted decision."
             ) from exc
@@ -141,11 +125,7 @@ class CriticMixin(RuntimeHost):
         )
 
         if usage_stop is not None:
-            return _Ended(
-                self._stop_run(
-                    loop.agent_run, usage_stop, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback
-                )
-            )
+            return _Ended(self._stop_run(loop, usage_stop))
 
         if checker_decision.status == CheckerDecisionEnum.ACCEPT:
             guarded_result = OutputGuardrail.validate(str(loop.worker_result))
@@ -198,7 +178,7 @@ class CriticMixin(RuntimeHost):
                 cost=float(loop.agent_run.usage.get("cost", 0.0)),
             )
 
-            self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
+            self._save(loop)
 
             return _Ended(guarded_result)
 
@@ -228,7 +208,7 @@ class CriticMixin(RuntimeHost):
                 details={"max_attempts": max_attempts, "reason": loop.agent_run.error[:VERDICT_CHARS]},
             )
 
-            self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
+            self._save(loop)
 
             if retry:
                 raise MaxTurnsReachedError(
@@ -271,7 +251,7 @@ class CriticMixin(RuntimeHost):
             run_id=run_id,
         )
 
-        self._save(loop.agent_run, loop.current_attempt, loop.turn, loop.worker_context, loop.last_feedback)
+        self._save(loop)
 
         return None
 
