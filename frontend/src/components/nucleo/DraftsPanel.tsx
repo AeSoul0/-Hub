@@ -11,7 +11,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { deleteJson, fetchApi, getJson, postJson } from "@/lib/api/client";

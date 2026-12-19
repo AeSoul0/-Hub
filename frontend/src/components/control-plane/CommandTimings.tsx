@@ -11,7 +11,7 @@
  */
 "use client";
 
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import Badge from "@/components/ui/Badge";

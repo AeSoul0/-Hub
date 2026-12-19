@@ -7,7 +7,7 @@
  */
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import lists from "@/components/control-plane/lists.module.css";
@@ -16,7 +16,7 @@ import { getJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n";
 
-import piper from "./piper.module.css";
+import progressStyles from "@/components/ui/progress.module.css";
 import { megabytes, PIPER_TEXT } from "./piperText";
 
 export type DownloadJob = Schemas["PiperDownload"];
@@ -65,7 +65,12 @@ export default function PiperDownload({
         <div className={lists.memory} aria-live="polite">
             <strong>{t.downloading(job.voice ?? "")}</strong>
             <span role="status">{t.states[job.state] ?? job.state}</span>
-            <progress className={piper.meter} value={job.done} max={total} aria-label={progress} />
+            <progress
+                className={progressStyles.meter}
+                value={job.done}
+                max={total}
+                aria-label={progress}
+            />
             <span className={styles.mono}>{progress}</span>
             {running && job.current && (
                 <span className={styles.muted}>

@@ -11,7 +11,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
-import hub from "@/components/control-plane/skills/hub.module.css";
+import progressStyles from "@/components/ui/progress.module.css";
 import { HUB_TEXT } from "@/components/control-plane/skills/hubText";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -101,7 +101,7 @@ export default function InstallDialog({
             <div aria-live="polite" className={styles.stack} style={{ gap: 6 }}>
                 <span role="status">{job ? t.states[job.state] : t.states.running}</span>
                 <progress
-                    className={hub.meter}
+                    className={progressStyles.meter}
                     value={job?.done ?? 0}
                     max={Math.max(total, 1)}
                     aria-label={t.progress(job?.done ?? 0, total, job?.bytes ?? 0)}

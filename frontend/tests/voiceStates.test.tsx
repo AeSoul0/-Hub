@@ -6,7 +6,6 @@
  * already said live not said again.
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const audio = vi.hoisted(() => ({ played: [] as string[], aborted: 0 }));

@@ -8,7 +8,6 @@
  * and its retry, another period, Read again with the time of the reading.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import UsagePage from "@/app/control-plane/usage/page";

@@ -7,7 +7,7 @@
  */
 "use client";
 
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 
 import { fetchApi } from "@/lib/api/client";
 import { useText } from "@/lib/i18n";

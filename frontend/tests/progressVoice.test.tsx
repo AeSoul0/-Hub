@@ -6,7 +6,6 @@
  * and nothing is said with the voice off.
  */
 import { act, render, waitFor } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import Nucleo from "@/components/nucleo/Nucleo";

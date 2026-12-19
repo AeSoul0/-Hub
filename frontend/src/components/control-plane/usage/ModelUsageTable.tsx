@@ -7,8 +7,6 @@
  */
 "use client";
 
-import React from "react";
-
 import styles from "@/components/control-plane/control.module.css";
 import type { Schemas } from "@/lib/api/types";
 import { useLanguage, useText } from "@/lib/i18n";

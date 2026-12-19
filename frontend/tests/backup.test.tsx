@@ -3,7 +3,6 @@
  * @description The encrypted backup of SISTEMA (Z5, ADR-060).
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Backup } from "@/components/control-plane/system/Backup";

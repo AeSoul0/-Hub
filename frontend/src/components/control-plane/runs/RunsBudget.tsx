@@ -6,8 +6,6 @@
  */
 "use client";
 
-import React from "react";
-
 import styles from "@/components/control-plane/control.module.css";
 import runsStyles from "@/components/control-plane/runs.module.css";
 import { TEXT } from "@/components/control-plane/runs/runsText";

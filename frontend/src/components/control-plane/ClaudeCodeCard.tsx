@@ -33,11 +33,7 @@ const TEXT = catalog("ClaudeCodeCard.TEXT", {
         connected: (version: string) => `Using Claude plan · Claude Code ${version}`,
         error: (code: string) => `Claude Code did not answer (${code}).`,
         signIn: "Continue with Claude",
-        recheck: "Check again",
         opened: "Complete the sign-in process in the browser. The plan status updates automatically.",
-        typeIt: "If the browser does not open, run this on the computer hosting the provider.",
-        copy: "Copy",
-        copied: "Copied",
         limits: "Limits",
         limitsHelp:
             "The plan's five-hour and weekly limits apply, shared with your other Claude apps. Anthropic gives apps no way to read what is left: the windows appear here once Claude Code reports them during a run.",
@@ -58,8 +54,6 @@ const TEXT = catalog("ClaudeCodeCard.TEXT", {
                 ? `resets in ${Math.round(seconds / 86400)} d`
                 : `resets in ${Math.max(1, Math.round(seconds / 3600))} h`,
         reportedAt: (at: string) => `as reported at ${at}`,
-        manage: "Manage usage",
-        failed: "Not done:",
     },
     it: {
         title: "Piano Claude (Claude Code)",
@@ -74,11 +68,7 @@ const TEXT = catalog("ClaudeCodeCard.TEXT", {
         connected: (version: string) => `Piano Claude in uso · Claude Code ${version}`,
         error: (code: string) => `Claude Code non ha risposto (${code}).`,
         signIn: "Continua con Claude",
-        recheck: "Ricontrolla",
         opened: "Completa l'accesso nel browser. Lo stato del piano si aggiorna automaticamente.",
-        typeIt: "Se il browser non si apre, esegui il comando sul computer del provider.",
-        copy: "Copia",
-        copied: "Copiato",
         limits: "Limiti",
         limitsHelp:
             "Valgono i limiti di cinque ore e settimanali del piano, condivisi con le altre app Claude. Anthropic non dà alle app un modo di leggere quanto resta: le finestre compaiono qui quando Claude Code le riporta durante una run.",
@@ -99,8 +89,6 @@ const TEXT = catalog("ClaudeCodeCard.TEXT", {
                 ? `si azzera tra ${Math.round(seconds / 86400)} g`
                 : `si azzera tra ${Math.max(1, Math.round(seconds / 3600))} h`,
         reportedAt: (at: string) => `come riportato alle ${at}`,
-        manage: "Gestisci l'uso",
-        failed: "Non fatto:",
     },
 });
 

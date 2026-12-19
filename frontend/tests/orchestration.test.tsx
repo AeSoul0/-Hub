@@ -3,7 +3,6 @@
  * @description Tests of the orchestration views: Critic verdicts, the run tree and the composer.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chooseLanguage } from "@/lib/i18n";

@@ -6,7 +6,6 @@
  * spoken. Raw HTML in an answer is never rendered.
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ChatStream from "@/components/nucleo/ChatStream";

@@ -7,7 +7,8 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import { useClock } from "@/lib/useClock";
+import { useState } from "react";
 
 import { runHref } from "@/lib/routes";
 import { estimateLine } from "@/lib/nucleo/estimate";
@@ -64,20 +65,6 @@ const TEXT = catalog("RunsPanel.TEXT", {
 
 const short = (id: string) => id.slice(0, 4);
 
-/** Re-render once a second while a run's clock is running. */
-function useClock(ticking: boolean): number {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        if (!ticking) {
-            return;
-        }
-        const timer = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(timer);
-    }, [ticking]);
-    // Only a running clock reads the time, so a stale value is harmless.
-    return now;
-}
-
 export default function RunsPanel({
     state,
     onStop,
@@ -88,7 +75,7 @@ export default function RunsPanel({
     const lang = useLanguage();
     const t = TEXT[lang];
     const runs = ordered(state.runs);
-    const now = useClock(
+    const [now] = useClock(
         runs.some((run) => run.status === "running" || run.status === "cancelling")
     );
     // The newest run opens its timeline; the others on request.

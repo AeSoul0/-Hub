@@ -9,7 +9,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import ProviderLimitsCard from "@/components/control-plane/ProviderLimitsCard";

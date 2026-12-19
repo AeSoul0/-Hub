@@ -3,7 +3,6 @@
  * @description Instant commands (V1, ADR-035): the Nucleo marks a reply that came without the model, and Settings edits the app list row by row.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AppListEditor, { appRows, splitArgs } from "@/components/control-plane/AppListEditor";

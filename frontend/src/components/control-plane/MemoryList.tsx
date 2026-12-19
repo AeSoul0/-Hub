@@ -8,7 +8,7 @@
  * makes it the user's own, so a preference or rule reaches every run; the
  * backend checks the text and writes the change to the audit first.
  */
-import React, { useState } from "react";
+import { useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import forms from "@/components/control-plane/forms.module.css";

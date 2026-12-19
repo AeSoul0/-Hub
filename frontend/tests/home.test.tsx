@@ -3,7 +3,6 @@
  * @description Tests of CASA, the home, and of its plain logic.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import HomePage from "@/app/control-plane/home/page";

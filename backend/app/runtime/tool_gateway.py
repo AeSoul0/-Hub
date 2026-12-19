@@ -14,8 +14,6 @@ callback from the native AgentRuntime.
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import json
 import logging
 import time
 from typing import Any, Callable, Dict, Optional
@@ -28,6 +26,7 @@ from app.agent_engine.state.idempotency import BUSY, DONE, IdempotencyManager
 from app.agent_engine.timings import tool_time
 from app.contracts.errors import ApprovalRequiredError
 from app.contracts.models import ToolProposal, ToolSpec
+from app.core.checksum import canonical_sha256
 from app.core.guardrails import ToolGuardrail, redact_secrets
 from app.core.security import BudgetState, PolicyEngine, Principal, TaskExecutionContext, workspace_policy
 from app.runtime.audit_chain import append_audit_record
@@ -96,9 +95,7 @@ class ToolGateway:
             "arguments": invocation.arguments,
         }
 
-        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
-
-        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        return canonical_sha256(payload)
 
     @staticmethod
     async def _audit_and_fail(invocation: ToolInvocation, error_message: str, decision: str = "DENY") -> ToolResult:
@@ -128,11 +125,7 @@ class ToolGateway:
         try:
             from app.core.db import SessionLocal
 
-            arguments_hash = hashlib.sha256(
-                json.dumps(
-                    invocation.arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str
-                ).encode("utf-8")
-            ).hexdigest()
+            arguments_hash = canonical_sha256(invocation.arguments)
 
             with SessionLocal() as db:
                 return append_audit_record(

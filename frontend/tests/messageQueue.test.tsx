@@ -7,7 +7,6 @@
  * answer read, and those it never read coming back.
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Nucleo from "@/components/nucleo/Nucleo";

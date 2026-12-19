@@ -12,7 +12,6 @@
  * The real models were checked against openWakeWord itself (ADR-041).
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {

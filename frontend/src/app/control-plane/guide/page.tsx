@@ -9,7 +9,7 @@
  */
 "use client";
 
-import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import GuideSidebar from "@/components/control-plane/guide/GuideSidebar";

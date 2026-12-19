@@ -6,7 +6,6 @@
  * state; and the menu's helpers.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { slashChoices, slashQuery } from "@/components/nucleo/SlashMenu";

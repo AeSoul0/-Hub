@@ -7,7 +7,6 @@
  * claude_code only once it is signed in.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ClaudeCodeCard, { type ClaudeCodeStatus } from "@/components/control-plane/ClaudeCodeCard";

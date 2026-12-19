@@ -2,7 +2,6 @@
  * @file frontend/src/components/control-plane/RunMeters.tsx
  * @description A run's totals against the per-run limits (F2).
  */
-import React from "react";
 
 import type { Meter } from "@/lib/nucleo/runMeters";
 

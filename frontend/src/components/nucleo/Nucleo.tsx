@@ -34,7 +34,7 @@
  */
 "use client";
 
-import React, { Suspense, lazy, useEffect, useReducer, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useReducer, useRef, useState } from "react";
 
 import {
     commandMoons,

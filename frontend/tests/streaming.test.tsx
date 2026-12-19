@@ -4,7 +4,6 @@
  * model writes it, and the answer spoken sentence by sentence.
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Nucleo from "@/components/nucleo/Nucleo";
@@ -21,6 +20,34 @@ const LIMITS = {
     max_subagents: 3,
     monthly_budget: 30,
 };
+
+function pendingAnswers() {
+    const answers = new Map<string, (body: unknown) => void>();
+    const ids: string[] = [];
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = new URL(String(input));
+            const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+            if (url.pathname === "/api/orchestrator/ask") {
+                const id = String((init?.body as FormData).get("command_id"));
+                ids.push(id);
+                return new Promise<Response>((resolve) =>
+                    answers.set(id, (body) => resolve(json(body)))
+                );
+            }
+            if (url.pathname === "/api/runs/live") {
+                return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
+            }
+            if (url.pathname === "/api/runs/stats") {
+                return json({ budget: { month_spent: 0, monthly_budget: 2 } });
+            }
+            return json([]);
+        })
+    );
+
+    return { answers, ids };
+}
 
 describe("the answer in pieces", () => {
     it("splits into whole sentences, joins the short ones and cuts the long ones", () => {
@@ -459,29 +486,7 @@ describe("the draft in the Nucleo", () => {
             voice: { enabled: false, engine: "piper", name: "", language: "it", barge_in: false },
             wake: { word: "off", label: "", threshold: 0.5 },
         });
-        const answers = new Map<string, (body: unknown) => void>();
-        const ids: string[] = [];
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = new URL(String(input));
-                const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-                if (url.pathname === "/api/orchestrator/ask") {
-                    const id = String((init?.body as FormData).get("command_id"));
-                    ids.push(id);
-                    return new Promise<Response>((resolve) =>
-                        answers.set(id, (body) => resolve(json(body)))
-                    );
-                }
-                if (url.pathname === "/api/runs/live") {
-                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-                }
-                if (url.pathname === "/api/runs/stats") {
-                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-                }
-                return json([]);
-            })
-        );
+        const { answers, ids } = pendingAnswers();
 
         const first = render(<Nucleo />);
         let stream = FakeEventSource.instances.at(-1) as FakeEventSource;
@@ -540,29 +545,7 @@ describe("the draft in the Nucleo", () => {
 
     it("shows an answer that reaches the page that was left after coming back (Windows timing)", async () => {
         installEventSource();
-        const answers = new Map<string, (body: unknown) => void>();
-        const ids: string[] = [];
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = new URL(String(input));
-                const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-                if (url.pathname === "/api/orchestrator/ask") {
-                    const id = String((init?.body as FormData).get("command_id"));
-                    ids.push(id);
-                    return new Promise<Response>((resolve) =>
-                        answers.set(id, (body) => resolve(json(body)))
-                    );
-                }
-                if (url.pathname === "/api/runs/live") {
-                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-                }
-                if (url.pathname === "/api/runs/stats") {
-                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-                }
-                return json([]);
-            })
-        );
+        const { answers, ids } = pendingAnswers();
 
         const first = render(<Nucleo />);
         act(() => (FakeEventSource.instances.at(-1) as FakeEventSource).open());
