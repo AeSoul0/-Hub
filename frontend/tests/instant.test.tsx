@@ -11,15 +11,7 @@ import Nucleo from "@/components/nucleo/Nucleo";
 import { chooseLanguage } from "@/lib/i18n";
 
 import { installEventSource, stubFetch } from "./helpers";
-
-const LIMITS = {
-    max_run_cost: 2,
-    max_run_seconds: 900,
-    max_failed_tool_calls: 10,
-    max_files_modified: 20,
-    max_subagents: 3,
-    monthly_budget: 30,
-};
+import { LIMITS } from "./runFixtures";
 
 function nucleo(reply: Record<string, unknown>) {
     installEventSource();

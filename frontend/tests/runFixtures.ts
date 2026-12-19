@@ -2,6 +2,8 @@
  * @file frontend/tests/runFixtures.ts
  * @description Budget and cache measurements shared by run and orchestration views.
  */
+import { vi } from "vitest";
+
 // ADR-087: what the prompt cache saved and how full the context windows got.
 export const EFFICIENCY = {
     input_tokens: 120000,
@@ -28,3 +30,26 @@ export const LIMITS = {
     max_subagents: 3,
     monthly_budget: 30,
 };
+
+export function jsonReply(body: unknown) {
+    return new Response(JSON.stringify(body), { status: 200 });
+}
+
+/** Nucleo scenarios start with no live runs and no spending. Other background requests return empty lists. */
+export function stubNucleoRoutes(
+    routes: Record<string, (body: RequestInit["body"]) => Response | Promise<Response>>
+) {
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            const { pathname } = new URL(String(input));
+            if (pathname === "/api/runs/live") {
+                return jsonReply({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
+            }
+            if (pathname === "/api/runs/stats") {
+                return jsonReply({ budget: { month_spent: 0, monthly_budget: 2 } });
+            }
+            return routes[pathname]?.(init?.body) ?? jsonReply([]);
+        })
+    );
+}

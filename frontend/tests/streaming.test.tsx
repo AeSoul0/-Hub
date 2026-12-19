@@ -11,40 +11,20 @@ import { applyInterface, chooseLanguage, resetInterface } from "@/lib/i18n";
 import { speakInSentences, splitSentences } from "@/lib/nucleo/voice";
 
 import { FakeEventSource, installEventSource } from "./helpers";
-
-const LIMITS = {
-    max_run_cost: 2,
-    max_run_seconds: 900,
-    max_failed_tool_calls: 10,
-    max_files_modified: 20,
-    max_subagents: 3,
-    monthly_budget: 30,
-};
+import { jsonReply, stubNucleoRoutes } from "./runFixtures";
 
 function pendingAnswers() {
     const answers = new Map<string, (body: unknown) => void>();
     const ids: string[] = [];
-    vi.stubGlobal(
-        "fetch",
-        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-            const url = new URL(String(input));
-            const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-            if (url.pathname === "/api/orchestrator/ask") {
-                const id = String((init?.body as FormData).get("command_id"));
-                ids.push(id);
-                return new Promise<Response>((resolve) =>
-                    answers.set(id, (body) => resolve(json(body)))
-                );
-            }
-            if (url.pathname === "/api/runs/live") {
-                return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-            }
-            if (url.pathname === "/api/runs/stats") {
-                return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-            }
-            return json([]);
-        })
-    );
+    stubNucleoRoutes({
+        "/api/orchestrator/ask": (requestBody) => {
+            const id = String((requestBody as FormData).get("command_id"));
+            ids.push(id);
+            return new Promise<Response>((resolve) =>
+                answers.set(id, (body) => resolve(jsonReply(body)))
+            );
+        },
+    });
 
     return { answers, ids };
 }
@@ -137,30 +117,18 @@ describe("the draft in the Nucleo", () => {
         const spoken: unknown[] = [];
         const asked: FormData[] = [];
 
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = new URL(String(input));
-                const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-                if (url.pathname === "/api/orchestrator/ask") {
-                    asked.push(init?.body as FormData);
-                    return new Promise<Response>(
-                        (resolve) => (answer = (body) => resolve(json(body)))
-                    );
-                }
-                if (url.pathname === "/api/voice/speak") {
-                    spoken.push(JSON.parse(String(init?.body)));
-                    return json({ audio_base64: "", audio_mime: "" });
-                }
-                if (url.pathname === "/api/runs/live") {
-                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-                }
-                if (url.pathname === "/api/runs/stats") {
-                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-                }
-                return json([]);
-            })
-        );
+        stubNucleoRoutes({
+            "/api/orchestrator/ask": (requestBody) => {
+                asked.push(requestBody as FormData);
+                return new Promise<Response>(
+                    (resolve) => (answer = (body) => resolve(jsonReply(body)))
+                );
+            },
+            "/api/voice/speak": (requestBody) => {
+                spoken.push(JSON.parse(String(requestBody)));
+                return jsonReply({ audio_base64: "", audio_mime: "" });
+            },
+        });
 
         render(<Nucleo />);
         const stream = FakeEventSource.instances[0];
@@ -223,26 +191,13 @@ describe("the draft in the Nucleo", () => {
         installEventSource();
         let status = 504;
         const ids: string[] = [];
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = new URL(String(input));
-                const json = (body: unknown, code = 200) =>
-                    new Response(JSON.stringify(body), { status: code });
-                if (url.pathname === "/api/orchestrator/ask") {
-                    ids.push(String((init?.body as FormData).get("command_id")));
-                    // GitHub's port forwarding after about a minute.
-                    return new Response("Gateway Timeout", { status });
-                }
-                if (url.pathname === "/api/runs/live") {
-                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-                }
-                if (url.pathname === "/api/runs/stats") {
-                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-                }
-                return json([]);
-            })
-        );
+        stubNucleoRoutes({
+            "/api/orchestrator/ask": (requestBody) => {
+                ids.push(String((requestBody as FormData).get("command_id")));
+                // GitHub's port forwarding after about a minute.
+                return new Response("Gateway Timeout", { status });
+            },
+        });
         const cut =
             "La connessione si è interrotta, ma ÆHub sta ancora lavorando: la risposta arriverà qui.";
 
@@ -308,30 +263,17 @@ describe("the draft in the Nucleo", () => {
     it("keeps a long command going when its request stops waiting (Z1)", async () => {
         installEventSource();
         const ids: string[] = [];
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = new URL(String(input));
-                const json = (body: unknown, code = 200) =>
-                    new Response(JSON.stringify(body), { status: code });
-                if (url.pathname === "/api/orchestrator/ask") {
-                    ids.push(String((init?.body as FormData).get("command_id")));
-                    return json({
-                        transcription: "",
-                        audio_base64: "",
-                        audio_mime: "",
-                        working: true,
-                    });
-                }
-                if (url.pathname === "/api/runs/live") {
-                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-                }
-                if (url.pathname === "/api/runs/stats") {
-                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-                }
-                return json([]);
-            })
-        );
+        stubNucleoRoutes({
+            "/api/orchestrator/ask": (requestBody) => {
+                ids.push(String((requestBody as FormData).get("command_id")));
+                return jsonReply({
+                    transcription: "",
+                    audio_base64: "",
+                    audio_mime: "",
+                    working: true,
+                });
+            },
+        });
 
         render(<Nucleo />);
         const stream = FakeEventSource.instances[0];
@@ -360,27 +302,14 @@ describe("the draft in the Nucleo", () => {
         installEventSource();
         const ids: string[] = [];
         let answer: (response: Response) => void = () => undefined;
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = new URL(String(input));
-                const json = (body: unknown, code = 200) =>
-                    new Response(JSON.stringify(body), { status: code });
-                if (url.pathname === "/api/orchestrator/ask") {
-                    ids.push(String((init?.body as FormData).get("command_id")));
-                    return new Promise<Response>((resolve) => {
-                        answer = resolve;
-                    });
-                }
-                if (url.pathname === "/api/runs/live") {
-                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-                }
-                if (url.pathname === "/api/runs/stats") {
-                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-                }
-                return json([]);
-            })
-        );
+        stubNucleoRoutes({
+            "/api/orchestrator/ask": (requestBody) => {
+                ids.push(String((requestBody as FormData).get("command_id")));
+                return new Promise<Response>((resolve) => {
+                    answer = resolve;
+                });
+            },
+        });
 
         render(<Nucleo />);
         const stream = FakeEventSource.instances[0];
@@ -439,28 +368,16 @@ describe("the draft in the Nucleo", () => {
     it("recovers a due reminder when the stream connects", async () => {
         installEventSource();
         let received = false;
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (input: RequestInfo | URL) => {
-                const url = new URL(String(input));
-                const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-                if (url.pathname === "/api/runs/live") {
-                    return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-                }
-                if (url.pathname === "/api/runs/stats") {
-                    return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-                }
-                if (url.pathname === "/api/v1/notifications") {
-                    return json(received ? [] : [{ id: "reminder:r1", text: "chiamare Marco" }]);
-                }
-                if (url.pathname === "/api/v1/notifications/reminder%3Ar1/receipt") {
-                    const accepted = !received;
-                    received = true;
-                    return json({ accepted });
-                }
-                return json([]);
-            })
-        );
+        stubNucleoRoutes({
+            "/api/v1/notifications": () => {
+                return jsonReply(received ? [] : [{ id: "reminder:r1", text: "chiamare Marco" }]);
+            },
+            "/api/v1/notifications/reminder%3Ar1/receipt": () => {
+                const accepted = !received;
+                received = true;
+                return jsonReply({ accepted });
+            },
+        });
         render(<Nucleo />);
         const stream = FakeEventSource.instances.at(-1) as FakeEventSource;
         act(() => stream.open());

@@ -22,7 +22,6 @@ is served by the test (AEHUB_PRICE_CATALOG_URL), never downloaded:
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 import threading
@@ -31,6 +30,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -48,8 +48,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     running_engine,
     wait_for,
 )
-
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 
 def _entry(provider: str, input_price: float, output_price: float) -> Dict[str, Any]:
@@ -217,16 +215,6 @@ TEXT = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(
@@ -240,16 +228,8 @@ def test_settings_shows_the_price_in_use_and_where_it_comes_from(tmp_path, langu
         engine = Engine(tmp_path, model, EXPORT, env={"AEHUB_PRICE_UPDATES": "on", "AEHUB_PRICE_CATALOG_URL": table.url})
 
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(
-                f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}"
-            )
-            page = context.new_page()
             errors: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
+            browser, context, page = launch_page(playwright, language, size, errors)
 
             def put(path: str, body: Dict[str, Any]) -> Any:
                 return context.request.put(f"{engine.origin}{path}", data=body).json()
@@ -281,9 +261,7 @@ def test_settings_shows_the_price_in_use_and_where_it_comes_from(tmp_path, langu
                 expect(page.get_by_text(say["line"])).to_be_visible()
 
                 page.get_by_role("columnheader", name=say["in_use"]).scroll_into_view_if_needed()
-                if SHOTS is not None:
-                    SHOTS.mkdir(parents=True, exist_ok=True)
-                    page.screenshot(path=str(SHOTS / f"prices-{language}-{size[0]}.png"))
+                screenshot(page, f"prices-{language}-{size[0]}.png")
             finally:
                 context.close()
                 browser.close()

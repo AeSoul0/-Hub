@@ -29,15 +29,7 @@ import { applyInterface, chooseLanguage, resetInterface } from "@/lib/i18n";
 import { liveCommands } from "@/lib/nucleo/keep";
 
 import { FakeEventSource, installEventSource } from "./helpers";
-
-const LIMITS = {
-    max_run_cost: 2,
-    max_run_seconds: 900,
-    max_failed_tool_calls: 10,
-    max_files_modified: 20,
-    max_subagents: 3,
-    monthly_budget: 30,
-};
+import { jsonReply, stubNucleoRoutes } from "./runFixtures";
 
 function voiceOn() {
     act(() =>
@@ -62,29 +54,19 @@ function nucleo() {
     let answer: (body: unknown) => void = () => undefined;
     const spoken: string[] = [];
     const asked: FormData[] = [];
-    vi.stubGlobal(
-        "fetch",
-        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-            const url = new URL(String(input));
-            const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-            if (url.pathname === "/api/orchestrator/ask") {
-                asked.push(init?.body as FormData);
-                return new Promise<Response>((resolve) => (answer = (body) => resolve(json(body))));
-            }
-            if (url.pathname === "/api/voice/speak") {
-                const text = String(JSON.parse(String(init?.body)).text);
-                spoken.push(text);
-                return json({ audio_base64: `audio:${text}`, audio_mime: "audio/wav" });
-            }
-            if (url.pathname === "/api/runs/live") {
-                return json({ halted: false, halt_reason: null, limits: LIMITS, runs: [] });
-            }
-            if (url.pathname === "/api/runs/stats") {
-                return json({ budget: { month_spent: 0, monthly_budget: 2 } });
-            }
-            return json([]);
-        })
-    );
+    stubNucleoRoutes({
+        "/api/orchestrator/ask": (requestBody) => {
+            asked.push(requestBody as FormData);
+            return new Promise<Response>(
+                (resolve) => (answer = (body) => resolve(jsonReply(body)))
+            );
+        },
+        "/api/voice/speak": (requestBody) => {
+            const text = String(JSON.parse(String(requestBody)).text);
+            spoken.push(text);
+            return jsonReply({ audio_base64: `audio:${text}`, audio_mime: "audio/wav" });
+        },
+    });
     render(<Nucleo />);
     const stream = FakeEventSource.instances[0];
     act(() => stream.open());

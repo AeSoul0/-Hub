@@ -20,13 +20,13 @@ static export, Italian on a narrow window and English on a wide one.
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from desktop_browser import launch_page, screenshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_harness import (  # noqa: E402 - the folder is put on the path above
@@ -44,8 +44,6 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
     running_engine,
     wait_for,
 )
-
-SHOTS = Path(os.environ.get("AEHUB_SCREENSHOTS", "")) if os.environ.get("AEHUB_SCREENSHOTS") else None
 
 ASKED_NAME = "Résumé: piano?.md"
 CLEAN_NAME = "Résumé_ piano_.md"
@@ -111,22 +109,6 @@ TEXT: Dict[str, Dict[str, str]] = {
 }
 
 
-def _launch(playwright: Any) -> Any:
-    try:
-        return playwright.chromium.launch()
-    except Exception:
-        fixed = "/opt/pw-browsers/chromium"
-        if os.path.exists(fixed):
-            return playwright.chromium.launch(executable_path=fixed)
-        raise
-
-
-def _shot(page: Any, name: str) -> None:
-    if SHOTS is not None:
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(SHOTS / name))
-
-
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
 @pytest.mark.skipif(not browser_ready(), reason=BROWSER_REASON)
 @pytest.mark.parametrize(("language", "size"), [("it", (360, 800)), ("en", (1280, 900))], ids=["italian-narrow", "english"])
@@ -141,17 +123,9 @@ def test_a_models_file_is_a_draft_until_saved(tmp_path, language, size):
     with DraftModel() as model:
         engine = Engine(tmp_path, model, EXPORT, env={"HOME": str(home), "USERPROFILE": str(home)})
         with running_engine(engine), sync_playwright() as playwright:
-            browser = _launch(playwright)
-            context = browser.new_context(
-                locale="it-IT" if language == "it" else "en-US", viewport={"width": size[0], "height": size[1]}
-            )
-            context.add_init_script(f"try {{ localStorage.setItem('aehub.language', {json.dumps(language)}); }} catch (e) {{}}")
-            context.add_init_script(AGENT_ON)
-            page = context.new_page()
             errors: List[str] = []
             dialogs: List[str] = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
+            browser, context, page = launch_page(playwright, language, size, errors, dialogs=dialogs, init_script=AGENT_ON)
 
             def put(path: str, body: Dict[str, Any]) -> Any:
                 return context.request.put(f"{engine.origin}{path}", data=body).json()
@@ -193,7 +167,7 @@ def test_a_models_file_is_a_draft_until_saved(tmp_path, language, size):
                 assert page.evaluate("() => [...document.scripts].some(s => s.textContent.includes('alert'))") is False
                 overflow = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
                 assert overflow <= 0, f"{overflow} px wider than the window"
-                _shot(page, f"drafts-{language}-{size[0]}.png")
+                screenshot(page, f"drafts-{language}-{size[0]}.png")
 
                 # Save to computer: into Downloads, then again as "(1)".
                 card.get_by_role("button", name=say["save"]).click()
