@@ -66,6 +66,9 @@ async def check_version(
 class PlanState:
     """One lock per plan. A provider can update quota data under the same lock."""
 
+    # Claude reports quotas during turns. A sign-in probe must not erase those events.
+    usage_from_events: bool = False
+    clear_missing: bool = True
     checked: float = 0.0
     status: Optional[Dict[str, Any]] = None
     limit: Optional[Dict[str, Any]] = None
@@ -103,8 +106,10 @@ class PlanState:
                 status["error"] = type(exc).__name__
 
         with self.lock:
-            self.status, self.checked, self.usage = status, time.monotonic(), usage or {}
-            self.usage_at = time.time() if usage else None
+            self.status, self.checked = status, time.monotonic()
+            if not self.usage_from_events:
+                self.usage = usage or {}
+                self.usage_at = time.time() if usage else None
             if self.limit and self.limit["kind"] == "signed_out" and status.get("plan", status["signed_in"]):
                 self.limit = None
         return dict(status)
@@ -119,12 +124,68 @@ class PlanState:
         with self.lock:
             self.status = None
 
-    def note_failure(self, kind: str, code: str, *, clear_missing: bool = True) -> None:
+    def note_failure(self, kind: str, code: str) -> None:
         with self.lock:
             self.limit = {"kind": kind, "code": code[:80], "at": time.time()}
-            if kind == "signed_out" or (clear_missing and kind == "not_installed"):
+            if kind == "signed_out" or (self.clear_missing and kind == "not_installed"):
                 self.status = None
 
     def note_success(self) -> None:
         with self.lock:
             self.limit = None
+
+    def snapshot(
+        self,
+        usage_page: str,
+        install_page: str,
+        windows_of: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
+    ) -> Dict[str, Any]:
+        """Copy the check, quota and refusal from the same point in time."""
+        with self.lock:
+            check = self.status.copy() if self.status is not None else None
+            limit = self.limit.copy() if self.limit else None
+            usage, usage_at = self.usage.copy(), self.usage_at
+        visible = self.usage_from_events or (check and check.get("signed_in"))
+        windows = windows_of(usage) if windows_of and visible else []
+        return {
+            "check": check,
+            "windows": windows,
+            "windows_at": usage_at if windows else None,
+            "limit": limit,
+            "usage_page": usage_page,
+            "install_page": install_page,
+        }
+
+    def reset_for_tests(self) -> None:
+        with self.lock:
+            self.status, self.checked, self.limit = None, 0.0, None
+            self.usage, self.usage_at = {}, None
+
+
+def command(path: str, arguments: str) -> str:
+    """Display the manual sign-in command, quoting paths with spaces."""
+    quoted = f'"{path}"' if " " in path else path
+    return f"{quoted} {arguments}"
+
+
+def config_issue(
+    roles: List[str],
+    provider: str,
+    label: str,
+    path: Optional[str],
+    cached_status: Callable[[], Optional[Dict[str, Any]]],
+    *,
+    missing: str,
+    signed_out: str,
+    account_field: str = "signed_in",
+) -> Optional[tuple[str, str, Dict[str, str]]]:
+    """Never start a program while validating settings. An unknown sign-in is inconclusive."""
+    if path is None:
+        kind, reason = "missing", missing
+    else:
+        status = cached_status()
+        if not status or not status["installed"] or status[account_field] is not False:
+            return None
+        kind, reason = "signed_out", signed_out
+    used_by = ", ".join(roles)
+    return f"{provider}_{kind}", f"{label} is used by {used_by}, but {reason}", {"roles": used_by}

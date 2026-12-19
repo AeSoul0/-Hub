@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
+from plan_cli import WINDOWS, ask, fake_program, seen
 from pydantic_ai.direct import model_request, model_request_stream
 from pydantic_ai.messages import (
     BinaryContent,
@@ -39,7 +39,6 @@ from app.agent_engine.catalog import _mistral, provider_models
 from app.api import claude_code as claude_code_api
 from app.llm_config import claude_code, pricing, provider_limits
 
-WINDOWS = os.name == "nt"
 TOOL = ToolDefinition(
     name="read_clock",
     description="Read the clock.",
@@ -117,40 +116,22 @@ out({"type": "result", "subtype": "success", "is_error": False,
 """
 
 
-def fake_program(folder: Path, status: Dict[str, Any]) -> Path:
-    folder.mkdir(parents=True, exist_ok=True)
-    script = folder / "fake_claude.py"
-    script.write_text(FAKE, encoding="utf-8")
+def fake_claude(folder: Path, status: Dict[str, Any]) -> Path:
+    program = fake_program(folder, "claude", FAKE)
     (folder / "status.txt").write_text(json.dumps(status), encoding="utf-8")
-    if WINDOWS:
-        program = folder / "claude.cmd"
-        program.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
-    else:
-        program = folder / "claude"
-        program.write_text(f"#!{sys.executable}\n{FAKE}", encoding="utf-8")
-        program.chmod(0o755)
     return program
 
 
 @pytest.fixture
 def fake(tmp_path, monkeypatch):
     claude_code.reset_for_tests()
-    program = fake_program(tmp_path / "bin", {"loggedIn": True, "authMethod": "claude.ai"})
+    program = fake_claude(tmp_path / "bin", {"loggedIn": True, "authMethod": "claude.ai"})
     monkeypatch.setenv(claude_code.PATH_SETTING, str(program))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-anthropic-key-not-for-the-plan")
     monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "outer")
     yield tmp_path / "bin"
     claude_code.reset_for_tests()
-
-
-def seen(folder: Path) -> Dict[str, Any]:
-    value: Dict[str, Any] = json.loads((folder / "seen.json").read_text(encoding="utf-8"))
-    return value
-
-
-def ask(text: str, instructions: str = "Be brief.") -> List[Any]:
-    return [ModelRequest(parts=[UserPromptPart(content=text)], instructions=instructions)]
 
 
 def params() -> ModelRequestParameters:
@@ -184,7 +165,7 @@ def test_the_program_is_found_on_path_or_in_the_installer_folder(tmp_path, monke
 
     # Opened from the Dock or the Start menu, PATH lacks ~/.local/bin: found there anyway.
     local = home / ".local" / "bin"
-    program = fake_program(local, {})
+    program = fake_claude(local, {})
     if WINDOWS:
         program = program.rename(local / "claude.exe")
     assert claude_code.cli_path() == str(program)
@@ -374,6 +355,10 @@ async def test_the_limits_show_the_plan_once_signed_in(fake):
     claude_code.note_rate_limit({"status": "allowed", "rateLimitType": "five_hour", "utilization": 0.5})
     entry = provider_limits._claude_code()
     assert entry is not None and entry.state == "ok" and entry.windows[0].used_percent == 50.0
+    # A sign-in probe reports no quota and must preserve the last turn's window.
+    before = claude_code.status()
+    await claude_code.check(refresh=True)
+    assert claude_code.status() == before
     claude_code.note_failure("limit", "429")
     entry = provider_limits._claude_code()
     assert entry is not None and (entry.state, entry.reason) == ("limited", "claude_limited")
@@ -440,6 +425,6 @@ def test_on_macos_the_terminal_app_runs_it(monkeypatch):
 
 def test_the_login_command_quotes_a_path_with_spaces(tmp_path, monkeypatch):
     folder = tmp_path / "Program Files"
-    program = fake_program(folder, {})
+    program = fake_claude(folder, {})
     monkeypatch.setenv(claude_code.PATH_SETTING, str(program))
     assert claude_code.login_command() == f'"{program}" auth login --claudeai'

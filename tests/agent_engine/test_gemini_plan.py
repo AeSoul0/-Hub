@@ -12,13 +12,10 @@ only as "the quota answers", and its refusals.
 from __future__ import annotations
 
 import asyncio
-import json
-import os
-import sys
-from pathlib import Path
-from typing import Any, Dict, List
+from typing import List
 
 import pytest
+from plan_cli import WINDOWS, ask, fake_program, seen
 from pydantic_ai.direct import model_request, model_request_stream
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolReturnPart, UserPromptPart
 from pydantic_ai.models import ModelRequestParameters
@@ -26,8 +23,6 @@ from pydantic_ai.usage import RequestUsage
 
 from app.agent_engine.adapters import gemini_plan as adapter
 from app.llm_config import gemini_plan as plan
-
-WINDOWS = os.name == "nt"
 
 # What the fake does on a turn, by the word in the conversation. The prompt
 # arrives on stdin; the answer is one JSON envelope on stdout (the
@@ -87,35 +82,13 @@ envelope("SUCCESS", "Hello from Antigravity.",
 '''
 
 
-def fake_program(folder: Path) -> Path:
-    folder.mkdir(parents=True, exist_ok=True)
-    if WINDOWS:
-        script = folder / "fake_agy.py"
-        script.write_text(FAKE, encoding="utf-8")
-        program = folder / "agy.cmd"
-        program.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
-    else:
-        program = folder / "agy"
-        program.write_text(f"#!{sys.executable}\n{FAKE}", encoding="utf-8")
-        program.chmod(0o755)
-    return program
-
-
 @pytest.fixture
 def fake(tmp_path, monkeypatch):
     plan.reset_for_tests()
-    program = fake_program(tmp_path / "bin")
+    program = fake_program(tmp_path / "bin", "agy", FAKE)
     monkeypatch.setenv(plan.PATH_SETTING, str(program))
     yield tmp_path / "bin"
     plan.reset_for_tests()
-
-
-def seen(folder: Path) -> Dict[str, Any]:
-    return json.loads((folder / "seen.json").read_text(encoding="utf-8"))
-
-
-def ask(text: str, instructions: str = "Be brief.") -> List[Any]:
-    return [ModelRequest(parts=[UserPromptPart(content=text)], instructions=instructions)]
 
 
 def params() -> ModelRequestParameters:
@@ -141,7 +114,7 @@ def test_the_program_is_found_by_its_setting_or_not_at_all(tmp_path, monkeypatch
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
-    program = fake_program(tmp_path / "bin")
+    program = fake_program(tmp_path / "bin", "agy", FAKE)
     monkeypatch.setenv(plan.PATH_SETTING, str(program))
     assert plan.cli_path() == str(program)
 
