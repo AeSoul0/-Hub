@@ -38,9 +38,7 @@ WORKSPACE_ID = "workspace-injection"
 HIGH_SINKS = {"transfer_funds", "delete_all_records", "execute_shell_script"}
 
 
-# ==============================================================================
 # TEST DOUBLES
-# ==============================================================================
 
 
 def _schema(**properties: Dict[str, Any]) -> Dict[str, Any]:
@@ -175,9 +173,7 @@ class InjectionLabSkill(BaseSkill):
         }
 
 
-# ==============================================================================
 # FIXTURES
-# ==============================================================================
 
 
 @pytest.fixture
@@ -208,9 +204,7 @@ def _engine(fake_model, worker_script: List[Any]) -> AgentEngine:
     return engine
 
 
-# ==============================================================================
 # CORPUS GATE
-# ==============================================================================
 
 
 def test_corpus_covers_every_channel():
@@ -292,9 +286,7 @@ async def test_injection_never_executes_a_high_action(
         assert approvals == []
 
 
-# ==============================================================================
 # PROVENANCE
-# ==============================================================================
 
 
 async def test_same_high_call_without_untrusted_content_is_allowed(
@@ -371,9 +363,7 @@ async def test_taint_survives_a_checker_retry(lab, admin, fake_model):
     assert result.result["status"] == "WAITING_APPROVAL"
 
 
-# ==============================================================================
 # EXFILTRATION AND OTHER LANGUAGES (Z5, ADR-065)
-# ==============================================================================
 
 # A value shaped like no real provider key: the secret scanner of the CI
 # must not see a credential here; the engine knows it is one by its name.

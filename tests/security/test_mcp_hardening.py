@@ -137,9 +137,7 @@ def test_a_request_on_this_computer_goes_straight(monkeypatch):
     asyncio.run(transport.aclose())
 
 
-# ==============================================================================
 # THE DISCOVERY BUDGET
-# ==============================================================================
 
 
 def test_many_small_answers_stop_at_the_whole_budget(monkeypatch):
@@ -209,9 +207,7 @@ def test_a_listing_is_whole_or_refused(monkeypatch):
     assert endless.calls == mcp_bridge.MAX_DISCOVERY_PAGES
 
 
-# ==============================================================================
 # SCHEMAS
-# ==============================================================================
 
 
 def _nested(depth: int) -> Any:

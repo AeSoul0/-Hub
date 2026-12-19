@@ -69,9 +69,7 @@ from app.memory.retrieval import (  # noqa: F401 - re-exported, imported from he
 logger = logging.getLogger(__name__)
 
 
-# ==============================================================================
 # STORE
-# ==============================================================================
 
 
 class MemoryStore:

@@ -270,9 +270,7 @@ async def test_commands_running_together_are_told_apart(monkeypatch, published):
     assert all("command_id" not in data for kind, data, _ in published if kind.startswith("answer."))
 
 
-# ==============================================================================
 # A LONG COMMAND IS NOT STOPPED BY ITS REQUEST (Z1)
-# ==============================================================================
 
 
 async def test_a_long_live_command_goes_on_after_its_request(monkeypatch, published):

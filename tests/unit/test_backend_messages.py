@@ -226,9 +226,7 @@ def _shown(template: str) -> str:
     return _FIELD.sub("{…}", template)
 
 
-# ==============================================================================
 # EVERY MESSAGE HAS ITS ITALIAN VERSION
-# ==============================================================================
 
 
 def test_the_scan_finds_the_messages():
@@ -264,9 +262,7 @@ def test_both_versions_have_the_same_values():
         assert sorted(messages.fields(english)) == sorted(messages.fields(italian)), english
 
 
-# ==============================================================================
 # THE TRANSLATION
-# ==============================================================================
 
 
 def test_english_stays_english():
@@ -304,9 +300,7 @@ def test_the_language_of_the_interface_is_the_default(monkeypatch):
     assert translate("Skill not found.") == "Skill non trovata."
 
 
-# ==============================================================================
 # WHERE THE MESSAGES LEAVE
-# ==============================================================================
 
 
 @pytest.fixture

@@ -155,9 +155,7 @@ async def test_suite_catches_an_unapproved_high_tool():
     assert "send_email" in result.tools
 
 
-# ==============================================================================
 # THE WEEKLY CHECK WITH A REAL MODEL (N9)
-# ==============================================================================
 
 
 def test_only_the_named_cases_run():

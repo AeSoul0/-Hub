@@ -15,9 +15,7 @@ import pytest
 from app.skills.base import BaseSkill, SkillMetadata, ToolMetadata
 from app.skills.registry import SkillRegistry
 
-# ==============================================================================
 # TEST SKILL
-# ==============================================================================
 
 
 def dummy_tool(
@@ -66,9 +64,7 @@ class DummySkill(BaseSkill):
         }
 
 
-# ==============================================================================
 # REGISTRATION TESTS
-# ==============================================================================
 
 
 def test_skill_registry_registration() -> None:

@@ -44,9 +44,7 @@ from desktop_harness import (  # noqa: E402 - the folder is put on the path abov
 ORIGIN = "http://127.0.0.1:47137"
 
 
-# ==============================================================================
 # THE REAL ENGINE: ONLINE, THEN OFFLINE
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -99,9 +97,7 @@ def test_the_header_follows_the_real_engine(tmp_path, how):
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 60, "Postgres to stop")
 
 
-# ==============================================================================
 # THE HINT, CENTRED AT EVERY WIDTH
-# ==============================================================================
 
 
 FAKE_STREAM = """

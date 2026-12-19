@@ -18,9 +18,7 @@ from duckduckgo_search import DDGS
 from app.core.security import Permission
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
-# ==============================================================================
 # WEB SEARCH TOOL
-# ==============================================================================
 
 
 logger = logging.getLogger(__name__)
@@ -46,9 +44,7 @@ def perform_web_search(query: str) -> str:
         return f"Web search error: {exc}"
 
 
-# ==============================================================================
 # WEB SEARCH SKILL
-# ==============================================================================
 
 
 class WebSearchSkill(BaseSkill):

@@ -34,9 +34,7 @@ from app.runtime.audit_chain import append_audit_record
 logger = logging.getLogger(__name__)
 
 
-# ==============================================================================
 # INVOCATION / RESULT CONTRACTS
-# ==============================================================================
 
 
 class ToolInvocation(BaseModel):
@@ -64,9 +62,7 @@ class ToolResult(BaseModel):
     audit_id: Optional[str] = None
 
 
-# ==============================================================================
 # TOOL GATEWAY
-# ==============================================================================
 
 
 # How long a call waits for the same call that another caller is running

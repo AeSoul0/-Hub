@@ -52,9 +52,7 @@ class ApprovalDecision(BaseModel):
     decision: Literal["allow", "deny", "ALLOW", "DENY"]
 
 
-# ==============================================================================
 # BACKGROUND RESUME
-# ==============================================================================
 
 
 async def resume_after_decision(approval: Dict[str, Any]) -> None:
@@ -109,9 +107,7 @@ def _schedule_resume(approval: Dict[str, Any]) -> None:
     task.add_done_callback(_resume_tasks.discard)
 
 
-# ==============================================================================
 # ROUTES
-# ==============================================================================
 
 
 def _parked_call(approval: Dict[str, Any]) -> Dict[str, Any] | None:

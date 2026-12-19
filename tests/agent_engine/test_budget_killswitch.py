@@ -37,9 +37,7 @@ WORKSPACE_ID = "workspace-m4"
 KILL_SWITCH_DEADLINE_SECONDS = 3.0
 
 
-# ==============================================================================
 # TEST DOUBLES
-# ==============================================================================
 
 
 class OpsSkill(BaseSkill):
@@ -98,9 +96,7 @@ class OpsSkill(BaseSkill):
         }
 
 
-# ==============================================================================
 # FIXTURES
-# ==============================================================================
 
 
 @pytest.fixture
@@ -139,9 +135,7 @@ def _run_row(db_session_factory, run_id: str) -> Dict[str, Any]:
         return {"status": row.status.lower(), "snapshot": json.loads(row.input_data)}
 
 
-# ==============================================================================
 # PRICING
-# ==============================================================================
 
 
 def test_usage_is_priced_from_configuration():
@@ -183,9 +177,7 @@ def test_input_from_the_prompt_cache_is_priced_at_its_own_rate(monkeypatch):
     assert odd.cost >= 0
 
 
-# ==============================================================================
 # EXIT: RUN COST == SUM OF USAGE
-# ==============================================================================
 
 
 async def test_run_cost_equals_the_sum_of_model_usage(ops, user, fake_model, db_session_factory, agent_infrastructure):
@@ -219,9 +211,7 @@ async def test_run_cost_equals_the_sum_of_model_usage(ops, user, fake_model, db_
     assert SpendLedger.spent(user.id, current_period()) == 8
 
 
-# ==============================================================================
 # EXIT: BUDGET STOPS THE RUN MID-LOOP
-# ==============================================================================
 
 
 async def test_run_budget_stops_the_loop_midway(ops, user, fake_model, db_session_factory, monkeypatch):
@@ -346,9 +336,7 @@ async def test_spend_ledger_failure_blocks_model_calls(ops, user, fake_model, mo
     assert engine.model_requests == []
 
 
-# ==============================================================================
 # EXIT: KILL SWITCH INTERRUPTS A LONG TOOL
-# ==============================================================================
 
 
 async def _start_long_run(engine: AgentEngine, user: Principal, ops: OpsSkill):
@@ -441,9 +429,7 @@ async def test_kill_switch_permissions(user, agent_infrastructure):
     assert run_registry.get("run-x").token.is_cancelled is False
 
 
-# ==============================================================================
 # DASHBOARD
-# ==============================================================================
 
 
 async def test_stats_report_inferences_cost_and_failed_tools(ops, user, fake_model):
@@ -476,9 +462,7 @@ async def test_stats_report_inferences_cost_and_failed_tools(ops, user, fake_mod
     assert stats["failed_tool_calls"] == {"total": 1, "by_tool": {"ping": 1}}
 
 
-# ==============================================================================
 # RUN TOTALS, HISTORY AND TIMELINE (F2)
-# ==============================================================================
 
 
 async def _drain() -> None:

@@ -111,9 +111,7 @@ def _remembered(client) -> List[str]:
     return [memory["content"] for memory in client.get("/api/memory").json()["memories"]]
 
 
-# ==============================================================================
 # 1. OPENING AND CLOSING
-# ==============================================================================
 
 
 def test_opening_and_closing_for_days_keeps_everything(tmp_path):
@@ -194,9 +192,7 @@ def test_opening_and_closing_for_days_keeps_everything(tmp_path):
     assert (engine.data_dir / "flight_recorder.jsonl").is_file()
 
 
-# ==============================================================================
 # 2. QUICK TO USE
-# ==============================================================================
 
 
 def test_the_pages_data_and_a_command_answer_quickly(tmp_path):
@@ -231,9 +227,7 @@ def test_the_pages_data_and_a_command_answer_quickly(tmp_path):
             assert _measure("approval_to_answer", run["to_end"]) < BUDGET["to_answer"]
 
 
-# ==============================================================================
 # 3. IN A REAL BROWSER
-# ==============================================================================
 
 
 PAGES = [

@@ -20,9 +20,7 @@ from app.contracts.models import AgentRun, AgentRunStatus
 from app.core.clock import utc_now
 from app.domain.models.runtime_state import AgentRun as DbAgentRun
 
-# ==============================================================================
 # TEST FIXTURES
-# ==============================================================================
 
 
 def make_run(
@@ -118,9 +116,7 @@ def make_db_record(
     return record
 
 
-# ==============================================================================
 # PERSISTENCE TESTS
-# ==============================================================================
 
 
 @patch(
@@ -283,9 +279,7 @@ def test_save_agent_run_rejects_cross_principal_overwrite(
     mock_db.commit.assert_not_called()
 
 
-# ==============================================================================
 # LOAD TESTS
-# ==============================================================================
 
 
 @patch(

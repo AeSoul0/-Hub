@@ -85,9 +85,7 @@ def _settle(model: WordsModel, quiet: float = 3.0, timeout: float = 120) -> None
     raise AssertionError("The model kept being asked.")
 
 
-# ==============================================================================
 # 1. STEER THROUGH THE API
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -132,9 +130,7 @@ def test_a_note_reaches_the_running_command_and_its_answer_follows_it(tmp_path):
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. QUEUE AND STEER IN THE PAGE
-# ==============================================================================
 
 
 TEXT = {

@@ -130,9 +130,7 @@ class ProviderLimit:
     manage_url: Optional[str] = None
 
 
-# ==============================================================================
 # RATE LIMITS SEEN IN ANSWERS (ANTHROPIC, OFFICIAL SDK)
-# ==============================================================================
 
 
 _seen: Dict[str, tuple[float, List[Window]]] = {}
@@ -275,9 +273,7 @@ def invalidate() -> None:
         _cache = None
 
 
-# ==============================================================================
 # EACH PROVIDER
-# ==============================================================================
 
 
 def _key(provider: str) -> Optional[str]:
@@ -472,9 +468,7 @@ async def _openrouter(client: Any) -> Optional[ProviderLimit]:
     return entry
 
 
-# ==============================================================================
 # ALL OF THEM
-# ==============================================================================
 
 
 _cache: Optional[tuple[float, List[Dict[str, Any]]]] = None

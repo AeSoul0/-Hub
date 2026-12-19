@@ -148,9 +148,7 @@ def _engine(fake_model, script: List[Any]) -> AgentEngine:
     )
 
 
-# ==============================================================================
 # ENGINES AND PIPELINE
-# ==============================================================================
 
 
 def test_voice_off_means_no_engine(monkeypatch):
@@ -215,9 +213,7 @@ async def test_speech_is_best_effort(voice_on, monkeypatch):
     assert await speak("Luce accesa.") == ("", "")
 
 
-# ==============================================================================
 # POLICY
-# ==============================================================================
 
 
 def _decide(admin: Principal, risk: str, channel: str, untrusted: bool = False) -> str:
@@ -254,9 +250,7 @@ def test_voice_rule(admin, risk, channel, expected):
     assert _decide(admin, risk, channel) == expected
 
 
-# ==============================================================================
 # END TO END
-# ==============================================================================
 
 
 async def test_high_action_asked_by_voice_waits_for_approval(
@@ -344,9 +338,7 @@ def test_voice_run_marks_its_subagents():
     assert AgentRuntime._input_channel({"task": {"input_channel": "VOICE!"}}) == "text"
 
 
-# ==============================================================================
 # HTTP
-# ==============================================================================
 
 
 def _listen_client(captured: List[Dict[str, Any]], admin: Principal) -> TestClient:

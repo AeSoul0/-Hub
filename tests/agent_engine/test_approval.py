@@ -15,9 +15,7 @@ from app.agent_engine.approval.manager import TIMEOUT_DECIDER, ApprovalClosedErr
 from app.core.clock import utc_now
 from app.domain.models.audit import ApprovalRecord
 
-# ==============================================================================
 # TEST FIXTURES
-# ==============================================================================
 
 
 SESSION_ID = "session_1"
@@ -71,9 +69,7 @@ def configure_query(mock_session_local, record):
     return mock_db
 
 
-# ==============================================================================
 # TESTS
-# ==============================================================================
 
 
 @pytest.mark.anyio

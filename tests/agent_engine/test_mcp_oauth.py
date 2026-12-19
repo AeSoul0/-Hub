@@ -44,9 +44,7 @@ CALLBACK = "http://localhost:8000" + mcp_oauth.CALLBACK_PATH
 RETURN_TO = "http://localhost:3000/control-plane/tools"
 
 
-# ==============================================================================
 # AN MCP SERVER WITH ITS OWN AUTHORIZATION SERVER
-# ==============================================================================
 
 
 @pytest.fixture
@@ -122,9 +120,7 @@ async def _browser(page: str) -> Dict[str, str]:
     return {key: values[0] for key, values in parse_qs(urlsplit(location).query).items()}
 
 
-# ==============================================================================
 # SIGNING IN, END TO END
-# ==============================================================================
 
 
 async def test_a_server_that_wants_a_sign_in_is_signed_in_once(secure_server, registry):
@@ -259,9 +255,7 @@ async def test_a_refused_sign_in_ends_its_flow(secure_server):
     assert not mcp_oauth.signed_in(secure_server.url)
 
 
-# ==============================================================================
 # STORAGE AND LIMITS
-# ==============================================================================
 
 
 class Keyring:
@@ -348,9 +342,7 @@ def test_needs_login_reads_the_whole_chain():
     assert not mcp_oauth.needs_login(RuntimeError("500 Internal Server Error"))
 
 
-# ==============================================================================
 # THE ROUTES
-# ==============================================================================
 
 
 def _request(origin: str = "http://localhost:3000") -> Any:

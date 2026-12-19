@@ -88,9 +88,7 @@ from app.agent_engine.runtime_loop import (  # noqa: E402 - mixin split: the mix
 )
 from app.agent_engine.runtime_start import StartMixin  # noqa: E402 - mixin split: the mixins compose after this module's setup
 
-# ==============================================================================
 # AGENT RUNTIME
-# ==============================================================================
 
 
 @dataclass(frozen=True, kw_only=True)

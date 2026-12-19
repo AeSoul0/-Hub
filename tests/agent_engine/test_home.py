@@ -76,9 +76,7 @@ def published(monkeypatch, tmp_path) -> List[Tuple[str, str]]:
     mqtt.set_publisher(None)
 
 
-# ==============================================================================
 # DEVICE FILE
-# ==============================================================================
 
 
 def test_every_problem_is_reported_at_once():
@@ -133,9 +131,7 @@ def test_messages():
     assert lock_message(devices["front_door"], locked=False)[1] == json.dumps({"state": "UNLOCK"})
 
 
-# ==============================================================================
 # TOOLS
-# ==============================================================================
 
 
 async def test_tools_publish_to_the_declared_topic(published):
@@ -204,9 +200,7 @@ def test_configuration_check(published, monkeypatch, tmp_path):
     assert codes["home_devices_invalid"] == "error"
 
 
-# ==============================================================================
 # END TO END
-# ==============================================================================
 
 
 @pytest.fixture
@@ -260,9 +254,7 @@ async def test_unlocking_a_door_waits_for_approval(home, admin, fake_model, db_s
         assert approval.decision is None and approval.risk.lower() == "high"
 
 
-# ==============================================================================
 # REAL BROKER
-# ==============================================================================
 
 
 @pytest.mark.skipif(not os.getenv("AEHUB_TEST_MQTT_URL"), reason="no MQTT broker (AEHUB_TEST_MQTT_URL)")

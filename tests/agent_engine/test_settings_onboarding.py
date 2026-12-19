@@ -94,9 +94,7 @@ def issue_codes(issues: List[Any]) -> Dict[str, str]:
     }
 
 
-# ==============================================================================
 # RESOLUTION ORDER
-# ==============================================================================
 
 
 def test_stored_value_wins_and_applies_without_restart(monkeypatch):
@@ -149,9 +147,7 @@ def test_candidate_values_are_visible_only_inside_the_context(monkeypatch):
     assert config_value("OPENAI_MODEL") == "stored-model"
 
 
-# ==============================================================================
 # VALIDATION
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -209,9 +205,7 @@ def test_a_broken_routing_blocks_only_model_changes(monkeypatch):
     assert validate_changes({"AEHUB_CHECKER_MODEL": "critic-model"}) == {"AEHUB_CHECKER_MODEL": "critic-model"}
 
 
-# ==============================================================================
 # CONFIGURATION CHECK
-# ==============================================================================
 
 
 def test_check_configuration_explains_what_to_fix(monkeypatch, tmp_path):
@@ -259,9 +253,7 @@ def test_check_configuration_flags_a_critic_equal_to_the_worker(monkeypatch):
     assert issue_codes(check_configuration())["routing_invalid"] == "error"
 
 
-# ==============================================================================
 # HTTP
-# ==============================================================================
 
 
 def test_settings_http_contract(agent_infrastructure, db_session_factory, monkeypatch):
@@ -359,9 +351,7 @@ def test_an_mcp_risk_goes_below_its_floor_never_and_down_only_when_confirmed(
     assert raised.status_code == 200
 
 
-# ==============================================================================
 # ONBOARDING, END TO END
-# ==============================================================================
 
 
 class ScriptedOpenAI:

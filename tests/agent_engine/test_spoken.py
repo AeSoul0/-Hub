@@ -54,9 +54,7 @@ CALCULATION = (
 )
 
 
-# ==============================================================================
 # THE RULES
-# ==============================================================================
 
 
 def test_the_block_is_split_from_the_full_answer():
@@ -139,9 +137,7 @@ def test_the_worker_and_the_critic_are_told():
     assert "<spoken>" in SPOKEN_INSTRUCTION
 
 
-# ==============================================================================
 # A RUN
-# ==============================================================================
 
 
 def run_row(db_session_factory, run_id: str) -> DbAgentRun:
@@ -196,9 +192,7 @@ async def test_a_subagent_never_fills_the_command_spoken_answer(monkeypatch):
     assert current_slot() is None
 
 
-# ==============================================================================
 # THE REPLY OF A COMMAND
-# ==============================================================================
 
 
 @pytest.fixture

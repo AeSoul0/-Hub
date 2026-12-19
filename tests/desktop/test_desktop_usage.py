@@ -68,9 +68,7 @@ def _only_the_worker_priced(put: Any) -> None:
     assert "settings" in priced, priced
 
 
-# ==============================================================================
 # 1. THROUGH THE API
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -110,9 +108,7 @@ def test_the_stats_say_what_each_model_was_asked_and_never_pass_an_estimate_off_
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. IN THE PAGE
-# ==============================================================================
 
 
 TEXT = {

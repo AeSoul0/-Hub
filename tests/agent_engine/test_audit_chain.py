@@ -106,9 +106,7 @@ def test_deleted_link_breaks_the_chain(db_session_factory):
     assert result.broken_at_seq == 2
 
 
-# ==============================================================================
 # FAIL-CLOSED GATEWAY
-# ==============================================================================
 
 
 def _invocation() -> ToolInvocation:

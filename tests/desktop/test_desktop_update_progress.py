@@ -63,9 +63,7 @@ def _rustc() -> str:
     return rustc
 
 
-# ==============================================================================
 # THE DECISIONS (update_progress.rs, built on its own)
-# ==============================================================================
 
 
 def test_the_progress_rules_pass_their_own_tests(tmp_path):

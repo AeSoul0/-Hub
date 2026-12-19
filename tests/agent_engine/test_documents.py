@@ -115,9 +115,7 @@ def write(root: Path, relative: str, content: str, mtime: float = 1_700_000_000)
     return path
 
 
-# ==============================================================================
 # CHUNKING AND EXTRACTION
-# ==============================================================================
 
 
 def test_chunks_keep_their_line_numbers():
@@ -155,9 +153,7 @@ def test_pdf_chunks_are_located_by_page():
     ]
 
 
-# ==============================================================================
 # INCREMENTAL INDEX
-# ==============================================================================
 
 
 def test_sync_indexes_supported_files_and_skips_the_rest(folder, index):
@@ -289,9 +285,7 @@ def test_document_chunks_are_untrusted_and_outside_user_memory(folder, index, db
     assert user_memory.search("tomatoes water morning") == []
 
 
-# ==============================================================================
 # CITATIONS
-# ==============================================================================
 
 
 def test_only_citations_of_indexed_locations_are_valid(folder, index):
@@ -312,9 +306,7 @@ def test_only_citations_of_indexed_locations_are_valid(folder, index):
     assert missing_citations("No citations here.", WORKSPACE_ID, index._session_factory) == []
 
 
-# ==============================================================================
 # TOOL
-# ==============================================================================
 
 
 def test_search_tool_returns_tagged_untrusted_excerpts(folder, db_session_factory, monkeypatch):
@@ -359,9 +351,7 @@ def test_search_tool_metadata():
     assert metadata.idempotent is False
 
 
-# ==============================================================================
 # API
-# ==============================================================================
 
 
 def client(principal: Principal) -> TestClient:
@@ -422,9 +412,7 @@ def test_indexed_attachment_uses_only_the_selected_workspace_file(folder, index,
         answer.assert_not_awaited()
 
 
-# ==============================================================================
 # EVAL GATE
-# ==============================================================================
 
 
 async def test_the_eval_gate_fails_an_invented_citation():

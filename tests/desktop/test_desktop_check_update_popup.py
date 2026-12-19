@@ -105,9 +105,7 @@ def _check(monkeypatch, found: dict, principal: Principal = ADMIN):
     return TestClient(app).post("/api/system/updates/check")
 
 
-# ==============================================================================
 # THE ENGINE TELLS THE SHELL (backend/app/desktop/shell.py)
-# ==============================================================================
 
 
 def test_a_newer_version_opens_the_apps_dialog(monkeypatch, stdout, desktop):
@@ -188,9 +186,7 @@ def test_the_engine_and_the_shell_name_the_same_event():
         assert f'"{event}" => offer_update(app.clone(), Check::Asked)' in source
 
 
-# ==============================================================================
 # THE SHELL'S DIALOG (main.rs, update_progress.rs)
-# ==============================================================================
 
 
 def _function(source: str, name: str) -> str:
@@ -251,9 +247,7 @@ def test_the_dialog_rules_pass_their_own_tests(tmp_path):
         assert f"tests::{name} ... ok" in run.stdout, run.stdout
 
 
-# ==============================================================================
 # THE NOTES (release_manifest.py, docs/releases/)
-# ==============================================================================
 
 
 def _manifest():

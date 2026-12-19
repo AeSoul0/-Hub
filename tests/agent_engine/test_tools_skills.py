@@ -140,9 +140,7 @@ def _client(*routers: Any, principal: Principal = ADMIN) -> TestClient:
     return TestClient(app)
 
 
-# ==============================================================================
 # DISABLED TOOLS AND THE SKILL INDEX
-# ==============================================================================
 
 
 def _decide(tool: str, risk: str = "LOW") -> str:
@@ -257,9 +255,7 @@ async def test_disabled_tool_is_hidden_and_never_runs(agent_infrastructure, fake
     assert "disabled in the Control Plane" in json.dumps(requests[-1]["input"], default=str)
 
 
-# ==============================================================================
 # SKILL.MD
-# ==============================================================================
 
 
 def test_parse_reads_name_description_and_keeps_the_text():
@@ -406,9 +402,7 @@ async def test_download_follows_https_redirects_and_caps_the_size(monkeypatch):
         await fetch_skill_md("https://example.com/missing", transport=transport)
 
 
-# ==============================================================================
 # IMPORTED SKILLS OVER HTTP
-# ==============================================================================
 
 
 @pytest.fixture
@@ -530,9 +524,7 @@ async def test_same_high_call_without_a_skill_runs(agent_infrastructure, fake_mo
     assert all("use_skill" not in tool_names(request) for request in worker._client.responses.requests)
 
 
-# ==============================================================================
 # CATALOG AND AUDIT
-# ==============================================================================
 
 
 def test_tool_catalog(monkeypatch, tmp_path):

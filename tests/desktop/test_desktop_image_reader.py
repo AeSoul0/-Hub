@@ -101,9 +101,7 @@ def _engine(tmp_path: Path, model: MistralServer) -> Engine:
     )
 
 
-# ==============================================================================
 # 1. THE ROUTE, AND WHAT THE MODEL GETS
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -154,9 +152,7 @@ def test_the_route_and_an_image_named_for_a_model_that_cannot_read_it(tmp_path):
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. THE WARNING IN THE PAGE
-# ==============================================================================
 
 
 def _launch(playwright: Any) -> Any:

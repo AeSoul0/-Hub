@@ -93,9 +93,7 @@ def _connect(scope: str = SCOPES) -> None:
     )
 
 
-# ==============================================================================
 # THE SIGN-IN
-# ==============================================================================
 
 
 def test_a_first_sign_in_registers_this_installation():
@@ -237,9 +235,7 @@ def test_the_sign_in_goes_back_only_to_an_origin_of_aehub(api):
     assert refused.status_code == 403
 
 
-# ==============================================================================
 # REQUESTS ON THE PLAN
-# ==============================================================================
 
 
 def _stream(text: str) -> bytes:
@@ -399,9 +395,7 @@ async def test_the_role_editor_lists_the_plans_models(monkeypatch):
     assert models[0]["name"] == "GPT A"
 
 
-# ==============================================================================
 # PRICE AND CONFIGURATION
-# ==============================================================================
 
 
 def test_the_plan_has_no_price_per_token():

@@ -19,9 +19,7 @@ from app.memory.store import MemoryKind, MemoryStore
 
 from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
-# ==============================================================================
 # TRUSTED EXECUTION CONTEXT
-# ==============================================================================
 
 
 @dataclass(frozen=True)
@@ -160,9 +158,7 @@ def _save(content: str, kind: MemoryKind, label: str, tool: str, replaces: str =
     return f"{label} memory saved{suffix}: {content}"
 
 
-# ==============================================================================
 # NATIVE MEMORY TOOLS
-# ==============================================================================
 
 
 def save_semantic_memory(fact: str, replaces: str = "") -> str:
@@ -192,9 +188,7 @@ def save_user_preference(preference: str, replaces: str = "") -> str:
     return _save(preference, MemoryKind.PREFERENCE, "Preference", "save_user_preference", replaces)
 
 
-# ==============================================================================
 # SKILL DEFINITION
-# ==============================================================================
 
 
 def _memory_tool(name: str, description: str, examples: List[str], field: str) -> ToolMetadata:

@@ -145,9 +145,7 @@ def _direct() -> httpx.AsyncHTTPTransport:
     return httpx.AsyncHTTPTransport()
 
 
-# ==============================================================================
 # NOTHING IN USE, AND PROVIDERS WITH NO OFFICIAL ENDPOINT
-# ==============================================================================
 
 
 async def test_no_provider_in_use_lists_nothing() -> None:
@@ -227,9 +225,7 @@ async def test_chatgpt_plan_shows_the_five_hour_and_weekly_windows_openai_report
     assert entry["at"] is not None
 
 
-# ==============================================================================
 # EXPIRED OR REFUSED SIGN-INS AND KEYS
-# ==============================================================================
 
 
 async def test_chatgpt_sign_in_ended_by_openai_is_signed_out() -> None:
@@ -282,9 +278,7 @@ async def test_openrouter_key_refused_or_expired_is_unauthorized(monkeypatch: py
     assert entry["balance"] is None
 
 
-# ==============================================================================
 # OPENROUTER: THE KEY'S CREDIT, FOR REAL ON THIS MACHINE
-# ==============================================================================
 
 
 async def test_openrouter_credit_left_on_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -417,9 +411,7 @@ async def test_one_provider_failing_never_hides_the_others(monkeypatch: pytest.M
     assert found["groq"]["state"] == "unavailable"
 
 
-# ==============================================================================
 # ANTHROPIC: THE OFFICIAL PYTHON SDK
-# ==============================================================================
 
 RATE_HEADERS = {
     "anthropic-ratelimit-requests-limit": "50",
@@ -507,9 +499,7 @@ async def test_the_adapter_builds_the_anthropic_model_on_the_client_that_keeps_t
     assert any(getattr(hook, "__name__", "") == "keep" for hook in http_client.event_hooks["response"])
 
 
-# ==============================================================================
 # THE CACHE AND THE ROUTE
-# ==============================================================================
 
 
 async def test_answers_are_cached_and_refresh_asks_again(monkeypatch: pytest.MonkeyPatch) -> None:

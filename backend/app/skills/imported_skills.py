@@ -222,9 +222,7 @@ def get_skill() -> ImportedSkillsSkill:
     return _skill
 
 
-# ==============================================================================
 # STORE
-# ==============================================================================
 
 
 def skill_record(row: Any, with_content: bool = False) -> Dict[str, Any]:

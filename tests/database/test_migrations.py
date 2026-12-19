@@ -48,9 +48,7 @@ def _old_startup(engine) -> None:
     Base.metadata.create_all(bind=engine)
 
 
-# ==============================================================================
 # FROM SCRATCH
-# ==============================================================================
 
 
 def test_the_revisions_build_exactly_the_models(empty_database):
@@ -98,9 +96,7 @@ def test_document_search_combines_postgres_full_text_and_pgvector(empty_database
     assert {hit.path for hit in index.search("spesa")} == {"lexical.txt", "semantic.txt"}
 
 
-# ==============================================================================
 # FROM A create_all DATABASE
-# ==============================================================================
 
 
 def test_a_create_all_database_is_marked_and_keeps_its_rows(empty_database):
@@ -135,9 +131,7 @@ def test_a_create_all_database_is_marked_and_keeps_its_rows(empty_database):
     assert _differences(empty_database) == []
 
 
-# ==============================================================================
 # NO create_all AT STARTUP, ONE LINE OF REVISIONS
-# ==============================================================================
 
 
 def test_the_revisions_form_one_line():

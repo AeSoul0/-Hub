@@ -15,9 +15,7 @@ from typing import Any, Dict, List, Optional
 
 from .base import BaseSkill, ToolMetadata
 
-# ==============================================================================
 # SKILL REGISTRY
-# ==============================================================================
 
 
 class SkillRegistry:
@@ -217,8 +215,6 @@ class SkillRegistry:
         return None
 
 
-# ==============================================================================
 # APPLICATION REGISTRY
-# ==============================================================================
 
 skill_registry = SkillRegistry()

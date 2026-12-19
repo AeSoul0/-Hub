@@ -30,9 +30,7 @@ if TYPE_CHECKING:
 from app.core.security import Permission
 from app.skills.base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 
-# ==============================================================================
 # BROWSER TOOL
-# ==============================================================================
 
 
 logger = logging.getLogger(__name__)
@@ -159,9 +157,7 @@ async def browse_and_extract(url: str) -> str:
         return f"Browser Error: {exc}"
 
 
-# ==============================================================================
 # BROWSER SKILL
-# ==============================================================================
 
 
 def browser_available() -> bool:

@@ -40,9 +40,7 @@ SESSION_ID = "session-hitl"
 WORKSPACE_ID = "workspace-hitl"
 
 
-# ==============================================================================
 # TEST DOUBLES
-# ==============================================================================
 
 
 class RecordsSkill(BaseSkill):
@@ -87,9 +85,7 @@ class RecordsSkill(BaseSkill):
         }
 
 
-# ==============================================================================
 # FIXTURES
-# ==============================================================================
 
 
 @pytest.fixture
@@ -222,9 +218,7 @@ def resumed_payload(published: List[Any]) -> Dict[str, Any]:
     return payloads[0]
 
 
-# ==============================================================================
 # HIGH TOOL NEVER RUNS UNAPPROVED
-# ==============================================================================
 
 
 async def test_high_tool_does_not_run_without_approval(
@@ -269,9 +263,7 @@ async def test_high_tool_does_not_run_without_approval(
     assert records_skill.calls == []
 
 
-# ==============================================================================
 # APPROVE -> RESUME -> COMPLETED
-# ==============================================================================
 
 
 async def test_approve_resumes_same_run_to_completion(
@@ -329,9 +321,7 @@ async def test_approve_resumes_same_run_to_completion(
     assert await ApprovalManager.list_pending(WORKSPACE_ID) == []
 
 
-# ==============================================================================
 # DENY AND TIMEOUT
-# ==============================================================================
 
 
 async def test_deny_cancels_run_without_running_tool(
@@ -413,9 +403,7 @@ async def test_timeout_is_deny(
     )
 
 
-# ==============================================================================
 # APPROVAL IS BOUND TO THE EXACT ARGUMENTS
-# ==============================================================================
 
 
 async def test_modified_arguments_invalidate_approval(
@@ -474,9 +462,7 @@ async def test_modified_arguments_invalidate_approval(
     assert records_skill.calls == []
 
 
-# ==============================================================================
 # WORKSPACE ISOLATION
-# ==============================================================================
 
 
 async def test_decider_from_other_workspace_cannot_decide(
@@ -509,9 +495,7 @@ async def test_decider_from_other_workspace_cannot_decide(
     assert approval_row(db_session_factory, parked["approval_id"]).decision is None
 
 
-# ==============================================================================
 # HTTP CONTRACT
-# ==============================================================================
 
 
 def test_approvals_http_contract(
@@ -574,9 +558,7 @@ def test_approvals_http_contract(
     assert client.get("/api/approvals").json() == []
 
 
-# ==============================================================================
 # CONTROL PLANE (M11)
-# ==============================================================================
 
 
 def control_client(principal: Principal) -> TestClient:
@@ -695,9 +677,7 @@ async def test_run_view_and_audit_after_approval(
     assert control_client(STRANGER).get("/api/audit").json()["entries"] == []
 
 
-# ==============================================================================
 # STOPPING A PARKED RUN (Z2)
-# ==============================================================================
 
 
 async def test_stop_everything_closes_a_run_waiting_for_approval(

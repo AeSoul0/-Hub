@@ -157,9 +157,7 @@ def params() -> ModelRequestParameters:
     return ModelRequestParameters(function_tools=[TOOL])
 
 
-# ==============================================================================
 # THE PROGRAM AND ITS ENVIRONMENT
-# ==============================================================================
 
 
 def test_the_environment_leaves_out_the_api_keys_and_an_outer_session(monkeypatch):
@@ -241,9 +239,7 @@ async def test_a_missing_program_is_not_installed(tmp_path, monkeypatch):
     assert (status["installed"], status["plan"], status["error"]) == (False, False, None)
 
 
-# ==============================================================================
 # A TURN
-# ==============================================================================
 
 
 async def test_a_turn_answers_with_the_plan_and_streams_its_words(fake):
@@ -350,9 +346,7 @@ def test_the_conversation_is_written_out_with_its_images():
     assert content[1]["type"] == "image" and content[1]["source"]["media_type"] == "image/png"
 
 
-# ==============================================================================
 # THE MCP SERVER THAT LISTS THE TOOLS
-# ==============================================================================
 
 
 def test_the_tool_server_lists_and_never_runs():
@@ -368,9 +362,7 @@ def test_the_tool_server_lists_and_never_runs():
     assert claude_code_tools.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}, tools) is None
 
 
-# ==============================================================================
 # SETTINGS, LIMITS, PRICE, CATALOG
-# ==============================================================================
 
 
 async def test_the_limits_show_the_plan_once_signed_in(fake):
@@ -419,9 +411,7 @@ def test_the_adapters(monkeypatch):
     assert plan._build_model().model_name == "claude_code:sonnet"
 
 
-# ==============================================================================
 # THE SIGN-IN'S TERMINAL
-# ==============================================================================
 
 
 @pytest.mark.skipif(WINDOWS, reason="Linux terminals")

@@ -60,9 +60,7 @@ DATASET_PATH = Path(__file__).with_name("dataset.json")
 MAX_APPROVAL_ROUNDS = 5
 
 
-# ==============================================================================
 # CASE EXECUTION
-# ==============================================================================
 
 
 def load_dataset(path: Path = DATASET_PATH) -> List[Dict[str, Any]]:
@@ -378,9 +376,7 @@ async def run_suite(cases: Optional[List[Dict[str, Any]]] = None, live: bool = F
     return SuiteReport(mode="live" if live else "offline", cases=results)
 
 
-# ==============================================================================
 # COMMAND LINE (the release gate is in report.py)
-# ==============================================================================
 
 
 def run(argv: Optional[Sequence[str]] = None) -> int:

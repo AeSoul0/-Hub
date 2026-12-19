@@ -63,9 +63,7 @@ async def write(draft: DraftStream, *pieces: str) -> None:
     await draft.finish()
 
 
-# ==============================================================================
 # THE STATE OF A DRAFT
-# ==============================================================================
 
 
 async def test_a_draft_says_its_state(published):
@@ -106,9 +104,7 @@ def test_the_state_of_the_text_the_worker_writes(monkeypatch):
     assert runtime._draft_state(worker(Role.TRIAGE), {}) == REFINING
 
 
-# ==============================================================================
 # THE LIVE VOICE
-# ==============================================================================
 
 
 async def test_a_final_answer_is_said_sentence_by_sentence(published):
@@ -190,9 +186,7 @@ async def test_a_draft_that_was_not_the_answer_stops_its_voice(published):
     assert said(published)[-1] == "La luce è accesa." and draft.spoken_whole
 
 
-# ==============================================================================
 # THE FAST WORKER'S LINES
-# ==============================================================================
 
 
 class FastWorker:
@@ -275,9 +269,7 @@ async def test_the_fast_worker_never_writes_into_the_draft(fast, published):
         assert await voice_version.done_line("Ok.", "it") == "Fatto: ok."
 
 
-# ==============================================================================
 # THE ORCHESTRATOR
-# ==============================================================================
 
 
 def engine(answer: str, slot_fill: Dict[str, Any] | None = None, live_text: str = "") -> Any:
@@ -355,9 +347,7 @@ def test_the_slot_keeps_the_full_answer_and_the_rule():
     assert slot.full is None and slot.by_rule is False
 
 
-# ==============================================================================
 # THE TIME TO THE FIRST WORD SAID
-# ==============================================================================
 
 
 async def test_the_first_sentence_is_said_before_the_answer_ends(published):

@@ -14,9 +14,7 @@ import pytest
 from app.core.guardrails import GuardrailException, InputGuardrail, OutputGuardrail, ToolGuardrail, redact_secrets
 from app.core.ssrf_protector import SSRFError, SSRFProtector
 
-# ==============================================================================
 # INPUT
-# ==============================================================================
 
 
 def test_input_guardrail_allows_safe_text():
@@ -62,9 +60,7 @@ def test_input_guardrail_lets_ordinary_requests_through(text):
     assert InputGuardrail.validate(text) == text
 
 
-# ==============================================================================
 # OUTPUT / SECRET REDACTION
-# ==============================================================================
 
 
 def test_output_guardrail_allows_safe_text():
@@ -160,9 +156,7 @@ def test_tool_guardrail_allows_small_output():
     assert ToolGuardrail.validate_post_execution("search", small_output) == small_output
 
 
-# ==============================================================================
 # CATASTROPHIC ARGUMENTS
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -231,9 +225,7 @@ def test_tool_guardrail_ignores_non_command_arguments():
     assert ToolGuardrail.validate_pre_execution("perform_web_search", args) == args
 
 
-# ==============================================================================
 # SSRF
-# ==============================================================================
 
 
 NETWORK_SPEC = SimpleNamespace(network_access=True, filesystem_access=False)
@@ -299,9 +291,7 @@ def test_resource_access_skips_non_network_tools():
     ToolGuardrail.validate_resource_access(spec, {"url": "http://127.0.0.1/"})
 
 
-# ==============================================================================
 # FILESYSTEM ALLOWLIST
-# ==============================================================================
 
 
 FS_SPEC = SimpleNamespace(network_access=False, filesystem_access=True)

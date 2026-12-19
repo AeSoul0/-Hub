@@ -30,9 +30,7 @@ from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
 logger = logging.getLogger(__name__)
 
 
-# ==============================================================================
 # PYTHON SANDBOX TOOL
-# ==============================================================================
 
 
 async def execute_python_code(code: str) -> str:
@@ -47,9 +45,7 @@ async def execute_python_code(code: str) -> str:
     return f"Execution failed (exit code {result.exit_code}):\nStdout:\n{result.stdout}\nStderr:\n{result.stderr}"
 
 
-# ==============================================================================
 # SHELL SANDBOX TOOL
-# ==============================================================================
 
 
 async def execute_shell_script(command: str) -> str:
@@ -64,9 +60,7 @@ async def execute_shell_script(command: str) -> str:
     return f"Command failed (exit code {result.exit_code}):\nStdout:\n{result.stdout}\nStderr:\n{result.stderr}"
 
 
-# ==============================================================================
 # SANDBOX SKILL
-# ==============================================================================
 
 
 def _sandbox_tool(

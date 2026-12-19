@@ -278,9 +278,7 @@ def test_a_free_port_is_a_real_port():
     assert 1024 <= port <= 65535
 
 
-# ==============================================================================
 # THE ENGINE LOCK AND A SERVER LEFT BEHIND
-# ==============================================================================
 
 
 def test_one_engine_at_a_time_holds_the_data_folder(tmp_path):

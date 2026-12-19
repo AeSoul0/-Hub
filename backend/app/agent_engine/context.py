@@ -219,9 +219,7 @@ class ContextReport:
         }
 
 
-# ==============================================================================
 # RENDERING (shared with the model adapters)
-# ==============================================================================
 
 
 def _as_observation(observation: Any) -> Observation:
@@ -357,9 +355,7 @@ def _pack_lines(items: Sequence[str], max_tokens: int, item_cap: int) -> Tuple[L
     return packed, used
 
 
-# ==============================================================================
 # CONTEXT MANAGER
-# ==============================================================================
 
 
 class ContextManager:

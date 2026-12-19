@@ -182,9 +182,7 @@ async def refresh_mcp(principal: Principal = Depends(resolve_principal)) -> Dict
     return {"servers": await refresh_mcp_servers()}
 
 
-# ==============================================================================
 # TRASH (N5)
-# ==============================================================================
 
 
 def _owner(principal: Principal, action: str) -> None:

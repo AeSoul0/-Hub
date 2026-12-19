@@ -65,9 +65,7 @@ def desktop_off():
     launch.disable()
 
 
-# ==============================================================================
 # NO REDIS
-# ==============================================================================
 
 
 async def test_local_cache_counts_and_expires(monkeypatch):
@@ -137,9 +135,7 @@ def test_event_bus_uses_redis_by_default(monkeypatch):
     assert EventBus().local is False
 
 
-# ==============================================================================
 # LOOPBACK HARDENING
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -242,9 +238,7 @@ def test_a_revalidated_page_keeps_its_policy(tmp_path):
     assert "Content-Security-Policy" not in again.headers
 
 
-# ==============================================================================
 # LAUNCH TOKEN
-# ==============================================================================
 
 
 def test_launch_token_is_single_use_and_expires(monkeypatch):
@@ -358,9 +352,7 @@ def test_provider_keys_go_to_the_keyring_only(identity_db, monkeypatch):
     assert member.put("/api/desktop/secrets", json={"OPENAI_API_KEY": "sk-1"}).status_code == 403
 
 
-# ==============================================================================
 # SIDECAR ENVIRONMENT
-# ==============================================================================
 
 
 def test_sidecar_environment(tmp_path):
@@ -441,9 +433,7 @@ def test_generated_secret_is_created_once():
     assert sidecar.secret(store, "AEHUB_DESKTOP_DB_PASSWORD") == first
 
 
-# ==============================================================================
 # MANAGED POSTGRES
-# ==============================================================================
 
 
 def _pg_bin() -> Optional[Path]:

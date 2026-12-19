@@ -126,9 +126,7 @@ def _owner(principal: Principal) -> None:
         raise HTTPException(status_code=403, detail="Only the owner can connect MCP services.")
 
 
-# ==============================================================================
 # THE ALLOWLIST
-# ==============================================================================
 
 
 def _store_allowlist(value: str, principal_id: str, workspace_id: str) -> None:
@@ -201,9 +199,7 @@ async def _refresh() -> None:
         logger.warning("MCP servers not refreshed after a connection change: %s", exc)
 
 
-# ==============================================================================
 # STATES
-# ==============================================================================
 
 
 def _status(entry: Optional[Dict[str, Any]], url: str) -> ServiceStatus:
@@ -270,9 +266,7 @@ async def list_services(request: Request, principal: Principal = Depends(resolve
     return await asyncio.to_thread(services, redirect)
 
 
-# ==============================================================================
 # CONNECT, CANCEL, DISCONNECT
-# ==============================================================================
 
 
 def _target(body: McpConnectRequest) -> str:

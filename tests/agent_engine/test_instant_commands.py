@@ -55,9 +55,7 @@ def clean_settings():
     forget()
 
 
-# ==============================================================================
 # MATCHER
-# ==============================================================================
 
 
 @pytest.mark.parametrize(
@@ -112,9 +110,7 @@ def test_the_reply_names_the_device_not_its_id():
     assert match("lock the front door", APPS, LIGHTS, LOCKS).name == "Porta di casa"
 
 
-# ==============================================================================
 # APP LIST
-# ==============================================================================
 
 
 def test_the_app_list_is_validated():
@@ -134,9 +130,7 @@ def test_the_app_list_is_validated():
     validate_changes({"AEHUB_APPS": '{"spotify": "spotify"}', "AEHUB_INSTANT_COMMANDS": "off"})
 
 
-# ==============================================================================
 # LAUNCH
-# ==============================================================================
 
 
 def _wait_for(path: Path, seconds: float = 10) -> bool:
@@ -170,9 +164,7 @@ def test_nothing_starts_in_a_container_or_when_missing(monkeypatch):
         launch(["/no/such/program-aehub"])
 
 
-# ==============================================================================
 # END TO END: orchestrator -> instant -> Tool Gateway
-# ==============================================================================
 
 
 @pytest.fixture

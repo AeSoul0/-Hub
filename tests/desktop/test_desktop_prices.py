@@ -127,9 +127,7 @@ def _missing(view: Dict[str, Any]) -> List[str]:
     return sorted(issue["params"]["models"].split(", ")) if issue else []
 
 
-# ==============================================================================
 # 1. THE ENGINE
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -198,9 +196,7 @@ def test_the_engine_reads_the_table_by_itself_and_a_bad_update_keeps_the_last_co
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. IN THE PAGE
-# ==============================================================================
 
 
 TEXT = {

@@ -84,9 +84,7 @@ async def run(code: str, timeout: int = 10) -> sandbox.SandboxResult:
     return await sandbox.sandbox_manager.execute_python(code, timeout=timeout)
 
 
-# ==============================================================================
 # WHICH TOOLS THE MODEL IS OFFERED
-# ==============================================================================
 
 
 def test_without_docker_only_python_is_offered_and_says_standard_library(monkeypatch):
@@ -147,9 +145,7 @@ async def test_docker_stopped_sends_python_to_webassembly(monkeypatch, wasi):
     }
 
 
-# ==============================================================================
 # THE REAL RUNTIME
-# ==============================================================================
 
 
 async def test_output_exit_code_and_the_tool_answer(wasi):
@@ -208,9 +204,7 @@ async def test_the_compiled_module_is_kept_for_the_next_call(wasi):
     assert time.monotonic() - started < 20
 
 
-# ==============================================================================
 # WHAT THE CODE CANNOT DO
-# ==============================================================================
 
 
 async def test_a_file_of_this_computer_cannot_be_read(wasi, tmp_path):
@@ -328,9 +322,7 @@ async def test_a_data_folder_with_spaces_and_accents(monkeypatch, real_runtime, 
     assert result.exit_code == 0 and result.stdout.strip() == "ok"
 
 
-# ==============================================================================
 # THE DOWNLOAD
-# ==============================================================================
 
 
 def _zip(entries: dict[str, bytes], links: tuple[str, ...] = ()) -> bytes:

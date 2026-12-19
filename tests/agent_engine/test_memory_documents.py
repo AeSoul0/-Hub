@@ -65,9 +65,7 @@ def _audit(db_session_factory, tool: str) -> int:
         return db.query(AuditLog).filter(AuditLog.tool_name == tool).count()
 
 
-# ==============================================================================
 # SETTINGS
-# ==============================================================================
 
 
 def test_memory_settings_apply_without_restart(monkeypatch):
@@ -110,9 +108,7 @@ def test_memory_settings_are_validated(name, value):
     assert name in caught.value.errors
 
 
-# ==============================================================================
 # MEMORY API
-# ==============================================================================
 
 
 def test_write_search_edit_and_filter(agent_infrastructure, db_session_factory):
@@ -195,9 +191,7 @@ def test_vectors_are_recomputed_after_an_embedder_change(agent_infrastructure, d
     assert client.get("/api/memory").json()["status"]["stale_vectors"] == 0
 
 
-# ==============================================================================
 # DOCUMENTS API
-# ==============================================================================
 
 
 def test_upload_search_and_citation_passage(agent_infrastructure, db_session_factory, folder):

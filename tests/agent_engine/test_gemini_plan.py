@@ -122,9 +122,7 @@ def params() -> ModelRequestParameters:
     return ModelRequestParameters(function_tools=[])
 
 
-# ==============================================================================
 # THE PROGRAM, ITS ENVIRONMENT AND ITS SIGN-IN
-# ==============================================================================
 
 
 def test_the_environment_goes_to_agy_untouched(monkeypatch):
@@ -224,9 +222,7 @@ async def test_a_missing_program_is_not_installed(tmp_path, monkeypatch):
     assert plan.login_command() == "agy login"
 
 
-# ==============================================================================
 # A TURN
-# ==============================================================================
 
 
 async def test_a_turn_answers_with_the_plan_and_counts_its_tokens(fake):

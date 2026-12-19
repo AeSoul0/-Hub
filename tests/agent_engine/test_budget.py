@@ -11,9 +11,7 @@ from unittest.mock import MagicMock, patch
 from app.agent_engine.budget import BudgetManager
 from app.domain.models.runtime_state import Budget
 
-# ==============================================================================
 # TESTS
-# ==============================================================================
 
 
 @patch("app.agent_engine.budget.SessionLocal")

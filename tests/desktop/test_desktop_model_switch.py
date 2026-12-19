@@ -101,9 +101,7 @@ def _chains(put: Callable[[str, Dict[str, Any]], Any], post: Callable[[str], Any
     assert configured["ready"] is True, configured["issues"]
 
 
-# ==============================================================================
 # 1. THROUGH THE API
-# ==============================================================================
 
 
 @pytest.mark.skipif(not AVAILABLE, reason=require_or_skip_reason())
@@ -171,9 +169,7 @@ def test_the_chosen_model_answers_and_a_smaller_one_gets_the_conversation_cut_to
     wait_for(lambda: not pg_ctl_status(engine.data_dir) or None, 30, "Postgres to stop")
 
 
-# ==============================================================================
 # 2. IN THE PAGE
-# ==============================================================================
 
 
 TEXT = {

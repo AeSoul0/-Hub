@@ -87,9 +87,7 @@ def _status(url: str) -> dict:
     return next(entry for entry in mcp_bridge.get_skill().status() if entry["url"] == url)
 
 
-# ==============================================================================
 # THE PROTOCOL VERSION
-# ==============================================================================
 
 
 async def test_a_july_server_is_used_without_a_handshake(desktop):
@@ -115,9 +113,7 @@ async def test_a_server_of_before_july_falls_back_to_the_handshake(desktop):
         assert "3" in await _tool("count_pages")()
 
 
-# ==============================================================================
 # A CALL ON ITS OWN CONNECTION
-# ==============================================================================
 
 
 async def test_a_call_validates_against_the_schema_checked_at_listing(desktop):
@@ -189,9 +185,7 @@ async def test_a_server_that_asks_for_input_gets_a_sentence(desktop):
     assert not mcp_protocol.input_required(RuntimeError("timeout"))
 
 
-# ==============================================================================
 # AUTHORIZATION
-# ==============================================================================
 
 
 def _catalog(monkeypatch, url: str, issuer: str) -> str:
