@@ -24,7 +24,7 @@ from app.agent_engine.delegation import current_delegation_scope
 from app.agent_engine.planning.plan_view import FINISHED, STATUSES, next_step, render
 from app.core.clock import utc_now
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata, tool_map
 
 MAX_STEPS = 12
 MIN_STEPS = 2
@@ -118,8 +118,8 @@ class PlanSkill(BaseSkill):
             max_runtime=5,
             max_output=3000,
         )
-        return {
-            "plan_steps": meta(
+        return tool_map(
+            meta(
                 "plan_steps",
                 (
                     "For a task that needs several steps (more than about three tool calls, or several "
@@ -137,7 +137,7 @@ class PlanSkill(BaseSkill):
                 },
                 ["steps"],
             ),
-            "plan_step": meta(
+            meta(
                 "plan_step",
                 "Mark step N of the plan: doing when you start it, done (or failed, skipped) when it ends, with a short note of the result.",
                 RiskLevel.LOW,
@@ -148,7 +148,7 @@ class PlanSkill(BaseSkill):
                 },
                 ["step", "status"],
             ),
-        }
+        )
 
 
 def get_skill() -> BaseSkill:

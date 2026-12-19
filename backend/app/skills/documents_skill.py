@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List
 from app.documents import background
 from app.documents.index import DocumentHit, DocumentIndex, SyncReport
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata, object_schema, tool_map
 from .memory_skill import current_memory_scope
 
 # Part of the tool's runtime spent on indexing changed files; what is left
@@ -93,8 +93,8 @@ class DocumentsSkill(BaseSkill):
         return [search_documents]
 
     def get_tool_metadata(self) -> Dict[str, ToolMetadata]:
-        return {
-            "search_documents": ToolMetadata(
+        return tool_map(
+            ToolMetadata(
                 name="search_documents",
                 examples=[
                     "documenti",
@@ -118,15 +118,10 @@ class DocumentsSkill(BaseSkill):
                 # The answer depends on the folder, which changes between
                 # calls: never served from the idempotency cache.
                 idempotent=False,
-                input_schema={
-                    "type": "object",
-                    "properties": {"query": {"type": "string", "minLength": 1}},
-                    "required": ["query"],
-                    "additionalProperties": False,
-                },
+                input_schema=object_schema({"query": {"type": "string", "minLength": 1}}, ["query"]),
                 output_schema={"type": "string"},
             )
-        }
+        )
 
 
 def get_skill() -> BaseSkill:

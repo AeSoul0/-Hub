@@ -33,7 +33,7 @@ from app.core.clock import utc_now
 from app.instant import reminders
 from app.instant.apps import in_container
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata, tool_map
 
 ACTIONS = ("volume_up", "volume_down", "set_volume", "mute", "play_pause", "next", "previous")
 # Windows virtual keys of the media keys; a volume key moves it 2%, so five presses.
@@ -317,15 +317,15 @@ class SystemSkill(BaseSkill):
         meta = ToolFactory(EXAMPLES, permission="tool:execute:safe", max_runtime=20, max_output=2000)
 
         minutes = {"type": "number", "exclusiveMinimum": 0, "maximum": 10080}
-        tools = {
-            "set_timer": meta(
+        tools = tool_map(
+            meta(
                 "set_timer",
                 "Start a timer of N minutes; the Nucleo rings when it ends.",
                 RiskLevel.LOW,
                 {"minutes": minutes, "label": {"type": "string", "maxLength": 200}},
                 ["minutes"],
             ),
-            "start_pomodoro": meta(
+            meta(
                 "start_pomodoro",
                 "Start one requested Pomodoro. Alerts end the focus period and break. Defaults to 25 and 5 minutes.",
                 RiskLevel.LOW,
@@ -336,7 +336,7 @@ class SystemSkill(BaseSkill):
                 },
                 [],
             ),
-            "set_reminder": meta(
+            meta(
                 "set_reminder",
                 'Remind the user of something in N minutes, or at a time of day (at: "18:30"). One of minutes or at.',
                 RiskLevel.LOW,
@@ -347,10 +347,8 @@ class SystemSkill(BaseSkill):
                 },
                 ["text"],
             ),
-            "list_reminders": meta(
-                "list_reminders", "List the timers and reminders still waiting.", RiskLevel.LOW, {}, []
-            ),
-        }
+            meta("list_reminders", "List the timers and reminders still waiting.", RiskLevel.LOW, {}, []),
+        )
         if self.desktop():
             tools["media_control"] = meta(
                 "media_control",

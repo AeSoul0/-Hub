@@ -25,7 +25,7 @@ from app.home.devices import DeviceConfigError, find, light_message, lock_messag
 from app.home.mqtt import PUBLISH_TIMEOUT_SECONDS, publish
 from app.home.store import load_devices, record_command
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolFactory, ToolMetadata, tool_map
 
 logger = logging.getLogger(__name__)
 
@@ -140,15 +140,15 @@ class HomeSkill(BaseSkill):
             network_access=True,
         )
 
-        return {
-            "home_list_devices": meta(
+        return tool_map(
+            meta(
                 "home_list_devices",
                 "List the user's home devices (lights, locks) with their ids.",
                 RiskLevel.LOW,
                 {},
                 [],
             ),
-            "home_set_light": meta(
+            meta(
                 "home_set_light",
                 "Turn a home light on or off (luce, lampada), optional brightness 0-100.",
                 RiskLevel.LOW,
@@ -159,14 +159,14 @@ class HomeSkill(BaseSkill):
                 },
                 ["device", "on"],
             ),
-            "home_lock": meta(
+            meta(
                 "home_lock",
                 "Lock a door of the home (chiudi a chiave la porta).",
                 RiskLevel.LOW,
                 {"device": _DEVICE_ID},
                 ["device"],
             ),
-            "home_unlock": meta(
+            meta(
                 "home_unlock",
                 "Unlock a door of the home (apri la porta, serratura). Needs the owner's approval.",
                 RiskLevel.HIGH,
@@ -174,7 +174,7 @@ class HomeSkill(BaseSkill):
                 ["device"],
                 requires_approval=True,
             ),
-        }
+        )
 
 
 def get_skill() -> BaseSkill:

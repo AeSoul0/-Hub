@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from app.memory.store import MemoryKind, MemoryStore
 
-from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata
+from .base import BaseSkill, RiskLevel, SkillMetadata, ToolMetadata, object_schema, tool_map
 
 # TRUSTED EXECUTION CONTEXT
 
@@ -199,9 +199,8 @@ def _memory_tool(name: str, description: str, examples: List[str], field: str) -
         examples=examples,
         risk_level=RiskLevel.LOW,
         permissions_required=["memory:write"],
-        input_schema={
-            "type": "object",
-            "properties": {
+        input_schema=object_schema(
+            {
                 field: {"type": "string", "minLength": 1},
                 "replaces": {
                     "type": "string",
@@ -209,9 +208,8 @@ def _memory_tool(name: str, description: str, examples: List[str], field: str) -
                     "description": 'Only after a reply that similar memories exist: the text of the one this makes out of date, or "none" to keep both.',
                 },
             },
-            "required": [field],
-            "additionalProperties": False,
-        },
+            [field],
+        ),
         output_schema={"type": "string"},
         max_output=2000,
         idempotent=False,
@@ -251,8 +249,8 @@ class MemorySkill(BaseSkill):
         """
         Return security and runtime metadata for each exposed tool.
         """
-        return {
-            "save_semantic_memory": _memory_tool(
+        return tool_map(
+            _memory_tool(
                 name="save_semantic_memory",
                 description="Stores an authenticated semantic memory.",
                 examples=[
@@ -275,7 +273,7 @@ class MemorySkill(BaseSkill):
                 ],
                 field="fact",
             ),
-            "save_procedural_memory": _memory_tool(
+            _memory_tool(
                 name="save_procedural_memory",
                 description="Stores an authenticated procedural memory.",
                 examples=[
@@ -289,7 +287,7 @@ class MemorySkill(BaseSkill):
                 ],
                 field="rule",
             ),
-            "save_user_preference": _memory_tool(
+            _memory_tool(
                 name="save_user_preference",
                 description="Stores a durable preference of the user.",
                 examples=[
@@ -305,7 +303,7 @@ class MemorySkill(BaseSkill):
                 ],
                 field="preference",
             ),
-        }
+        )
 
 
 def get_skill() -> BaseSkill:
