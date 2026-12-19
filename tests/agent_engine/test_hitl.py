@@ -608,6 +608,15 @@ async def test_control_plane_sees_the_parked_call(
     listed = client.get("/api/approvals").json()
     assert [item["arguments"] for item in listed] == [{"record_id": "r1"}]
 
+    # Missing or superseded requests in the same batch must never borrow a valid call.
+    (request,) = await ApprovalManager.list_pending(WORKSPACE_ID)
+    batch = [request, dict(request, run_id="missing"), dict(request, id="superseded")]
+    with patch.object(ApprovalManager, "list_pending", return_value=batch):
+        with patch("app.core.db.SessionLocal", wraps=db_session_factory) as sessions:
+            items = await approvals_api.list_pending_approvals(decider)
+            sessions.assert_called_once_with()
+    assert [item["arguments"] for item in items] == [{"record_id": "r1"}, None, None]
+
     detail = client.get(f"/api/runs/{run_id}")
     assert detail.status_code == 200
     body = detail.json()
