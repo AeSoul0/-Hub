@@ -9,23 +9,8 @@ import styles from "@/components/control-plane/control.module.css";
 import { TEXT } from "@/components/control-plane/documents/documentsText";
 import Badge from "@/components/ui/Badge";
 import { formatSize, type DocumentsView } from "@/lib/api/memory";
-import { localeOf, useLanguage, type Lang } from "@/lib/i18n";
-import { timeOf } from "@/lib/time";
-
-function date(value: string | null, lang: Lang): string {
-    if (!value) {
-        return "-";
-    }
-    const parsed = timeOf(value);
-    return Number.isNaN(parsed.getTime())
-        ? value
-        : parsed.toLocaleString(localeOf(lang), {
-              day: "2-digit",
-              month: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-          });
-}
+import { localeOf, useLanguage } from "@/lib/i18n";
+import { formatTime } from "@/lib/time";
 
 export default function IndexedFiles({ view }: { view: DocumentsView }) {
     const lang = useLanguage();
@@ -62,7 +47,9 @@ export default function IndexedFiles({ view }: { view: DocumentsView }) {
                                             <Badge tone="ok">{t.searchable}</Badge>
                                         )}
                                     </td>
-                                    <td className={styles.num}>{date(entry.indexed_at, lang)}</td>
+                                    <td className={styles.num}>
+                                        {formatTime(entry.indexed_at, localeOf(lang))}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>

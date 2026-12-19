@@ -28,7 +28,7 @@ import { catalog, localeOf, useLanguage, type Lang } from "@/lib/i18n";
 import { ACTION_TEXT, DECISION_TEXT, RISK_LABELS } from "@/lib/nucleo/tools";
 import { runHref } from "@/lib/routes";
 import type { Schemas } from "@/lib/api/types";
-import { timeOf } from "@/lib/time";
+import { formatTime } from "@/lib/time";
 import { errorMessage } from "@/lib/errors";
 import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
@@ -111,22 +111,6 @@ const TEXT = catalog("control-plane.security.page.TEXT", {
         failed: "non riuscito",
     },
 });
-
-function time(value: string | null, lang: Lang): string {
-    if (!value) {
-        return "-";
-    }
-    const date = timeOf(value);
-    return Number.isNaN(date.getTime())
-        ? value
-        : date.toLocaleString(localeOf(lang), {
-              day: "2-digit",
-              month: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-          });
-}
 
 export default function SecurityPage() {
     const lang = useLanguage();
@@ -302,7 +286,9 @@ export default function SecurityPage() {
                                     return (
                                         <tr key={entry.id}>
                                             <td className={styles.num}>
-                                                {time(entry.timestamp, lang)}
+                                                {formatTime(entry.timestamp, localeOf(lang), {
+                                                    second: "2-digit",
+                                                })}
                                             </td>
                                             <td>
                                                 <span className={styles.mono}>

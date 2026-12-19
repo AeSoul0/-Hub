@@ -86,7 +86,7 @@ export default function RunsPage() {
         } catch (err) {
             fail(err);
         }
-    }, []);
+    }, [setNow]);
 
     const refreshHistory = useCallback(async () => {
         try {
