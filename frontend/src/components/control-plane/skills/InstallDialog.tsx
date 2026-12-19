@@ -8,7 +8,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useId, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import progressStyles from "@/components/ui/progress.module.css";
@@ -18,6 +18,9 @@ import Dialog from "@/components/ui/Dialog";
 import { deleteJson, getJson, postJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { useText } from "@/lib/i18n";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
+import { useLatest, usePolling } from "@/lib/usePolling";
 
 export type InstallJob = Schemas["InstallJob"];
 
@@ -38,45 +41,33 @@ export default function InstallDialog({
     onClose: () => void;
 }) {
     const t = useText(HUB_TEXT);
-    const id = React.useId();
+    const id = useId();
     const [job, setJob] = useState<InstallJob | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const finished = useRef(onFinished);
-    useEffect(() => {
-        finished.current = onFinished;
-    });
+    const finished = useLatest(onFinished);
 
     const start = useCallback(async () => {
         setError(null);
         try {
             setJob(await postJson<InstallJob>("/api/skill-hub/install", { repo, plugin }));
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
         }
     }, [repo, plugin]);
 
-    useEffect(() => {
-        const first = setTimeout(() => void start(), 0);
-        return () => clearTimeout(first);
-    }, [start]);
+    useDeferredLoad(start);
 
     const running = job?.state === "running";
-    useEffect(() => {
-        if (!running) {
-            return;
-        }
-        const timer = setInterval(() => {
-            getJson<InstallJob>("/api/skill-hub/install")
-                .then((next) => {
-                    setJob(next);
-                    if (next.state !== "running") {
-                        finished.current(next);
-                    }
-                })
-                .catch((err) => setError(err instanceof Error ? err.message : String(err)));
-        }, POLL_MS);
-        return () => clearInterval(timer);
-    }, [running]);
+    usePolling(
+        running,
+        POLL_MS,
+        () => getJson<InstallJob>("/api/skill-hub/install"),
+        (next) => {
+            setJob(next);
+            if (next.state !== "running") onFinished(next);
+        },
+        (err) => setError(errorMessage(err))
+    );
 
     const cancel = async () => {
         try {
@@ -84,7 +75,7 @@ export default function InstallDialog({
             setJob(next);
             finished.current(next);
         } catch (err) {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
         }
     };
 

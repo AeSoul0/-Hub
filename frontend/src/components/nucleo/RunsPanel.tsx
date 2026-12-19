@@ -7,9 +7,9 @@
 "use client";
 
 import Link from "next/link";
-import { useClock } from "@/lib/useClock";
 import { useState } from "react";
 
+import RunMeters from "@/components/control-plane/RunMeters";
 import { runHref } from "@/lib/routes";
 import { estimateLine } from "@/lib/nucleo/estimate";
 import { meters, offset, usd } from "@/lib/nucleo/runMeters";
@@ -19,6 +19,7 @@ import { canStop, isEnded, ordered, STATUS_LABELS } from "@/lib/nucleo/runs";
 import styles from "./runs.module.css";
 import stream from "./stream.module.css";
 import { catalog, useLanguage } from "@/lib/i18n";
+import { useClock } from "@/lib/useClock";
 
 const TEXT = catalog("RunsPanel.TEXT", {
     en: {
@@ -156,17 +157,11 @@ export default function RunsPanel({
                             </div>
                         )}
 
-                        <ul className={styles.meters} aria-label={t.limits(short(run.id))}>
-                            {meters(run, state.limits, now, lang).map((item) => (
-                                <li key={item.key} data-level={item.level}>
-                                    <span>{item.label}</span>
-                                    <span className={styles.bar2} aria-hidden="true">
-                                        <i style={{ width: `${item.ratio * 100}%` }} />
-                                    </span>
-                                    <span className={styles.meterText}>{item.text}</span>
-                                </li>
-                            ))}
-                        </ul>
+                        <RunMeters
+                            compact
+                            label={t.limits(short(run.id))}
+                            items={meters(run, state.limits, now, lang)}
+                        />
 
                         <div className={styles.row}>
                             {canStop(run) && (

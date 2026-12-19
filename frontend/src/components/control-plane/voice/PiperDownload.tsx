@@ -7,14 +7,13 @@
  */
 "use client";
 
-import { useEffect, useRef } from "react";
-
 import styles from "@/components/control-plane/control.module.css";
 import lists from "@/components/control-plane/lists.module.css";
 import Button from "@/components/ui/Button";
 import { getJson } from "@/lib/api/client";
 import type { Schemas } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n";
+import { usePolling } from "@/lib/usePolling";
 
 import progressStyles from "@/components/ui/progress.module.css";
 import { megabytes, PIPER_TEXT } from "./piperText";
@@ -38,23 +37,8 @@ export default function PiperDownload({
 }) {
     const lang = useLanguage();
     const t = PIPER_TEXT[lang];
-    const update = useRef(onJob);
-    useEffect(() => {
-        update.current = onJob;
-    });
-
     const running = job.state === "running";
-    useEffect(() => {
-        if (!running) {
-            return;
-        }
-        const timer = setInterval(() => {
-            getJson<DownloadJob>("/api/voice/piper/install")
-                .then((next) => update.current(next))
-                .catch(() => undefined);
-        }, POLL_MS);
-        return () => clearInterval(timer);
-    }, [running]);
+    usePolling(running, POLL_MS, () => getJson<DownloadJob>("/api/voice/piper/install"), onJob);
 
     const total = Math.max(job.total, 1);
     const percent = Math.min(100, Math.floor((job.done / total) * 100));

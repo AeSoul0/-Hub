@@ -12,9 +12,10 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import type { Schemas } from "@/lib/api/types";
-import { errorMessage } from "@/lib/errors";
 import { catalog, useText } from "@/lib/i18n";
 import { useSignInReturn } from "@/lib/signInReturn";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 const POLL_MS = 4000;
 const POLL_TRIES = 75;
@@ -113,10 +114,7 @@ export default function CliPlanCard<Status extends PlanStatus>({
         [provider, common, onChange]
     );
 
-    useEffect(() => {
-        const first = setTimeout(() => void load(false), 0);
-        return () => clearTimeout(first);
-    }, [load]);
+    useDeferredLoad(useCallback(() => load(false), [load]));
 
     // Poll only after a sign-in attempt, until connected or the retry limit.
     useEffect(() => {

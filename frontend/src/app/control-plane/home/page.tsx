@@ -12,7 +12,7 @@
  */
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 
 import styles from "@/components/control-plane/control.module.css";
 import { FieldError } from "@/components/control-plane/FieldError";
@@ -38,8 +38,9 @@ import {
 import { useSettings } from "@/lib/api/settings";
 import type { Schemas } from "@/lib/api/types";
 import { useLanguage } from "@/lib/i18n";
-import { errorMessage } from "@/lib/errors";
 import { settingValue } from "@/lib/settingFields";
+import { errorMessage } from "@/lib/errors";
+import { useDeferredLoad } from "@/lib/useDeferredLoad";
 
 export default function HomePage() {
     const lang = useLanguage();
@@ -69,10 +70,7 @@ export default function HomePage() {
     }, []);
 
     // Read again in a new language: the backend's errors come in it.
-    useEffect(() => {
-        const first = setTimeout(refresh, 0);
-        return () => clearTimeout(first);
-    }, [refresh, lang]);
+    useDeferredLoad(refresh, lang);
 
     const saved = useMemo(() => {
         const value = (name: string) => settingValue(settings?.settings, name) ?? "";
